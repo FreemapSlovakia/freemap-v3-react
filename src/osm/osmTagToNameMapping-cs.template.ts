@@ -2344,7 +2344,7 @@ export const osmTagToNameMapping: DeepPartial<OsmTagToNameMapping> = {
   'ruins:building': {
     '*': 'Ruiny budovy',
   },
-  ruins: { yes: 'ruiny' },
+  ruins: { yes: 'Ruiny' },
   sac_scale: {
     hiking: 'T1 turistika',
     mountain_hiking: 'T2 horská turistika',
