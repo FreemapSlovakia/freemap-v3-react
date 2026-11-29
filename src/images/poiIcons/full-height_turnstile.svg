@@ -1,0 +1,7 @@
+<svg
+   height="12"
+   width="8"
+   xmlns="http://www.w3.org/2000/svg">
+  <path
+     d="M 3,0 V 1 H 0 V 2 H 3 V 4 H 0 V 5 H 3 V 7 H 0 v 1 h 3 v 2 H 0 v 1 h 3 v 1 H 5 V 11 H 8 V 10 H 5 V 8 H 8 V 7 H 5 V 5 H 8 V 4 H 5 V 2 H 8 V 1 H 5 V 0 Z" />
+</svg>

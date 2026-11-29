@@ -161,8 +161,24 @@ describe('peaks and memorials', () => {
 
   it('draws a blue plaque as a plaque', () => {
     expect(icon({ historic: 'memorial', memorial: 'blue_plaque' })[0]).toBe(
-      'plaque',
+      'memorial_plaque',
     );
+  });
+});
+
+describe('path details', () => {
+  it('draws the detail on a path', () => {
+    expect(icon({ highway: 'path', rungs: 'yes' })[0]).toBe('rungs');
+  });
+
+  it('keeps the feature carrying a ladder', () => {
+    expect(
+      icon({
+        ladder: 'yes',
+        man_made: 'tower',
+        'tower:type': 'observation',
+      })[0],
+    ).toBe('tower_observation');
   });
 });
 

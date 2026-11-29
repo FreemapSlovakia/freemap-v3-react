@@ -116,7 +116,7 @@ const POI_TO_OSMAND: Record<string, string> = {
   college: 'amenity_college',
   university: 'amenity_university',
   kindergarten: 'amenity_kindergarten',
-  books: 'amenity_library',
+  library: 'amenity_library',
   // recreation & nature
   park: 'leisure_park',
   playground: 'leisure_playground',
