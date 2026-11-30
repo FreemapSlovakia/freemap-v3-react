@@ -237,12 +237,15 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
 
     let pos2 = vec2<i32>(i32(pos.x + border), i32(pos.y + border));
 
-    var elev = get_elev(pos2); // TODO make lazy-memo
+    let elev = get_elev(pos2); // TODO make lazy-memo
 
     let is_nan = !(get_elev(pos2) < 0.0 || get_elev(pos2) > -1.0);
 
+    // No source covers it: land nothing describes, as the sea has data.
     if is_nan {
-        elev = 0;
+        let bg = shading.background_color;
+
+        return vec4(bg.rgb * bg.a, bg.a);
     }
 
     var sum_rgb = vec3<f32>(0.0);
