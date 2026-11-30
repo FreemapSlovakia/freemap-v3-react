@@ -296,7 +296,7 @@ export function photonStreet(properties: PhotonProperties): string | undefined {
   );
 }
 
-/** A landmark's name and the town it lies in; empty for an unnamed one. */
+/** A landmark's name, its district and town; empty for an unnamed one. */
 export function photonLandmarkName(properties: PhotonProperties): string {
   if (!properties.name) {
     return '';
@@ -304,7 +304,11 @@ export function photonLandmarkName(properties: PhotonProperties): string {
 
   const { district, city } = settlementOf(properties);
 
-  return joinParts([properties.name, city ?? district ?? properties.county]);
+  return joinParts([
+    properties.name,
+    district,
+    city ?? (district ? undefined : properties.county),
+  ]);
 }
 
 /** A hit that is itself a district or a town has no address part for it. */
