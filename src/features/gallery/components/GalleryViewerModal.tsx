@@ -179,6 +179,9 @@ const divider = <span className={clsx('vr mx-2', classes.divider)} />;
 // When the API started counting picture views.
 const VIEW_COUNT_SINCE = new Date(2026, 10, 15);
 
+// When it started counting views of Wikimedia photos.
+const WIKIMEDIA_VIEW_COUNT_SINCE = new Date(2026, 10, 30);
+
 // The flex row's gap already supplies half the spacing.
 const rowDivider = <span className="vr mx-1 align-self-center" />;
 
@@ -551,6 +554,13 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
   );
 
   const photoLicense = getPhotoLicense(image?.license);
+
+  const countingSince = isWikimedia
+    ? WIKIMEDIA_VIEW_COUNT_SINCE
+    : VIEW_COUNT_SINCE;
+
+  const viewCountSince =
+    createdAt && createdAt > countingSince ? createdAt : countingSince;
 
   // "Captured on": our photos carry a real Date; Commons gives a free-form
   // string we parse when we can, else show verbatim.
@@ -1249,11 +1259,7 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
                       icon={<FaEye />}
                       label={gm?.viewer.views}
                       hint={gm?.viewer.viewsSince(
-                        dayFormat.format(
-                          createdAt && createdAt > VIEW_COUNT_SINCE
-                            ? createdAt
-                            : VIEW_COUNT_SINCE,
-                        ),
+                        dayFormat.format(viewCountSince),
                       )}
                     />{' '}
                     {numberFormat.format(image.viewCount)}
