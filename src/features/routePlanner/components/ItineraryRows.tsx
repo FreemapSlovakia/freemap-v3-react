@@ -163,7 +163,7 @@ function WaypointRow({
 }): ReactElement {
   const dispatch = useDispatch();
 
-  const name = usePlaceName(point, true);
+  const name = usePlaceName(point, 'street');
 
   const { stop } = waypoint;
 

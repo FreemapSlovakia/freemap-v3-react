@@ -50,7 +50,7 @@ export default function WeatherPanel(): ReactElement {
   const shownPoint = shown ? parseWeatherPointId(shown.id) : undefined;
 
   // Asked only when whoever opened the forecast had no name for the place.
-  const placeName = usePlaceName(shown?.label ? null : shownPoint, true);
+  const placeName = usePlaceName(shown?.label ? null : shownPoint, 'place');
 
   const coords = (item: WeatherSelection) => {
     const point = parseWeatherPointId(item.id);

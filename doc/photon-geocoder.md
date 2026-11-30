@@ -206,7 +206,7 @@ foreign city. If it returns Paris, the language work landed end to end.
 ## How the app calls it
 
 `PHOTON_URL` (rspack `EnvironmentPlugin`, default `https://photon.freemap.sk`)
-is the base. Two call sites:
+is the base. Three call sites:
 
 - `searchProcessorHandler.ts` — forward search (`/api?`), after the local
   parsers (GeoJSON, bbox, tile, coordinates) have all declined the query
@@ -216,6 +216,14 @@ is the base. Two call sites:
   click now always resolves to the nearest feature whatever the zoom. Far from
   anything indexed it answers with nothing rather than something distant. If the
   old behaviour is wanted back, `layer=` is the knob to reach for.
+- `usePlaceName` (`search/hooks/`) — the one-line name of a position (photo,
+  weather point, route point). Its short forms never show the nearest hit
+  itself, which is mostly a board, a house or a field name: they show a
+  landmark from a second reverse query (`osm_tag=` filters within 500 m —
+  peaks, saddles, lakes, castles, huts, …), else the district and town the
+  nearest hit lies in. Route points get the hit's street instead when the hit
+  is within 100 m, ahead of any landmark. Its requests go out four at a time,
+  newest first, so a route forecast alone stays under the vhost's burst limit.
 
 `src/shared/types/photonResult.ts` holds the schema and the three things the
 wire format needs turning into: the language guard, the bbox reordering, and the

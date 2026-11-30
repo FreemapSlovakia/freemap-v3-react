@@ -547,7 +547,7 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
 
   const placeName = usePlaceName(
     lat !== undefined && lon !== undefined ? { lat, lon } : null,
-    true,
+    'place',
   );
 
   const photoLicense = getPhotoLicense(image?.license);

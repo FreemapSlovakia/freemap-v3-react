@@ -100,7 +100,7 @@ function Row({
 
   const loaded = useForecast(sample);
 
-  const name = usePlaceName(sample, true);
+  const name = usePlaceName(sample, 'place');
 
   const timeFormat = useDateTimeFormat(WEEKDAY_TIME);
 

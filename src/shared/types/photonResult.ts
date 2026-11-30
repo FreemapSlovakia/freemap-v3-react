@@ -56,6 +56,8 @@ export const PhotonPropertiesSchema = z.looseObject({
   // them, and what the icon and generic-name resolvers key off.
   osm_key: z.string().optional(),
   osm_value: z.string().optional(),
+  /** The layer: `house`, `street`, `locality`, `district`, `city`, … */
+  type: z.string().optional(),
   name: z.string().nullish(),
   housenumber: z.string().nullish(),
   street: z.string().nullish(),
@@ -159,10 +161,39 @@ export function photonForwardUrl(
   );
 }
 
-/** Photon's reverse-geocoding URL for the one nearest place. */
+/**
+ * What a short place name leads with. Points and small areas only: reverse
+ * measures to a centroid, which says nothing on a valley, ridge or river.
+ */
+const landmarkTags = [
+  'natural:peak',
+  'natural:volcano',
+  'natural:saddle',
+  'mountain_pass:yes',
+  // Not bare `water`: rivers and canals are indexed as `water=*` too.
+  'natural:water',
+  'water:lake',
+  'water:reservoir',
+  'water:pond',
+  'water:lagoon',
+  'waterway:waterfall',
+  'natural:cave_entrance',
+  'natural:glacier',
+  'place:island',
+  'historic:castle',
+  'historic:ruins',
+  'tourism:alpine_hut',
+  'tourism:wilderness_hut',
+];
+
+/**
+ * Photon's reverse-geocoding URL for the one nearest place, or with
+ * `landmarks`, the nearest landmark within 500 m.
+ */
 export function photonReverseUrl(
   { lat, lon }: { lat: number; lon: number },
   language: string,
+  landmarks = false,
 ): string {
   return (
     process.env['PHOTON_URL'] +
@@ -172,6 +203,8 @@ export function photonReverseUrl(
       lon,
       lang: photonLang(language),
       limit: 1,
+      radius: landmarks ? 0.5 : undefined,
+      osm_tag: landmarks ? landmarkTags : undefined,
     })
   );
 }
@@ -227,6 +260,61 @@ export function photonShortName(properties: PhotonProperties): string {
   return joinParts(
     [properties.name, ...addressParts(properties)].filter(Boolean).slice(0, 2),
   );
+}
+
+/**
+ * Where a reverse hit lies, without the hit itself, which is mostly a board,
+ * a house or a field name: its street when `street`, else its district, and
+ * its town.
+ */
+export function photonSettlementName(
+  properties: PhotonProperties,
+  street = false,
+): string {
+  const { district, city } = settlementOf(properties);
+
+  const parts = [(street && photonStreet(properties)) || district, city].filter(
+    Boolean,
+  );
+
+  // TODO a county or state hit names itself in `name`, so this skips a level.
+  return joinParts(
+    parts.length
+      ? parts
+      : [properties.county ?? properties.state ?? properties.country],
+  );
+}
+
+/**
+ * The street a hit is or lies on, without a house number. A street hit
+ * carries its own name, not a `street` part.
+ */
+export function photonStreet(properties: PhotonProperties): string | undefined {
+  return (
+    (properties.type === 'street' ? properties.name : properties.street) ??
+    undefined
+  );
+}
+
+/** A landmark's name and the town it lies in; empty for an unnamed one. */
+export function photonLandmarkName(properties: PhotonProperties): string {
+  if (!properties.name) {
+    return '';
+  }
+
+  const { district, city } = settlementOf(properties);
+
+  return joinParts([properties.name, city ?? district ?? properties.county]);
+}
+
+/** A hit that is itself a district or a town has no address part for it. */
+function settlementOf(properties: PhotonProperties) {
+  const { type, name } = properties;
+
+  return {
+    district: (type === 'district' ? name : properties.district) ?? undefined,
+    city: (type === 'city' ? name : properties.city) ?? undefined,
+  };
 }
 
 /**

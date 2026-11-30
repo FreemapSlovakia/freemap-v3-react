@@ -15,7 +15,7 @@ export function RoutePointName({
   number?: number;
   fallback: string;
 }): ReactElement {
-  const name = usePlaceName(point, true);
+  const name = usePlaceName(point, 'street');
 
   return (
     <>
