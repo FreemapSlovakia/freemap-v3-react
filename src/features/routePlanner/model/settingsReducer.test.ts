@@ -2,7 +2,6 @@ import { closeTool, openTool, selectFeature } from '@app/store/actions.js';
 import { describe, expect, it } from 'vitest';
 import {
   routePlannerColorizeBy,
-  routePlannerPreventHint,
   routePlannerSetColorizeLegend,
   routePlannerSetPanelOpen,
 } from './actions.js';
@@ -37,15 +36,6 @@ describe('routePlannerSettingsReducer', () => {
       routePlannerSetColorizeLegend(false),
     );
     expect(explicit.colorizeLegend).toBe(false);
-  });
-
-  it('preventHint sets the flag', () => {
-    const next = routePlannerSettingsReducer(
-      routePlannerSettingsInitialState,
-      routePlannerPreventHint(),
-    );
-
-    expect(next.preventHint).toBe(true);
   });
 });
 

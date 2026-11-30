@@ -168,7 +168,6 @@ const sl: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
       </b>
     </>
   ),
-  showMidpointHint: 'Za dodajanje vmesne točke povlecite odsek poti.',
   gpsError: 'Napaka pri pridobivanju trenutnega položaja.',
   routeNotFound:
     'Poti ni bilo mogoče najti. Poskusite spremeniti parametre ali premakniti točke poti.',

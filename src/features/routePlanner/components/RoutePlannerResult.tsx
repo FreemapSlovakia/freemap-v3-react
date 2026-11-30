@@ -94,6 +94,8 @@ import {
 
 const pointDraggingClassName = classes.dragging;
 
+const hoverQuery = window.matchMedia('(hover: hover)');
+
 /** The glyph of a shaping point the route turns back at. */
 const TURN_BACK_COLOR = '#f0ad4e';
 
@@ -171,6 +173,13 @@ export function RoutePlannerResult(): ReactElement {
   const pointPointerDownRef = useRef(false);
 
   const [dragLatLng, setDragLatLng] = useState<LatLng>();
+
+  // Where on the hovered line a drag would add a point. Not interactive, or it
+  // would cover the line and stop its mousemoves.
+  const [ghostLatLng, setGhostLatLng] = useState<LatLng>();
+
+  // Deferred so crossing from one slice to the next doesn't blink it.
+  const ghostHideTimer = useRef<number | undefined>(undefined);
 
   const dragSegment = useRef<number | undefined>(undefined);
 
@@ -828,8 +837,39 @@ export function RoutePlannerResult(): ReactElement {
                         return;
                       }
 
+                      setGhostLatLng(undefined);
+
                       map?.dragging.disable();
                       dragSegment.current = routeSlice.legIndex;
+                    },
+
+                    mousemove(e) {
+                      if (
+                        !map ||
+                        onlyStart ||
+                        !routePlannerToolActiveRef.current ||
+                        dragSegment.current !== undefined ||
+                        draggingRef.current ||
+                        !hoverQuery.matches
+                      ) {
+                        return;
+                      }
+
+                      window.clearTimeout(ghostHideTimer.current);
+
+                      const p = (e.target as LPolyline).closestLayerPoint(
+                        map.latLngToLayerPoint(e.latlng),
+                      );
+
+                      setGhostLatLng(p ? map.layerPointToLatLng(p) : e.latlng);
+                    },
+
+                    mouseout() {
+                      window.clearTimeout(ghostHideTimer.current);
+
+                      ghostHideTimer.current = window.setTimeout(() =>
+                        setGhostLatLng(undefined),
+                      );
                     },
                   }}
                 />
@@ -889,18 +929,35 @@ export function RoutePlannerResult(): ReactElement {
     lineWidth,
   ]);
 
+  // A line removed under the cursor sends no mouseout, so its ghost goes here.
+  useEffect(() => {
+    if (!paths || !routePlannerToolActive) {
+      setGhostLatLng(undefined);
+    }
+
+    return () => {
+      window.clearTimeout(ghostHideTimer.current);
+
+      setGhostLatLng(undefined);
+    };
+  }, [paths, routePlannerToolActive]);
+
   return (
     <>
       <RouteHoverMarker />
 
-      {!window.fmEmbedded && routePlannerToolActive && dragLatLng && (
-        <RichMarker
-          interactive={false}
-          color={SELECTION_COLOR}
-          opacity={0.5}
-          position={dragLatLng}
-        />
-      )}
+      {!window.fmEmbedded &&
+        routePlannerToolActive &&
+        (dragLatLng ?? ghostLatLng) && (
+          // A shaping handle in route mode, as the drop adds; a pin otherwise.
+          <RichMarker
+            interactive={false}
+            markerType={mode === 'route' ? 'handle' : 'pin'}
+            color="#3e64d5"
+            opacity={0.5}
+            position={(dragLatLng ?? ghostLatLng)!}
+          />
+        )}
 
       {pointElements}
 

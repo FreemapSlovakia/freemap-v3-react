@@ -155,7 +155,6 @@ const pl: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
       </b>
     </>
   ),
-  showMidpointHint: 'Aby dodać punkt pośredni, przeciągnij odcinek trasy.',
   gpsError: 'Błąd podczas pobierania bieżącej lokalizacji.',
   routeNotFound:
     'Nie znaleziono trasy. Spróbuj zmienić parametry lub przesunąć punkty.',

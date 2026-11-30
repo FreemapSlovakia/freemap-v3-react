@@ -350,10 +350,6 @@ export const routePlannerSetParams = createAction<{
   deferRouting?: boolean;
 }>('ROUTE_PLANNER_SET_PARAMS');
 
-export const routePlannerPreventHint = createAction(
-  'ROUTE_PLANNER_PREVENT_HINT',
-);
-
 export const routePlannerSetActiveAlternativeIndex = createAction<number>(
   'ROUTE_PLANNER_SET_ACTIVE_ALTERNATIVE_INDEX',
 );

@@ -2,7 +2,6 @@ import { httpRequest } from '@app/httpRequest.js';
 import { clearMapFeatures } from '@app/store/actions.js';
 import type { ProcessorHandler } from '@app/store/middleware/processorMiddleware.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
-import { isAnyOf } from '@reduxjs/toolkit';
 import {
   cumulativeDistances,
   lowerBound,
@@ -34,10 +33,8 @@ import {
   routePlannerChangeTransport,
   routePlannerRecompute,
   routePlannerRestoreSavedRoute,
-  routePlannerSetFinish,
   routePlannerSetIsochrones,
   routePlannerSetResult,
-  routePlannerSetStart,
   routePlannerSupersedeSavedRoute,
   type Step,
   type StepCoordinate,
@@ -60,7 +57,6 @@ import {
   storedRouteIsShowing,
 } from '../reducer.js';
 import { updateRouteTypes } from './findRouteProcessor.js';
-import { raiseMidpointHint } from './midpointHintProcessor.js';
 
 const cancelTypes = [...updateRouteTypes, clearMapFeatures];
 
@@ -574,15 +570,6 @@ const handle: ProcessorHandler = async ({ dispatch, getState, action }) => {
   // one actually came back to replace it.
   if (recomputing) {
     dispatch(routePlannerSupersedeSavedRoute());
-  }
-
-  const isStartOrFinishAction = isAnyOf(
-    routePlannerSetStart,
-    routePlannerSetFinish,
-  );
-
-  if (points.length < 3 && isStartOrFinishAction(action)) {
-    raiseMidpointHint(getState(), dispatch);
   }
 
   /// functions /////////////////////////////////////////

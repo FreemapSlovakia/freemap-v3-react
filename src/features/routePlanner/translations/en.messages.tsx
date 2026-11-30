@@ -167,7 +167,6 @@ const en: RoutePlannerMessages = {
       </b>
     </>
   ),
-  showMidpointHint: 'To add a midpoint, drag a route segment.',
   gpsError: 'Error getting your current location.',
   routeNotFound:
     'No route found. Try to change parameters or move the route points.',

@@ -168,8 +168,6 @@ const sk: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
       </b>
     </>
   ),
-  showMidpointHint:
-    'Pre pridanie prechodného bodu potiahnite úsek cesty na zvolené miesto.',
   gpsError: 'Nepodarilo sa získať aktuálnu polohu.',
   routeNotFound:
     'Cez zvolené body sa nepodarilo vyhľadať trasu. Skúste zmeniť parametre alebo posunúť body trasy.',

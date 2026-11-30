@@ -481,7 +481,7 @@ side draws it in a pane of its own above the overlay: the planned route has a pa
 overlay pane's own z-index and, mounted later, paints over anything left in the default one.
 Nothing on screen says the chart's gestures exist, so a one-off toast names them
 (`rangeHint` / `rangeHintTouch`, chosen by `(pointer: coarse)`; `preventRangeHint` in the
-settings slice), the way the route finder's midpoint hint works. `rangeHint` is a _function_
+settings slice). `rangeHint` is a _function_
 message, not a string: it writes a key as `<kbd>`, and the toast renderer resolves only
 strings and functions — a bare JSX value comes out as `…`.
 

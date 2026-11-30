@@ -154,8 +154,6 @@ const cs: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
       </b>
     </>
   ),
-  showMidpointHint:
-    'Pro přidání průchozího bodu přetáhněte úsek silnice na zvolené místo.',
   gpsError: 'Nelze získat aktuální polohu.',
   routeNotFound:
     'Přes zvolené body se nepodařilo vyhledat trasu. Zkuste změnit parametry nebo posunout body trasy. ',

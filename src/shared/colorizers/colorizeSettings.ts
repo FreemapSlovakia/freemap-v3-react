@@ -13,7 +13,7 @@ import { ColorizingModeSchema } from './index.js';
 /**
  * Shared zod shape for a feature's persisted colorize preferences. Spread into
  * each feature's persisted-settings schema so the representation is defined
- * once (a feature may add its own fields, e.g. routePlanner's `preventHint`).
+ * once (a feature may add its own fields beside it).
  */
 export const ColorizeSettingsShape = {
   colorizeBy: ColorizingModeSchema.nullable(),

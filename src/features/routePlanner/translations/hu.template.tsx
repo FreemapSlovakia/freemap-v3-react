@@ -154,7 +154,6 @@ const hu: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
       </b>
     </>
   ),
-  showMidpointHint: 'Köztes pont megadásához húzzon el egy útszakaszt.',
   gpsError: 'Hiba történt jelenlegi pozíciójának meghatározásakor.',
   routeNotFound:
     'Nem sikerült útvonalat találni. Próbálja meg módosítani a paramétereket vagy áthelyezni az út pontjait.',

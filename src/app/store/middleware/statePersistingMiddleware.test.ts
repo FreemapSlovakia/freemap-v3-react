@@ -54,7 +54,6 @@ function makeState(): RootState {
     routePlannerSettings: {
       colorizeBy: null,
       colorizeLegend: true,
-      preventHint: true,
     },
     auth: {
       user: {
@@ -217,7 +216,6 @@ describe('statePersistingMiddleware — what gets persisted', () => {
       routePlannerSettings: {
         colorizeBy: null,
         colorizeLegend: true,
-        preventHint: true,
       },
       auth: {
         user: {

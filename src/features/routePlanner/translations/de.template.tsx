@@ -155,8 +155,6 @@ const de: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
       </b>
     </>
   ),
-  showMidpointHint:
-    'Ziehen Sie ein Routensegment, um einen Zwischenpunkt hinzuzufügen.',
   gpsError: 'Fehler beim Ermitteln Ihrer aktuellen Position.',
   routeNotFound:
     'Keine Route gefunden. Versuchen Sie, die Parameter zu ändern oder die Punkte zu verschieben.',

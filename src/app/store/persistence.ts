@@ -280,7 +280,6 @@ export const PersistedRoutePlannerSchema = z
 export const PersistedRoutePlannerSettingsSchema = z
   .object({
     ...ColorizeSettingsShape,
-    preventHint: z.boolean(),
     lineWidth: z.number(),
     lineOpacity: z.number(),
     markerOpacity: z.number(),
@@ -794,7 +793,6 @@ const PERSIST: PersistEntry[] = [
     persist: (s) => ({
       colorizeBy: s.colorizeBy,
       colorizeLegend: s.colorizeLegend,
-      preventHint: s.preventHint,
       lineWidth: s.lineWidth,
       lineOpacity: s.lineOpacity,
       markerOpacity: s.markerOpacity,

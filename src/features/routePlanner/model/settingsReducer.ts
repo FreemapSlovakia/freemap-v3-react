@@ -5,7 +5,6 @@ import { clamp } from '@shared/mathUtils.js';
 import {
   type RoutePanelView,
   routePlannerColorizeBy,
-  routePlannerPreventHint,
   routePlannerSetColorizeLegend,
   routePlannerSetMaxAlternatives,
   routePlannerSetPanelOpen,
@@ -15,14 +14,12 @@ import {
 } from './actions.js';
 
 // Persisted route-planner display preferences. A dedicated settings slice (not
-// the transient route state), so the colorize mode, legend toggle, "don't hint
-// again" flag, and route line/marker style survive map clears without
-// per-handler preservation.
+// the transient route state), so the colorize mode, legend toggle and route
+// line/marker style survive map clears without per-handler preservation.
 export interface RoutePlannerSettingsState {
   colorizeBy: ColorizingMode | null;
   // Whether the colorize legend is shown; independent of the other tools.
   colorizeLegend: boolean;
-  preventHint: boolean;
   // Width of the route line in pixels.
   lineWidth: number;
   // Opacity of the route line (and its outline), 0–1.
@@ -49,7 +46,6 @@ export const MAX_ALTERNATIVES = 5;
 export const routePlannerSettingsInitialState: RoutePlannerSettingsState = {
   colorizeBy: null,
   colorizeLegend: true,
-  preventHint: false,
   lineWidth: 6,
   lineOpacity: 1,
   markerOpacity: 1,
@@ -68,9 +64,6 @@ export const routePlannerSettingsReducer = createReducer(
       })
       .addCase(routePlannerSetColorizeLegend, (state, { payload }) => {
         toggleColorizeLegend(state, payload);
-      })
-      .addCase(routePlannerPreventHint, (state) => {
-        state.preventHint = true;
       })
       .addCase(routePlannerSetStyle, (state, { payload }) => {
         state.lineWidth = payload.lineWidth;

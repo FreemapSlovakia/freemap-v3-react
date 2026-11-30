@@ -120,7 +120,6 @@ export type RoutePlannerMessages = {
   departureTime: string;
   /** `value` and `diff` already formatted. */
   duration: ({ value, diff }: { value: string; diff?: string }) => JSX.Element;
-  showMidpointHint: string;
   gpsError: string;
   routeNotFound: string;
   routeOutOfArea: string;
