@@ -93,6 +93,11 @@ export const dataViewerSetListSort = createAction<string>(
   'DATA_VIEWER_SET_LIST_SORT',
 );
 
+/** More info on or off: whether a selected feature opens its info panel. */
+export const dataViewerSetShowInfo = createAction<boolean>(
+  'DATA_VIEWER_SET_SHOW_INFO',
+);
+
 /**
  * Index (into `trackGeojson.features`) of the track the elevation chart, "more
  * info" and matching act on; `null` falls back to the first line.

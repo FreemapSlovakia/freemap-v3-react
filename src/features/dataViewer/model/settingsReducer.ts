@@ -19,6 +19,7 @@ import {
   dataViewerSetData,
   dataViewerSetLabelSettings,
   dataViewerSetListSort,
+  dataViewerSetShowInfo,
   dataViewerSetStyle,
   dataViewerSetTraceOutput,
 } from './actions.js';
@@ -39,6 +40,8 @@ export interface DataViewerSettingsState {
   traceOutput: TraceOutput | null;
   /** The panel list's sort: a built-in one, or `prop:<key>` by a property. */
   listSort: string;
+  /** More info is on. For the session only: left out of `persist`. */
+  showInfo: boolean;
 }
 
 export const dataViewerSettingsInitialState: DataViewerSettingsState = {
@@ -49,6 +52,7 @@ export const dataViewerSettingsInitialState: DataViewerSettingsState = {
   colorizeLegend: true,
   traceOutput: null,
   listSort: 'order',
+  showInfo: false,
 };
 
 export const dataViewerSettingsReducer = createReducer(
@@ -73,6 +77,9 @@ export const dataViewerSettingsReducer = createReducer(
       })
       .addCase(dataViewerSetListSort, (state, action) => {
         state.listSort = action.payload;
+      })
+      .addCase(dataViewerSetShowInfo, (state, action) => {
+        state.showInfo = action.payload;
       })
       .addCase(dataViewerSetData, (state, action) => {
         // A persisted elevation-derived colorize mode would render as a flat

@@ -23,9 +23,9 @@ Začať môžete aj z kontextového menu mapy: :FaMapMarkerAlt: **Pridať sem bo
 
 ## Meranie
 
-- **Vzdialenosť** – počas kreslenia čiary sa pri kurzore zobrazuje dĺžka a azimut ďalšieho úseku a doterajší súčet. Pri hotovej čiare sa zobrazí **Dĺžka**; tlačidlo s jednotkou vedľa údaja prepína kilometre, metre, míle a ďalšie jednotky a :FaCopy: hodnotu skopíruje.
-- **Plocha** – pri polygóne sa zobrazí **Plocha** a **Obvod**.
-- **Súradnice a výška** – pri nakreslenom bode sa zobrazí nadmorská výška a súradnice bodu. Pre ľubovoľné miesto, bez kreslenia, použite :FaRuler: **Zistiť súradnice a výšku bodu** v kontextovom menu mapy. :TbDecimal: prepína formát súradníc a :FaCopy: ich skopíruje.
+- **Vzdialenosť** – počas kreslenia čiary sa pri kurzore zobrazuje dĺžka a azimut ďalšieho úseku a doterajší súčet. Pri hotovej čiare zobrazí :FaInfoCircle: **Viac info** na lište výberu **Vzdialenosť** spolu so stúpaním a klesaním.
+- **Plocha** – :FaInfoCircle: **Viac info** na lište výberu polygónu zobrazí jeho **Plochu** a **Obvod**, aj počas kreslenia.
+- **Súradnice a výška** – :FaInfoCircle: **Viac info** na lište výberu bodu zobrazí jeho nadmorskú výšku a súradnice. Pre ľubovoľné miesto, bez kreslenia, použite :FaRuler: **Zistiť súradnice a výšku bodu** v kontextovom menu mapy. :TbDecimal: prepína formát súradníc a :FaCopy: ich skopíruje.
 
 ## Úpravy
 

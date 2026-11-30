@@ -1,8 +1,4 @@
-/**
- * Square metres per unit. Shared by the area readout — where the user cycles
- * through them by clicking — and by the `{area_*}` label placeholders, so a
- * polygon's label and the readout above it can never disagree.
- */
+/** Square metres per unit, for the `{area_*}` label placeholders. */
 export const areaUnits = {
   'm²': 1,
   'km²': 1e6,
@@ -18,8 +14,7 @@ export type AreaUnit = keyof typeof areaUnits;
 
 /**
  * What each unit is called in an `{area_*}` label placeholder — the symbols
- * carry superscripts and the placeholders have to be typeable. Derived from the
- * table above so a unit the readout offers can always be named in a label too.
+ * carry superscripts and the placeholders have to be typeable.
  */
 export const areaUnitKeys: Record<AreaUnit, string> = {
   'm²': 'area_m2',

@@ -1,9 +1,6 @@
 import { measurementFractionDigits } from './areaFormatter.js';
 
-/**
- * Kilometres per unit. Shared by the length readout — where the user cycles
- * through them by clicking — and by the `{length_*}` label placeholders.
- */
+/** Kilometres per unit, for the `{length_*}` label placeholders. */
 export const lengthUnits = {
   km: 1,
   m: 0.001,
@@ -15,7 +12,6 @@ export const lengthUnits = {
 
 export type LengthUnit = keyof typeof lengthUnits;
 
-/** Every unit the length readout offers is nameable in a label as well. */
 export const lengthUnitKeys = Object.keys(lengthUnits) as LengthUnit[];
 
 /**

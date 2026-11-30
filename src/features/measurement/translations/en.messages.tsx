@@ -2,7 +2,6 @@ import { ElevationInfo } from '@features/elevationChart/components/ElevationInfo
 import { getMessages } from '@features/l10n/messagesStore.js';
 import { addError } from '@/translations/messagesInterface.js';
 import { AreaInfo } from '../components/AreaInfo.js';
-import { DistanceInfo } from '../components/DistanceInfo.js';
 import type { MeasurementMessages } from './MeasurementMessages.js';
 
 const en: MeasurementMessages = {
@@ -19,7 +18,6 @@ const en: MeasurementMessages = {
   areaInfo: (props) => (
     <AreaInfo {...props} areaLabel="Area" perimeterLabel="Perimeter" />
   ),
-  distanceInfo: (props) => <DistanceInfo {...props} lengthLabel="Length" />,
 };
 
 export default en;

@@ -5,12 +5,18 @@ import {
 } from '@app/store/actions.js';
 import type { Processor } from '@app/store/middleware/processorMiddleware.js';
 import type { RootState } from '@app/store/store.js';
+import { dataViewerSetShowInfo } from '@features/dataViewer/model/actions.js';
+import {
+  infoNeedsElevationPrompt,
+  TRACK_INFO_TOAST_ID,
+  trackInfoToast,
+} from '@features/dataViewer/model/trackInfoToast.js';
+import { isTrackLine } from '@features/dataViewer/trackSelection.js';
 import { isCompleteFeature } from '@features/dataViewer/vertexEditing.js';
-import { ringsArea, ringsPerimeter } from '@features/drawing/measureLine.js';
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
 import type { ElevationInfoBaseProps } from '@features/elevationChart/components/ElevationInfo.js';
 import { loadMeasurementMessages } from '@features/measurement/translations/loadMeasurementMessages.js';
-import { toastsAdd } from '@features/toasts/model/actions.js';
+import { toastsAdd, toastsRemove } from '@features/toasts/model/actions.js';
 import {
   creditedAttributions,
   fetchElevations,
@@ -20,7 +26,8 @@ import { isAbortError } from '@shared/isAbortError.js';
 import { isDrawTool } from '@shared/toolDefinitions.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import type { LatLon } from '@shared/types/common.js';
-import { length as turfLength } from '@turf/length';
+import type { UnknownAction } from 'redux';
+import { MEASUREMENT_TOAST_ID, POSITION_TOAST_ID } from './toastId.js';
 
 // Every measurement readout pins a fixed geographic target (a drawn geometry or
 // a picked point), so panning/zooming the map must not dismiss it — only a
@@ -31,10 +38,8 @@ export const cancelType = [
   deleteFeature.type,
 ];
 
-// The line/area readout stays visible while a drawing tool is open OR while its
-// line is selected — so it shows in plain selecting mode too (e.g. after
-// converting a route to a drawing, which opens no draw tool). It is dismissed
-// once neither holds; selection changes are handled by cancelType.
+// The area readout stays while a drawing tool is open or its polygon is
+// selected; selection changes are handled by cancelType.
 export const measurementStale = (state: RootState) => {
   const { mapTool, selection } = state.main;
 
@@ -57,6 +62,14 @@ export const measurementProcessor: Processor<typeof drawingMeasure> = {
         main: { selection },
       } = getState();
 
+      // A feature's readout shows only while More info is on.
+      if (
+        !action.payload.position &&
+        !getState().trackViewerSettings.showInfo
+      ) {
+        return;
+      }
+
       const measureKey = action.payload.position
         ? 'position'
         : selection?.type === 'feature' || selection?.type === 'vertex'
@@ -72,13 +85,20 @@ export const measurementProcessor: Processor<typeof drawingMeasure> = {
       // A point elevation readout is tied to its selection (or a free
       // context-menu position), not to any drawing tool, so it carries no
       // statePredicate — cancelType dismisses it when the selection changes.
-      async function measurePoint(point: LatLon) {
+      async function measurePoint(
+        point: LatLon,
+        { onClose, showTile }: { onClose?: UnknownAction; showTile?: boolean },
+      ) {
+        // A picked place's own id, so turning More info off leaves it be.
+        const id = showTile ? POSITION_TOAST_ID : MEASUREMENT_TOAST_ID;
+
         let elevation: number | null | undefined;
 
         const credits = newElevationCredits();
 
         const toastParams: ElevationInfoBaseProps = {
           point,
+          showTile,
           elevation: null,
           loading: false,
           sources: [],
@@ -94,8 +114,9 @@ export const measurementProcessor: Processor<typeof drawingMeasure> = {
               messageKey: 'elevationInfo',
               messageLoader: loadMeasurementMessages,
               messageParams: { ...toastParams, loading: true },
-              id: 'measurementInfo',
+              id,
               cancelType,
+              onClose,
             }),
           );
 
@@ -124,14 +145,14 @@ export const measurementProcessor: Processor<typeof drawingMeasure> = {
           // touching the read, which outlives it. Re-adding it then would put
           // the point just left — its coordinates, its tile links — beside
           // whatever is selected now, where nothing is about to replace it.
-          if (!getState().toasts.toasts['measurementInfo']) {
+          if (!getState().toasts.toasts[id]) {
             return;
           }
         }
 
         dispatch(
           toastsAdd({
-            id: 'measurementInfo',
+            id,
             style: 'info',
             messageKey: 'elevationInfo',
             messageLoader: loadMeasurementMessages,
@@ -143,12 +164,13 @@ export const measurementProcessor: Processor<typeof drawingMeasure> = {
               attributions: creditedAttributions(credits),
             },
             cancelType,
+            onClose,
           }),
         );
       }
 
       if (action.payload.position) {
-        await measurePoint(action.payload.position);
+        await measurePoint(action.payload.position, { showTile: true });
 
         return;
       }
@@ -162,43 +184,49 @@ export const measurementProcessor: Processor<typeof drawingMeasure> = {
 
       const geometry = feature?.geometry;
 
+      // A line's panel is the track info; one panel at a time.
+      if (feature && isTrackLine(feature)) {
+        const state = getState();
+
+        const open = TRACK_INFO_TOAST_ID in state.toasts.toasts;
+
+        // Not asked on a mere selection: the button asks.
+        if (
+          infoNeedsElevationPrompt(state.trackViewer.elevationDecision, feature)
+        ) {
+          if (open) {
+            dispatch(toastsRemove(TRACK_INFO_TOAST_ID));
+          }
+        } else if (!open) {
+          dispatch(trackInfoToast);
+        }
+
+        return;
+      }
+
+      if (TRACK_INFO_TOAST_ID in getState().toasts.toasts) {
+        dispatch(toastsRemove(TRACK_INFO_TOAST_ID));
+      }
+
+      // Its × turns More info off.
+      const onClose = dataViewerSetShowInfo(false);
+
       if (geometry?.type === 'Point') {
         const [lon, lat] = geometry.coordinates;
 
-        await measurePoint({ lat: lat!, lon: lon! });
+        await measurePoint({ lat: lat!, lon: lon! }, { onClose });
       } else if (geometry?.type === 'Polygon' && isCompleteFeature(feature!)) {
-        const rings = geometry.coordinates.filter((ring) => ring.length > 3);
-
+        // The panel measures the polygon itself, so it follows every edit.
         dispatch(
           toastsAdd({
             style: 'info',
             messageKey: 'areaInfo',
             messageLoader: loadMeasurementMessages,
-            messageParams: {
-              area: ringsArea(rings),
-              perimeter: ringsPerimeter(rings) / 1000,
-            },
-            id: 'measurementInfo',
+            messageParams: { index: selection.id },
+            id: MEASUREMENT_TOAST_ID,
             cancelType,
             statePredicate: measurementStale,
-          }),
-        );
-      } else if (
-        (geometry?.type === 'LineString' ||
-          geometry?.type === 'MultiLineString') &&
-        isCompleteFeature(feature!)
-      ) {
-        dispatch(
-          toastsAdd({
-            style: 'info',
-            messageKey: 'distanceInfo',
-            messageLoader: loadMeasurementMessages,
-            messageParams: {
-              length: turfLength(feature!, { units: 'kilometers' }),
-            },
-            id: 'measurementInfo',
-            cancelType,
-            statePredicate: measurementStale,
+            onClose,
           }),
         );
       }

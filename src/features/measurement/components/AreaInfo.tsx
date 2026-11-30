@@ -1,82 +1,54 @@
-import { areaUnits, measurementFractionDigits } from '@shared/areaFormatter.js';
-import { useCopyButton } from '@shared/hooks/useCopyButton.js';
-import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
-import { usePersistentState } from '@shared/hooks/usePersistentState.js';
-import { Button, Form, InputGroup } from 'react-bootstrap';
-import { InnerDistanceInfo } from './DistanceInfo.js';
+import {
+  useVertexDragPreview,
+  withDragPreview,
+} from '@features/dataViewer/vertexDragPreview.js';
+import { polygonMeasures } from '@features/drawing/measureLine.js';
+import { formatArea, naturalAreaUnit } from '@shared/areaFormatter.js';
+import { formatDistance } from '@shared/distanceFormatter.js';
+import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 
 type Props = {
-  area: number;
+  /** The polygon's feature index. */
+  index: number;
   areaLabel: string;
-  perimeter: number;
   perimeterLabel: string;
 };
 
-type Units = keyof typeof areaUnits;
+/**
+ * A polygon's area and perimeter, laid out as a line's details are. Read from
+ * the polygon itself, so it follows edits and a dragged vertex (a midpoint
+ * pulled out only on release).
+ * TODO an index shift with the panel open (undo) can show another feature.
+ */
+export function AreaInfo({ index, areaLabel, perimeterLabel }: Props) {
+  const language = useAppSelector((state) => state.l10n.language);
 
-const units = Object.keys(areaUnits) as Units[];
-
-const toUnit = (value: string | null): Units =>
-  units.find((u) => u === value) ?? 'km²';
-
-function identity<T>(value: T): T {
-  return value;
-}
-
-export function AreaInfo({
-  area: length,
-  areaLabel,
-  perimeter,
-  perimeterLabel,
-}: Props) {
-  const [unit, setUnit] = usePersistentState<Units>(
-    'fm.area.unit',
-    identity,
-    toUnit,
+  const feature = useAppSelector(
+    (state) => state.trackViewer.trackGeojson?.features[index],
   );
 
-  const handleUnitClick = () => {
-    setUnit((prev) => units[(units.indexOf(prev) + 1) % units.length]!);
-  };
+  const dragPreview = useVertexDragPreview();
 
-  const num = length / areaUnits[unit];
+  const geometry =
+    feature && withDragPreview(feature, index, dragPreview).geometry;
 
-  const fractionDigits = measurementFractionDigits(num);
+  if (geometry?.type !== 'Polygon') {
+    return null;
+  }
 
-  const nf = useNumberFormat({
-    maximumFractionDigits: fractionDigits,
-    minimumFractionDigits: fractionDigits,
-  });
-
-  const value = nf.format(num);
-
-  const copyButton = useCopyButton(value);
+  const { area, perimeter } = polygonMeasures(geometry.coordinates);
 
   return (
-    <div
-      className="d-inline-grid gap-2 align-items-center"
-      style={{ gridTemplateColumns: 'auto 1fr' }}
-    >
-      <label htmlFor="area" className="text-nowrap">
-        {areaLabel}
-      </label>
+    <dl className="m-0 dl-horizontal">
+      <dt>{`${areaLabel}:`}</dt>
 
-      <InputGroup size="sm">
-        <Form.Control
-          id="area"
-          readOnly
-          className="fm-fs-content"
-          value={value}
-        />
+      <dd className="infoValue">
+        {formatArea(area, naturalAreaUnit(area), language)}
+      </dd>
 
-        <Button onClick={handleUnitClick} className="w-10">
-          {unit}
-        </Button>
+      <dt>{`${perimeterLabel}:`}</dt>
 
-        {copyButton}
-      </InputGroup>
-
-      <InnerDistanceInfo length={perimeter} lengthLabel={perimeterLabel} />
-    </div>
+      <dd className="infoValue">{formatDistance(perimeter, language)}</dd>
+    </dl>
   );
 }

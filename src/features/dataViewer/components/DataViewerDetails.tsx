@@ -14,6 +14,7 @@ import {
 } from '../trackSelection.js';
 import type { DataViewerMessages } from '../translations/DataViewerMessages.js';
 import { useDataViewerMessages } from '../translations/useDataViewerMessages.js';
+import { useVertexDragPreview, withDragPreview } from '../vertexDragPreview.js';
 
 export function DataViewerDetails(): ReactElement | null {
   // Resolve the active track over the recorded source (its endpoint times live
@@ -29,6 +30,8 @@ export function DataViewerDetails(): ReactElement | null {
     (state) => state.trackViewer.activeTrackIndex,
   );
 
+  const dragPreview = useVertexDragPreview();
+
   const active = resolveActiveTrack(source, activeTrackIndex);
 
   if (!active) {
@@ -40,9 +43,10 @@ export function DataViewerDetails(): ReactElement | null {
   const statsFeature =
     rendered && isTrackLine(rendered) ? rendered : active.feature;
 
+  // The distance follows a vertex drag; the elevation figures wait for its end.
   return (
     <DataViewerDetailsInt
-      feature={active.feature}
+      feature={withDragPreview(active.feature, active.index, dragPreview)}
       statsFeature={statsFeature}
     />
   );

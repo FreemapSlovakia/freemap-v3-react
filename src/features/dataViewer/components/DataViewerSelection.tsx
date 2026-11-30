@@ -8,6 +8,7 @@ import { loadDrawingMessages } from '@features/drawing/translations/loadDrawingM
 import { useDrawingMessages } from '@features/drawing/translations/useDrawingMessages.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
+import { MEASUREMENT_TOAST_ID } from '@features/measurement/model/toastId.js';
 import { OpenInExternalAppMenuButton } from '@features/openInExternalApp/components/OpenInExternalAppMenuButton.js';
 import { josmRemote } from '@features/openInExternalApp/josmRemote.js';
 import { useOpenInExternalAppMessages } from '@features/openInExternalApp/translations/useOpenInExternalAppMessages.js';
@@ -28,7 +29,6 @@ import {
 } from '@shared/components/ResponsiveActions.js';
 import { Selection } from '@shared/components/Selection.js';
 import { featureLabel } from '@shared/featureProperties.js';
-import { elevationCoverage } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useEscapeKbd } from '@shared/hooks/useEscapeKbd.js';
 import {
@@ -84,18 +84,18 @@ import {
   dataViewerReverse,
   dataViewerSetElevationPrompt,
   dataViewerSetJoining,
+  dataViewerSetShowInfo,
   dataViewerSetSplitting,
   dataViewerSplitTrack,
   dataViewerToggleElevationChart,
 } from '../model/actions.js';
 import {
+  infoNeedsElevationPrompt,
   TRACK_INFO_TOAST_ID,
-  trackInfoToast,
 } from '../model/trackInfoToast.js';
 import { isSimplifiable } from '../simplifyTrack.js';
 import { breakApart, isExplodable, isSplittable } from '../splitTrack.js';
 import type { TraceKind } from '../traceServices.js';
-import { isRecording } from '../trackChannels.js';
 import { isTrackLine, trackLineFeatures } from '../trackSelection.js';
 import { useDataViewerMessages } from '../translations/useDataViewerMessages.js';
 import { editableParts } from '../vertexEditing.js';
@@ -191,8 +191,8 @@ export default function DataViewerSelection(): ReactElement | null {
       state.trackViewer.activeTrackIndex === index,
   );
 
-  const trackInfoActive = useAppSelector(
-    (state) => TRACK_INFO_TOAST_ID in state.toasts.toasts,
+  const showInfo = useAppSelector(
+    (state) => state.trackViewerSettings.showInfo,
   );
 
   const splitting = useAppSelector((state) => state.trackViewer.splitting);
@@ -521,26 +521,29 @@ export default function DataViewerSelection(): ReactElement | null {
             />
           )}
 
-          {line && (
+          {(line ||
+            feature.geometry.type === 'Point' ||
+            feature.geometry.type === 'Polygon') && (
             <Action
               icon={<FaInfoCircle />}
               label={dvm?.moreInfo}
               showFrom="sm"
               showLabelFrom="md"
-              active={trackInfoActive}
+              active={showInfo}
               onClick={() => {
-                // The stats depend on elevation: a recording missing some is
-                // settled first, any other line is read from the terrain.
-                if (trackInfoActive) {
+                dispatch(dataViewerSetShowInfo(!showInfo));
+
+                if (showInfo) {
                   dispatch(toastsRemove(TRACK_INFO_TOAST_ID));
+
+                  dispatch(toastsRemove(MEASUREMENT_TOAST_ID));
                 } else if (
-                  elevationDecision === 'undecided' &&
-                  isRecording(line) &&
-                  elevationCoverage([line]) !== 'full'
+                  line &&
+                  infoNeedsElevationPrompt(elevationDecision, line)
                 ) {
                   dispatch(dataViewerSetElevationPrompt({ type: 'info' }));
                 } else {
-                  dispatch(trackInfoToast);
+                  dispatch(drawingMeasure({}));
                 }
               }}
             />

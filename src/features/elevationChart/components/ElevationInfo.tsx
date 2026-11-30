@@ -23,6 +23,8 @@ import { type ElevationReading, ElevationValue } from './ElevationValue.js';
 
 export type ElevationInfoBaseProps = ElevationReading & {
   point: LatLon;
+  /** The tile line: for a picked place, not a drawn point. */
+  showTile?: boolean;
 };
 
 export type ElevationInfoProps = ElevationInfoBaseProps & {
@@ -44,6 +46,7 @@ export function ElevationInfo({
   sources: reportedSources,
   attributions,
   error,
+  showTile,
   tileMessage,
   maslMessage,
 }: ElevationInfoProps) {
@@ -165,7 +168,7 @@ export function ElevationInfo({
         {copyButton}
       </InputGroup>
 
-      {!window.fmEmbedded && (
+      {showTile && !window.fmEmbedded && (
         <div>
           {tileMessage}:{' '}
           <a

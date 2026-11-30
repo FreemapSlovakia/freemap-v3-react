@@ -16,6 +16,7 @@ import { useDispatch } from 'react-redux';
 import {
   dataViewerResolveElevationPrompt,
   dataViewerSetElevationPrompt,
+  dataViewerSetShowInfo,
   type ElevationFillMode,
 } from '../model/actions.js';
 import { targetsCoverage } from '../model/elevationTargets.js';
@@ -47,7 +48,14 @@ export default function DataViewerElevationPromptModal(): ReactElement | null {
 
   const ef = tvm.elevationFill;
 
-  const close = () => dispatch(dataViewerSetElevationPrompt(null));
+  const close = () => {
+    dispatch(dataViewerSetElevationPrompt(null));
+
+    // Cancelled before its panel opened, More info goes off again.
+    if (consumer.type === 'info') {
+      dispatch(dataViewerSetShowInfo(false));
+    }
+  };
 
   const resolve = (mode: ElevationFillMode) =>
     dispatch(dataViewerResolveElevationPrompt({ mode, consumer }));

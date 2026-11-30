@@ -1,9 +1,25 @@
 import { clearMapFeatures } from '@app/store/actions.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
+import { elevationCoverage } from '@shared/geoutils.js';
+import { isRecording } from '../trackChannels.js';
+import type { TrackLine } from '../trackSelection.js';
 import { loadDataViewerMessages } from '../translations/loadDataViewerMessages.js';
-import { dataViewerSetData } from './actions.js';
+import { dataViewerSetData, dataViewerSetShowInfo } from './actions.js';
+import type { ElevationDecision } from './reducer.js';
 
-/** Fixed id, so the "more info" button can read the panel's state off it. */
+/**
+ * The stats depend on elevation: a recording missing some is asked about
+ * first, any other line is read from the terrain.
+ */
+export const infoNeedsElevationPrompt = (
+  decision: ElevationDecision,
+  line: TrackLine,
+) =>
+  decision === 'undecided' &&
+  isRecording(line) &&
+  elevationCoverage([line]) !== 'full';
+
+/** Fixed id, so turning More info off or selecting a non-line removes it. */
 export const TRACK_INFO_TOAST_ID = 'dataViewer.trackInfo';
 
 /**
@@ -17,4 +33,6 @@ export const trackInfoToast = toastsAdd({
   messageLoader: loadDataViewerMessages,
   cancelType: [clearMapFeatures.type, dataViewerSetData.type],
   style: 'info',
+  // Its × turns More info off.
+  onClose: dataViewerSetShowInfo(false),
 });

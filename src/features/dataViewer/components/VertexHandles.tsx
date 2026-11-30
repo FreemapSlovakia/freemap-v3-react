@@ -44,6 +44,7 @@ import {
   dataViewerInsertVertex,
   dataViewerMoveVertex,
 } from '../model/actions.js';
+import { setVertexDragPreview } from '../vertexDragPreview.js';
 import classes from './VertexHandles.module.css';
 
 const circularIcon = divIcon({
@@ -179,6 +180,28 @@ export function VertexHandles({
       handleDragEnd();
     };
   }, [anyDrag]);
+
+  // The info panels follow the drag through this, not through the store.
+  useEffect(() => {
+    if (dragging !== undefined && dragAt) {
+      setVertexDragPreview({
+        index,
+        part,
+        vertex: dragging,
+        position: lonLat(dragAt),
+      });
+    }
+  }, [dragging, dragAt, index, part]);
+
+  useEffect(() => {
+    if (dragging === undefined) {
+      return;
+    }
+
+    return () => {
+      setVertexDragPreview(undefined);
+    };
+  }, [dragging]);
 
   const meta = useMemo(() => {
     if (!measure) {

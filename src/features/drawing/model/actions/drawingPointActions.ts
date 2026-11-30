@@ -60,7 +60,10 @@ export const DrawingPointCompatSchema = z.preprocess((v) => {
   return v;
 }, DrawingPointSchema);
 
-/** Refreshes the measurement readout of the selected feature, or of `position`. */
+/**
+ * Shows the readout of `position`, or of the selected feature while More info
+ * is on.
+ */
 export const drawingMeasure = createAction<{
   elevation?: boolean;
   position?: LatLon;

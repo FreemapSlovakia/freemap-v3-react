@@ -23,9 +23,9 @@ A line or polygon is finished with :FaRegStopCircle: **Stop drawing** or the <kb
 
 ## Measuring
 
-- **Distance** – while you draw a line, the length of the next segment, its azimuth and the total so far follow the pointer. A finished line shows its **Length**; the unit button next to it switches between kilometres, metres, miles and more, and :FaCopy: copies the value.
-- **Area** – a polygon shows its **Area** and **Perimeter**.
-- **Coordinates and elevation** – a drawn point shows its elevation and coordinates. For any place without drawing anything, use :FaRuler: **Find coordinates and elevation** in the map context menu. :TbDecimal: switches the coordinate format and :FaCopy: copies them.
+- **Distance** – while you draw a line, the length of the next segment, its azimuth and the total so far follow the pointer. For a finished line, :FaInfoCircle: **More info** on its selection toolbar shows the **Distance** with the climb and descent.
+- **Area** – :FaInfoCircle: **More info** on a polygon's selection toolbar shows its **Area** and **Perimeter**, also while you draw it.
+- **Coordinates and elevation** – :FaInfoCircle: **More info** on a point's selection toolbar shows its elevation and coordinates. For any place without drawing anything, use :FaRuler: **Find coordinates and elevation** in the map context menu. :TbDecimal: switches the coordinate format and :FaCopy: copies them.
 
 ## Editing
 
