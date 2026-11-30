@@ -3,6 +3,7 @@ import type { Difficulty } from '../model/actions.js';
 import type { EventsColorizeBy, MineCategory } from '../model/colorize.js';
 import type { Within } from '../model/filter.js';
 import type { EventsListSort, EventsNearSort } from '../model/listSort.js';
+import type { TransportKind } from '../model/transports.js';
 
 export type EventsMessages = {
   noEvents: string;
@@ -20,6 +21,7 @@ export type EventsMessages = {
   savedFiltersFull: (props: { err: unknown }) => string;
   loginToParticipate: string;
   difficulty: Record<Difficulty, string>;
+  activity: Record<TransportKind, string>;
   /** An optional choice left unanswered. */
   notSaid: string;
   any: string;
@@ -54,6 +56,9 @@ export type EventsMessages = {
     startPoint: string;
     setLocation: string;
     transport: string;
+    /** Shows or hides the activities beyond the basic ones. */
+    moreActivities: string;
+    fewerActivities: string;
     difficulty: string;
     dogs: string;
     dogsWelcome: string;

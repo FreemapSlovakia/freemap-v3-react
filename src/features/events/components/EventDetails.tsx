@@ -1,4 +1,3 @@
-import { useRoutePlannerMessages } from '@features/routePlanner/translations/useRoutePlannerMessages.js';
 import { Markdown } from '@shared/components/Markdown.js';
 import { UserChip } from '@shared/components/UserChip.js';
 import { formatDuration } from '@shared/durationFormatter.js';
@@ -6,7 +5,6 @@ import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useNow } from '@shared/hooks/useNow.js';
 import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
 import { useRelativeTimeFormat } from '@shared/hooks/useRelativeTimeFormat.js';
-import type { TransportTypeMsgKey } from '@shared/transportTypeDefs.js';
 import type { ReactElement, ReactNode } from 'react';
 import {
   FaChild,
@@ -18,7 +16,7 @@ import {
 } from 'react-icons/fa';
 import { MdTrendingDown, MdTrendingUp } from 'react-icons/md';
 import { coverUrl, type EventItem } from '../model/actions.js';
-import { iconOfKind } from '../model/transports.js';
+import { iconOfKind, type TransportKind } from '../model/transports.js';
 import { useEventsMessages } from '../translations/useEventsMessages.js';
 import { DIFFICULTY_ICONS } from './difficultyIcons.js';
 import { eventRelativeTime } from './relativeTime.js';
@@ -40,8 +38,6 @@ export function EventDetails({
   const language = useAppSelector((state) => state.l10n.language);
 
   const em = useEventsMessages();
-
-  const rpm = useRoutePlannerMessages();
 
   const formatDates = useEventDatesFormat({
     weekday: 'short',
@@ -91,7 +87,7 @@ export function EventDetails({
             <span key={kind} className="d-inline-flex align-items-center gap-1">
               {i > 0 && '· '}
               {iconOfKind(kind)}
-              {rpm?.transportType[kind as TransportTypeMsgKey]}
+              {em?.activity[kind as TransportKind] ?? kind}
             </span>
           ))}
         </span>

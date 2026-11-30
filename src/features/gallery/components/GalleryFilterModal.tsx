@@ -3,7 +3,7 @@ import { setActiveModal } from '@app/store/actions.js';
 import { ManualHeaderButton } from '@features/documents/components/ManualHeaderButton.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
-import { ANY, fromAnyValue, withAnyValue } from '@shared/anyToggle.js';
+import { ANY, toggleAny } from '@shared/anyToggle.js';
 import { FitToggleButtonGroup } from '@shared/components/FitButtonGroup.js';
 import {
   FmDismissButton,
@@ -23,12 +23,7 @@ import {
   useMemo,
   useState,
 } from 'react';
-import {
-  Form,
-  InputGroup,
-  ToggleButton,
-  ToggleButtonGroup,
-} from 'react-bootstrap';
+import { Form, InputGroup, ToggleButton } from 'react-bootstrap';
 import { FaCamera, FaCheck, FaEraser, FaFilter } from 'react-icons/fa';
 import { IoFlower } from 'react-icons/io5';
 import { SiWikimediacommons } from 'react-icons/si';
@@ -709,19 +704,16 @@ export default function GalleryFilterModal({ show }: Props): ReactElement {
               <Text m={gm} k="license.label" />
             </Form.Label>
 
-            <ToggleButtonGroup
-              type="checkbox"
-              value={withAnyValue(license)}
-              onChange={(value: (GalleryLicense | typeof ANY)[]) =>
-                setLicense(fromAnyValue(value, license))
-              }
-              className="d-flex flex-wrap gap-2"
-            >
+            <div className="d-flex flex-wrap gap-2">
               <ToggleButton
                 id="filt-lic-any"
+                type="checkbox"
                 value={ANY}
                 variant="outline-primary"
-                className="rounded flex-grow-0"
+                checked={!license.length}
+                onChange={(e) =>
+                  setLicense(toggleAny(license, ANY, e.currentTarget.checked))
+                }
               >
                 <Text m={gm} k="filterModal.anyLicense" />
               </ToggleButton>
@@ -730,15 +722,19 @@ export default function GalleryFilterModal({ show }: Props): ReactElement {
                 <ToggleButton
                   key={id}
                   id={`filt-lic-${id}`}
+                  type="checkbox"
                   value={id}
                   variant="outline-primary"
-                  className="rounded flex-grow-0"
+                  checked={license.includes(id)}
+                  onChange={(e) =>
+                    setLicense(toggleAny(license, id, e.currentTarget.checked))
+                  }
                   title={gm?.license.descriptions[id]}
                 >
                   <LicenseBadge licenseId={id} /> {gm?.license.names[id] ?? id}
                 </ToggleButton>
               ))}
-            </ToggleButtonGroup>
+            </div>
           </Form.Group>
 
           <Form.Group controlId="filt-source" className="mb-3">

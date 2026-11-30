@@ -62,6 +62,10 @@ many of them can be on, so it follows the selection, never the layout:
 - **Multiple selection** — separate `type="checkbox"` `ToggleButton`s in a
   `d-flex flex-wrap gap-2`, each independently rounded (see
   `ExportablesSelector`). The gaps say "each of these on its own".
+  Never give a `ToggleButtonGroup` gaps instead: its `.btn-group` seam rule
+  (`margin-left: calc(-1 * border-width)`) still applies, so every toggle but
+  the first sits 1px closer than the gap, and 1px left of anything else on a
+  wrapped row.
 
 **Inside an `InputGroup`, use plain `<Button active>`s instead** — the pair that
 precedes the WebP quality, say. A `ToggleButton` renders a hidden `btn-check`

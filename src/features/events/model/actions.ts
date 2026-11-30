@@ -18,7 +18,7 @@ export type EventPoint = z.infer<typeof EventPointSchema>;
 
 /** A trip's stats; meters and seconds. */
 export const TripStatsShape = {
-  /** Kinds the trip suits (see `transports.ts`); empty where unsaid. */
+  /** Activities the trip suits (see `transports.tsx`); empty where unsaid. */
   transports: z.array(z.string()),
   distance: z.number().nullable(),
   duration: z.number().nullable(),

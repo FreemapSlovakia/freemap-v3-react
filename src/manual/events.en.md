@@ -10,14 +10,14 @@ Besides events entered here, Freemap takes over events from the calendars of org
 
 ## Showing events
 
-Turn on the :FaCalendarAlt: **Events** overlay with its button in the map toolbar or <kbd>Shift</kbd>+<kbd>E</kbd> (see [Maps](#show=manual/maps)). The events show from zoom 8 on, each as a marker at its start point: with the icon of its transport where it names just one, else a calendar. The search box finds events by their title too.
+Turn on the :FaCalendarAlt: **Events** overlay with its button in the map toolbar or <kbd>Shift</kbd>+<kbd>E</kbd> (see [Maps](#show=manual/maps)). The events show from zoom 8 on, each as a marker at its start point: with the icon of its activity where it names just one, else a calendar. The search box finds events by their title too.
 
 ![Events coloured by when they take place](./images/events-map.en.webp)
 
 The overlay's toolbar has:
 
 - :FaFilter: **Filter** – see below.
-- :FaPalette: **Colorize by** – colours the markers by **When** (ended grey, happening green, upcoming from orange for soon to purple for weeks away), **Mine and others**, **Transport**, **Length**, **Duration**, **Ascent**, **Difficulty**, **Dogs** or **Children**; **Legend** in the same menu explains the colours.
+- :FaPalette: **Colorize by** – colours the markers by **When** (ended grey, happening green, upcoming from orange for soon to purple for weeks away), **Mine and others**, **Activity**, **Length**, **Duration**, **Ascent**, **Difficulty**, **Dogs** or **Children**; **Legend** in the same menu explains the colours.
 - :FaPlus: **New event**, when you are logged in.
 
 In the :FaLayerGroup: **Map layers** panel, the row of the Events overlay opens a list of the events shown, which you can search by title, sort (by date, title, length, ascent, duration, interest, or by distance from the map center, the nearest of your places or the filter's place) and keep to the current view. The eye menu in its header chooses what the rows show.
@@ -30,9 +30,9 @@ In the :FaLayerGroup: **Map layers** panel, the row of the Events overlay opens 
 
 - **Date** – a **Range** of dates, or a period from today: **1 week**, **2 weeks**, **1 month**, **3 months**. Without a start date only events that haven't ended yet are shown.
 - **Near** – a place and a radius in km. Type coordinates or press **Set the location** and click the map; its menu offers **My location** and your places.
-- **Transport**, **Difficulty**, **Dogs welcome**, **Suitable for children**, and ranges of **Length**, **Duration** and **Ascent**.
+- **Activity** (**More** shows the less common ones), **Difficulty**, **Dogs welcome**, **Suitable for children**, and ranges of **Length**, **Duration** and **Ascent**.
 - **Origin** – **Entered here** or **Imported**.
-- **Include events that don't say** also shows events that leave out the transport, difficulty or a stat you filter on.
+- **Include events that don't say** also shows events that leave out the activity, difficulty or a stat you filter on.
 
 The filter is remembered, and it is part of the link to the map. While it hides some events, the overlay's button shows :FaFilter.text-warning:. **Clear filter** in the menu of :FaFilter: removes it.
 
@@ -64,7 +64,7 @@ Press :FaPlus: **New event** in the overlay's toolbar, or choose **New event** i
 - **Title**, **Description** (with **Write** and **Preview**; bold, italics, links and lists are allowed), and a **Cover image** of up to 20 MB.
 - **Start** and **End** – without an end, the event lasts until the end of its day. **Dates only, no time** suits trips of whole days.
 - **Start point** – typed in coordinates, or picked with **Set the location**.
-- **Linked map** – one of your maps, so participants see the route, or **New map from the current content**, which saves what is on the map now as the event's own map. Choosing a map fills in what you have left empty – the title, the start point, the transport and the length, duration and ascent of its route; what you have typed stays.
-- **Transport**, **Difficulty**, **Dogs**, **Children**, **Length**, **Duration**, **Ascent** and **Descent** – each may be left unsaid.
+- **Linked map** – one of your maps, so participants see the route, or **New map from the current content**, which saves what is on the map now as the event's own map. Choosing a map fills in what you have left empty – the title, the start point, the activity and the length, duration and ascent of its route; what you have typed stays.
+- **Activity** (**More** shows the less common ones), **Difficulty**, **Dogs**, **Children**, **Length**, **Duration**, **Ascent** and **Descent** – each may be left unsaid.
 
 Say in the description how to reach you. :FaEdit: **Modify** and :FaTrash: **Delete** in the event's panel change or remove it; deleting an event keeps the map it links.

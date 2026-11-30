@@ -1,6 +1,6 @@
 import { Text } from '@features/l10n/Text.js';
 import type { ReactElement } from 'react';
-import { Form, ToggleButton, ToggleButtonGroup } from 'react-bootstrap';
+import { Form, ToggleButton } from 'react-bootstrap';
 import {
   FaCompass,
   FaCopyright,
@@ -10,6 +10,13 @@ import {
 import { useMapToDocumentExportMessages } from '../translations/useMapToDocumentExportMessages.js';
 
 export type Decoration = 'scaleBar' | 'northArrow' | 'attribution' | 'legend';
+
+const DECORATIONS: [Decoration, string, ReactElement][] = [
+  ['scaleBar', 'exportScaleBar', <FaRulerHorizontal key="i" />],
+  ['northArrow', 'exportNorthArrow', <FaCompass key="i" />],
+  ['attribution', 'exportAttribution', <FaCopyright key="i" />],
+  ['legend', 'exportLegend', <FaList key="i" />],
+];
 
 type Props = {
   scaleBar: boolean;
@@ -28,59 +35,40 @@ export function MapDecorationsField({
 }: Props): ReactElement {
   const m = useMapToDocumentExportMessages();
 
+  const on: Record<Decoration, boolean> = {
+    scaleBar,
+    northArrow,
+    attribution,
+    legend,
+  };
+
   return (
     <Form.Group className="mt-3">
       <Form.Label className="d-block">
         <Text m={m} k="decorations" />
       </Form.Label>
 
-      <ToggleButtonGroup
-        type="checkbox"
-        value={[
-          ...(scaleBar ? (['scaleBar'] as const) : []),
-          ...(northArrow ? (['northArrow'] as const) : []),
-          ...(attribution ? (['attribution'] as const) : []),
-          ...(legend ? (['legend'] as const) : []),
-        ]}
-        onChange={onChange}
-        className="d-flex flex-wrap gap-2"
-      >
-        <ToggleButton
-          id="exportScaleBar"
-          value="scaleBar"
-          variant="outline-primary"
-          className="rounded flex-grow-0"
-        >
-          <FaRulerHorizontal /> <Text m={m} k="scaleBar" />
-        </ToggleButton>
-
-        <ToggleButton
-          id="exportNorthArrow"
-          value="northArrow"
-          variant="outline-primary"
-          className="rounded flex-grow-0"
-        >
-          <FaCompass /> <Text m={m} k="northArrow" />
-        </ToggleButton>
-
-        <ToggleButton
-          id="exportAttribution"
-          value="attribution"
-          variant="outline-primary"
-          className="rounded flex-grow-0"
-        >
-          <FaCopyright /> <Text m={m} k="attribution" />
-        </ToggleButton>
-
-        <ToggleButton
-          id="exportLegend"
-          value="legend"
-          variant="outline-primary"
-          className="rounded flex-grow-0"
-        >
-          <FaList /> <Text m={m} k="legend" />
-        </ToggleButton>
-      </ToggleButtonGroup>
+      <div className="d-flex flex-wrap gap-2">
+        {DECORATIONS.map(([d, id, icon]) => (
+          <ToggleButton
+            key={d}
+            id={id}
+            type="checkbox"
+            value={d}
+            variant="outline-primary"
+            checked={on[d]}
+            onChange={(e) =>
+              onChange(
+                DECORATIONS.map(([x]) => x).filter((x) =>
+                  x === d ? e.currentTarget.checked : on[x],
+                ),
+              )
+            }
+          >
+            {icon} <Text m={m} k={d} />
+          </ToggleButton>
+        ))}
+      </div>
 
       {legend && (
         <Form.Text>

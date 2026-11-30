@@ -18,3 +18,17 @@ export function fromAnyValue<T extends string>(
     ? []
     : next.filter((v): v is T => v !== ANY);
 }
+
+/** What switching the toggle `v` (perhaps "Any") on or off picks. */
+export function toggleAny<T extends string>(
+  picked: readonly T[],
+  v: T | typeof ANY,
+  on: boolean,
+): T[] {
+  const value = withAnyValue(picked);
+
+  return fromAnyValue(
+    on ? [...value, v] : value.filter((x) => x !== v),
+    picked,
+  );
+}

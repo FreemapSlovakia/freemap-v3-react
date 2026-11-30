@@ -4,10 +4,14 @@ import type { RootState } from '@app/store/store.js';
 import { ManualHeaderButton } from '@features/documents/components/ManualHeaderButton.js';
 import { useSavedPlaces } from '@features/homeLocation/useSavedPlaces.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
-import { useRoutePlannerMessages } from '@features/routePlanner/translations/useRoutePlannerMessages.js';
 import { PlaceName } from '@features/search/components/PlaceName.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
-import { ANY, fromAnyValue, withAnyValue } from '@shared/anyToggle.js';
+import {
+  ANY,
+  fromAnyValue,
+  toggleAny,
+  withAnyValue,
+} from '@shared/anyToggle.js';
 import { FitToggleButtonGroup } from '@shared/components/FitButtonGroup.js';
 import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
 import {
@@ -40,7 +44,6 @@ import {
   Form,
   InputGroup,
   ToggleButton,
-  ToggleButtonGroup,
 } from 'react-bootstrap';
 import {
   FaCheck,
@@ -92,8 +95,8 @@ import {
   selectAppliedSavedFilter,
   selectSavedFilters,
 } from '../model/savedFiltersSlice.js';
-import { TRANSPORT_KINDS } from '../model/transports.js';
 import { useEventsMessages } from '../translations/useEventsMessages.js';
+import { ActivityToggles } from './ActivityToggles.js';
 import { DIFFICULTY_ICON, DIFFICULTY_ICONS } from './difficultyIcons.js';
 
 type Props = { show: boolean };
@@ -236,8 +239,6 @@ export default function EventsFilterModal({ show }: Props): ReactElement {
   const dispatch = useDispatch();
 
   const m = useMessages();
-
-  const rpm = useRoutePlannerMessages();
 
   const em = useEventsMessages();
 
@@ -730,35 +731,12 @@ export default function EventsFilterModal({ show }: Props): ReactElement {
           <Form.Group className="mb-3">
             <Form.Label className="d-block">{em?.form.transport}</Form.Label>
 
-            <ToggleButtonGroup
-              type="checkbox"
+            <ActivityToggles
+              idPrefix="events-transport"
               value={withAnyValue(transport)}
-              onChange={(next: string[]) =>
-                setTransport(fromAnyValue(next, transport))
-              }
-              className="d-flex flex-wrap gap-2"
-            >
-              <ToggleButton
-                id="events-transport-any"
-                value={ANY}
-                variant="outline-primary"
-                className="rounded flex-grow-0"
-              >
-                {em?.any}
-              </ToggleButton>
-
-              {TRANSPORT_KINDS.map(({ kind, icon }) => (
-                <ToggleButton
-                  key={kind}
-                  id={`events-transport-${kind}`}
-                  value={kind}
-                  variant="outline-primary"
-                  className="rounded flex-grow-0"
-                >
-                  {icon} {rpm?.transportType[kind] ?? kind}
-                </ToggleButton>
-              ))}
-            </ToggleButtonGroup>
+              onChange={(next) => setTransport(fromAnyValue(next, transport))}
+              leading={{ id: 'any', value: ANY, label: em?.any }}
+            />
           </Form.Group>
 
           <Form.Group className="mb-3">
@@ -766,19 +744,18 @@ export default function EventsFilterModal({ show }: Props): ReactElement {
               {DIFFICULTY_ICON} {em?.form.difficulty}
             </Form.Label>
 
-            <ToggleButtonGroup
-              type="checkbox"
-              value={withAnyValue(difficulty)}
-              onChange={(next: string[]) =>
-                setDifficulty(fromAnyValue(next, difficulty))
-              }
-              className="d-flex flex-wrap gap-2"
-            >
+            <div className="d-flex flex-wrap gap-2">
               <ToggleButton
                 id="events-difficulty-any"
+                type="checkbox"
                 value={ANY}
                 variant="outline-primary"
-                className="rounded flex-grow-0"
+                checked={!difficulty.length}
+                onChange={(e) =>
+                  setDifficulty(
+                    toggleAny(difficulty, ANY, e.currentTarget.checked),
+                  )
+                }
               >
                 {em?.any}
               </ToggleButton>
@@ -787,14 +764,20 @@ export default function EventsFilterModal({ show }: Props): ReactElement {
                 <ToggleButton
                   key={d}
                   id={`events-difficulty-${d}`}
+                  type="checkbox"
                   value={d}
                   variant="outline-primary"
-                  className="rounded flex-grow-0"
+                  checked={difficulty.includes(d)}
+                  onChange={(e) =>
+                    setDifficulty(
+                      toggleAny(difficulty, d, e.currentTarget.checked),
+                    )
+                  }
                 >
                   {DIFFICULTY_ICONS[d]} {em?.difficulty[d]}
                 </ToggleButton>
               ))}
-            </ToggleButtonGroup>
+            </div>
           </Form.Group>
 
           <div className="d-flex flex-wrap gap-3 mb-3">
@@ -826,44 +809,42 @@ export default function EventsFilterModal({ show }: Props): ReactElement {
               {em?.filter.origin} <HintMark hint={em?.filter.originHint} />
             </Form.Label>
 
-            <ToggleButtonGroup
-              type="radio"
-              name="eventsImported"
-              value={
-                imported === undefined ? ANY : imported ? 'imported' : 'own'
-              }
-              onChange={(next: string) =>
-                setImported(next === ANY ? undefined : next === 'imported')
-              }
-              className="d-flex flex-wrap gap-2"
-            >
-              <ToggleButton
-                id="events-imported-any"
-                value={ANY}
-                variant="outline-primary"
-                className="rounded flex-grow-0"
+            <div>
+              <FitToggleButtonGroup
+                type="radio"
+                name="eventsImported"
+                value={
+                  imported === undefined ? ANY : imported ? 'imported' : 'own'
+                }
+                onChange={(next: string) =>
+                  setImported(next === ANY ? undefined : next === 'imported')
+                }
               >
-                {em?.any}
-              </ToggleButton>
+                <ToggleButton
+                  id="events-imported-any"
+                  value={ANY}
+                  variant="outline-primary"
+                >
+                  {em?.any}
+                </ToggleButton>
 
-              <ToggleButton
-                id="events-imported-own"
-                value="own"
-                variant="outline-primary"
-                className="rounded flex-grow-0"
-              >
-                {em?.filter.own}
-              </ToggleButton>
+                <ToggleButton
+                  id="events-imported-own"
+                  value="own"
+                  variant="outline-primary"
+                >
+                  {em?.filter.own}
+                </ToggleButton>
 
-              <ToggleButton
-                id="events-imported-yes"
-                value="imported"
-                variant="outline-primary"
-                className="rounded flex-grow-0"
-              >
-                {em?.filter.imported}
-              </ToggleButton>
-            </ToggleButtonGroup>
+                <ToggleButton
+                  id="events-imported-yes"
+                  value="imported"
+                  variant="outline-primary"
+                >
+                  {em?.filter.imported}
+                </ToggleButton>
+              </FitToggleButtonGroup>
+            </div>
           </Form.Group>
 
           <div className="d-flex flex-wrap gap-3">

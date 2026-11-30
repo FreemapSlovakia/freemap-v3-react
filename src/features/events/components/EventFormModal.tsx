@@ -11,7 +11,6 @@ import {
   mapDirtySelector,
   mapHasContentSelector,
 } from '@features/myMaps/model/selectors.js';
-import { useRoutePlannerMessages } from '@features/routePlanner/translations/useRoutePlannerMessages.js';
 import { PlaceName } from '@features/search/components/PlaceName.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
 import { FitToggleButtonGroup } from '@shared/components/FitButtonGroup.js';
@@ -37,14 +36,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import {
-  Alert,
-  Button,
-  Form,
-  InputGroup,
-  ToggleButton,
-  ToggleButtonGroup,
-} from 'react-bootstrap';
+import { Alert, Button, Form, InputGroup, ToggleButton } from 'react-bootstrap';
 import {
   FaBan,
   FaCalendarDay,
@@ -79,9 +71,9 @@ import {
   eventsStartPicked,
   type TripStats,
 } from '../model/actions.js';
-import { TRANSPORT_KINDS } from '../model/transports.js';
 import { tripStartOf, tripStatsOf } from '../model/tripStats.js';
 import { useEventsMessages } from '../translations/useEventsMessages.js';
+import { ActivityToggles } from './ActivityToggles.js';
 import { DIFFICULTY_ICON, DIFFICULTY_ICONS } from './difficultyIcons.js';
 
 type Props = { show: boolean };
@@ -263,8 +255,6 @@ export default function EventFormModal({ show }: Props): ReactElement {
   const confirmChoice = useConfirmChoice();
 
   const m = useMessages();
-
-  const rpm = useRoutePlannerMessages();
 
   const em = useEventsMessages();
 
@@ -1127,24 +1117,11 @@ export default function EventFormModal({ show }: Props): ReactElement {
           <Form.Group className="mb-3">
             <Form.Label className="d-block">{em?.form.transport}</Form.Label>
 
-            <ToggleButtonGroup
-              type="checkbox"
+            <ActivityToggles
+              idPrefix="event-transport"
               value={draft.transports}
-              onChange={(transports: string[]) => set({ transports })}
-              className="d-flex flex-wrap gap-2"
-            >
-              {TRANSPORT_KINDS.map(({ kind, icon }) => (
-                <ToggleButton
-                  key={kind}
-                  id={`event-transport-${kind}`}
-                  value={kind}
-                  variant="outline-primary"
-                  className="rounded flex-grow-0"
-                >
-                  {icon} {rpm?.transportType[kind] ?? kind}
-                </ToggleButton>
-              ))}
-            </ToggleButtonGroup>
+              onChange={(transports) => set({ transports })}
+            />
           </Form.Group>
 
           <Choice

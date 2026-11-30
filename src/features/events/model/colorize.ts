@@ -1,7 +1,7 @@
-import type { TransportTypeMsgKey } from '@shared/transportTypeDefs.js';
 import color from 'color';
 import z from 'zod';
 import type { Difficulty, EventSummary } from './actions.js';
+import type { TransportKind } from './transports.js';
 
 export const EventsColorizeBySchema = z.enum([
   'when',
@@ -45,20 +45,34 @@ export const MINE_COLORS = {
 
 export type MineCategory = keyof typeof MINE_COLORS;
 
-/** By family: walking greens, cycling blues, motor reds. */
-export const TRANSPORT_COLORS: Partial<Record<TransportTypeMsgKey, string>> = {
-  hiking: '#198754',
-  easyhike: '#20c997',
+/** By family: walking greens, cycling blues, winter purples, water teals. */
+export const TRANSPORT_COLORS: Record<TransportKind, string> = {
   foot: '#5c8a1e',
-  stroller: '#a3c94a',
+  hiking: '#198754',
+  'nordic-walking': '#20c997',
+  running: '#9acd32',
+  orienteering: '#a61e4d',
   bike: '#0d6efd',
   ebike: '#6ea8fe',
   gravelbike: '#0dcaf0',
   mtb: '#084298',
+  'mtb-gravity': '#052c65',
   racingbike: '#3d5afe',
-  car: '#dc3545',
-  car4wd: '#8b1e2b',
-  carnotoll: '#fd7e14',
+  'kick-scooter': '#74c0fc',
+  'ski-downhill': '#6f42c1',
+  'ski-xc': '#b197fc',
+  'ski-touring': '#4a2a8a',
+  'ski-backcountry': '#9d4edd',
+  snowshoeing: '#91a7ff',
+  'inline-skating': '#ffc107',
+  'ice-skating': '#e599f7',
+  swimming: '#3bc9db',
+  paddling: '#0b7285',
+  climbing: '#8b5a2b',
+  caving: '#212529',
+  paragliding: '#fd7e14',
+  'horse-riding': '#a0522d',
+  geocaching: '#dc3545',
   motorcycle: '#d63384',
 };
 
@@ -281,7 +295,7 @@ export function eventColor(
     case 'transport':
       return event.transports.length > 1
         ? SEVERAL_TRANSPORTS_COLOR
-        : (TRANSPORT_COLORS[event.transports[0] as TransportTypeMsgKey] ??
+        : (TRANSPORT_COLORS[event.transports[0] as TransportKind] ??
             MUTED_COLOR);
 
     case 'distance':

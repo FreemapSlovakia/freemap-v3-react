@@ -1,10 +1,8 @@
-import { useRoutePlannerMessages } from '@features/routePlanner/translations/useRoutePlannerMessages.js';
 import { GlyphMarker } from '@shared/components/GlyphMarker.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
 import { formatDuration } from '@shared/durationFormatter.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
-import type { TransportTypeMsgKey } from '@shared/transportTypeDefs.js';
 import { Fragment, type ReactElement, type ReactNode } from 'react';
 import {
   FaBan,
@@ -19,7 +17,7 @@ import {
 import { MdTrendingUp } from 'react-icons/md';
 import type { EventSummary } from '../model/actions.js';
 import type { EventsListTrait, EventsNearSort } from '../model/listSort.js';
-import { iconOfKind } from '../model/transports.js';
+import { iconOfKind, type TransportKind } from '../model/transports.js';
 import type { EventsMessages } from '../translations/EventsMessages.js';
 import { useEventsMessages } from '../translations/useEventsMessages.js';
 import { DIFFICULTY_ICONS } from './difficultyIcons.js';
@@ -84,8 +82,6 @@ type Props = {
 function useIndicators({ event, traits }: Props): Mark[] {
   const em = useEventsMessages();
 
-  const rpm = useRoutePlannerMessages();
-
   const marks: Mark[] = [];
 
   if (traits.has('transport')) {
@@ -96,7 +92,7 @@ function useIndicators({ event, traits }: Props): Mark[] {
       if (glyph) {
         marks.push({
           key: `t-${kind}`,
-          hint: rpm?.transportType[kind as TransportTypeMsgKey],
+          hint: em?.activity[kind as TransportKind] ?? kind,
           glyph,
         });
       }

@@ -1,5 +1,3 @@
-import type { RoutePlannerMessages } from '@features/routePlanner/translations/RoutePlannerMessages.js';
-import { useRoutePlannerMessages } from '@features/routePlanner/translations/useRoutePlannerMessages.js';
 import { formatScaleNumber } from '@shared/colorizers/colorize.js';
 import {
   LegendGradientBar,
@@ -49,7 +47,6 @@ type Swatch = { color: string; label: ReactNode };
 function swatchesOf(
   by: EventsColorizeBy,
   em: EventsMessages | undefined,
-  rpm: RoutePlannerMessages | undefined,
 ): Swatch[] {
   const c = em?.colorize;
 
@@ -57,10 +54,10 @@ function swatchesOf(
     case 'transport':
       return [
         ...TRANSPORT_KINDS.map(({ kind, icon }) => ({
-          color: TRANSPORT_COLORS[kind] ?? MUTED_COLOR,
+          color: TRANSPORT_COLORS[kind],
           label: (
             <>
-              {icon} {rpm?.transportType[kind]}
+              {icon} {em?.activity[kind]}
             </>
           ),
         })),
@@ -127,8 +124,6 @@ export function EventsLegend(): ReactElement | null {
 
   const em = useEventsMessages();
 
-  const rpm = useRoutePlannerMessages();
-
   const list = useAppSelector((state) => state.events.list);
 
   const selected = useAppSelector((state) => state.events.selected);
@@ -149,9 +144,7 @@ export function EventsLegend(): ReactElement | null {
     ),
   );
 
-  const swatches = swatchesOf(by, em, rpm).filter(({ color }) =>
-    used.has(color),
-  );
+  const swatches = swatchesOf(by, em).filter(({ color }) => used.has(color));
 
   const scale: EventScale | undefined =
     by in EVENT_SCALES
