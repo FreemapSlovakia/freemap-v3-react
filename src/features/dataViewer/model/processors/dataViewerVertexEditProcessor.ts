@@ -7,7 +7,7 @@ import {
   dataViewerSetVertexValues,
 } from '../actions.js';
 
-// A drag moves the vertex on every pointer move; one event per feature edited.
+// One event per feature edited, not per vertex change.
 let lastIndex: number | undefined;
 
 export const dataViewerVertexEditProcessor: Processor<

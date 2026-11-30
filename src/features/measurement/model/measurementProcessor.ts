@@ -45,7 +45,7 @@ export const measurementStale = (state: RootState) => {
   );
 };
 
-// `drawingMeasure` re-fires on every vertex add/drag of the same geometry, so
+// `drawingMeasure` re-fires on every vertex edit of the same geometry, so
 // tracking each one floods Matomo. Only report when the measured target changes.
 let lastMeasureKey: string | undefined;
 

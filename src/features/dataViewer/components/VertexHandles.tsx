@@ -63,20 +63,23 @@ const selectedCircularIcon = divIcon({
 });
 
 // Each handle is a DOM marker, so a many-vertex line would mount thousands of
-// them. Only handles within the (padded) viewport render, gated by how many
-// vertices are in view.
+// them. Only handles within the (padded) viewport render, padded so a pan shows
+// them before its moveend.
 const HANDLE_BOUNDS_PADDING = 0.5;
 
-// Above this many vertices in view the midpoint "insert" handles go first.
+// Above this many vertices in view the midpoint "insert" handles go.
 const MIDPOINT_VIEWPORT_LIMIT = 60;
 
-// Above this many they'd be too dense to grab; zoom in to edit.
-const VERTEX_VIEWPORT_LIMIT = 250;
+// At most this many vertex handles, those nearest the map's center.
+const VERTEX_HANDLE_LIMIT = 250;
 
-// Widened while handles are shown so a small pan doesn't flicker them.
+// Above this many vertices in view none get handles: they'd pile up
+// ungrabbable, and picking the nearest would sort them all on every pan.
+const VERTEX_VIEWPORT_LIMIT = 2000;
+
+// Widens both limits while their handles are shown, so a small pan doesn't
+// flicker them.
 const HANDLE_HYSTERESIS = 1.3;
-
-type HandleTier = 'all' | 'vertices' | 'none';
 
 const toLatLng = ([lon, lat]: Position): LatLngLiteral => ({
   lat: lat!,
@@ -142,6 +145,10 @@ export function VertexHandles({
   // its dragend — which would strand the URL-suspend and click-guard flags.
   const [dragging, setDragging] = useState<number | undefined>();
 
+  // Where the dragged vertex is; the store gets it on dragend only, as each
+  // move re-renders the whole feature, too slow on a long track.
+  const [dragAt, setDragAt] = useState<LatLngLiteral | undefined>();
+
   // A midpoint dragged out: the vertex lands where it is let go.
   const [midDrag, setMidDrag] = useState<
     { after: number; at: LatLngLiteral } | undefined
@@ -150,11 +157,15 @@ export function VertexHandles({
   useEffect(() => {
     if (dragging !== undefined && dragging >= vertices.length) {
       setDragging(undefined);
+
+      setDragAt(undefined);
     }
   }, [dragging, vertices.length]);
 
   // Either drag, cut off before its dragend (the handles unmounting under it),
   // still gives the URL and map clicks back.
+  // TODO a cut-off vertex drag drops its move rather than committing `dragAt`;
+  // a selection change mid-drag remounts the marker (its key) and strands it.
   const anyDrag = dragging !== undefined || midDrag !== undefined;
 
   useEffect(() => {
@@ -207,56 +218,96 @@ export function VertexHandles({
     },
   });
 
-  const tierRef = useRef<HandleTier>('all');
+  const midpointsRef = useRef(true);
+
+  const verticesRef = useRef(true);
 
   const midDragAfter = midDrag?.after;
 
-  const { shown, tier } = useMemo(() => {
+  // Apart from `shown`, so a selection or a drag doesn't redo the sort.
+  const { inBounds, nearest, withMidpoints, withVertices } = useMemo(() => {
     const padded = bounds.pad(HANDLE_BOUNDS_PADDING);
 
     const inBounds = vertices.map((p) => padded.contains(toLatLng(p)));
 
-    const inView = inBounds.filter(Boolean).length;
+    const candidates = vertices.flatMap((_, i) => (inBounds[i] ? [i] : []));
 
-    const prev = tierRef.current;
+    const withMidpoints =
+      candidates.length <=
+      (midpointsRef.current
+        ? MIDPOINT_VIEWPORT_LIMIT * HANDLE_HYSTERESIS
+        : MIDPOINT_VIEWPORT_LIMIT);
 
-    const tier: HandleTier =
-      inView >
-      (prev === 'none'
-        ? VERTEX_VIEWPORT_LIMIT
-        : VERTEX_VIEWPORT_LIMIT * HANDLE_HYSTERESIS)
-        ? 'none'
-        : inView >
-            (prev === 'all'
-              ? MIDPOINT_VIEWPORT_LIMIT * HANDLE_HYSTERESIS
-              : MIDPOINT_VIEWPORT_LIMIT)
-          ? 'vertices'
-          : 'all';
+    const withVertices =
+      candidates.length <=
+      (verticesRef.current
+        ? VERTEX_VIEWPORT_LIMIT * HANDLE_HYSTERESIS
+        : VERTEX_VIEWPORT_LIMIT);
 
-    const exempt = (i: number) => i === selectedVertex || i === dragging;
+    let nearest = new Set(candidates);
 
-    const shown = {
+    if (!withVertices) {
+      nearest = new Set();
+    } else if (candidates.length > VERTEX_HANDLE_LIMIT) {
+      const { lat, lng } = bounds.getCenter();
+
+      const cos = Math.cos((lat * Math.PI) / 180);
+
+      // TODO wrong across the antimeridian (lng not normalized).
+      const dist2 = (i: number) => {
+        const [lon, la] = vertices[i]!;
+
+        return ((lon! - lng) * cos) ** 2 + (la! - lat) ** 2;
+      };
+
+      nearest = new Set(
+        candidates
+          .map((i) => [i, dist2(i)] as const)
+          .toSorted((a, b) => a[1] - b[1])
+          .slice(0, VERTEX_HANDLE_LIMIT)
+          .map(([i]) => i),
+      );
+    }
+
+    return { inBounds, nearest, withMidpoints, withVertices };
+  }, [bounds, vertices]);
+
+  const shown = useMemo(
+    () => ({
       vertices: vertices.flatMap((_, i) =>
-        exempt(i) || (tier !== 'none' && inBounds[i]) ? [i] : [],
+        i === selectedVertex || i === dragging || nearest.has(i) ? [i] : [],
       ),
       // A midpoint follows the vertex it comes after; a ring has one more.
-      // The one being dragged stays whatever the tier, as a dragged vertex does.
+      // The one being dragged stays regardless, as a dragged vertex does; the
+      // dragged vertex's own two go, as their segments are moving.
       midpoints: vertices.flatMap((_, i) =>
         i === midDragAfter ||
-        (tier === 'all' &&
+        (withMidpoints &&
+          i !== dragging &&
+          (i + 1) % vertices.length !== dragging &&
           (i < vertices.length - 1 || (ring && vertices.length > 2)) &&
           (inBounds[i] || inBounds[(i + 1) % vertices.length]))
           ? [i]
           : [],
       ),
-    };
-
-    return { shown, tier };
-  }, [bounds, vertices, ring, selectedVertex, dragging, midDragAfter]);
+    }),
+    [
+      vertices,
+      inBounds,
+      nearest,
+      withMidpoints,
+      ring,
+      selectedVertex,
+      dragging,
+      midDragAfter,
+    ],
+  );
 
   useEffect(() => {
-    tierRef.current = tier;
-  }, [tier]);
+    midpointsRef.current = withMidpoints;
+
+    verticesRef.current = withVertices;
+  }, [withMidpoints, withVertices]);
 
   const [cursor, setCursor] = useState<LatLngLiteral | undefined>();
 
@@ -385,6 +436,18 @@ export function VertexHandles({
     return { lat: (a[1]! + b[1]!) / 2, lng: (a[0]! + b[0]!) / 2 };
   };
 
+  // Dotted: zero-length dashes, which only round caps draw. Thin lines would
+  // give faint dots.
+  const dotWeight = Math.max(previewStyle.weight, 3);
+
+  const dragPreviewStyle = {
+    ...previewStyle,
+    color,
+    weight: dotWeight,
+    lineCap: 'round' as const,
+    dashArray: `0 ${dotWeight * 1.6}`,
+  };
+
   return (
     <>
       {preview && (
@@ -412,12 +475,28 @@ export function VertexHandles({
 
       {midDrag && (
         <Polyline
-          pathOptions={{ ...previewStyle, dashArray: '4 6' }}
+          pathOptions={dragPreviewStyle}
           interactive={false}
           positions={[
             toLatLng(vertices[midDrag.after]!),
             midDrag.at,
             toLatLng(vertices[(midDrag.after + 1) % vertices.length]!),
+          ]}
+        />
+      )}
+
+      {dragging !== undefined && dragAt && (
+        <Polyline
+          pathOptions={dragPreviewStyle}
+          interactive={false}
+          positions={[
+            ...(dragging > 0 || ring
+              ? [toLatLng(vertices.at(dragging - 1)!)]
+              : []),
+            dragAt,
+            ...(dragging < vertices.length - 1 || ring
+              ? [toLatLng(vertices[(dragging + 1) % vertices.length]!)]
+              : []),
           ]}
         />
       )}
@@ -459,18 +538,35 @@ export function VertexHandles({
 
       {shown.vertices.map((i) => {
         // None for a ring.
-        const m = meta[i];
+        let m = meta[i];
+
+        if (m && i > 0 && dragging === i && dragAt) {
+          const prev = vertices[i - 1]!;
+
+          const at = lonLat(dragAt);
+
+          const segDist = distance(prev, at, { units: 'meters' });
+
+          m = {
+            segDist,
+            cumDist: meta[i - 1]!.cumDist + segDist,
+            azimuth: bearingToAzimuth(bearing(prev, at)),
+          };
+        }
 
         return (
           <Marker
             draggable
-            position={toLatLng(vertices[i]!)}
+            // Else each re-render during the drag snaps it back.
+            position={
+              dragging === i && dragAt ? dragAt : toLatLng(vertices[i]!)
+            }
             // A marker's icon can't be swapped in place, so the key does it.
             key={`v${i}${selectedVertex === i ? 's' : ''}`}
             icon={selectedVertex === i ? selectedCircularIcon : circularIcon}
             eventHandlers={{
               drag(e) {
-                moveTo(i, e.target.getLatLng());
+                setDragAt(e.target.getLatLng());
               },
               click() {
                 dispatch(
@@ -493,9 +589,12 @@ export function VertexHandles({
               dragend(e) {
                 setUrlUpdatingEnabled(true);
 
+                // The store first, so the marker can't snap back for a frame.
+                moveTo(i, e.target.getLatLng());
+
                 setDragging(undefined);
 
-                moveTo(i, e.target.getLatLng());
+                setDragAt(undefined);
 
                 handleDragEnd();
               },
