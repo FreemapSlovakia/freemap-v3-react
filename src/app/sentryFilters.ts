@@ -28,9 +28,10 @@ export const denyUrls: RegExp[] = [
   /^safari-web-extension:\/\//,
 ];
 
-// The obscura headless crawler; its errors mostly throw from app code, which
-// `denyUrls` can't catch since it checks only the throwing frame.
-const BOT_FRAME = /^<obscura:/;
+// The obscura headless crawler and Deno-based scrapers (`ext:core/…`); their
+// errors mostly throw from app code, which `denyUrls` can't catch since it
+// checks only the throwing frame.
+const BOT_FRAME = /^(<obscura:|ext:core\/)/;
 
 /** Whether any stack frame of the event comes from a known bot runtime. */
 export function isBotEvent(event: ErrorEvent): boolean {
