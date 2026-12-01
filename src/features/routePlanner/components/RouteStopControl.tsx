@@ -67,7 +67,7 @@ export function RouteStopControl({
   }
 
   return (
-    <>
+    <InputGroup className="w-auto flex-nowrap">
       <SelectDropdown
         value={stop?.kind ?? 'none'}
         name={rpm?.waypointStop.label}
@@ -114,31 +114,33 @@ export function RouteStopControl({
 
       {stop?.kind === 'overnight' && (
         <>
-          <InputGroup className="w-auto flex-nowrap">
-            <InputGroup.Text>{rpm?.waypointStop.continueAt}</InputGroup.Text>
-            <Form.Control
-              type="time"
-              value={stop.resume}
-              onChange={(e) => set({ ...stop, resume: e.currentTarget.value })}
-            />
-          </InputGroup>
-
           <NumberField
             key={`${index}-nights`}
             value={stop.nights}
             min={1}
             max={30}
-            width="4.5em"
+            width="3.25em"
             before={rpm?.waypointStop.nights}
             onValue={(nights) => set({ ...stop, nights })}
           />
+
+          <InputGroup.Text>{rpm?.waypointStop.continueAt}</InputGroup.Text>
+
+          <Form.Control
+            type="time"
+            value={stop.resume}
+            onChange={(e) => set({ ...stop, resume: e.currentTarget.value })}
+          />
         </>
       )}
-    </>
+    </InputGroup>
   );
 }
 
-/** A number taken once it is one the stop accepts; until then, what is typed. */
+/**
+ * A number taken once it is one the stop accepts; until then, what is typed.
+ * Parts of the enclosing input group.
+ */
 function NumberField({
   value,
   min,
@@ -161,7 +163,7 @@ function NumberField({
   const [typing, setTyping] = useState<string | null>(null);
 
   return (
-    <InputGroup className="w-auto flex-nowrap">
+    <>
       {before && <InputGroup.Text>{before}</InputGroup.Text>}
 
       <Form.Control
@@ -170,7 +172,8 @@ function NumberField({
         max={max}
         step={step}
         value={typing ?? value}
-        style={{ width }}
+        // `minWidth` lifts the global 100px floor on input-group fields.
+        style={{ width, minWidth: 0 }}
         onChange={(e) => {
           const text = e.currentTarget.value;
 
@@ -180,6 +183,6 @@ function NumberField({
       />
 
       {after && <InputGroup.Text>{after}</InputGroup.Text>}
-    </InputGroup>
+    </>
   );
 }
