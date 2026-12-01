@@ -120,7 +120,9 @@ Read off the account's own posts, so a new draft matches what is already there:
 - A link to `https://www.freemap.eu` — deep-linked with a `#map=…&layers=…` hash where the
   feature can be shown directly, which is stronger than the bare homepage.
 - 3–6 hashtags, closing: `#OpenStreetMap` almost always, plus `#hiking` / `#cycling` /
-  `#GIS` / `#OpenData` and the country tag in both languages (`#Croatia #Hrvatska`).
+  `#GIS` / `#OpenData` and the country tag in both languages (`#Croatia #Hrvatska`) — only
+  when the post is about that country; a feature demoed on a Slovak route gets none, or it
+  reads as Slovakia-only.
 - Credit the data source by name and licence when a post is about data.
 - **Say the mechanism in plain words.** This audience rewards knowing _how_ a feature works,
   but naming the plumbing is not the same as explaining it — `127.0.0.1` read as jargon even
