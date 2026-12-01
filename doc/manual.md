@@ -18,7 +18,7 @@ The in-app manual: Info & help → Manual, `#show=manual` (first chapter) or `#s
 
 - Address the reader formally and follow [translations.md](./translations.md).
 - Name a control exactly as the UI labels it — copy from `en.messages.tsx` / `<lang>.template.tsx`, bold for buttons and menu items (**Locate me**, **Kde som?**).
-- Don't make things act like persons: a tool, map, button or the app doesn't plan, find, offer, know or remember. Say what it is for or what the reader does with it — "Vyhľadávač trás slúži na naplánovanie trasy", not "Vyhľadávač trás naplánuje trasu"; "the button opens …" is fine for a plain UI effect.
+- Don't make things act like persons: a tool, map, button or the app doesn't plan, find, offer, know or remember. Say what it is for or what the reader does with it — "Vyhľadávač trás slúži na naplánovanie trasy", not "Vyhľadávač trás naplánuje trasu". Not even a button opens anything: "tlačidlom **Podrobnosti trasy** otvoríte …" or "stlačením tlačidla **Podrobnosti trasy** sa otvorí …".
 - In Slovak, no gendered pronoun for a thing beyond a plain `ho`/`ju` object — no possessive `jeho`/`jej` and no prepositional `naň`, `na ňu`, `v ňom`, `na nej`, `po ňu`, `zaň`, `ním`: name the thing instead. "Kliknutím na bod ho vyberiete a na lište výberu nájdete …", not "Na jeho lište je …"; "súčty až po túto zastávku", not "až po ňu"; "lišta nástroja", "autor fotky", "územie mapy".
 - Say what the reader does and sees, not how it works inside. `llms-*.md` holds the full facts; the manual picks what a user needs.
 - `##` headings split a chapter into sections; keep sections short.

@@ -152,6 +152,14 @@ Read off the account's own posts, so a new draft matches what is already there:
   `src/translations/sk.template.tsx` rather than translating it afresh, so a reader can find
   the thing by the words the post used — Predvoľby mapy, Krok priblíženia, Voľne, Objekty
   (POI), Vyhľadávač trás.
+- **Quote every button, tool and setting name** in „…“, as the app writes it: „Vyhľadávač
+  trás“, „Podrobnosti trasy“, „Nocľah“. Facebook has no bold to set them off.
+- **The reader is the subject; a control is the means.** "Tlačidlom „Podrobnosti trasy“
+  otvoríte itinerár" or "stlačením tlačidla „Podrobnosti trasy“ sa otvorí itinerár", not
+  "„Podrobnosti trasy“ otvoria itinerár". Data are no actors either:
+  "po prepnutí na „Počasie“ uvidíte teplotu", not "Počasie ukáže teplotu".
+- **Offer what the reader can do, don't predict it**: "pri zastávke môžete (viete) zadať",
+  not "pri zastávke zadáte".
 - Attaching a video makes Facebook publish the post as a reel; there is no choosing. See
   _What actually performs_ for when that is worth it.
 
