@@ -3,6 +3,7 @@ import type { UnknownAction } from '@reduxjs/toolkit';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
 import { Toolbar } from '@shared/components/Toolbar.js';
 import { useEscapeKbd } from '@shared/hooks/useEscapeKbd.js';
+import { useScrollClasses } from '@shared/hooks/useScrollClasses.js';
 import type { ReactElement, ReactNode } from 'react';
 import { Button } from 'react-bootstrap';
 import { FaTimes } from 'react-icons/fa';
@@ -29,24 +30,34 @@ export function PromptToolbar({
 
   const cancelKbd = useEscapeKbd(cancel);
 
+  const sc = useScrollClasses('horizontal');
+
   return (
-    <Toolbar className="mt-2">
-      <span className="px-1">{prompt}</span>
+    <div className="fm-ib-scroller fm-ib-scroller-top" ref={sc}>
+      <div />
 
-      {children}
+      <Toolbar className="mt-2">
+        <span className="px-1">{prompt}</span>
 
-      <LongPressTooltip priority={5} kbd={cancelKbd} label={m?.general.cancel}>
-        {({ label, labelClassName, props }) => (
-          <Button
-            variant="secondary"
-            onClick={() => dispatch(cancel)}
-            {...props}
-          >
-            <FaTimes />
-            <span className={labelClassName}>{label}</span>
-          </Button>
-        )}
-      </LongPressTooltip>
-    </Toolbar>
+        {children}
+
+        <LongPressTooltip
+          priority={5}
+          kbd={cancelKbd}
+          label={m?.general.cancel}
+        >
+          {({ label, labelClassName, props }) => (
+            <Button
+              variant="secondary"
+              onClick={() => dispatch(cancel)}
+              {...props}
+            >
+              <FaTimes />
+              <span className={labelClassName}>{label}</span>
+            </Button>
+          )}
+        </LongPressTooltip>
+      </Toolbar>
+    </div>
   );
 }

@@ -9,6 +9,7 @@ import { Toolbar } from '@shared/components/Toolbar.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useCanSaveSettings } from '@shared/hooks/useCanSaveSettings.js';
 import { useEscapeKbd } from '@shared/hooks/useEscapeKbd.js';
+import { useScrollClasses } from '@shared/hooks/useScrollClasses.js';
 import { layerLabel } from '@shared/layerName.js';
 import { isLayerInstalled } from '@shared/mapLibrary/installed.js';
 import type { ReactElement } from 'react';
@@ -58,6 +59,8 @@ export default function MapLibraryPreviewMenu(): ReactElement | null {
 
   const backKbd = useEscapeKbd(mapLibraryPreviewEnd({ keep: false }));
 
+  const sc = useScrollClasses('horizontal');
+
   if (!type || (!entry && !own)) {
     return null;
   }
@@ -81,7 +84,9 @@ export default function MapLibraryPreviewMenu(): ReactElement | null {
   };
 
   return (
-    <div>
+    <div className="fm-ib-scroller fm-ib-scroller-top" ref={sc}>
+      <div />
+
       <Toolbar className="mt-2">
         <div className="px-1 text-nowrap">
           {icon} {name}

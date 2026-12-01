@@ -965,6 +965,8 @@ export function Main(): ReactElement {
 
   const scLogo = useScrollClasses('horizontal');
 
+  const scEmbed = useScrollClasses('horizontal');
+
   const scMapControls = useScrollClasses('horizontal');
 
   const [setBottomBar, bottomBarLayout] = useStackedBar();
@@ -1196,57 +1198,64 @@ export function Main(): ReactElement {
               </div>
 
               {window.fmEmbedded && (trackFound || routeFound) && (
-                <Toolbar className="mx-2 mt-2">
-                  <ButtonToolbar>
-                    {trackFound && (
-                      <LongPressTooltip
-                        priority={5}
-                        label={m?.general.elevationProfile}
-                      >
-                        {({ label, labelClassName, props }) => (
-                          <Button
-                            variant="secondary"
-                            active={elevationChartTarget === 'track-viewer'}
-                            onClick={() =>
-                              dispatch(dataViewerToggleElevationChart())
-                            }
-                            {...props}
-                          >
-                            <FaChartArea />
-                            <span className={labelClassName}> {label}</span>
-                          </Button>
-                        )}
-                      </LongPressTooltip>
-                    )}
+                <div
+                  className="fm-ib-scroller fm-ib-scroller-top"
+                  ref={scEmbed}
+                >
+                  <div />
 
-                    {routeFound && (
-                      <LongPressTooltip
-                        priority={5}
-                        label={m?.general.elevationProfile}
-                      >
-                        {({ label, labelClassName, props }) => (
-                          <Button
-                            variant="secondary"
-                            onClick={() =>
-                              dispatch(
-                                elevationChartTarget === 'route-planner'
-                                  ? elevationChartClose()
-                                  : elevationChartOpen({
-                                      type: 'route-planner',
-                                    }),
-                              )
-                            }
-                            active={elevationChartTarget === 'route-planner'}
-                            {...props}
-                          >
-                            <FaChartArea />
-                            <span className={labelClassName}> {label}</span>
-                          </Button>
-                        )}
-                      </LongPressTooltip>
-                    )}
-                  </ButtonToolbar>
-                </Toolbar>
+                  <Toolbar className="mx-2 mt-2">
+                    <ButtonToolbar>
+                      {trackFound && (
+                        <LongPressTooltip
+                          priority={5}
+                          label={m?.general.elevationProfile}
+                        >
+                          {({ label, labelClassName, props }) => (
+                            <Button
+                              variant="secondary"
+                              active={elevationChartTarget === 'track-viewer'}
+                              onClick={() =>
+                                dispatch(dataViewerToggleElevationChart())
+                              }
+                              {...props}
+                            >
+                              <FaChartArea />
+                              <span className={labelClassName}> {label}</span>
+                            </Button>
+                          )}
+                        </LongPressTooltip>
+                      )}
+
+                      {routeFound && (
+                        <LongPressTooltip
+                          priority={5}
+                          label={m?.general.elevationProfile}
+                        >
+                          {({ label, labelClassName, props }) => (
+                            <Button
+                              variant="secondary"
+                              onClick={() =>
+                                dispatch(
+                                  elevationChartTarget === 'route-planner'
+                                    ? elevationChartClose()
+                                    : elevationChartOpen({
+                                        type: 'route-planner',
+                                      }),
+                                )
+                              }
+                              active={elevationChartTarget === 'route-planner'}
+                              {...props}
+                            >
+                              <FaChartArea />
+                              <span className={labelClassName}> {label}</span>
+                            </Button>
+                          )}
+                        </LongPressTooltip>
+                      )}
+                    </ButtonToolbar>
+                  </Toolbar>
+                </div>
               )}
 
               {/* The recorder's toasts, apart from its menu: a failure can null

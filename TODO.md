@@ -25,11 +25,12 @@ the surrounding context.
 ## Fitting toolbars (`FitScope`)
 
 - The header's toolbars fit their own width, which leaves out a docked panel,
-  but two CSS rules still follow the viewport: the search box's
+  but some rules still follow the viewport: the search box's
   `max-width: calc(100dvw - 160px)` and the logo's `max-width: 767px` swap
-  (`SearchMenu.module.css`), and the narrow map layers panel
+  (`SearchMenu.module.css`), the logo row hidden below `lg` while picking
+  (`d-none d-lg-block` in `Main.tsx`), and the narrow map layers panel
   (`MapLayersPanel.module.css`, `max-width: 575.98px`). With a wide docked panel
-  the top row can overflow. A container query on `.header` would fix both.
+  the top row can overflow. A container query on `.header` would fix these.
 - `FmModalFooter` collapses its labels by priority with a mechanism of its own
   (`FooterCollapse`, `FmCollapsibleLabel`). Moving it onto `useFitScope` would
   leave one mechanism and one meaning of a priority.

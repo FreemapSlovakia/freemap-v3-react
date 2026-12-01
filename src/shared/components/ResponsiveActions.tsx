@@ -249,9 +249,10 @@ export function ResponsiveActions({
         kind: 'action',
         props,
         index,
+        // Without a fold priority, or outside a fitting row, `showFrom` decides.
         inline:
           !props.menuWhenShared &&
-          (folded
+          (folded && props.foldPriority !== undefined
             ? props.showFrom !== 'never' && !folded.has(foldId(index))
             : isInline(props.showFrom)),
       });

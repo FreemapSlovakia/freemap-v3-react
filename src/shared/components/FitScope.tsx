@@ -23,8 +23,8 @@ type FitContextValue = {
 const FitContext = createContext<FitContextValue | null>(null);
 
 /**
- * Whether an item of the nearest {@link useFitScope} is collapsed — always, in
- * a scope, without a priority; undefined outside one, where the caller decides.
+ * Whether an item of the nearest {@link useFitScope} is collapsed; undefined
+ * outside a scope or without a priority, where the caller decides on its own.
  */
 export function useFitCollapsed(
   priority: number | undefined,
@@ -47,7 +47,7 @@ export function useFitCollapsed(
     return register(key, priority, kind);
   }, [register, key, priority, kind]);
 
-  return ctx ? priority === undefined || ctx.collapsed.has(key) : undefined;
+  return ctx && priority !== undefined ? ctx.collapsed.has(key) : undefined;
 }
 
 /** Several items registered by one component, such as a row of actions. */
@@ -58,24 +58,21 @@ export function useFitCollapsedSet(
 
   const register = ctx?.register;
 
-  const itemsRef = useRef(items);
-
-  itemsRef.current = items;
-
-  // A stable dependency for a list rebuilt on every render.
+  // A stable dependency for a list rebuilt on every render; ids hold no spaces.
   const signature = items
     .map(({ id, priority, kind }) => `${id} ${priority} ${kind}`)
     .join('\n');
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `signature` stands for the items read from the ref
   useLayoutEffect(() => {
-    if (!register) {
+    if (!register || !signature) {
       return;
     }
 
-    const unregister = itemsRef.current.map(({ id, priority, kind }) =>
-      register(id, priority, kind),
-    );
+    const unregister = signature.split('\n').map((line) => {
+      const [id = '', priority, kind] = line.split(' ');
+
+      return register(id, Number(priority), kind as Kind);
+    });
 
     return () => {
       for (const fn of unregister) {
@@ -199,6 +196,11 @@ export function useFitScope(): {
     if (top !== undefined && !items.current.has(top)) {
       setStack(stack.slice(0, -1));
 
+      return;
+    }
+
+    // A hidden row (`d-none`) has no room to fit into; it keeps its state.
+    if (content.getClientRects().length === 0) {
       return;
     }
 

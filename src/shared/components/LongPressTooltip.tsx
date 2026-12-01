@@ -144,17 +144,17 @@ export function LongPressTooltip({
 
   const matches = useBreakpointMatches();
 
-  // Undefined outside a fitting row, where the breakpoint decides.
   const collapsed = useFitCollapsed(
     hideLabel === undefined ? priority : undefined,
     'label',
     fitId,
   );
 
-  // Named through the tooltip alone where nothing prints the label.
+  // Named through the tooltip alone where nothing prints the label. Without a
+  // priority, or outside a fitting row, the breakpoint decides.
   const labelHidden =
     hideLabel ??
-    collapsed ??
+    (priority === undefined ? undefined : collapsed) ??
     (breakpoint === undefined || (breakpoint !== 'xs' && !matches[breakpoint]));
 
   const handleStart = useCallback(
