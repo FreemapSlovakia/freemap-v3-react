@@ -770,7 +770,7 @@ export default function RoutePlannerMenu(): ReactElement {
               ]
             }
             name={rpm?.modeLabel}
-            breakpoint="md"
+            breakpoint="lg"
           >
             {({ props, label, labelClassName }) => (
               <Dropdown.Toggle id="mode" variant="secondary" {...props}>
@@ -811,7 +811,7 @@ export default function RoutePlannerMenu(): ReactElement {
       {activeTTDef?.api === 'osrm' && (
         <SelectDropdown
           id="mode"
-          breakpoint="md"
+          breakpoint="lg"
           name={rpm?.modeLabel}
           value={activeMode}
           onSelect={(mode) => {
@@ -1003,7 +1003,7 @@ export default function RoutePlannerMenu(): ReactElement {
       {routeFound && (
         <SelectDropdown
           id="route-colorizing-mode"
-          breakpoint="md"
+          breakpoint="lg"
           toggleIcon={<FaPalette />}
           name={cm?.colorizeBy}
           value={colorizeBy ?? 'none'}
@@ -1066,7 +1066,7 @@ export default function RoutePlannerMenu(): ReactElement {
             // Breakpoints, not `fit`: this toolbar wraps onto a line of its
             // own, where measuring what fits has no stable answer.
             showFrom="lg"
-            showLabelFrom="xl"
+            showLabelFrom="xxl"
             active={elevationProfileIsVisible}
             onClick={() => {
               dispatch(
@@ -1084,7 +1084,7 @@ export default function RoutePlannerMenu(): ReactElement {
           <Action
             label={rpm?.itinerary.button}
             icon={<TbListDetails />}
-            showLabelFrom="xl"
+            showLabelFrom="xxl"
             requiresOnline={routePanelShowsWeather}
             active={routePanelOpen}
             onClick={() => {
