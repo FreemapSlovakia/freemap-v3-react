@@ -63,7 +63,7 @@ export function PickingMenu({
 
           {onConfirm && (
             <LongPressTooltip
-              breakpoint="sm"
+              priority={5}
               label={confirmLabel ?? m?.general.ok}
             >
               {({ label, labelClassName, props }) => (
@@ -81,7 +81,7 @@ export function PickingMenu({
           )}
 
           <LongPressTooltip
-            breakpoint="sm"
+            priority={5}
             label={m?.general.cancel}
             kbd={cancelKbd}
           >

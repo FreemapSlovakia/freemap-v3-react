@@ -83,7 +83,7 @@ export default function DataViewerVertexSelection(): ReactElement | null {
       label={ring ? m?.selections.polygonPoint : m?.selections.linePoint}
       deletable={vertices.length > (ring ? 3 : 2)}
     >
-      <LongPressTooltip breakpoint="sm" label={dvm?.vertex.menuItem}>
+      <LongPressTooltip priority={5} label={dvm?.vertex.menuItem}>
         {({ label, labelClassName, props }) => (
           <Button
             variant="secondary"
@@ -99,7 +99,7 @@ export default function DataViewerVertexSelection(): ReactElement | null {
       </LongPressTooltip>
 
       {line && isCutVertex(line, part, vertex) && (
-        <LongPressTooltip breakpoint="sm" label={dm?.split}>
+        <LongPressTooltip priority={5} label={dm?.split}>
           {({ label, labelClassName, props }) => (
             <Button
               variant="secondary"
@@ -122,7 +122,7 @@ export default function DataViewerVertexSelection(): ReactElement | null {
       )}
 
       {lineEnd && trackLineFeatures(trackGeojson).length > 1 && (
-        <LongPressTooltip breakpoint="sm" label={dm?.join}>
+        <LongPressTooltip priority={5} label={dm?.join}>
           {({ label, labelClassName, props }) => (
             <Button
               variant="secondary"
@@ -149,7 +149,7 @@ export default function DataViewerVertexSelection(): ReactElement | null {
       )}
 
       {lineEnd && (
-        <LongPressTooltip breakpoint="sm" label={dm?.continue}>
+        <LongPressTooltip priority={5} label={dm?.continue}>
           {({ label, labelClassName, props }) => (
             <Button
               variant="secondary"

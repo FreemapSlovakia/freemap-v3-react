@@ -229,7 +229,7 @@ export function DataViewerMenu(): ReactElement {
     <ToolMenu tool="import-file">
       {/* Drawing is a mode of this toolbar: picking one takes map clicks. */}
       <SelectDropdown
-        breakpoint="lg"
+        priority={3}
         name={m?.general.drawingTool}
         value={drawTool ?? 'none'}
         onSelect={(tool) => {
@@ -259,7 +259,7 @@ export function DataViewerMenu(): ReactElement {
       />
 
       {canUpload && (
-        <LongPressTooltip breakpoint="sm" label={tvm?.upload}>
+        <LongPressTooltip priority={5} label={tvm?.upload}>
           {({ label, labelClassName, props }) => (
             <Button
               variant={hasTrack ? 'secondary' : 'primary'}
@@ -281,7 +281,7 @@ export function DataViewerMenu(): ReactElement {
       {hasLines && (
         <SelectDropdown
           id="colorizing_mode"
-          breakpoint="lg"
+          priority={3}
           toggleIcon={<FaPalette />}
           name={cm?.colorizeBy}
           value={colorizeTrackBy ?? 'none'}

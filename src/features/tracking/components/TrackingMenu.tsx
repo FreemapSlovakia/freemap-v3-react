@@ -114,7 +114,7 @@ export function TrackingMenu(): ReactElement {
   return (
     <ToolMenu tool="tracking">
       <LongPressTooltip
-        breakpoint="md"
+        priority={4}
         label={tm?.trackedDevices.button}
         kbd="g w"
       >
@@ -134,7 +134,7 @@ export function TrackingMenu(): ReactElement {
 
       {/* Watched devices are kept in the browser, so that list is edited
             offline too; a device of one's own lives on the server. */}
-      <LongPressTooltip breakpoint="md" label={tm?.devices.button} kbd="g d">
+      <LongPressTooltip priority={4} label={tm?.devices.button} kbd="g d">
         {({ label, labelClassName, props }) => (
           <Button
             variant="secondary"
@@ -150,7 +150,7 @@ export function TrackingMenu(): ReactElement {
 
       <SelectDropdown
         id="tracking_visual"
-        breakpoint="lg"
+        priority={3}
         toggleIcon={<FaRegEye />}
         name={m?.general.visual}
         value={display}
@@ -172,7 +172,7 @@ export function TrackingMenu(): ReactElement {
 
       <SelectDropdown
         id="tracking_colorize"
-        breakpoint="lg"
+        priority={3}
         toggleIcon={<FaPalette />}
         name={cm?.colorizeBy}
         value={colorizeBy ?? 'none'}

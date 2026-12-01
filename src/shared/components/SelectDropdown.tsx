@@ -1,4 +1,3 @@
-import type { Breakpoint } from '@shared/breakpoints.js';
 import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
 import { MenuGutter } from '@shared/components/MenuGutter.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
@@ -51,11 +50,10 @@ type Props = {
    */
   name?: ReactNode;
   /**
-   * Below this breakpoint the toggle label collapses into a long-press/hover
-   * tooltip. Omit for an icon-only toggle whose label lives only in the tooltip.
-   * Ignored when `asSelect` is set (the label is always visible).
+   * The toggle label's priority in a fitting row; see `LongPressTooltip`. Omit
+   * for an icon-only toggle. Ignored by `asSelect`, whose label always shows.
    */
-  breakpoint?: Breakpoint;
+  priority?: number;
   /** Toggle keyboard hint shown in the tooltip. */
   kbd?: string;
   /**
@@ -81,7 +79,7 @@ type Props = {
 /**
  * A `<Dropdown>` that behaves like a `<select>`: pick one option, the current
  * one is highlighted. The toggle shows an icon plus a label that, away from
- * `asSelect`, collapses into a `LongPressTooltip` below `breakpoint`.
+ * `asSelect`, collapses into a `LongPressTooltip` by its `priority`.
  */
 export function SelectDropdown({
   value,
@@ -90,7 +88,7 @@ export function SelectDropdown({
   toggleIcon,
   toggleLabel,
   name,
-  breakpoint,
+  priority,
   kbd,
   toggleClassName,
   toggleHint,
@@ -120,7 +118,7 @@ export function SelectDropdown({
         </Dropdown.Toggle>
       ) : (
         <LongPressTooltip
-          breakpoint={breakpoint}
+          priority={priority}
           label={label ?? undefined}
           name={name}
           kbd={kbd}

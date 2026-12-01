@@ -64,7 +64,7 @@ export default function ObjectsMenu(): ReactElement {
 
       <Toolbar className="mt-2">
         <ButtonToolbar>
-          <LongPressTooltip label={m?.tools.objects} breakpoint="sm">
+          <LongPressTooltip label={m?.tools.objects} priority={5}>
             {({ props, label, labelClassName }) => (
               <span
                 className="align-self-center d-inline-flex align-items-center gap-2 px-1 py-2 my-n2"

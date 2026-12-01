@@ -13,7 +13,7 @@ import {
   useState,
 } from 'react';
 import { Overlay, Tooltip } from 'react-bootstrap';
-import { breakpointPriority, useFitCollapsed } from './FitScope.js';
+import { useFitCollapsed } from './FitScope.js';
 
 const InTooltip = createContext(false);
 
@@ -66,7 +66,10 @@ type Props = {
    */
   name?: ReactNode;
   delay?: number;
+  /** Outside a fitting row (see `FitScope`): the label shows from this width up. */
   breakpoint?: Breakpoint;
+  /** In a fitting row: a higher number keeps the label longer; none, tooltip only. */
+  priority?: number;
   kbd?: string;
   /**
    * A line under the label — what the control's own words don't say (e.g. that
@@ -106,6 +109,7 @@ export function LongPressTooltip({
   hint,
   delay = 500,
   breakpoint,
+  priority,
   hideLabel,
   toggleOnClick,
   disabled,
@@ -140,16 +144,14 @@ export function LongPressTooltip({
 
   const matches = useBreakpointMatches();
 
-  // In a fitting row the breakpoint is only a priority; the row decides.
+  // Undefined outside a fitting row, where the breakpoint decides.
   const collapsed = useFitCollapsed(
-    hideLabel === undefined ? breakpointPriority(breakpoint) : undefined,
+    hideLabel === undefined ? priority : undefined,
     'label',
     fitId,
   );
 
-  // Named through the tooltip alone where no breakpoint prints the label; the
-  // matches may be a panel's own width rather than the viewport's, so the class
-  // is decided here rather than by a `d-{bp}-inline` utility.
+  // Named through the tooltip alone where nothing prints the label.
   const labelHidden =
     hideLabel ??
     collapsed ??

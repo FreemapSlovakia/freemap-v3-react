@@ -35,11 +35,7 @@ export function PromptToolbar({
 
       {children}
 
-      <LongPressTooltip
-        breakpoint="sm"
-        kbd={cancelKbd}
-        label={m?.general.cancel}
-      >
+      <LongPressTooltip priority={5} kbd={cancelKbd} label={m?.general.cancel}>
         {({ label, labelClassName, props }) => (
           <Button
             variant="secondary"

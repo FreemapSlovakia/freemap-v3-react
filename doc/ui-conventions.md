@@ -164,6 +164,21 @@ react-bootstrap's own. Biome's `noRestrictedImports` refuses react-bootstrap's
 it that the user takes — a link, a shortcut, a button that replaces the view —
 goes through `askBeforeClosing`.
 
+## Toolbar labels and folding
+
+A `Toolbar` or `FloatingWindowControls` row fits itself (`FitScope`): while its
+content is wider than the room, it hides labels and folds actions into the ⋮,
+lowest priority first, and brings them back as room returns. In such a row a
+label takes `priority` (`LongPressTooltip`, `SelectDropdown`, `SliderDropdown`,
+or `useFitCollapsed` for a piece of text of its own) and an `Action` takes
+`foldPriority` and `labelPriority`;
+a higher number stays longer, and at equal priority a label goes before an
+action folds. No priority means tooltip-only for a label and never folding for
+an action; `showFrom="never"` keeps an action in the ⋮. The tool's own name
+uses 5, so 4 and below give way first. Outside such a row — modals, panels,
+lists — a `LongPressTooltip`'s `breakpoint` and an `Action`'s `showFrom` apply
+instead, against the screen's width.
+
 ## Modal footers
 
 A footer's buttons sit in a `flex-wrap: wrap` row, so on a phone — and in a

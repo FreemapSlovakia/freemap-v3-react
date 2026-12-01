@@ -113,7 +113,7 @@ export default function WeatherRadarMenu() {
         <ButtonToolbar>
           <LongPressTooltip
             label={m?.mapLayers.letters[RADAR_LAYER]}
-            breakpoint="sm"
+            priority={5}
           >
             {({ props, label, labelClassName }) => (
               <span
@@ -172,7 +172,7 @@ export default function WeatherRadarMenu() {
               <RadarTimeline />
 
               <Dropdown onSelect={handleSettingsSelect} autoClose="outside">
-                <LongPressTooltip label={wm?.settings} breakpoint="xxl">
+                <LongPressTooltip label={wm?.settings} priority={1}>
                   {({ props, label, labelClassName }) => (
                     <Dropdown.Toggle variant="secondary" {...props}>
                       <FaCog /> <span className={labelClassName}>{label}</span>

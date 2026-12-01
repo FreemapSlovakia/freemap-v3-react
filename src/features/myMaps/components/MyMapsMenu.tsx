@@ -4,7 +4,7 @@ import { MapEventsButton } from '@features/events/components/MapEventsButton.js'
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
-import { useBreakpointMatches } from '@shared/breakpoints.js';
+import { useFitCollapsed } from '@shared/components/FitScope.js';
 import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
@@ -123,8 +123,6 @@ export function MyMapsMenu(): ReactElement {
 
   const sc = useScrollClasses('horizontal');
 
-  const { sm, md } = useBreakpointMatches();
-
   const mapName = activeMap?.name ?? '???';
 
   const [hidden, setHidden] = usePersistentBoolean('fm.myMapsMenu.collapsed');
@@ -136,17 +134,12 @@ export function MyMapsMenu(): ReactElement {
       <Toolbar className="mt-2">
         <ButtonToolbar>
           <LongPressTooltip
-            breakpoint="xl"
+            priority={2}
             label={
-              // Below `sm` the readout next to the button is hidden, so the
-              // tooltip is the only place left to tell which map is active.
-              sm ? (
-                m?.tools.myMaps
-              ) : (
-                <>
-                  <Text k="tools.myMaps" /> ({mapName})
-                </>
-              )
+              // The readout beside it may be collapsed.
+              <>
+                <Text k="tools.myMaps" /> ({mapName})
+              </>
             }
           >
             {({ labelClassName, props }) => (
@@ -161,30 +154,7 @@ export function MyMapsMenu(): ReactElement {
             )}
           </LongPressTooltip>
 
-          {/* The readout is capped and ellipsized, and below `md` it drops the
-              prefix, so the tooltip carries the whole thing unabbreviated. */}
-          <LongPressTooltip
-            label={
-              <>
-                <Text k="tools.myMap" />: {mapName}
-              </>
-            }
-          >
-            {({ props }) => (
-              <span
-                className={`${classes['name']} ps-1 align-self-center ${sm ? 'd-inline-block' : 'd-none'} text-truncate`}
-                {...props}
-              >
-                {md && (
-                  <span>
-                    <Text k="tools.myMap" />:{' '}
-                  </span>
-                )}
-
-                <b>{mapName}</b>
-              </span>
-            )}
-          </LongPressTooltip>
+          <ActiveMapName mapName={mapName} />
 
           {dirty && (
             <UnsavedWarningIcon
@@ -200,7 +170,7 @@ export function MyMapsMenu(): ReactElement {
           )}
 
           {!hidden && (
-            <LongPressTooltip breakpoint="xl" label={mm?.save}>
+            <LongPressTooltip priority={2} label={mm?.save}>
               {({ label, labelClassName, props }) => (
                 <Button
                   variant={dirty ? 'primary' : 'secondary'}
@@ -215,7 +185,7 @@ export function MyMapsMenu(): ReactElement {
           )}
 
           {!hidden && dirty && (
-            <LongPressTooltip breakpoint="xl" label={mm?.reload}>
+            <LongPressTooltip priority={2} label={mm?.reload}>
               {({ label, labelClassName, props }) => (
                 <Button variant="secondary" onClick={handleReload} {...props}>
                   <FaSync />
@@ -226,7 +196,7 @@ export function MyMapsMenu(): ReactElement {
           )}
 
           {!hidden && (
-            <LongPressTooltip breakpoint="xl" label={mm?.disconnect}>
+            <LongPressTooltip priority={2} label={mm?.disconnect}>
               {({ label, labelClassName, props }) => (
                 <Dropdown as={ButtonGroup} align="end" {...props}>
                   <Button
@@ -284,5 +254,37 @@ export function MyMapsMenu(): ReactElement {
         </ButtonToolbar>
       </Toolbar>
     </div>
+  );
+}
+
+/** The active map's name, capped and ellipsized; the tooltip has it whole. */
+function ActiveMapName({ mapName }: { mapName: string }): ReactElement {
+  const prefixHidden = useFitCollapsed(4, 'label');
+
+  const nameHidden = useFitCollapsed(5, 'label');
+
+  return (
+    <LongPressTooltip
+      label={
+        <>
+          <Text k="tools.myMap" />: {mapName}
+        </>
+      }
+    >
+      {({ props }) => (
+        <span
+          className={`${classes['name']} ps-1 align-self-center ${nameHidden ? 'd-none' : 'd-inline-block'} text-truncate`}
+          {...props}
+        >
+          {!prefixHidden && (
+            <span>
+              <Text k="tools.myMap" />:{' '}
+            </span>
+          )}
+
+          <b>{mapName}</b>
+        </span>
+      )}
+    </LongPressTooltip>
   );
 }

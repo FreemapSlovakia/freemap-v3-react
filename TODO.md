@@ -22,14 +22,20 @@ the surrounding context.
   but the array/coordinate-heavy hotspots are now cleaned up against it (error
   count 348 → ~180).
 
-## Header breakpoints vs. viewport CSS
+## Fitting toolbars (`FitScope`)
 
-The header's controls collapse against its own width (`useBreakpointWidth` in
-`Main.tsx`), which leaves out a docked panel, but two CSS rules still follow the
-viewport: the search box's `max-width: calc(100dvw - 160px)` and the logo's
-`max-width: 767px` swap (`SearchMenu.module.css`), and the narrow map layers
-panel (`MapLayersPanel.module.css`, `max-width: 575.98px`). With a wide docked
-panel the top row can overflow. A container query on `.header` would fix both.
+- The header's toolbars fit their own width, which leaves out a docked panel,
+  but two CSS rules still follow the viewport: the search box's
+  `max-width: calc(100dvw - 160px)` and the logo's `max-width: 767px` swap
+  (`SearchMenu.module.css`), and the narrow map layers panel
+  (`MapLayersPanel.module.css`, `max-width: 575.98px`). With a wide docked panel
+  the top row can overflow. A container query on `.header` would fix both.
+- `FmModalFooter` collapses its labels by priority with a mechanism of its own
+  (`FooterCollapse`, `FmCollapsibleLabel`). Moving it onto `useFitScope` would
+  leave one mechanism and one meaning of a priority.
+- Each scope measures in its own layout effect, two forced reflows each, so a
+  window resize costs about two per toolbar. One shared observer reading all
+  rows before writing any would batch them.
 
 ## Lint: Biome rules kept off
 

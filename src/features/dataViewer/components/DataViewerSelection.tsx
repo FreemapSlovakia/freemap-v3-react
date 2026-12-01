@@ -274,7 +274,7 @@ export default function DataViewerSelection(): ReactElement | null {
         {/* Only a finger ever gets this far: a pointer that can hover cuts
             where it points, and leaves nothing to confirm. */}
         {splitPoint && (
-          <LongPressTooltip breakpoint="sm" label={dvm?.split.here}>
+          <LongPressTooltip priority={5} label={dvm?.split.here}>
             {({ label, labelClassName, props }) => (
               <Button
                 variant="primary"
@@ -469,7 +469,7 @@ export default function DataViewerSelection(): ReactElement | null {
       >
         {(drawing || cuttingHole) && (
           <LongPressTooltip
-            breakpoint="sm"
+            priority={5}
             label={cuttingHole ? m?.general.cancel : dm?.stopDrawing}
             kbd={stopKbd}
           >
@@ -502,7 +502,7 @@ export default function DataViewerSelection(): ReactElement | null {
             <Action
               icon={<FaTag />}
               label={dm?.modify}
-              showLabelFrom="md"
+              labelPriority={4}
               onClick={() => {
                 dispatch(setActiveModal({ type: 'data-viewer-properties' }));
               }}
@@ -513,7 +513,7 @@ export default function DataViewerSelection(): ReactElement | null {
             <Action
               icon={<FaChartArea />}
               label={m?.general.elevationProfile}
-              showLabelFrom="md"
+              labelPriority={4}
               active={elevationChartActive}
               onClick={() => {
                 dispatch(dataViewerToggleElevationChart());
@@ -527,8 +527,8 @@ export default function DataViewerSelection(): ReactElement | null {
             <Action
               icon={<FaInfoCircle />}
               label={dvm?.moreInfo}
-              showFrom="sm"
-              showLabelFrom="md"
+              foldPriority={5}
+              labelPriority={4}
               active={showInfo}
               onClick={() => {
                 dispatch(dataViewerSetShowInfo(!showInfo));
@@ -564,8 +564,8 @@ export default function DataViewerSelection(): ReactElement | null {
             <Action
               icon={<TbArrowsJoin />}
               label={dvm?.join.action}
-              showFrom="md"
-              showLabelFrom="lg"
+              foldPriority={4}
+              labelPriority={3}
               // The two ways of joining differ in the result, so neither is the
               // one a press means: the button asks which before it arms.
               menuOnly

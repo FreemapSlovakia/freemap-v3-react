@@ -21,6 +21,7 @@ export function RouteDepartureControl({
     <InputGroup className={className ?? 'w-auto flex-nowrap'}>
       <LongPressTooltip
         breakpoint="sm"
+        priority={5}
         label={rpm?.departureLabel}
         hint={rpm?.departureHint}
       >

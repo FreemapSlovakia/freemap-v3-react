@@ -1,9 +1,6 @@
 import type { SelectCallback } from '@restart/ui/types';
 import { type Breakpoint, useBreakpointMatches } from '@shared/breakpoints.js';
-import {
-  breakpointPriority,
-  useFitCollapsedSet,
-} from '@shared/components/FitScope.js';
+import { useFitCollapsedSet } from '@shared/components/FitScope.js';
 import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
 import { SubmenuHeader } from '@shared/components/SubmenuHeader.js';
 import clsx from 'clsx';
@@ -39,17 +36,17 @@ export type ActionProps = {
   label: ReactNode;
   icon?: ReactNode;
   /**
-   * Render this action as an inline button from this breakpoint up; below it the
-   * action collapses into the dropdown. Omit (or `xs`) to keep it always inline,
-   * `never` to keep it always in the dropdown. A larger breakpoint means lower
-   * priority — the action collapses sooner.
+   * Outside a fitting row: inline from this breakpoint up, packed below it;
+   * omit (or `xs`) for always inline. `never` keeps it packed anywhere.
    */
   showFrom?: Breakpoint | 'never';
   /**
-   * Also print the label next to the icon of the inline button from this
-   * breakpoint up. Omit to keep the inline button icon-only.
+   * In a fitting row: a higher number stays inline longer; none never folds.
+   * See `FitScope`.
    */
-  showLabelFrom?: Breakpoint;
+  foldPriority?: number;
+  /** In a fitting row: a higher number keeps the label longer; none, icon only. */
+  labelPriority?: number;
   /**
    * The action goes to the server: offline it is disabled, and in the packed
    * menu — where it has a label to sit beside — it is badged with the reason.
@@ -147,8 +144,8 @@ type Props = {
 };
 
 /**
- * Inside a fitting row (`Toolbar`, `FloatingWindowControls`) actions fold by
- * what fits, lowest `showFrom` priority first; elsewhere by the breakpoints.
+ * In a fitting row (`Toolbar`, `FloatingWindowControls`) actions fold by what
+ * fits, lowest `foldPriority` first; elsewhere by `showFrom`.
  */
 export function ResponsiveActions({
   children,
@@ -179,12 +176,11 @@ export function ResponsiveActions({
 
   Children.forEach(children, (child, index) => {
     if (isValidElement(child) && child.type === Action) {
-      const { showFrom, menuWhenShared } = child.props as ActionProps;
+      const { showFrom, menuWhenShared, foldPriority } =
+        child.props as ActionProps;
 
       const priority =
-        showFrom === 'never' || menuWhenShared
-          ? undefined
-          : breakpointPriority(showFrom);
+        showFrom === 'never' || menuWhenShared ? undefined : foldPriority;
 
       if (priority !== undefined) {
         foldItems.push({ id: foldId(index), priority, kind: 'fold' });
@@ -337,7 +333,8 @@ export function ResponsiveActions({
       label,
       icon,
       showFrom,
-      showLabelFrom,
+      foldPriority: _foldPriority,
+      labelPriority,
       variant: ownVariant,
       requiresOnline,
       disabled,
@@ -403,13 +400,13 @@ export function ResponsiveActions({
       return menu ? split(button) : button;
     };
 
-    // An inline action is icon-only unless `showLabelFrom` prints the label
-    // beside the icon; where the label is hidden it shows in the tooltip.
+    // An inline action is icon-only unless `labelPriority` prints the label
+    // beside the icon; where hidden it shows in the tooltip.
     return icon ? (
       <LongPressTooltip
         key={key}
         label={label}
-        breakpoint={showLabelFrom}
+        priority={labelPriority}
         fitId={`${foldId(key)}:label`}
         name={menuLabel}
       >
@@ -417,7 +414,7 @@ export function ResponsiveActions({
           const content = (
             <>
               {icon}
-              {showLabelFrom && (
+              {labelPriority !== undefined && (
                 <span className={labelClassName}> {tipLabel}</span>
               )}
             </>

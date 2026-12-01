@@ -55,7 +55,7 @@ export default function ChangesetsMenu(): ReactElement {
     <ToolMenu tool="changesets">
       <SelectDropdown
         id="days"
-        breakpoint="lg"
+        priority={3}
         disabled={!online}
         toggleIcon={<FaHistory />}
         name={cm?.timeWindow}

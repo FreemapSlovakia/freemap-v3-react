@@ -227,7 +227,7 @@ export default function GalleryMenu() {
 
         <Toolbar className="mt-2">
           <ButtonToolbar>
-            <LongPressTooltip label={m?.tools.photos} breakpoint="sm">
+            <LongPressTooltip label={m?.tools.photos} priority={5}>
               {({ props, label, labelClassName }) => (
                 <span
                   className="align-self-center d-inline-flex align-items-center gap-2 px-1 py-2 my-n2"
@@ -243,7 +243,7 @@ export default function GalleryMenu() {
 
             {!hidden && (
               <>
-                <LongPressTooltip label={gm?.upload} kbd="p u" breakpoint="md">
+                <LongPressTooltip label={gm?.upload} kbd="p u" priority={4}>
                   {({ props, label, labelClassName }) => (
                     <Button
                       variant="secondary"
@@ -259,7 +259,7 @@ export default function GalleryMenu() {
                   )}
                 </LongPressTooltip>
 
-                <LongPressTooltip label={gm?.filter} kbd="p f" breakpoint="lg">
+                <LongPressTooltip label={gm?.filter} kbd="p f" priority={3}>
                   {({ props, label, labelClassName }) => (
                     <Button
                       variant="secondary"
@@ -302,7 +302,7 @@ export default function GalleryMenu() {
                   <LongPressTooltip
                     label={colorizeBy ? gm?.c[colorizeBy] : gm?.noColorize}
                     name={gm?.colorizeBy}
-                    breakpoint="sm"
+                    priority={5}
                   >
                     {({ props, label, labelClassName }) => (
                       <Dropdown.Toggle variant="secondary" {...props}>
@@ -367,7 +367,7 @@ export default function GalleryMenu() {
                     dispatch(galleryList(listBy as GalleryListOrder))
                   }
                 >
-                  <LongPressTooltip label={gm?.showPhotosFrom} breakpoint="md">
+                  <LongPressTooltip label={gm?.showPhotosFrom} priority={4}>
                     {({ props, label, labelClassName }) => (
                       <Dropdown.Toggle
                         variant="secondary"
@@ -404,7 +404,7 @@ export default function GalleryMenu() {
                 <LongPressTooltip
                   label={gm?.stats.leaderboard}
                   kbd="p b"
-                  breakpoint="lg"
+                  priority={3}
                 >
                   {({ props, label, labelClassName }) => (
                     <Button

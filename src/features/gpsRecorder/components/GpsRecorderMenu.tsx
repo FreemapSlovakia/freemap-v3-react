@@ -171,7 +171,7 @@ export default function GpsRecorderMenu(): ReactElement {
               recorder keeps its track across a `POST /stop`, so stopping it is a
               pause and the next start continues the same ride. */}
       <LongPressTooltip
-        breakpoint="sm"
+        priority={5}
         label={recording ? grm?.pause : grm?.record}
       >
         {({ label, labelClassName, props }) => (

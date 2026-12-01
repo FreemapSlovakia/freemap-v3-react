@@ -6,8 +6,8 @@ import {
   integratedLayerDefsSelector,
   resolvedCustomLayersSelector,
 } from '@features/mapLibrary/model/selectors.js';
-import { useBreakpointMatches } from '@shared/breakpoints.js';
 import { Checkbox } from '@shared/components/Checkbox.js';
+import { useFitCollapsed } from '@shared/components/FitScope.js';
 import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
@@ -27,6 +27,18 @@ import {
   mapDetailsExcludeSources,
 } from '../model/actions.js';
 import { useMapDetailsMessages } from '../translations/useMapDetailsMessages.js';
+
+/** "Sources:" before the count, collapsing with the toolbar's other labels. */
+function SourcesPrefix(): ReactNode {
+  const mdm = useMapDetailsMessages();
+
+  return useFitCollapsed(5, 'label') ? null : (
+    <span>
+      {' '}
+      <Text m={mdm} k="sources" />:
+    </span>
+  );
+}
 
 export function MapDetailsMenu(): ReactElement | null {
   const [sourcesOpen, setSourcesOpen] = useState(false);
@@ -49,8 +61,6 @@ export function MapDetailsMenu(): ReactElement | null {
   const m = useMessages();
 
   const mdm = useMapDetailsMessages();
-
-  const { sm } = useBreakpointMatches();
 
   const dispatch = useDispatch();
 
@@ -113,13 +123,7 @@ export function MapDetailsMenu(): ReactElement | null {
           {({ props }) => (
             <Dropdown.Toggle variant="secondary" {...props}>
               <FaDatabase />
-              {sm && (
-                <span>
-                  {' '}
-                  <Text m={mdm} k="sources" />:
-                </span>
-              )}{' '}
-              {selectedNames.length}
+              <SourcesPrefix /> {selectedNames.length}
             </Dropdown.Toggle>
           )}
         </LongPressTooltip>

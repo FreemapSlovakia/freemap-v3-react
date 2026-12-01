@@ -75,7 +75,7 @@ export function Selection({
 
           {/* A cut-off label is named in full by the tooltip too. */}
           <LongPressTooltip
-            breakpoint="sm"
+            priority={5}
             label={label}
             name={truncated ? label : undefined}
           >

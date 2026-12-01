@@ -54,7 +54,7 @@ export function LegendShell({
       <Toolbar className="mt-2">
         {control}
 
-        <LongPressTooltip label={label} breakpoint="sm">
+        <LongPressTooltip label={label} priority={5}>
           {({ props, label, labelClassName }) => (
             <span
               className="align-self-center d-inline-flex align-items-center gap-2 px-1 py-2 my-n2"

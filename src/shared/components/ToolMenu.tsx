@@ -108,10 +108,7 @@ export function ToolMenu({
         <ButtonToolbar>
           {toolDef && (
             <>
-              <LongPressTooltip
-                breakpoint="sm"
-                label={m?.tools[toolDef.msgKey]}
-              >
+              <LongPressTooltip priority={5} label={m?.tools[toolDef.msgKey]}>
                 {({ label, labelClassName, props }) => (
                   <span
                     className={clsx(

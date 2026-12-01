@@ -88,7 +88,7 @@ export default function MapLibraryPreviewMenu(): ReactElement | null {
         </div>
 
         {!installed && (
-          <LongPressTooltip breakpoint="sm" label={msm?.installMap}>
+          <LongPressTooltip priority={5} label={msm?.installMap}>
             {({ label, labelClassName, props }) => (
               <Button
                 variant="primary"
@@ -112,7 +112,7 @@ export default function MapLibraryPreviewMenu(): ReactElement | null {
           </LongPressTooltip>
         )}
 
-        <LongPressTooltip breakpoint="sm" label={msm?.keepOnMap}>
+        <LongPressTooltip priority={5} label={msm?.keepOnMap}>
           {({ label, labelClassName, props }) => (
             <Button variant="secondary" onClick={keep} {...props}>
               <FaCheck />
@@ -121,11 +121,7 @@ export default function MapLibraryPreviewMenu(): ReactElement | null {
           )}
         </LongPressTooltip>
 
-        <LongPressTooltip
-          breakpoint="sm"
-          label={msm?.backToLibrary}
-          kbd={backKbd}
-        >
+        <LongPressTooltip priority={5} label={msm?.backToLibrary} kbd={backKbd}>
           {({ label, labelClassName, props }) => (
             <Button
               variant="secondary"

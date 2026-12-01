@@ -260,21 +260,13 @@ screen made the point plainly, since the panel covered the tool's own toolbar
 and left the controls unreachable. What `ToolMenu` also carried had to be
 carried here: the offline badge and the close button.
 
-**The window is its own box.** The panel wraps itself in a
-`BreakpointsProvider` fed by the width it already measures for the picture, so
-a `breakpoint` inside it but outside the controls row (whose items fit by
-measuring, below) is matched against the window rather than the viewport — a resizable panel on a wide screen is otherwise told it has
-room it does not have. Outside such a provider `useBreakpointMatches` is the
-shared `matchMedia` store, unchanged.
-
 **The row ends in one ⋮ menu, and packs into it by what fits.** The plain
 buttons — aim, settings, the compass/play toggle, the caveats panel, full
 screen — are `Action`s of a single `ResponsiveActions`. `FloatingWindowControls`
 makes the row a fitting scope (`useFitScope`): it measures the row against its
 scroller and, only while it overflows, collapses labels and folds actions,
-lowest priority first. `showFrom` is read as that priority — the toposcope
-first, the crosshair last — and no `showFrom`
-at all means never folding, which is what full screen asks for, being worth most
+lowest priority first: an action's `foldPriority` — the toposcope first, the
+crosshair last — and no `foldPriority` at all means never folding, which is what full screen asks for, being worth most
 where there is least room. One menu rather than two, since a second
 toggle in a row short of space defeats the packing. The dropdowns are not in it:
 quality, tilt and the peak-name sliders are not buttons, and sliders do not live

@@ -1,4 +1,3 @@
-import type { Breakpoint } from '@shared/breakpoints.js';
 import {
   createContext,
   type ReactNode,
@@ -23,24 +22,9 @@ type FitContextValue = {
 
 const FitContext = createContext<FitContextValue | null>(null);
 
-const PRIORITIES: Partial<Record<Breakpoint, number>> = {
-  sm: 5,
-  md: 4,
-  lg: 3,
-  xl: 2,
-  xxl: 1,
-};
-
-/** A higher priority keeps its label (or stays inline) longer; none never collapses. */
-export function breakpointPriority(
-  breakpoint: Breakpoint | undefined,
-): number | undefined {
-  return breakpoint && PRIORITIES[breakpoint];
-}
-
 /**
- * Whether an item of the nearest {@link useFitScope} is collapsed; undefined
- * outside a scope or without a priority, where the caller decides on its own.
+ * Whether an item of the nearest {@link useFitScope} is collapsed — always, in
+ * a scope, without a priority; undefined outside one, where the caller decides.
  */
 export function useFitCollapsed(
   priority: number | undefined,
@@ -63,7 +47,7 @@ export function useFitCollapsed(
     return register(key, priority, kind);
   }, [register, key, priority, kind]);
 
-  return ctx && priority !== undefined ? ctx.collapsed.has(key) : undefined;
+  return ctx ? priority === undefined || ctx.collapsed.has(key) : undefined;
 }
 
 /** Several items registered by one component, such as a row of actions. */
@@ -74,17 +58,24 @@ export function useFitCollapsedSet(
 
   const register = ctx?.register;
 
-  // A stable dependency for a list rebuilt on every render.
-  const signature = JSON.stringify(items);
+  const itemsRef = useRef(items);
 
+  itemsRef.current = items;
+
+  // A stable dependency for a list rebuilt on every render.
+  const signature = items
+    .map(({ id, priority, kind }) => `${id} ${priority} ${kind}`)
+    .join('\n');
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `signature` stands for the items read from the ref
   useLayoutEffect(() => {
     if (!register) {
       return;
     }
 
-    const unregister = (
-      JSON.parse(signature) as { id: string; priority: number; kind: Kind }[]
-    ).map(({ id, priority, kind }) => register(id, priority, kind));
+    const unregister = itemsRef.current.map(({ id, priority, kind }) =>
+      register(id, priority, kind),
+    );
 
     return () => {
       for (const fn of unregister) {
@@ -116,15 +107,24 @@ function naturalWidth(content: HTMLElement): number {
   return natural + horizontal(getComputedStyle(content), 'margin');
 }
 
-/** The most the scroller's content can be given: its parent's inner width. */
-function room(scroller: HTMLElement): number {
-  const parent = scroller.parentElement;
+function innerWidth(el: HTMLElement): number {
+  return el.clientWidth - horizontal(getComputedStyle(el), 'padding');
+}
 
-  const style = getComputedStyle(scroller);
+/**
+ * The most the content can be given: within a scroller, its parent's inner
+ * width less the scroller's own spacing; without one, the content's parent.
+ */
+function room(host: HTMLElement, scroller: boolean): number {
+  if (!scroller) {
+    return innerWidth(host);
+  }
 
-  const outer = parent
-    ? parent.clientWidth - horizontal(getComputedStyle(parent), 'padding')
-    : scroller.clientWidth;
+  const style = getComputedStyle(host);
+
+  const outer = host.parentElement
+    ? innerWidth(host.parentElement)
+    : host.clientWidth;
 
   return outer - horizontal(style, 'margin') - horizontal(style, 'padding');
 }
@@ -181,9 +181,14 @@ export function useFitScope(): {
 
   const scroller = content?.closest('.fm-ib-scroller');
 
+  const inScroller = scroller instanceof HTMLElement;
+
+  // What the room is read from: the scroller, or else the content's parent.
+  const host = inScroller ? scroller : (content?.parentElement ?? null);
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: `tick` is what asks for a new measurement
   useLayoutEffect(() => {
-    if (!content || !(scroller instanceof HTMLElement)) {
+    if (!content || !host) {
       return;
     }
 
@@ -200,7 +205,7 @@ export function useFitScope(): {
     // Whole pixels on both sides, so collapsing and expanding agree at the edge.
     const need = Math.ceil(naturalWidth(content));
 
-    const available = Math.floor(room(scroller));
+    const available = Math.floor(room(host, inScroller));
 
     const key = stack.join(' ');
 
@@ -216,7 +221,10 @@ export function useFitScope(): {
     needs.current.set(key, need);
 
     // The scroller's own overflow too: anything the natural width misses.
-    if (need > available || scroller.scrollWidth > scroller.clientWidth) {
+    if (
+      need > available ||
+      (inScroller && host.scrollWidth > host.clientWidth)
+    ) {
       // Or the expand below would undo it.
       blocked.current.set(key, available + 1);
 
@@ -251,12 +259,12 @@ export function useFitScope(): {
     if (before <= available) {
       setStack(stack.slice(0, -1));
     }
-  }, [content, scroller, stack, tick]);
+  }, [content, host, inScroller, stack, tick]);
 
   // The room changes with the row, the need with whatever the items show — the
   // children too, as a block-level row keeps its size when one of them grows.
   useLayoutEffect(() => {
-    if (!content || !(scroller instanceof HTMLElement)) {
+    if (!content || !host) {
       return;
     }
 
@@ -266,8 +274,8 @@ export function useFitScope(): {
 
     const observeAll = () => {
       for (const el of [
-        scroller,
-        scroller.parentElement,
+        host,
+        host.parentElement,
         content,
         ...content.children,
       ]) {
@@ -292,14 +300,14 @@ export function useFitScope(): {
 
       mutations.disconnect();
     };
-  }, [content, scroller]);
+  }, [content, host]);
 
   const collapsed = useMemo(() => new Set(stack), [stack]);
 
-  // Live only once a scroller is found; without one, items keep their own rules.
+  // Live only once the content is placed and its room can be read.
   const value = useMemo(
-    () => (scroller instanceof HTMLElement ? { register, collapsed } : null),
-    [scroller, register, collapsed],
+    () => (host ? { register, collapsed } : null),
+    [host, register, collapsed],
   );
 
   return { contentRef: setContent, value };

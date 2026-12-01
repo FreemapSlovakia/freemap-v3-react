@@ -1,4 +1,3 @@
-import type { Breakpoint } from '@shared/breakpoints.js';
 import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
 import { type ReactElement, type ReactNode, useState } from 'react';
 import { Dropdown } from 'react-bootstrap';
@@ -10,8 +9,8 @@ type Props = {
   toggleLabel: ReactNode;
   /** Names the control; moves into the tooltip, as in `SelectDropdown`. */
   name?: ReactNode;
-  /** Below this the toggle label collapses into the tooltip. */
-  breakpoint?: Breakpoint;
+  /** The label's priority in a fitting row; see `LongPressTooltip`. */
+  priority?: number;
   /**
    * Extra classes on the toggle itself — e.g. `text-warning`, saying the value
    * on show is the one the account is held to; `toggleHint` says what it means.
@@ -35,7 +34,7 @@ export function SliderDropdown({
   icon,
   toggleLabel,
   name,
-  breakpoint,
+  priority,
   toggleClassName,
   toggleHint,
   disabled,
@@ -69,7 +68,7 @@ export function SliderDropdown({
       }}
     >
       <LongPressTooltip
-        breakpoint={breakpoint}
+        priority={priority}
         label={toggleLabel ?? undefined}
         name={name}
         hint={toggleHint}

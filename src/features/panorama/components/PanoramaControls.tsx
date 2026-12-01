@@ -332,7 +332,7 @@ export function PanoramaControls({
         // left off: of the three it moves least and costs least.
         toggleLabel={`${isFullTurn(settings.fovDeg) ? m?.fov.full : nfDeg.format(settings.fovDeg)} · ${nfInt.format(grants.pxPerDeg)} px/°`}
         name={m?.frame}
-        breakpoint="md"
+        priority={4}
         // Says on the toolbar why the picture is the coarse one; the reason is
         // otherwise only inside a menu nobody opens to find out what they lack.
         toggleClassName={premium ? undefined : 'text-warning'}
@@ -398,7 +398,7 @@ export function PanoramaControls({
       <SliderDropdown
         icon={densityIcon}
         toggleLabel={m?.labels.title}
-        breakpoint="md"
+        priority={4}
       >
         <LabeledSlider
           id="fm-panorama-density"
@@ -586,7 +586,7 @@ export function PanoramaControls({
             : dateFormat.format(localDay(skyDate)[0])
         }
         name={m?.sky.title}
-        breakpoint="md"
+        priority={4}
         disabled={skyHidden(render)}
         toggleHint={skyHidden(render) ? m?.sky.unfolded : undefined}
       >
@@ -682,7 +682,7 @@ export function PanoramaControls({
       )}
 
       {/* How the picture is viewed, at the row's far end; these fold into the
-          menu as room runs out, by `showFrom`: ⓘ first, full screen last. */}
+          menu as room runs out, by `foldPriority`: ⓘ first, full screen last. */}
       <ResponsiveActions
         className="ms-auto"
         // The row's own spacing, which is a step tighter than this component's
@@ -695,7 +695,7 @@ export function PanoramaControls({
         <Action
           label={m?.lookAt}
           icon={<FaCrosshairs />}
-          showFrom="sm"
+          foldPriority={5}
           disabled={!render}
           onClick={() => dispatch(panoramaSetPicking('target'))}
         />
@@ -706,7 +706,7 @@ export function PanoramaControls({
         <Action
           label={m?.settings.title}
           icon={<FaCog />}
-          showFrom="md"
+          foldPriority={4}
           onClick={() =>
             dispatch(setActiveModal({ type: 'panorama-settings' }))
           }
@@ -730,7 +730,7 @@ export function PanoramaControls({
               <FaPlay />
             )
           }
-          showFrom="lg"
+          foldPriority={3}
           onClick={() => {
             // Asked on either edge, not just when turning it on: a phone starts
             // out following, so the press that gets here first is as often the
@@ -751,7 +751,7 @@ export function PanoramaControls({
         <Action
           label={m?.createToposcope}
           icon={<PiCompassRoseBold />}
-          showFrom="xxl"
+          foldPriority={1}
           disabled={!render}
           onClick={() => void createToposcope()}
         />
@@ -759,7 +759,7 @@ export function PanoramaControls({
         <Action
           label={gm?.mainMenu.manual}
           icon={<FaBook />}
-          showFrom="xl"
+          foldPriority={2}
           onClick={() => openManual('panorama')}
         />
       </ResponsiveActions>

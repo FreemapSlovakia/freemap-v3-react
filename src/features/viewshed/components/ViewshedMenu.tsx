@@ -133,7 +133,7 @@ export default function ViewshedMenu(): ReactElement {
         <ButtonToolbar>
           <LongPressTooltip
             label={gm?.mapLayers.letters[VIEWSHED_LAYER]}
-            breakpoint="sm"
+            priority={5}
           >
             {({ props, label, labelClassName }) => (
               <span
@@ -204,7 +204,7 @@ export default function ViewshedMenu(): ReactElement {
                 // showing that figure would be a lie.
                 toggleLabel={`${nfKm.format(grants.radiusKm)} · ${nfM.format(viewshedScale(grants.radiusKm, grants.detail))}/px`}
                 name={m?.extent}
-                breakpoint="md"
+                priority={4}
                 // Says on the toolbar why the overlay is the coarse one; the
                 // reason is otherwise only inside a menu nobody opens to find
                 // out what they lack.
@@ -261,7 +261,7 @@ export default function ViewshedMenu(): ReactElement {
 
               {/* The rest all cost a render and are set once, so they sit in
                   a modal rather than in reach of a stray click. */}
-              <LongPressTooltip label={m?.settings} breakpoint="xxl">
+              <LongPressTooltip label={m?.settings} priority={1}>
                 {({ props, label, labelClassName }) => (
                   <Button
                     variant="secondary"

@@ -21,7 +21,7 @@ export function RouteShapingToggle({
 
   return (
     <LongPressTooltip
-      breakpoint="md"
+      priority={4}
       label={rpm?.shaping.label}
       hint={rpm?.shaping.hint}
     >

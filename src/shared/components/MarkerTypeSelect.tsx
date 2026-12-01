@@ -1,6 +1,5 @@
 import type { MarkerType } from '@features/objects/model/actions.js';
 import { useObjectsMessages } from '@features/objects/translations/useObjectsMessages.js';
-import type { Breakpoint } from '@shared/breakpoints.js';
 import { SelectDropdown } from '@shared/components/SelectDropdown.js';
 import type { ReactElement } from 'react';
 import { FaCircle, FaMapMarker, FaSquare } from 'react-icons/fa';
@@ -18,8 +17,6 @@ type Props = {
   onChange: (markerType: MarkerType) => void;
   /** Render as a native-like select with a visible label (e.g. in forms). */
   asSelect?: boolean;
-  /** Below this breakpoint the shape name collapses into the tooltip. */
-  breakpoint?: Breakpoint;
   className?: string;
 };
 
@@ -27,7 +24,6 @@ export function MarkerTypeSelect({
   value,
   onChange,
   asSelect,
-  breakpoint,
   className,
 }: Props): ReactElement {
   const om = useObjectsMessages();
@@ -36,7 +32,6 @@ export function MarkerTypeSelect({
     <SelectDropdown
       className={className}
       asSelect={asSelect}
-      breakpoint={breakpoint}
       name={om?.markerShape}
       value={value}
       onSelect={(markerType) => onChange(markerType as MarkerType)}

@@ -21,7 +21,7 @@ export default function GalleryShowPositionMenu(): ReactElement | null {
 
   return (
     <Toolbar className="mt-2">
-      <LongPressTooltip breakpoint="sm" label={m?.general.back} kbd={closeKbd}>
+      <LongPressTooltip priority={5} label={m?.general.back} kbd={closeKbd}>
         {({ label, labelClassName, props }) => (
           <Button onClick={close} {...props}>
             <FaChevronLeft />

@@ -74,7 +74,7 @@ export function RoutePlannerTransportType<S extends string>({
       }
     >
       <LongPressTooltip
-        breakpoint="md"
+        priority={4}
         name={rpm?.transportTypeLabel}
         label={<Text m={rpm} k={`transportType.${activeTTDef.msgKey}`} />}
         // The engine only in the tooltip; OSRM keeps the menu marker's glyph.

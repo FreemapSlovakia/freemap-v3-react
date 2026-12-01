@@ -821,7 +821,7 @@ export default function RoutePlannerMenu(): ReactElement {
               ]
             }
             name={rpm?.modeLabel}
-            breakpoint="md"
+            priority={4}
           >
             {({ props, label, labelClassName }) => (
               <Dropdown.Toggle id="mode" variant="secondary" {...props}>
@@ -862,7 +862,7 @@ export default function RoutePlannerMenu(): ReactElement {
       {activeTTDef?.api === 'osrm' && (
         <SelectDropdown
           id="mode"
-          breakpoint="md"
+          priority={4}
           name={rpm?.modeLabel}
           value={activeMode}
           onSelect={(mode) => {
@@ -908,7 +908,7 @@ export default function RoutePlannerMenu(): ReactElement {
             }
           }}
         >
-          <LongPressTooltip breakpoint="lg" label={rpm?.start}>
+          <LongPressTooltip priority={3} label={rpm?.start}>
             {({ label, labelClassName, props }) => (
               <Dropdown.Toggle
                 variant="secondary"
@@ -1006,7 +1006,7 @@ export default function RoutePlannerMenu(): ReactElement {
                 }
               }}
             >
-              <LongPressTooltip breakpoint="lg" label={rpm?.finish}>
+              <LongPressTooltip priority={3} label={rpm?.finish}>
                 {({ label, labelClassName, props }) => (
                   <Dropdown.Toggle
                     variant="secondary"
@@ -1062,12 +1062,12 @@ export default function RoutePlannerMenu(): ReactElement {
             label={
               colorizeOptions.find(
                 (option) => option.value === (colorizeBy ?? 'none'),
-              )?.label
+              )?.label ?? cm?.colorizeBy
             }
             menuLabel={cm?.colorizeBy}
             icon={<FaPalette />}
-            showFrom="md"
-            showLabelFrom="lg"
+            foldPriority={4}
+            labelPriority={3}
             menuOnly
             menu={selectDropdownItems(
               colorizeOptions,
@@ -1081,8 +1081,8 @@ export default function RoutePlannerMenu(): ReactElement {
           <Action
             label={m?.general.elevationProfile}
             icon={<FaChartArea />}
-            showFrom="lg"
-            showLabelFrom="xl"
+            foldPriority={3}
+            labelPriority={2}
             active={elevationProfileIsVisible}
             onClick={() => {
               dispatch(
@@ -1100,7 +1100,7 @@ export default function RoutePlannerMenu(): ReactElement {
           <Action
             label={rpm?.itinerary.button}
             icon={<TbListDetails />}
-            showLabelFrom="xl"
+            labelPriority={2}
             requiresOnline={routePanelShowsWeather}
             active={routePanelOpen}
             onClick={() => {

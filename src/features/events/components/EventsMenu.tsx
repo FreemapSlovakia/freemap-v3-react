@@ -127,7 +127,7 @@ export default function EventsMenu(): ReactElement {
           <ButtonToolbar>
             <LongPressTooltip
               label={m?.mapLayers.letters[EVENTS_LAYER]}
-              breakpoint="sm"
+              priority={5}
             >
               {({ props, label, labelClassName }) => (
                 <span
@@ -168,7 +168,7 @@ export default function EventsMenu(): ReactElement {
               >
                 <LongPressTooltip
                   label={applied?.name ?? em?.menu.filter}
-                  breakpoint="lg"
+                  priority={3}
                 >
                   {({ props, label, labelClassName }) => (
                     <Button
@@ -252,7 +252,7 @@ export default function EventsMenu(): ReactElement {
                       : em?.colorize.none
                   }
                   name={em?.colorize.by}
-                  breakpoint="lg"
+                  priority={3}
                 >
                   {({ props, label, labelClassName }) => (
                     <Dropdown.Toggle variant="secondary" {...props}>
@@ -303,7 +303,7 @@ export default function EventsMenu(): ReactElement {
             )}
 
             {!hidden && loggedIn && (
-              <LongPressTooltip label={em?.menu.newEvent} breakpoint="lg">
+              <LongPressTooltip label={em?.menu.newEvent} priority={3}>
                 {({ props, label, labelClassName }) => (
                   <Button
                     variant="secondary"

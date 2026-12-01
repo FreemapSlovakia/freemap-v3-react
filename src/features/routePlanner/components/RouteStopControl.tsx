@@ -71,7 +71,7 @@ export function RouteStopControl({
       <SelectDropdown
         value={stop?.kind ?? 'none'}
         name={rpm?.waypointStop.label}
-        breakpoint="sm"
+        priority={5}
         onSelect={(kind) => {
           trackMatomo(['trackEvent', 'RoutePlanner', 'stop', kind ?? 'none']);
 
