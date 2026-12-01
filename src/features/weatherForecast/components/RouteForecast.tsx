@@ -137,10 +137,16 @@ function Row({
       onHover={onHover && ((on) => onHover(on ? sample : null))}
     >
       <td className="ps-2">
-        <div className="fw-semibold text-nowrap">
-          {timeFormat.format(at)}
-          {sample.until !== undefined &&
-            ` – ${timeFormat.format(sample.until)}`}
+        <div className="fw-semibold">
+          <span className="text-nowrap">{timeFormat.format(at)}</span>
+          {sample.until !== undefined && (
+            <>
+              {' – '}
+              <span className="text-nowrap">
+                {timeFormat.format(sample.until)}
+              </span>
+            </>
+          )}
         </div>
 
         <div className="small text-muted">
