@@ -61,6 +61,7 @@ const pl: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
   },
   point: {
     pick: 'Wybierz na mapie',
+    inactive: 'Nieaktywne',
     current: 'Moja pozycja',
     fromStart: 'Pozycja startu',
     fromFinish: 'Pozycja mety',

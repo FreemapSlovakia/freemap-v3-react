@@ -297,6 +297,17 @@ function selectedPickMode(
   state: RoutePlannerState,
   { payload }: { payload: Selection | null },
 ): RoutePlannerState {
+  // A GH roundtrip or isochrone has only a start: selecting other things
+  // leaves its picking as it was.
+  if (
+    transportTypeDefs[state.transportType].api === 'gh' &&
+    state.mode !== 'route'
+  ) {
+    return payload?.type === 'route-point'
+      ? { ...state, pickMode: 'start' }
+      : state;
+  }
+
   return {
     ...state,
     pickMode:

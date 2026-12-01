@@ -31,6 +31,7 @@ import { FitToggleButtonGroup } from '@shared/components/FitButtonGroup.js';
 import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
 import { HintMark } from '@shared/components/HintMark.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
+import { MenuGutter } from '@shared/components/MenuGutter.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
 import { MenuPortal } from '@shared/components/MenuPortal.js';
 import {
@@ -46,6 +47,7 @@ import {
 import { ToolMenu } from '@shared/components/ToolMenu.js';
 import { fixedPopperConfig } from '@shared/fixedPopperConfig.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { useEscapeKbd } from '@shared/hooks/useEscapeKbd.js';
 import { useSimplifyPrompt } from '@shared/simplifyDialog.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import { transportTypeDefs } from '@shared/transportTypeDefs.js';
@@ -79,6 +81,7 @@ import {
   FaClock,
   FaDiceThree,
   FaMapMarkerAlt,
+  FaMousePointer,
   FaPaintBrush,
   FaPalette,
   FaPencilAlt,
@@ -735,6 +738,34 @@ export default function RoutePlannerMenu(): ReactElement {
 
   const activeTTDef = transportTypeDefs[activeTransportType];
 
+  // Mirrors the click handler in RoutePlannerResult: a GH roundtrip or
+  // isochrone has only a start, which any armed click sets.
+  const startArmed =
+    pickPointMode === 'start' ||
+    (pickPointMode !== null &&
+      activeTTDef?.api === 'gh' &&
+      activeMode !== 'route');
+
+  const inactiveKbd = useEscapeKbd(routePlannerSetPickMode(null));
+
+  const inactiveItem = (
+    <Dropdown.Item
+      as="button"
+      eventKey="inactive"
+      active={pickPointMode === null}
+    >
+      <FaMousePointer />
+      <MenuLabel>
+        <Text m={rpm} k="point.inactive" />
+      </MenuLabel>
+      {inactiveKbd && (
+        <MenuGutter>
+          <kbd>{inactiveKbd}</kbd>
+        </MenuGutter>
+      )}
+    </Dropdown.Item>
+  );
+
   // Only GraphHopper reports path details, and only the ones the legs' profiles
   // ask for; a mode reading anything else can never be filled in here.
   const offeredDetails = useMemo(() => {
@@ -792,14 +823,7 @@ export default function RoutePlannerMenu(): ReactElement {
     useState(false);
 
   return (
-    <ToolMenu
-      tool="route-planner"
-      // Mirrors the click handler in RoutePlannerResult.
-      mapClicksIdle={
-        pickPointMode === null &&
-        !(activeTTDef?.api === 'gh' && activeMode !== 'route')
-      }
-    >
+    <ToolMenu tool="route-planner" mapClicksIdle={pickPointMode === null}>
       <RouteTransportSelect />
 
       {activeTTDef?.api === 'gh' && (
@@ -886,6 +910,8 @@ export default function RoutePlannerMenu(): ReactElement {
           onSelect={(eventKey) => {
             if (eventKey === 'pick') {
               dispatch(routePlannerSetPickMode('start'));
+            } else if (eventKey === 'inactive') {
+              dispatch(routePlannerSetPickMode(null));
             } else if (eventKey === 'current') {
               dispatch(routePlannerSetFromCurrentPosition('start'));
             } else if (eventKey === 'add-place') {
@@ -912,7 +938,7 @@ export default function RoutePlannerMenu(): ReactElement {
             {({ label, labelClassName, props }) => (
               <Dropdown.Toggle
                 variant="secondary"
-                active={pickPointMode === 'start'}
+                active={startArmed}
                 {...props}
               >
                 <FaPlay color="#409a40" />
@@ -923,7 +949,9 @@ export default function RoutePlannerMenu(): ReactElement {
           </LongPressTooltip>
 
           <FmDropdownMenu>
-            <Dropdown.Item as="button" eventKey="pick">
+            {inactiveItem}
+
+            <Dropdown.Item as="button" eventKey="pick" active={startArmed}>
               <FaMapMarkerAlt />
               <MenuLabel>
                 <Text m={rpm} k="point.pick" />
@@ -986,6 +1014,8 @@ export default function RoutePlannerMenu(): ReactElement {
               onSelect={(eventKey) => {
                 if (eventKey === 'pick') {
                   dispatch(routePlannerSetPickMode('finish'));
+                } else if (eventKey === 'inactive') {
+                  dispatch(routePlannerSetPickMode(null));
                 } else if (eventKey === 'current') {
                   dispatch(routePlannerSetFromCurrentPosition('finish'));
                 } else if (eventKey === 'add-place') {
@@ -1021,7 +1051,13 @@ export default function RoutePlannerMenu(): ReactElement {
               </LongPressTooltip>
 
               <FmDropdownMenu>
-                <Dropdown.Item as="button" eventKey="pick">
+                {inactiveItem}
+
+                <Dropdown.Item
+                  as="button"
+                  eventKey="pick"
+                  active={pickPointMode === 'finish'}
+                >
                   <FaMapMarkerAlt />
                   <MenuLabel>
                     <Text m={rpm} k="point.pick" />

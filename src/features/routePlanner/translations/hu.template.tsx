@@ -81,6 +81,7 @@ const hu: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
   },
   point: {
     pick: 'Kijelölés a térképen',
+    inactive: 'Inaktív',
     current: 'Az Ön pozíciója',
     fromStart: 'Indulási pozíció',
     fromFinish: 'Érkezési pozíció',

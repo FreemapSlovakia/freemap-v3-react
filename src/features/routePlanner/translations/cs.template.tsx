@@ -81,6 +81,7 @@ const cs: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
   },
   point: {
     pick: 'Vybrat na mapě',
+    inactive: 'Neaktivní',
     current: 'Tvá poloha',
     fromStart: 'Poloha startu',
     fromFinish: 'Poloha cíle',

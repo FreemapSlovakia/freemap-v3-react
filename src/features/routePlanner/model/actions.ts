@@ -314,7 +314,7 @@ export const routePlannerSetGhMode = createAction<RoutingMode>(
   'ROUTE_PLANNER_SET_GH_MODE',
 );
 
-export const routePlannerSetPickMode = createAction<PickMode>(
+export const routePlannerSetPickMode = createAction<PickMode | null>(
   'ROUTE_PLANNER_SET_PICK_MODE',
 );
 

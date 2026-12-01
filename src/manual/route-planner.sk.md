@@ -18,7 +18,7 @@ Začať môžete aj priamo z mapy: kliknite na miesto pravým tlačidlom myši, 
 
 Pri otvorenom nástroji vyhľadávania trás kliknite do mapy: prvé kliknutie umiestni štart, druhé cieľ a zobrazí sa trasa. Každé ďalšie kliknutie pridá nový cieľ a ten predchádzajúci sa stane zastávkou na ceste.
 
-- V ponukách :FaPlay.text-success: **Štart** a :FaStop.text-danger: **Cieľ** na lište si zvolíte :FaMapMarkerAlt: **Vybrať na mape**, :FaRegDotCircle: **Vaša poloha** alebo niektoré z :FaMapPin: [vašich miest](#show=manual/account). Kým žiadne nemáte, ponúka sa :FaPlus: **Pridať miesto**.
+- V ponukách :FaPlay.text-success: **Štart** a :FaStop.text-danger: **Cieľ** na lište si zvolíte :FaMapMarkerAlt: **Vybrať na mape**, :FaRegDotCircle: **Vaša poloha** alebo niektoré z :FaMapPin: [vašich miest](#show=manual/account). Kým žiadne nemáte, ponúka sa :FaPlus: **Pridať miesto**. Položka :FaMousePointer: **Neaktívne** vypne pridávanie bodu kliknutím do mapy; to isté urobí Esc a druhé Esc zatvorí nástroj.
 - ⇆ **Prehodiť štart a cieľ** otočí smer trasy.
 - Ktorýkoľvek bod môžete presunúť ťahaním. Potiahnutím samotnej čiary trasy ju usmerníte cez dané miesto: v režime :MdTimeline: **V určenom poradí** tak pribudne malý krúžok s bodkou, pomocný bod. Nemá číslo, zastávku ani čas a trasa sa opisuje, akoby tam nebol. Ak sa trasa na ňom otáča späť, bodka v krúžku zožltne: bod presuňte, alebo, ak ide o miesto, kam idete a vraciate sa, vypnite :FaRegDotCircle: **Pomocný bod**.
 - :FaRegDotCircle: **Pomocný bod** v paneli bodu zmení zastávku na pomocný bod alebo naspäť.

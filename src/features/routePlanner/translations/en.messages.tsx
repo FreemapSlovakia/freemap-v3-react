@@ -51,6 +51,7 @@ const en: RoutePlannerMessages = {
   point: {
     point: 'Route point',
     pick: 'Select on the map',
+    inactive: 'Inactive',
     current: 'Your position',
     fromStart: 'Start position',
     fromFinish: 'Finish position',

@@ -44,6 +44,7 @@ import {
   panoramaSetPicking,
   panoramaSetProbe,
 } from '@features/panorama/model/actions.js';
+import { routePlannerSetPickMode } from '@features/routePlanner/model/actions.js';
 import { toposcopeSetPickingCenter } from '@features/toposcope/model/actions.js';
 import { viewshedSetPickingViewpoint } from '@features/viewshed/model/actions.js';
 import { weatherForecastSetPicking } from '@features/weatherForecast/model/actions.js';
@@ -222,6 +223,14 @@ export function escapeAction(state: RootState): UnknownAction | undefined {
   // TODO: also clears a mark mid-drag on the map (`PanoramaAim.mark`).
   if (state.panorama.probe && isToolOpen(state, 'panorama')) {
     return panoramaSetProbe(null);
+  }
+
+  // Picking a route point stops before the planner closes.
+  if (
+    state.main.mapTool === 'route-planner' &&
+    state.routePlanner.pickMode !== null
+  ) {
+    return routePlannerSetPickMode(null);
   }
 
   // Only the tool that owns map clicks, the one holding the map in a mode; the

@@ -61,6 +61,7 @@ export type RoutePlannerMessages = {
   point: {
     point: string;
     pick: string;
+    inactive: string;
     current: string;
     fromStart: string;
     fromFinish: string;

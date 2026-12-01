@@ -17,6 +17,7 @@ import {
   panoramaSetPicking,
   panoramaSetProbe,
 } from '@features/panorama/model/actions.js';
+import { routePlannerSetPickMode } from '@features/routePlanner/model/actions.js';
 import { toposcopeSetPickingCenter } from '@features/toposcope/model/actions.js';
 import { viewshedSetPickingViewpoint } from '@features/viewshed/model/actions.js';
 import {
@@ -86,6 +87,7 @@ function makeState(overrides: Record<string, unknown> = {}): RootState {
     },
     changesetInspector: { inspected: null, history: null },
     osmNotes: { selected: null },
+    routePlanner: { pickMode: null },
     ...overrides,
   } as unknown as RootState;
 }
@@ -296,6 +298,25 @@ describe('handleEvent — Escape', () => {
     expect(
       handleEvent(esc(), makeState({ elevationChart: { target: {} } })),
     ).toEqual(elevationChartClose());
+  });
+
+  it('stops picking a route point before closing the route planner', () => {
+    const main = {
+      activeModal: null,
+      selection: null,
+      mapTool: 'route-planner',
+    };
+
+    expect(
+      handleEvent(
+        esc(),
+        makeState({ main, routePlanner: { pickMode: 'finish' } }),
+      ),
+    ).toEqual(routePlannerSetPickMode(null));
+
+    expect(handleEvent(esc(), makeState({ main }))).toEqual(
+      closeTool('route-planner'),
+    );
   });
 
   describe('with a panorama mark', () => {

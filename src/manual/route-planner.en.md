@@ -18,7 +18,7 @@ You can also start from the map: right-click a place, or press and hold it on a 
 
 With the route finder open, click the map: the first click places the start, the next one the finish, and the route appears. Each further click adds a new finish, and the previous one becomes a stop along the way.
 
-- Under :FaPlay.text-success: **Start** and :FaStop.text-danger: **Finish** in the toolbar you choose :FaMapMarkerAlt: **Select on the map**, :FaRegDotCircle: **Your position** or one of :FaMapPin: [your places](#show=manual/account). Without any, :FaPlus: **Add place** is offered instead.
+- Under :FaPlay.text-success: **Start** and :FaStop.text-danger: **Finish** in the toolbar you choose :FaMapMarkerAlt: **Select on the map**, :FaRegDotCircle: **Your position** or one of :FaMapPin: [your places](#show=manual/account). Without any, :FaPlus: **Add place** is offered instead. :FaMousePointer: **Inactive** stops map clicks from placing that point; so does Esc, and a second Esc closes the tool.
 - ⇆ **Swap start and finish** reverses the route.
 - Drag any point to move it. Drag the route line itself to steer the route through that place: in :MdTimeline: **Ordered** mode this adds a small ring with a dot, a shaping point. It has no number, stop or time, and the route is described as if it were not there. Where the route goes back the way it came, the dot in the ring turns yellow: move the point, or, for a place you go to and come back from, turn off :FaRegDotCircle: **Shaping point**.
 - :FaRegDotCircle: **Shaping point** in a point's toolbar turns a stop into a shaping point, or back.

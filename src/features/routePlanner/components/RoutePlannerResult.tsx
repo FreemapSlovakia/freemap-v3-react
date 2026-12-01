@@ -235,7 +235,7 @@ export function RoutePlannerResult(): ReactElement {
           trackMatomo(['trackEvent', 'RoutePlanner', 'directLeg']);
         }
 
-        if (pickMode === 'start' || onlyStart) {
+        if (pickMode === 'start' || (onlyStart && pickMode !== null)) {
           dispatch(
             routePlannerSetStart({
               lat: latlng.lat,

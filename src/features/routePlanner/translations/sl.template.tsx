@@ -94,6 +94,7 @@ const sl: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
   point: {
     point: 'Točka poti',
     pick: 'Izberi na zemljevidu',
+    inactive: 'Neaktivno',
     current: 'Vaš položaj',
     fromStart: 'Začetni položaj',
     fromFinish: 'Ciljni položaj',
