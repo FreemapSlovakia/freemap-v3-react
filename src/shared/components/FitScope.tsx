@@ -139,7 +139,8 @@ export function useFitScope(): {
 } {
   const items = useRef(new Map<string, Item>());
 
-  const seq = useRef(0);
+  /** Kept past unregistering, so an item that comes back keeps its place. */
+  const seqs = useRef(new Map<string, number>());
 
   /** Collapsed items, in the order they went. */
   const [stack, setStack] = useState<string[]>([]);
@@ -155,31 +156,43 @@ export function useFitScope(): {
 
   const [content, setContent] = useState<HTMLElement | null>(null);
 
-  const [, setResized] = useState(0);
+  /** Bumped by a resize or a registration: the measurement runs only then. */
+  const [tick, setTick] = useState(0);
 
   const register = useCallback((id: string, priority: number, kind: Kind) => {
-    items.current.set(id, {
-      priority,
-      kind,
-      seq: items.current.get(id)?.seq ?? seq.current++,
-    });
+    let itemSeq = seqs.current.get(id);
+
+    if (itemSeq === undefined) {
+      itemSeq = seqs.current.size;
+
+      seqs.current.set(id, itemSeq);
+    }
+
+    items.current.set(id, { priority, kind, seq: itemSeq });
+
+    setTick((n) => n + 1);
 
     return () => {
       items.current.delete(id);
+
+      setTick((n) => n + 1);
     };
   }, []);
 
   const scroller = content?.closest('.fm-ib-scroller');
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `tick` is what asks for a new measurement
   useLayoutEffect(() => {
     if (!content || !(scroller instanceof HTMLElement)) {
       return;
     }
 
-    const live = stack.filter((id) => items.current.has(id));
+    // An unmounted item stays in the stack, so a folded action's label returns
+    // collapsed; one left on top is gone for good and must not block the rest.
+    const top = stack.at(-1);
 
-    if (live.length !== stack.length) {
-      setStack(live);
+    if (top !== undefined && !items.current.has(top)) {
+      setStack(stack.slice(0, -1));
 
       return;
     }
@@ -238,25 +251,47 @@ export function useFitScope(): {
     if (before <= available) {
       setStack(stack.slice(0, -1));
     }
-  });
+  }, [content, scroller, stack, tick]);
 
-  // The room changes with the row, the need with whatever the items show.
+  // The room changes with the row, the need with whatever the items show — the
+  // children too, as a block-level row keeps its size when one of them grows.
   useLayoutEffect(() => {
     if (!content || !(scroller instanceof HTMLElement)) {
       return;
     }
 
-    const observer = new ResizeObserver(() => setResized((n) => n + 1));
+    const bump = () => setTick((n) => n + 1);
 
-    observer.observe(scroller);
+    const observer = new ResizeObserver(bump);
 
-    observer.observe(content);
+    const observeAll = () => {
+      for (const el of [
+        scroller,
+        scroller.parentElement,
+        content,
+        ...content.children,
+      ]) {
+        if (el) {
+          observer.observe(el);
+        }
+      }
+    };
 
-    if (scroller.parentElement) {
-      observer.observe(scroller.parentElement);
-    }
+    observeAll();
 
-    return () => observer.disconnect();
+    const mutations = new MutationObserver(() => {
+      observeAll();
+
+      bump();
+    });
+
+    mutations.observe(content, { childList: true });
+
+    return () => {
+      observer.disconnect();
+
+      mutations.disconnect();
+    };
   }, [content, scroller]);
 
   const collapsed = useMemo(() => new Set(stack), [stack]);

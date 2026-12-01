@@ -90,6 +90,8 @@ type Props = {
   disabled?: boolean;
   /** Classes for that wrapper; `d-inline-block` by default. */
   wrapperClassName?: string;
+  /** The label's id in its fitting row, for one that unmounts and comes back. */
+  fitId?: string;
   children: (props: {
     props: TooltipTargetProps;
     label: ReactNode;
@@ -108,6 +110,7 @@ export function LongPressTooltip({
   toggleOnClick,
   disabled,
   wrapperClassName = 'd-inline-block',
+  fitId,
   children,
 }: Props) {
   const [show, setShow] = useState(false);
@@ -141,6 +144,7 @@ export function LongPressTooltip({
   const collapsed = useFitCollapsed(
     hideLabel === undefined ? breakpointPriority(breakpoint) : undefined,
     'label',
+    fitId,
   );
 
   // Named through the tooltip alone where no breakpoint prints the label; the

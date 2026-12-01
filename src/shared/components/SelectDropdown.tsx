@@ -105,59 +105,6 @@ export function SelectDropdown({
 
   const label = toggleLabel !== undefined ? toggleLabel : selected?.label;
 
-  const items: ReactNode[] = [];
-
-  let prevGroup: ReactNode;
-
-  options.forEach((opt, i) => {
-    if (i === 0 || opt.group !== prevGroup) {
-      if (opt.group != null && opt.group !== '') {
-        items.push(
-          <Dropdown.Header key={`h${i}`}>{opt.group}</Dropdown.Header>,
-        );
-      }
-
-      prevGroup = opt.group;
-    }
-
-    items.push(
-      <Dropdown.Item
-        key={opt.value}
-        as="button"
-        type="button"
-        eventKey={opt.value}
-        active={opt.active ?? opt.value === value}
-        disabled={opt.disabled}
-        title={opt.title}
-      >
-        {opt.icon}
-        <MenuLabel>{opt.label}</MenuLabel>
-
-        {(opt.kbd || opt.extra) && (
-          <MenuGutter>
-            {opt.extra}
-            {(opt.kbd?.split(' ') ?? []).map((k) => (
-              <kbd key={k}>{k}</kbd>
-            ))}
-          </MenuGutter>
-        )}
-      </Dropdown.Item>,
-    );
-
-    if (opt.after) {
-      items.push(<Fragment key={`a${i}`}>{opt.after}</Fragment>);
-    }
-
-    if (opt.divider) {
-      items.push(
-        <Dropdown.Divider
-          key={`d${i}`}
-          className={opt.divider === 'strong' ? classes['strongDivider'] : ''}
-        />,
-      );
-    }
-  });
-
   return (
     <Dropdown className={className} onSelect={(key) => onSelect(key)}>
       {asSelect ? (
@@ -197,7 +144,72 @@ export function SelectDropdown({
         </LongPressTooltip>
       )}
 
-      <FmDropdownMenu>{items}</FmDropdownMenu>
+      <FmDropdownMenu>{selectDropdownItems(options, value)}</FmDropdownMenu>
     </Dropdown>
   );
+}
+
+/**
+ * The menu of a {@link SelectDropdown}, for one hosted elsewhere — a menu-only
+ * action of `ResponsiveActions`; `keyPrefix` keeps its event keys apart there.
+ */
+export function selectDropdownItems(
+  options: SelectDropdownOption[],
+  value: string | null | undefined,
+  keyPrefix = '',
+): ReactNode[] {
+  const items: ReactNode[] = [];
+
+  let prevGroup: ReactNode;
+
+  options.forEach((opt, i) => {
+    if (i === 0 || opt.group !== prevGroup) {
+      if (opt.group != null && opt.group !== '') {
+        items.push(
+          <Dropdown.Header key={`h${i}`}>{opt.group}</Dropdown.Header>,
+        );
+      }
+
+      prevGroup = opt.group;
+    }
+
+    items.push(
+      <Dropdown.Item
+        key={opt.value}
+        as="button"
+        type="button"
+        eventKey={keyPrefix + opt.value}
+        active={opt.active ?? opt.value === value}
+        disabled={opt.disabled}
+        title={opt.title}
+      >
+        {opt.icon}
+        <MenuLabel>{opt.label}</MenuLabel>
+
+        {(opt.kbd || opt.extra) && (
+          <MenuGutter>
+            {opt.extra}
+            {(opt.kbd?.split(' ') ?? []).map((k) => (
+              <kbd key={k}>{k}</kbd>
+            ))}
+          </MenuGutter>
+        )}
+      </Dropdown.Item>,
+    );
+
+    if (opt.after) {
+      items.push(<Fragment key={`a${i}`}>{opt.after}</Fragment>);
+    }
+
+    if (opt.divider) {
+      items.push(
+        <Dropdown.Divider
+          key={`d${i}`}
+          className={opt.divider === 'strong' ? classes['strongDivider'] : ''}
+        />,
+      );
+    }
+  });
+
+  return items;
 }

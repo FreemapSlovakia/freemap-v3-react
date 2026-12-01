@@ -72,6 +72,8 @@ export type ActionProps = {
    * never called.
    */
   menuOnly?: boolean;
+  /** What the packed row and its submenu say, where `label` is a current value. */
+  menuLabel?: ReactNode;
   /**
    * In the menu while the menu holds anything else; alone there, an inline
    * button instead of a ⋮ opening on one item. `showFrom` is ignored.
@@ -342,6 +344,7 @@ export function ResponsiveActions({
       menu,
       menuOnly,
       menuWhenShared: _menuWhenShared,
+      menuLabel,
       ...rest
     }: ActionProps,
     key: number,
@@ -403,7 +406,13 @@ export function ResponsiveActions({
     // An inline action is icon-only unless `showLabelFrom` prints the label
     // beside the icon; where the label is hidden it shows in the tooltip.
     return icon ? (
-      <LongPressTooltip key={key} label={label} breakpoint={showLabelFrom}>
+      <LongPressTooltip
+        key={key}
+        label={label}
+        breakpoint={showLabelFrom}
+        fitId={`${foldId(key)}:label`}
+        name={menuLabel}
+      >
         {({ label: tipLabel, labelClassName, props: tipProps }) => {
           const content = (
             <>
@@ -465,7 +474,7 @@ export function ResponsiveActions({
       ? openEntry
       : openEntry?.kind === 'action'
         ? {
-            label: openEntry.props.label,
+            label: openEntry.props.menuLabel ?? openEntry.props.label,
             icon: openEntry.props.icon,
             items: openEntry.props.menu,
           }
@@ -584,7 +593,9 @@ export function ResponsiveActions({
                     eventKey={`${SUBMENU_PREFIX}${entry.index}`}
                   >
                     {entry.props.icon}
-                    <MenuLabel>{entry.props.label}</MenuLabel>
+                    <MenuLabel>
+                      {entry.props.menuLabel ?? entry.props.label}
+                    </MenuLabel>
                     <MenuGutter>
                       <FaChevronRight />
                       {entry.props.requiresOnline && <OfflineBadge />}

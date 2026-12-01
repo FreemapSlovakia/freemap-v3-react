@@ -262,8 +262,8 @@ carried here: the offline badge and the close button.
 
 **The window is its own box.** The panel wraps itself in a
 `BreakpointsProvider` fed by the width it already measures for the picture, so
-every `breakpoint`/`showFrom` inside it is matched against the window rather
-than the viewport — a resizable panel on a wide screen is otherwise told it has
+a `breakpoint` inside it but outside the controls row (whose items fit by
+measuring, below) is matched against the window rather than the viewport — a resizable panel on a wide screen is otherwise told it has
 room it does not have. Outside such a provider `useBreakpointMatches` is the
 shared `matchMedia` store, unchanged.
 

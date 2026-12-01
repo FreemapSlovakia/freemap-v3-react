@@ -17,6 +17,7 @@ export function MenuPortal({ children }: { children: ReactNode }): ReactNode {
   const toggle = useContext(DropdownContext)?.toggleElement;
 
   // A menu's labels are not the row's to fit.
+  // TODO: popovers opened from a fitting row still inherit it.
   const content = <FitProvider value={null}>{children}</FitProvider>;
 
   // Portal while the toggle is still unknown, so the menu never remounts out of

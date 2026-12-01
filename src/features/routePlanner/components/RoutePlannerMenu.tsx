@@ -39,13 +39,17 @@ import {
   ActionItems,
   ResponsiveActions,
 } from '@shared/components/ResponsiveActions.js';
-import { SelectDropdown } from '@shared/components/SelectDropdown.js';
+import {
+  SelectDropdown,
+  selectDropdownItems,
+} from '@shared/components/SelectDropdown.js';
 import { ToolMenu } from '@shared/components/ToolMenu.js';
 import { fixedPopperConfig } from '@shared/fixedPopperConfig.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useSimplifyPrompt } from '@shared/simplifyDialog.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import { transportTypeDefs } from '@shared/transportTypeDefs.js';
+import { afterPrefix } from '@shared/types/typeUtils.js';
 import type { Feature, LineString } from 'geojson';
 import {
   type ChangeEvent,
@@ -131,6 +135,9 @@ import { plannedRouteLines } from '../model/routeGeometry.js';
 import { MAX_ALTERNATIVES } from '../model/settingsReducer.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
 import { RouteTransportSelect } from './RouteTransportSelect.js';
+
+/** Keeps the colour menu's event keys apart from the ⋮'s own. */
+const COLORIZE_PREFIX = 'colorize:';
 
 const modeIcons: Record<RoutingMode, ReactElement> = {
   route: <MdTimeline />,
@@ -693,6 +700,16 @@ export default function RoutePlannerMenu(): ReactElement {
   // Only the optimize items still come in as event keys; every other action
   // dispatches from where it is declared.
   const handleMoreSelect = (eventKey: string | null) => {
+    const colorize = eventKey
+      ? afterPrefix(eventKey, COLORIZE_PREFIX)
+      : undefined;
+
+    if (colorize) {
+      selectColorize(colorize);
+
+      return;
+    }
+
     switch (eventKey) {
       case 'optimize-fixed-start':
         dispatch(routePlannerOptimizeOrder('fixed-start'));
@@ -736,6 +753,40 @@ export default function RoutePlannerMenu(): ReactElement {
       ),
     );
   }, [points, activeTransportType, activeMode, premiumUnlocked]);
+
+  // Hide what this profile can never carry — the recorded sensor and device
+  // channels, and any path detail it does not ask the router for. Disable what
+  // it merely lacks: that comes and goes with the roads routed over.
+  const colorizeOptions = [
+    ...legendToggleOption(colorizeBy, colorizeLegend, cm?.legend),
+    ...colorizeModeOptions({
+      modes: colorizingModes.filter(
+        (mode) =>
+          colorizerDetails(mode).some((detail) => offeredDetails.has(detail)) ||
+          isModeAvailable(mode),
+      ),
+      labels: cm?.mode,
+      activeMode: colorizeBy,
+      premiumColorize,
+      isAvailable: isModeAvailable,
+    }),
+  ];
+
+  function selectColorize(mode: string) {
+    if (mode === LEGEND_ITEM) {
+      dispatch(routePlannerSetColorizeLegend());
+
+      return;
+    }
+
+    trackMatomo(['trackEvent', 'RoutePlanner', 'colorize', mode]);
+
+    dispatch(
+      routePlannerColorizeBy(
+        ColorizingModeSchema.nullable().parse(mode === 'none' ? null : mode),
+      ),
+    );
+  }
 
   const [routePlannerDropdownOpen, setRoutePlannerDropdownOpen] =
     useState(false);
@@ -1000,65 +1051,32 @@ export default function RoutePlannerMenu(): ReactElement {
         )}
       </ButtonGroup>
 
-      {routeFound && (
-        <SelectDropdown
-          id="route-colorizing-mode"
-          breakpoint="lg"
-          toggleIcon={<FaPalette />}
-          name={cm?.colorizeBy}
-          value={colorizeBy ?? 'none'}
-          onSelect={(mode) => {
-            if (mode === LEGEND_ITEM) {
-              dispatch(routePlannerSetColorizeLegend());
-
-              return;
-            }
-
-            trackMatomo([
-              'trackEvent',
-              'RoutePlanner',
-              'colorize',
-              mode ?? 'none',
-            ]);
-
-            dispatch(
-              routePlannerColorizeBy(
-                ColorizingModeSchema.nullable().parse(
-                  mode === 'none' ? null : mode,
-                ),
-              ),
-            );
-          }}
-          // Hide what this profile can never carry — the recorded sensor and
-          // device channels, and any path detail it does not ask the router
-          // for (a difficulty scale off its own profile, everything off
-          // GraphHopper). Disable what it merely lacks: a detail it does ask
-          // for comes and goes with the roads routed over, so filtering that
-          // would reshape the menu on every drag of a waypoint and hide that
-          // nothing here is mapped with it.
-          options={[
-            ...legendToggleOption(colorizeBy, colorizeLegend, cm?.legend),
-            ...colorizeModeOptions({
-              modes: colorizingModes.filter(
-                (mode) =>
-                  colorizerDetails(mode).some((detail) =>
-                    offeredDetails.has(detail),
-                  ) || isModeAvailable(mode),
-              ),
-              labels: cm?.mode,
-              activeMode: colorizeBy,
-              premiumColorize,
-              isAvailable: isModeAvailable,
-            }),
-          ]}
-        />
-      )}
-
       <ResponsiveActions
         // The gap the buttons beside it are set in.
         gap={1}
         onSelect={handleMoreSelect}
       >
+        {routeFound && (
+          // Packed, a submenu of the ⋮; it folds after the elevation profile.
+          <Action
+            label={
+              colorizeOptions.find(
+                (option) => option.value === (colorizeBy ?? 'none'),
+              )?.label
+            }
+            menuLabel={cm?.colorizeBy}
+            icon={<FaPalette />}
+            showFrom="md"
+            showLabelFrom="lg"
+            menuOnly
+            menu={selectDropdownItems(
+              colorizeOptions,
+              colorizeBy ?? 'none',
+              COLORIZE_PREFIX,
+            )}
+          />
+        )}
+
         {routeFound && (
           <Action
             label={m?.general.elevationProfile}
