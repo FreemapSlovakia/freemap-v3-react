@@ -32,6 +32,9 @@ const ads: AdItem[] = [
  */
 const adViews = new Map<AdItem['id'], number>();
 
+// Where the ad can be closed after the countdown.
+const isSmall = () => window.innerHeight < 800 || window.innerWidth < 800;
+
 export default function Ad(): ReactElement | null {
   const [closed, setClosed] = useState(false);
 
@@ -41,10 +44,10 @@ export default function Ad(): ReactElement | null {
 
   const [closeTime, setCloseTime] = useState(0);
 
-  const [height, setHeight] = useState(window.innerHeight);
+  const [small, setSmall] = useState(isSmall);
 
   useEffect(() => {
-    const handle = () => setHeight(window.innerHeight);
+    const handle = () => setSmall(isSmall());
 
     window.addEventListener('resize', handle);
 
@@ -127,7 +130,7 @@ export default function Ad(): ReactElement | null {
         </div>
 
         <div className="align-self-end d-flex me-2">
-          {height < 600 && (
+          {small && (
             <Button
               className="py-0 rounded-bottom me-1"
               style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}
