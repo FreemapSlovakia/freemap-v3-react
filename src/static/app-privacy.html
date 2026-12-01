@@ -38,9 +38,8 @@
         }
 
         .container {
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 2rem 1.5rem;
+            margin: 0;
+            padding: 0;
         }
 
         .header-actions {
@@ -59,12 +58,6 @@
             border-radius: 9999px;
             padding: 0.25rem;
             box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
-        }
-
-        a {
-            color: var(--primary-color);
-            text-decoration: none;
-            font-weight: 500;
         }
 
         .lang-switch a {
@@ -132,6 +125,12 @@
 
         li {
             margin-bottom: 0.5rem;
+        }
+
+        a {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: 500;
         }
 
         a:hover {
@@ -327,6 +326,14 @@
             <p>Fotografie sa používajú na účely mapovej dokumentácie, orientácie v teréne, doplnenia informácií o miestach a objektoch alebo na zdieľanie obsahu v rámci služby Freemap, ak sa používateľ rozhodne fotografiu odoslať, uložiť alebo zverejniť.</p>
             <p>Používateľ môže prístup k fotografiám alebo galérii kedykoľvek povoliť alebo zakázať v nastaveniach svojho zariadenia.</p>
 
+            <h3>Mikrofón a rozpoznávanie reči</h3>
+            <p>Po výbere druhu hlásenia dopravnej udalosti (napríklad kolóna alebo nehoda) môže aplikácia na 10 sekúnd zapnúť mikrofón, aby používateľ mohol udalosť krátko opísať hlasom — v telefóne aj z displeja auta (Android Auto, CarPlay). Reč prepíše na text rozpoznávanie reči operačného systému zariadenia (Google na Androide, Apple na iOS); aplikácia zvukový záznam neukladá ani neodosiela.</p>
+            <p>Prepísaný text sa na 3 sekundy zobrazí a používateľ ho môže zrušiť; inak sa odošle spolu s hlásením (druh udalosti, poloha a smer jazdy) na server dopravných informácií Freemap a ostatní používatelia ho uvidia pri hlásení, kým hlásenie platí. Hlasový popis sa dá vypnúť v nastaveniach pre expertov a prístup k mikrofónu kedykoľvek zakázať v nastaveniach zariadenia — hlásenie potom odíde bez popisu.</p>
+
+            <h3>Hlásenia dopravných udalostí a údaje o plynulosti</h3>
+            <p>Hlásenie dopravnej udalosti obsahuje druh udalosti, polohu, smer jazdy, presnosť a vek polohy v okamihu výberu druhu udalosti a náhodný identifikátor zariadenia (nie účet). Server Freemap polohu hlásenia porovná s cestnou sieťou a priradí ju ku konkrétnej ceste a smeru; ostatní používatelia vidia hlásenie na tejto ceste, nie pôvodnú polohu zariadenia. Hlásenie zanikne po uplynutí jeho platnosti (od 1 hodiny do 7 dní podľa druhu) alebo keď ho autor zruší.</p>
+            <p>Voľba „Prispievať údajmi o plynulosti“ je dobrovoľná a predvolene vypnutá. Ak ju používateľ zapne, pri hlásení počas navigácie autom alebo motorkou sa odošle aj krátky prejdený úsek — poloha a čas prejazdu 50 m pred a 50 m za miestom udalosti — a z neho vypočítaná rýchlosť. Server tieto merania drží najviac 30 minút; ostatní používatelia vidia iba zafarbený úsek cesty (spomalenie), keď sa zhodnú merania aspoň dvoch rôznych zariadení, nie jazdu konkrétneho vodiča. Vypnutím voľby sa čakajúce merania v zariadení zahodia.</p>
+
             <h3>Úložisko alebo súbory</h3>
             <p>Môže sa používať napríklad pri importe, exporte alebo ukladaní mapových dát, trás, kresieb, fotografií alebo iných súborov, ak aplikácia takúto funkciu poskytuje.</p>
 
@@ -338,6 +345,19 @@
             <p>Ak sa používateľ prihlasuje prostredníctvom externého poskytovateľa identity, napríklad pomocou OAuth2, samotné overenie identity zabezpečuje tento poskytovateľ.</p>
             <p>Prevádzkovateľ spracúva iba údaje, ktoré sú potrebné na vytvorenie alebo priradenie používateľského účtu v službách Freemap, najmä e-mailovú adresu, meno alebo zobrazované meno a technický identifikátor účtu.</p>
             <p>Externý poskytovateľ prihlásenia môže spracúvať údaje podľa vlastných pravidiel ochrany súkromia.</p>
+
+            <h2>Pripojenie Stravy, Garmin Connect, Polaru a COROS-u</h2>
+            <p>Pripojenie účtu Strava, Garmin Connect, Polar Flow alebo COROS je dobrovoľné a používateľ ho môže kedykoľvek odpojiť v aplikácii alebo v nastaveniach svojho účtu u danej služby.</p>
+            <p><strong>Strava:</strong> po súhlase na stránke Stravy dostane aplikácia prístupové tokeny, ktoré sú uložené len v zariadení používateľa. Server Freemap (cache.bigware.sk) slúži iba na výmenu a obnovu tokenov, pretože tajný kľúč aplikácie nesmie byť v telefóne; aktivity, trasy ani tokeny neukladá. Aplikácia načíta zoznam aktivít a trás používateľa priamo zo Stravy a zobrazí ich iba jemu. Aktivitu alebo trasu, ktorú si používateľ vyberie, uloží ako záznam vo svojom zariadení. Na Stravu nahrá iba vlastnú nahrávku, ktorú používateľ sám odošle. Údaje zo Stravy sa nezverejňujú, nezdieľajú s inými používateľmi ani tretími stranami a nepoužívajú sa na analýzy ani reklamu.</p>
+            <p><strong>Garmin Connect:</strong> Garmin doručuje nové aktivity na server, preto server Freemap uchováva prístupové tokeny používateľa šifrované (AES-256) a schránku jeho nových aktivít, kým si ich aplikácia neprevezme, najdlhšie 14 dní; po prevzatí si najviac 100 dní pamätá len identifikátor aktivity, aby ju nedoručil znova. Pri odoslaní trasy do hodiniek sa na Garmin Connect posiela trasa, ktorú používateľ vyberie. Odpojením sa tokeny aj schránka na serveri vymažú.</p>
+            <p><strong>Polar a COROS:</strong> služby doručujú nové tréningy na server, preto server Freemap uchováva prístupové tokeny používateľa šifrované (AES-256) a schránku jeho nových tréningov, kým si ich aplikácia neprevezme, najdlhšie 14 dní. Po prevzatí alebo zmazaní si server najviac 100 dní pamätá len identifikátor tréningu, aby ho nedoručil znova. Z Polaru a COROS-u aplikácia údaje iba číta, nič do nich neposiela. Odpojením sa tokeny aj schránka na serveri vymažú.</p>
+            <p>Údaje zo Stravy, z Garmin Connect, Polaru a COROS-u sa nepredávajú, neposkytujú sa tretím stranám, nespracúva ich žiadny systém umelej inteligencie a nepoužívajú sa na trénovanie ani hodnotenie modelov umelej inteligencie.</p>
+            <p>Strava, Garmin, Polar a COROS spracúvajú údaje podľa vlastných pravidiel ochrany súkromia.</p>
+            <h2>Záloha záložiek a stôp</h2>
+            <p>Záloha je dobrovoľná a predvolene vypnutá. Zapína sa v nastaveniach aplikácie a slúži na obnovu záložiek na inom alebo novom zariadení.</p>
+            <p>Po zapnutí aplikácia po každej zmene posiela na server Freemap (cache.bigware.sk) zoznam záložiek a súbory stôp. Stopy obsahujú polohy a časy bodov a ak ich zaznamenalo zariadenie, aj tep, kadenciu či iné namerané hodnoty. Posielajú sa len zmenené súbory, k zálohe je potrebné prihlásenie účtom Freemap.</p>
+            <p>Server ukladá zálohu zašifrovanú (AES-256-GCM) kľúčom, ktorý server odvodí osobitne pre každého používateľa; zašifrované sú aj názvy a veľkosti súborov. Záloha je priradená len k identifikátoru účtu zakódovanému tajným kľúčom servera. Zálohu nikomu neposkytuje, nepredáva a nespracúva ju žiadny systém umelej inteligencie. Používateľ môže zálohu kedykoľvek zmazať v nastaveniach aplikácie; vypnutím zálohy sa ďalšie údaje prestanú posielať.</p>
+            <p>Používateľ môže zálohu voliteľne šifrovať aj vlastným heslom priamo v telefóne. Vtedy server dostane len nečitateľné údaje a zálohu nevie rozšifrovať ani prevádzkovateľ. Heslo sa na server neposiela a prevádzkovateľ ho nepozná; bez hesla sa záloha nedá obnoviť.</p>
 
             <h2>Obsah nahrávaný používateľom</h2>
             <p>Používateľ zodpovedá za obsah, ktorý prostredníctvom aplikácie nahrá, uloží alebo zverejní.</p>
@@ -352,7 +372,8 @@
                 <li>poverené osoby prevádzkovateľa,</li>
                 <li>technický správca alebo vývojár aplikácie,</li>
                 <li>poskytovatelia serverovej infraštruktúry alebo hostingových služieb,</li>
-                <li>externí poskytovatelia prihlásenia, ak používateľ využije ich prihlasovaciu službu.</li>
+                <li>externí poskytovatelia prihlásenia, ak používateľ využije ich prihlasovaciu službu,</li>
+                <li>Strava, Garmin, Polar a COROS, ak používateľ pripojí svoj účet (len údaje, ktoré sám odošle).</li>
             </ul>
             <p>Osobné údaje sa neposkytujú tretím stranám na marketingové účely.</p>
 
@@ -549,6 +570,14 @@
             <p>Photos are used for map documentation, orientation in the field, supplementing information about places and objects or sharing content within the Freemap service if the user decides to send, save or publish the photo.</p>
             <p>The user may allow or deny access to photos or the gallery at any time in the device settings.</p>
 
+            <h3>Microphone and Speech Recognition</h3>
+            <p>After the user chooses a kind of traffic report (for example a traffic jam or an accident), the application may turn on the microphone for 10 seconds so that the user can briefly describe the event by voice — on the phone or from the car display (Android Auto, CarPlay). The speech is turned into text by the speech recognition of the device’s operating system (Google on Android, Apple on iOS); the application neither stores nor sends the audio recording.</p>
+            <p>The resulting text is shown for 3 seconds and the user may cancel it; otherwise it is sent together with the report (kind of event, location and direction of travel) to the Freemap traffic information server, and other users see it with the report while the report is valid. The spoken description can be turned off in the expert settings, and access to the microphone can be denied at any time in the device settings — the report is then sent without a description.</p>
+
+            <h3>Traffic Event Reports and Traffic Flow Data</h3>
+            <p>A traffic event report contains the type of event, the location, the direction of travel, the accuracy and age of the location at the moment the event type was chosen, and a random device identifier (not an account). The Freemap server matches the report location against the road network and assigns it to a specific road and direction; other users see the report on that road, not the original device location. A report expires after its validity (from 1 hour to 7 days depending on the type) or when its author cancels it.</p>
+            <p>The “Share traffic flow data” option is voluntary and off by default. If the user turns it on, a report made while navigating by car or motorcycle also sends a short stretch driven — the position and time of travel 50 m before and 50 m after the event — and the speed computed from it. The server keeps these measurements for at most 30 minutes; other users see only a colored stretch of road (a slowdown) once measurements from at least two different devices agree, not the trip of a particular driver. Turning the option off discards pending measurements on the device.</p>
+
             <h3>Storage or Files</h3>
             <p>This may be used, for example, when importing, exporting or storing map data, tracks, drawings, photos or other files, if the application provides such a function.</p>
 
@@ -560,6 +589,19 @@
             <p>If the user logs in through an external identity provider, for example using OAuth2, the authentication itself is performed by that provider.</p>
             <p>The controller processes only the data necessary to create or assign a user account in the Freemap services, in particular the e-mail address, name or display name and technical account identifier.</p>
             <p>The external login provider may process data according to its own privacy policy.</p>
+
+            <h2>Connecting Strava, Garmin Connect, Polar and COROS</h2>
+            <p>Connecting a Strava, Garmin Connect, Polar Flow or COROS account is optional, and the user can disconnect it at any time in the application or in the settings of their account with that service.</p>
+            <p><strong>Strava:</strong> after the user grants consent on the Strava website, the application receives access tokens that are stored only on the user's device. The Freemap server (cache.bigware.sk) is used only to exchange and refresh tokens, because the application's client secret must not be shipped in the phone; it does not store activities, routes or tokens. The application loads the user's activities and routes directly from Strava and shows them only to that user. An activity or route the user selects is saved as a record on their device. The application uploads to Strava only the user's own recording that the user sends. Strava data is not published, not shared with other users or third parties, and not used for analytics or advertising.</p>
+            <p><strong>Garmin Connect:</strong> Garmin delivers new activities to the server, so the Freemap server keeps the user's access tokens encrypted (AES-256) and an inbox of their new activities until the application picks them up, for at most 14 days; after pickup it remembers only the activity identifier for at most 100 days so that it is not delivered again. When sending a route to a watch, the route chosen by the user is sent to Garmin Connect. Disconnecting deletes the tokens and the inbox from the server.</p>
+            <p><strong>Polar and COROS:</strong> these services deliver new workouts to the server, so the Freemap server keeps the user's access tokens encrypted (AES-256) and an inbox of their new workouts until the application picks them up, for at most 14 days. After a workout is picked up or deleted, the server remembers only its identifier for at most 100 days so that it is not delivered again. The application only reads data from Polar and COROS and sends nothing to them. Disconnecting deletes the tokens and the inbox from the server.</p>
+            <p>Data from Strava, Garmin Connect, Polar and COROS is not sold, not shared with third parties, not processed by any artificial intelligence system and not used to train or evaluate AI models.</p>
+            <p>Strava, Garmin, Polar and COROS process data according to their own privacy policies.</p>
+            <h2>Backup of bookmarks and tracks</h2>
+            <p>The backup is optional and off by default. It is turned on in the application settings and is used to restore bookmarks on another or a new device.</p>
+            <p>When it is on, after each change the application sends the list of bookmarks and track files to the Freemap server (cache.bigware.sk). Tracks contain the positions and times of points and, if the device recorded them, heart rate, cadence or other measured values. Only changed files are sent, and signing in with a Freemap account is required.</p>
+            <p>The server stores the backup encrypted (AES-256-GCM) with a key the server derives separately for each user; file names and sizes are encrypted too. The backup is linked only to an account identifier encoded with a secret server key. The backup is not shared with anyone, not sold and not processed by any artificial intelligence system. The user can delete the backup at any time in the application settings; turning the backup off stops sending further data.</p>
+            <p>The user can optionally also encrypt the backup with their own password directly on the phone. The server then receives only unreadable data and not even the operator can decrypt the backup. The password is never sent to the server and the operator does not know it; without the password the backup cannot be restored.</p>
 
             <h2>Content Uploaded by the User</h2>
             <p>The user is responsible for the content they upload, save or publish through the application.</p>
@@ -574,7 +616,8 @@
                 <li>authorized persons of the controller,</li>
                 <li>technical administrator or application developer,</li>
                 <li>providers of server infrastructure or hosting services,</li>
-                <li>external login providers, if the user uses their login service.</li>
+                <li>external login providers, if the user uses their login service,</li>
+                <li>Strava, Garmin, Polar and COROS, if the user connects their account (only data the user sends).</li>
             </ul>
             <p>Personal data are not provided to third parties for marketing purposes.</p>
 
@@ -627,13 +670,13 @@
     </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', function() {
             const btnSk = document.getElementById('btn-sk');
             const btnEn = document.getElementById('btn-en');
             const contentSk = document.getElementById('content-sk');
             const contentEn = document.getElementById('content-en');
 
-            btnSk.addEventListener('click', (e) => {
+            btnSk.addEventListener('click', function(e) {
                 e.preventDefault();
                 btnSk.classList.add('active');
                 btnEn.classList.remove('active');
@@ -641,7 +684,7 @@
                 contentEn.style.display = 'none';
             });
 
-            btnEn.addEventListener('click', (e) => {
+            btnEn.addEventListener('click', function(e) {
                 e.preventDefault();
                 btnEn.classList.add('active');
                 btnSk.classList.remove('active');
