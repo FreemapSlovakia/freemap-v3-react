@@ -1,5 +1,36 @@
 import { describe, expect, it } from 'vitest';
-import { splitByPushing } from './findRouteProcessorHandler.js';
+import { ghManeuver, splitByPushing } from './findRouteProcessorHandler.js';
+
+describe('ghManeuver', () => {
+  it('departs only at the start of the path', () => {
+    expect(ghManeuver(0, true)).toEqual({ type: 'depart' });
+
+    expect(ghManeuver(0, false)).toEqual({ type: 'continue' });
+  });
+
+  it('keeps the turn of the instruction after a via point', () => {
+    expect(ghManeuver(2, false)).toEqual({ type: 'turn', modifier: 'right' });
+  });
+
+  it('arrives even where the path is a lone finish', () => {
+    expect(ghManeuver(4, true)).toEqual({ type: 'arrive' });
+
+    expect(ghManeuver(5, false)).toEqual({ type: 'arrive' });
+  });
+
+  it('maps forks, roundabouts and u-turns', () => {
+    expect(ghManeuver(-7, false)).toEqual({
+      type: 'fork',
+      modifier: 'slight left',
+    });
+
+    expect(ghManeuver(6, false)).toEqual({ type: 'roundabout' });
+
+    expect(ghManeuver(-6, false)).toEqual({ type: 'exit roundabout' });
+
+    expect(ghManeuver(8, false)).toEqual({ type: 'turn', modifier: 'uturn' });
+  });
+});
 
 describe('splitByPushing', () => {
   // A dismount runs a point or two where an instruction runs tens, so the whole

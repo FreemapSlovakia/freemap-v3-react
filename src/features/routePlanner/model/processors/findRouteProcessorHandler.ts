@@ -160,6 +160,47 @@ enum GraphhopperSign {
   PT_END_TRIP = 103,
 }
 
+/** `pathStart` only for the path's first instruction, not after a via point. */
+export function ghManeuver(sign: number, pathStart: boolean): Step['maneuver'] {
+  if (sign === GraphhopperSign.FINISH || sign === GraphhopperSign.REACHED_VIA) {
+    return { type: 'arrive' };
+  }
+
+  if (pathStart) {
+    return { type: 'depart' };
+  }
+
+  switch (sign) {
+    // TODO: show `exit_number`; the itinerary names no exit.
+    case GraphhopperSign.USE_ROUNDABOUT:
+      return { type: 'roundabout' };
+    case GraphhopperSign.LEAVE_ROUNDABOUT:
+      return { type: 'exit roundabout' };
+    case GraphhopperSign.KEEP_LEFT:
+      return { type: 'fork', modifier: 'slight left' };
+    case GraphhopperSign.KEEP_RIGHT:
+      return { type: 'fork', modifier: 'slight right' };
+    case GraphhopperSign.TURN_SHARP_LEFT:
+      return { type: 'turn', modifier: 'sharp left' };
+    case GraphhopperSign.TURN_LEFT:
+      return { type: 'turn', modifier: 'left' };
+    case GraphhopperSign.TURN_SLIGHT_LEFT:
+      return { type: 'turn', modifier: 'slight left' };
+    case GraphhopperSign.TURN_SLIGHT_RIGHT:
+      return { type: 'turn', modifier: 'slight right' };
+    case GraphhopperSign.TURN_RIGHT:
+      return { type: 'turn', modifier: 'right' };
+    case GraphhopperSign.TURN_SHARP_RIGHT:
+      return { type: 'turn', modifier: 'sharp right' };
+    case GraphhopperSign.U_TURN_LEFT:
+    case GraphhopperSign.U_TURN_RIGHT:
+    case GraphhopperSign.U_TURN_UNKNOWN:
+      return { type: 'turn', modifier: 'uturn' };
+    default:
+      return { type: 'continue' };
+  }
+}
+
 const GraphhopperInstructionSchema = z.object({
   distance: z.number(),
   heading: z.number().optional(),
@@ -785,7 +826,7 @@ function fromGraphhopper(
       ([key]) => key !== 'road_environment' && key !== 'get_off_bike',
     );
 
-    for (const instruction of path.instructions) {
+    for (const [index, instruction] of path.instructions.entries()) {
       const [start, end] = instruction.interval;
 
       dist += instruction.distance;
@@ -807,7 +848,9 @@ function fromGraphhopper(
 
       const spanLength = cum.at(-1) ?? 0;
 
-      for (const run of runs) {
+      const maneuver = ghManeuver(instruction.sign, index === 0);
+
+      for (const [i, run] of runs.entries()) {
         // The instruction reports one distance for all its points; only the
         // run's own share of the length is the run's own.
         const share =
@@ -819,12 +862,14 @@ function fromGraphhopper(
         steps.push({
           duration: (instruction.time / 1000) * share,
           distance: instruction.distance * share,
-          // TODO
-          maneuver: {
-            // location: [0, 0],
-            type: 'continue',
-          },
-          name: instruction.text,
+          // A dismount split carries on the same instruction.
+          // TODO: in the itinerary it reads as a "Continue" row of its own.
+          maneuver: i === 0 ? maneuver : { type: 'continue' },
+          // A ferry has no street, and "Continue" alone would hide it.
+          name:
+            instruction.sign === GraphhopperSign.TAKE_FERRY
+              ? instruction.text
+              : instruction.street_name,
           mode:
             BIKE_TRANSPORTS.has(transportType) && run.pushing
               ? 'pushing bike'
