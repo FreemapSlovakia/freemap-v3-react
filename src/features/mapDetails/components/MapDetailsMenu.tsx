@@ -6,6 +6,7 @@ import {
   integratedLayerDefsSelector,
   resolvedCustomLayersSelector,
 } from '@features/mapLibrary/model/selectors.js';
+import { useBreakpointMatches } from '@shared/breakpoints.js';
 import { Checkbox } from '@shared/components/Checkbox.js';
 import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
@@ -48,6 +49,8 @@ export function MapDetailsMenu(): ReactElement | null {
   const m = useMessages();
 
   const mdm = useMapDetailsMessages();
+
+  const { sm } = useBreakpointMatches();
 
   const dispatch = useDispatch();
 
@@ -110,10 +113,12 @@ export function MapDetailsMenu(): ReactElement | null {
           {({ props }) => (
             <Dropdown.Toggle variant="secondary" {...props}>
               <FaDatabase />
-              <span className="d-none d-sm-inline">
-                {' '}
-                <Text m={mdm} k="sources" />:
-              </span>{' '}
+              {sm && (
+                <span>
+                  {' '}
+                  <Text m={mdm} k="sources" />:
+                </span>
+              )}{' '}
               {selectedNames.length}
             </Dropdown.Toggle>
           )}

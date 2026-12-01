@@ -22,6 +22,15 @@ the surrounding context.
   but the array/coordinate-heavy hotspots are now cleaned up against it (error
   count 348 → ~180).
 
+## Header breakpoints vs. viewport CSS
+
+The header's controls collapse against its own width (`useBreakpointWidth` in
+`Main.tsx`), which leaves out a docked panel, but two CSS rules still follow the
+viewport: the search box's `max-width: calc(100dvw - 160px)` and the logo's
+`max-width: 767px` swap (`SearchMenu.module.css`), and the narrow map layers
+panel (`MapLayersPanel.module.css`, `max-width: 575.98px`). With a wide docked
+panel the top row can overflow. A container query on `.header` would fix both.
+
 ## Lint: Biome rules kept off
 
 `biome.json` uses `"preset": "recommended"` with `--error-on-warnings`

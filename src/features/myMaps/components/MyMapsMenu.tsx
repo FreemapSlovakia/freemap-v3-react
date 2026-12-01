@@ -123,7 +123,7 @@ export function MyMapsMenu(): ReactElement {
 
   const sc = useScrollClasses('horizontal');
 
-  const { sm } = useBreakpointMatches();
+  const { sm, md } = useBreakpointMatches();
 
   const mapName = activeMap?.name ?? '???';
 
@@ -172,12 +172,14 @@ export function MyMapsMenu(): ReactElement {
           >
             {({ props }) => (
               <span
-                className={`${classes['name']} ps-1 align-self-center d-none d-sm-inline-block text-truncate`}
+                className={`${classes['name']} ps-1 align-self-center ${sm ? 'd-inline-block' : 'd-none'} text-truncate`}
                 {...props}
               >
-                <span className="d-none d-md-inline">
-                  <Text k="tools.myMap" />:{' '}
-                </span>
+                {md && (
+                  <span>
+                    <Text k="tools.myMap" />:{' '}
+                  </span>
+                )}
 
                 <b>{mapName}</b>
               </span>

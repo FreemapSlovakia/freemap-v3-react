@@ -59,12 +59,19 @@ import fmLogoEu from '@/images/freemap-logo-eu.svg';
 import fmLogoSk from '@/images/freemap-logo-sk.svg';
 import 'leaflet/dist/leaflet.css';
 import {
+  getMinWidthForBreakpoint,
+  useBreakpointMatches,
+} from '@shared/breakpoints.js';
+import { BreakpointsProvider } from '@shared/components/BreakpointsProvider.js';
+import { useBreakpointWidth } from '@shared/hooks/useBreakpointWidth.js';
+import {
   Fragment,
   type FunctionComponent,
   type MouseEvent,
   type ReactElement,
   type ReactNode,
   useCallback,
+  useRef,
   useState,
 } from 'react';
 import { Button, ButtonToolbar } from 'react-bootstrap';
@@ -965,6 +972,18 @@ export function Main(): ReactElement {
 
   const scLogo = useScrollClasses('horizontal');
 
+  // The header leaves room for a docked panel, so it measures the map's width.
+  const headerRef = useRef<HTMLDivElement>(null);
+
+  const headerWidth = useBreakpointWidth(headerRef);
+
+  const viewportLg = useBreakpointMatches().lg;
+
+  const headerLg =
+    headerWidth === null
+      ? viewportLg
+      : headerWidth >= getMinWidthForBreakpoint('lg');
+
   const scMapControls = useScrollClasses('horizontal');
 
   const [setBottomBar, bottomBarLayout] = useStackedBar();
@@ -1157,141 +1176,145 @@ export function Main(): ReactElement {
             <AsyncComponent factory={changesetInspectorPanelFactory} />
           )}
 
-          <div className={classes.header}>
-            {!askingCookieConsent && !window.fmEmbedded && <InfoBar />}
+          <div className={classes.header} ref={headerRef}>
+            <BreakpointsProvider width={headerWidth}>
+              {!askingCookieConsent && !window.fmEmbedded && <InfoBar />}
 
-            <div className={classes.menus}>
-              <div
-                className={clsx(
-                  'fm-ib-scroller fm-ib-scroller-top',
-                  // Offline it stays: it carries the offline badge.
-                  picking && online && 'd-none d-lg-block',
-                )}
-                ref={scLogo}
-              >
-                <div />
+              <div className={classes.menus}>
+                <div
+                  className={clsx(
+                    'fm-ib-scroller fm-ib-scroller-top',
+                    // Offline it stays: it carries the offline badge.
+                    picking && online && !headerLg && 'd-none',
+                  )}
+                  ref={scLogo}
+                >
+                  <div />
 
-                <Toolbar className="mt-2 fm-toolbar-fit">
-                  <button
-                    type="button"
-                    id="freemap-logo"
-                    className={progress ? 'in-progress' : 'idle'}
-                    onClick={handleLogoClick}
-                  />
+                  <Toolbar className="mt-2 fm-toolbar-fit">
+                    <button
+                      type="button"
+                      id="freemap-logo"
+                      className={progress ? 'in-progress' : 'idle'}
+                      onClick={handleLogoClick}
+                    />
 
-                  {/* The app's standing offline mark. The search box shows one
+                    {/* The app's standing offline mark. The search box shows one
                       only for a query it can't answer itself, so this is what
                       says the connection is gone at all. */}
-                  <OfflineBadge hint={m?.general.offline} />
+                    <OfflineBadge hint={m?.general.offline} />
 
-                  {!window.fmEmbedded && !inMode && <MainMenuButton />}
+                    {!window.fmEmbedded && !inMode && <MainMenuButton />}
 
-                  {(!window.fmEmbedded || embedFeatures.includes('search')) && (
-                    <SearchMenu
-                      hidden={inMode}
-                      preventShortcut={Boolean(activeModal)}
-                    />
-                  )}
-                </Toolbar>
-              </div>
-
-              {window.fmEmbedded && (trackFound || routeFound) && (
-                <Toolbar className="mx-2 mt-2">
-                  <ButtonToolbar>
-                    {trackFound && (
-                      <LongPressTooltip
-                        breakpoint="sm"
-                        label={m?.general.elevationProfile}
-                      >
-                        {({ label, labelClassName, props }) => (
-                          <Button
-                            variant="secondary"
-                            active={elevationChartTarget === 'track-viewer'}
-                            onClick={() =>
-                              dispatch(dataViewerToggleElevationChart())
-                            }
-                            {...props}
-                          >
-                            <FaChartArea />
-                            <span className={labelClassName}> {label}</span>
-                          </Button>
-                        )}
-                      </LongPressTooltip>
+                    {(!window.fmEmbedded ||
+                      embedFeatures.includes('search')) && (
+                      <SearchMenu
+                        hidden={inMode}
+                        preventShortcut={Boolean(activeModal)}
+                      />
                     )}
+                  </Toolbar>
+                </div>
 
-                    {routeFound && (
-                      <LongPressTooltip
-                        breakpoint="sm"
-                        label={m?.general.elevationProfile}
-                      >
-                        {({ label, labelClassName, props }) => (
-                          <Button
-                            variant="secondary"
-                            onClick={() =>
-                              dispatch(
-                                elevationChartTarget === 'route-planner'
-                                  ? elevationChartClose()
-                                  : elevationChartOpen({
-                                      type: 'route-planner',
-                                    }),
-                              )
-                            }
-                            active={elevationChartTarget === 'route-planner'}
-                            {...props}
-                          >
-                            <FaChartArea />
-                            <span className={labelClassName}> {label}</span>
-                          </Button>
-                        )}
-                      </LongPressTooltip>
-                    )}
-                  </ButtonToolbar>
-                </Toolbar>
-              )}
+                {window.fmEmbedded && (trackFound || routeFound) && (
+                  <Toolbar className="mx-2 mt-2">
+                    <ButtonToolbar>
+                      {trackFound && (
+                        <LongPressTooltip
+                          breakpoint="sm"
+                          label={m?.general.elevationProfile}
+                        >
+                          {({ label, labelClassName, props }) => (
+                            <Button
+                              variant="secondary"
+                              active={elevationChartTarget === 'track-viewer'}
+                              onClick={() =>
+                                dispatch(dataViewerToggleElevationChart())
+                              }
+                              {...props}
+                            >
+                              <FaChartArea />
+                              <span className={labelClassName}> {label}</span>
+                            </Button>
+                          )}
+                        </LongPressTooltip>
+                      )}
 
-              {/* The recorder's toasts, apart from its menu: a failure can null
+                      {routeFound && (
+                        <LongPressTooltip
+                          breakpoint="sm"
+                          label={m?.general.elevationProfile}
+                        >
+                          {({ label, labelClassName, props }) => (
+                            <Button
+                              variant="secondary"
+                              onClick={() =>
+                                dispatch(
+                                  elevationChartTarget === 'route-planner'
+                                    ? elevationChartClose()
+                                    : elevationChartOpen({
+                                        type: 'route-planner',
+                                      }),
+                                )
+                              }
+                              active={elevationChartTarget === 'route-planner'}
+                              {...props}
+                            >
+                              <FaChartArea />
+                              <span className={labelClassName}> {label}</span>
+                            </Button>
+                          )}
+                        </LongPressTooltip>
+                      )}
+                    </ButtonToolbar>
+                  </Toolbar>
+                )}
+
+                {/* The recorder's toasts, apart from its menu: a failure can null
                   the status and unmount the menu in the same commit that should
                   announce it, so the announcer outlives it — mounted on there
                   being anything to announce, the failure itself included. */}
-              {(gpsRecorderWanted ||
-                (gpsRecorderAvailable &&
-                  !window.fmEmbedded &&
-                  gpsRecorderFailure)) && (
-                <AsyncComponent factory={gpsRecorderNoticesFactory} />
-              )}
+                {(gpsRecorderWanted ||
+                  (gpsRecorderAvailable &&
+                    !window.fmEmbedded &&
+                    gpsRecorderFailure)) && (
+                  <AsyncComponent factory={gpsRecorderNoticesFactory} />
+                )}
 
-              {toolbars
-                .filter((toolbar) => !toolbar.hidden)
-                .map(({ id, node }) => (
-                  <Fragment key={id}>{node}</Fragment>
-                ))}
+                {toolbars
+                  .filter((toolbar) => !toolbar.hidden)
+                  .map(({ id, node }) => (
+                    <Fragment key={id}>{node}</Fragment>
+                  ))}
 
-              {pickingMode && (
-                <AsyncComponent
-                  key={pickingMode}
-                  factory={PICKING_MENU[pickingMode]}
-                />
-              )}
+                {pickingMode && (
+                  <AsyncComponent
+                    key={pickingMode}
+                    factory={PICKING_MENU[pickingMode]}
+                  />
+                )}
 
-              {/* Hidden, not unmounted, as the floating panels below. */}
-              {showMapLayersPanel && (
-                <div
-                  className={inMode ? 'd-none' : undefined}
-                  style={{ flexBasis: '100%', pointerEvents: 'none' }}
-                >
-                  <AsyncComponent factory={mapLayersPanelFactory} />
-                </div>
-              )}
+                {/* Hidden, not unmounted, as the floating panels below. */}
+                {showMapLayersPanel && (
+                  <div
+                    className={inMode ? 'd-none' : undefined}
+                    style={{ flexBasis: '100%', pointerEvents: 'none' }}
+                  >
+                    <AsyncComponent factory={mapLayersPanelFactory} />
+                  </div>
+                )}
 
-              {/* Below the panel: a rotating ad changes its height, which
+                {/* Below the panel: a rotating ad changes its height, which
                   would move the panel up and down. */}
-              {showAds && !askingCookieConsent && !showElevationChart && (
-                <AsyncComponent factory={adFactory} />
-              )}
-            </div>
+                {showAds && !askingCookieConsent && !showElevationChart && (
+                  <AsyncComponent factory={adFactory} />
+                )}
+              </div>
+            </BreakpointsProvider>
 
-            {/* Hidden, not unmounted: rebuilding a panorama or a profile is
-                expensive, and a mode taking the map is a detour. */}
+            {/* Outside the provider: full screen, these cover the docked panel
+                too. Hidden, not unmounted: rebuilding a panorama or a profile
+                is expensive, and a mode taking the map is a detour. */}
             <div className={inMode ? 'd-none' : undefined}>
               {showElevationChart && (
                 <AsyncComponent factory={elevationChartFactory} />

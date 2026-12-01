@@ -20,7 +20,7 @@ import {
   useState,
 } from 'react';
 import { Dropdown, ToggleButton } from 'react-bootstrap';
-import { FaMoneyBill } from 'react-icons/fa';
+import { FaHistory, FaMoneyBill } from 'react-icons/fa';
 import { PiMouseLeftClickFill } from 'react-icons/pi';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
 
@@ -76,19 +76,16 @@ export function RoutePlannerTransportType<S extends string>({
       <LongPressTooltip
         breakpoint="md"
         name={rpm?.transportTypeLabel}
-        label={
-          <>
-            <Text m={rpm} k={`transportType.${activeTTDef.msgKey}`} />
-
-            {activeTTDef.api !== 'manual' && (
-              <>
-                {' '}
-                <small className="text-dark">
-                  {activeTTDef.api === 'osrm' ? 'OSRM' : 'GraphHopper'}
-                </small>
-              </>
-            )}
-          </>
+        label={<Text m={rpm} k={`transportType.${activeTTDef.msgKey}`} />}
+        // The engine only in the tooltip; OSRM keeps the menu marker's glyph.
+        hint={
+          activeTTDef.api === 'osrm' ? (
+            <>
+              <FaHistory /> OSRM – <Text k="general.externalService" />
+            </>
+          ) : activeTTDef.api === 'gh' ? (
+            'GraphHopper'
+          ) : undefined
         }
       >
         {({ label, labelClassName, props }) => (
@@ -97,7 +94,16 @@ export function RoutePlannerTransportType<S extends string>({
             {['car', 'car-toll', 'bikesharing'].includes(value) && (
               <FaMoneyBill />
             )}
-            <span className={labelClassName}> {label}</span>
+            <span className={labelClassName}>
+              {' '}
+              {label}
+              {activeTTDef.api === 'osrm' && (
+                <>
+                  {' '}
+                  <FaHistory />
+                </>
+              )}
+            </span>
           </Dropdown.Toggle>
         )}
       </LongPressTooltip>
