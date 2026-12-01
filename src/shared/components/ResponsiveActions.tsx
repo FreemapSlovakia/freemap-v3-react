@@ -1,9 +1,9 @@
 import type { SelectCallback } from '@restart/ui/types';
+import { type Breakpoint, useBreakpointMatches } from '@shared/breakpoints.js';
 import {
-  type Breakpoint,
-  getMinWidthForBreakpoint,
-  useBreakpointMatches,
-} from '@shared/breakpoints.js';
+  breakpointPriority,
+  useFitCollapsedSet,
+} from '@shared/components/FitScope.js';
 import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
 import { SubmenuHeader } from '@shared/components/SubmenuHeader.js';
 import clsx from 'clsx';
@@ -15,9 +15,7 @@ import {
   type ReactElement,
   type ReactNode,
   type Ref,
-  useEffect,
-  useLayoutEffect,
-  useRef,
+  useId,
   useState,
 } from 'react';
 import {
@@ -76,8 +74,7 @@ export type ActionProps = {
   menuOnly?: boolean;
   /**
    * In the menu while the menu holds anything else; alone there, an inline
-   * button instead of a ⋮ opening on one item. `showFrom` is ignored. Not for
-   * a `fit` row: trading the button for the toggle changes the row's width.
+   * button instead of a ⋮ opening on one item. `showFrom` is ignored.
    */
   menuWhenShared?: boolean;
 } & Pick<
@@ -145,49 +142,12 @@ type Props = {
   onSelect?: SelectCallback;
   toggleRef?: Ref<HTMLButtonElement>;
   className?: string;
-  /**
-   * Pack by what fits rather than by the breakpoints: the row's own scroller is
-   * measured, and actions fold into the menu only while it overflows, largest
-   * `showFrom` first (`xs` or none never folds).
-   *
-   * Only where the scroller's width is given to it — a panel, a modal. Where it
-   * is shrink-to-fit or may wrap onto a line of its own, folding shrinks the
-   * very box the fit is measured against, so both states are self-consistent
-   * and what shows at a given width depends on how that width was arrived at.
-   */
-  fit?: boolean;
 };
 
-/** What an unmeasured action is assumed to take: an icon button and its gap. */
-const ESTIMATED_ACTION_PX = 44;
-
-/** Room a folded action must find over its own width before it comes back. */
-const UNFOLD_SLACK_PX = 8;
-
-/** The gaps and padding the measurement has to add back, in pixels. */
-function readSpacing(root: HTMLElement, row: HTMLElement) {
-  const rowStyle = getComputedStyle(row);
-
-  return {
-    ownGap: Number.parseFloat(getComputedStyle(root).columnGap) || 0,
-    rowGap: Number.parseFloat(rowStyle.columnGap) || 0,
-    rowPadding:
-      Number.parseFloat(rowStyle.paddingLeft) +
-      Number.parseFloat(rowStyle.paddingRight),
-  };
-}
-
 /**
- * Where an action stands in the folding order, which is the width it asks for:
- * the one wanting most room goes first, and `0` never folds. The breakpoints'
- * own widths rather than an order of this component's own, so a new breakpoint
- * is one edit rather than two.
+ * Inside a fitting row (`Toolbar`, `FloatingWindowControls`) actions fold by
+ * what fits, lowest `showFrom` priority first; elsewhere by the breakpoints.
  */
-const foldOrder = (showFrom: ActionProps['showFrom']): number =>
-  showFrom === undefined || showFrom === 'never' || showFrom === 'xs'
-    ? 0
-    : getMinWidthForBreakpoint(showFrom);
-
 export function ResponsiveActions({
   children,
   align = 'end',
@@ -199,7 +159,6 @@ export function ResponsiveActions({
   toggleRef,
   onSelect,
   className,
-  fit,
 }: Props): ReactElement {
   const matches = useBreakpointMatches();
 
@@ -210,23 +169,29 @@ export function ResponsiveActions({
   // Which submenu the packed menu is showing, by the index of its entry.
   const [submenu, setSubmenu] = useState<number | null>(null);
 
-  const rootRef = useRef<HTMLDivElement>(null);
+  const baseId = useId();
 
-  /** How many of the folding order are packed, while `fit` measures. */
-  const [folded, setFolded] = useState(0);
+  const foldId = (index: number) => `${baseId}:${index}`;
 
-  /** Bumped by the row's own resize, which re-runs the measurement below. */
-  const [, setResized] = useState(0);
+  const foldItems: { id: string; priority: number; kind: 'fold' }[] = [];
 
-  /**
-   * What each action took when it was last inline. Keyed by whether its label
-   * was showing as well as by its child index: an action wide with its label is
-   * narrow without it, and asking for the wrong one keeps a folded action
-   * folded through every width where it would in fact fit.
-   */
-  const widths = useRef(new Map<string, number>());
+  Children.forEach(children, (child, index) => {
+    if (isValidElement(child) && child.type === Action) {
+      const { showFrom, menuWhenShared } = child.props as ActionProps;
 
-  const spacingRef = useRef<ReturnType<typeof readSpacing> | null>(null);
+      const priority =
+        showFrom === 'never' || menuWhenShared
+          ? undefined
+          : breakpointPriority(showFrom);
+
+      if (priority !== undefined) {
+        foldItems.push({ id: foldId(index), priority, kind: 'fold' });
+      }
+    }
+  });
+
+  // Undefined outside a fitting row, where the breakpoints decide.
+  const folded = useFitCollapsedSet(foldItems);
 
   const isOff = (props: Pick<ActionProps, 'disabled' | 'requiresOnline'>) =>
     props.disabled || (props.requiresOnline && !online);
@@ -237,9 +202,6 @@ export function ResponsiveActions({
 
   const isInline = (showFrom: NonNullable<ActionProps['showFrom']> = 'xs') =>
     showFrom !== 'never' && atLeast(showFrom);
-
-  const showsLabel = ({ showLabelFrom }: ActionProps) =>
-    showLabelFrom !== undefined && atLeast(showLabelFrom);
 
   type Entry =
     | { kind: 'divider' }
@@ -289,36 +251,14 @@ export function ResponsiveActions({
         kind: 'action',
         props,
         index,
-        inline: !props.menuWhenShared && isInline(props.showFrom),
+        inline:
+          !props.menuWhenShared &&
+          (folded
+            ? props.showFrom !== 'never' && !folded.has(foldId(index))
+            : isInline(props.showFrom)),
       });
     }
   });
-
-  // The order they fold in: the largest breakpoint first, as it is the one
-  // asking for most room. `never` is already packed and `xs` never folds, so
-  // neither is in it.
-  const folding = entries
-    .filter(
-      (e): e is Extract<Entry, { kind: 'action' }> =>
-        e.kind === 'action' &&
-        !e.props.menuWhenShared &&
-        foldOrder(e.props.showFrom) > 0,
-    )
-    .sort((a, b) => foldOrder(b.props.showFrom) - foldOrder(a.props.showFrom));
-
-  if (fit) {
-    const packedByFit = new Set(folding.slice(0, folded).map((e) => e.index));
-
-    for (const entry of entries) {
-      if (
-        entry.kind === 'action' &&
-        entry.props.showFrom !== 'never' &&
-        !entry.props.menuWhenShared
-      ) {
-        entry.inline = !packedByFit.has(entry.index);
-      }
-    }
-  }
 
   const isPacked = (entry: Entry) =>
     entry.kind === 'items' ||
@@ -334,8 +274,10 @@ export function ResponsiveActions({
       e.kind === 'action' && !e.inline,
   );
 
+  // Not in a fitting row, where the toggle replacing the button would change
+  // the very width that was measured.
   if (
-    !fit &&
+    !folded &&
     packedActions.length === 1 &&
     packedActions[0].props.showFrom !== 'never' &&
     !entries.some((e) => e.kind === 'items' || e.kind === 'submenu')
@@ -509,107 +451,6 @@ export function ResponsiveActions({
 
   const hasPacked = packed.some((entry) => entry.kind !== 'divider');
 
-  // What fits, measured on the row this sits in rather than guessed from the
-  // window: the rest of the row is nobody's business here, so only its own
-  // scroller can say whether there is room. Each inline action's width is kept
-  // as it is rendered, which is what lets a folded one be counted back in — it
-  // is not in the DOM to measure. One pass settles it: the natural width is the
-  // same however many are folded, so the count cannot oscillate.
-  useLayoutEffect(() => {
-    // First, and before the walk up the tree: every row of every list that
-    // carries one of these renders this component, and none of them measures.
-    if (!fit) {
-      return;
-    }
-
-    const root = rootRef.current;
-
-    const row = root?.parentElement;
-
-    const scroller = root?.closest('.fm-ib-scroller');
-
-    if (!root || !row || !(scroller instanceof HTMLElement)) {
-      return;
-    }
-
-    // Read once and kept between resizes: this runs on every render, and the
-    // gaps and padding move only with the box — full screen drops the room a
-    // floating panel keeps clear for its resize grip, which is a padding
-    // change and a resize at once.
-    spacingRef.current ??= readSpacing(root, row);
-
-    const spacing = spacingRef.current;
-
-    const kids = [...root.children];
-
-    const widthKey = (entry: Extract<Entry, { kind: 'action' }>) =>
-      `${entry.index}:${showsLabel(entry.props)}`;
-
-    inlineEntries.forEach((entry, i) => {
-      const el = kids[i];
-
-      if (el instanceof HTMLElement && el.offsetWidth > 0) {
-        widths.current.set(widthKey(entry), el.offsetWidth + spacing.ownGap);
-      }
-    });
-
-    const width = (entry: Extract<Entry, { kind: 'action' }>) =>
-      widths.current.get(widthKey(entry)) ?? ESTIMATED_ACTION_PX;
-
-    // Added up rather than read off the row's `scrollWidth`: an `ms-auto` on
-    // this element eats the slack into a margin, so an overflowing row and a
-    // half-empty one measure exactly the same there.
-    let rowWidth =
-      spacing.rowPadding +
-      folding.slice(0, folded).reduce((sum, e) => sum + width(e), 0);
-
-    for (const kid of row.children) {
-      if (kid instanceof HTMLElement && kid.offsetWidth > 0) {
-        rowWidth += kid.offsetWidth + spacing.rowGap;
-      }
-    }
-
-    let need = 0;
-
-    while (rowWidth > scroller.clientWidth + 1 && need < folding.length) {
-      rowWidth -= width(folding[need]!);
-
-      need++;
-    }
-
-    // Unfolding only where the row has room to spare, not merely enough:
-    // widths move by a pixel with a label or a scrollbar, and a button that
-    // came back only to be folded again on the next pass would flicker.
-    if (need < folded && rowWidth + UNFOLD_SLACK_PX > scroller.clientWidth) {
-      return;
-    }
-
-    if (need !== folded) {
-      setFolded(need);
-    }
-  });
-
-  // A panel resized by its grip doesn't re-render this on its own.
-  useEffect(() => {
-    const scroller = rootRef.current?.closest('.fm-ib-scroller');
-
-    if (!fit || !scroller) {
-      return;
-    }
-
-    const observer = new ResizeObserver(() => {
-      // The spacing goes with it: a panel going full screen drops the room it
-      // keeps clear for its grip, and that arrives as a resize.
-      spacingRef.current = null;
-
-      setResized((n) => n + 1);
-    });
-
-    observer.observe(scroller);
-
-    return () => observer.disconnect();
-  }, [fit]);
-
   // A packed `menuOnly` action opens as a submenu of its own, so its variants
   // are read under the name of the action they belong to rather than loose.
   const openEntry = entries.find(
@@ -671,7 +512,6 @@ export function ResponsiveActions({
 
   return (
     <div
-      ref={rootRef}
       className={clsx(
         'd-inline-flex flex-nowrap align-items-center',
         `gap-${gap}`,

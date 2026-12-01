@@ -681,19 +681,13 @@ export function PanoramaControls({
         </LongPressTooltip>
       )}
 
-      {/* What the picture is looked at with, as against what it is made of:
-          pushed to the far end so the row reads render settings first, and
-          these last. Every one of them is a plain button, so they collapse
-          into the menu as the window narrows — measured against the window
-          itself; see `BreakpointsProvider` in `Panorama`. The order they go in
-          is the order of their `showFrom`: the ⓘ panel of prose first, full
-          screen last, that one being worth most where there is least room. */}
+      {/* How the picture is viewed, at the row's far end; these fold into the
+          menu as room runs out, by `showFrom`: ⓘ first, full screen last. */}
       <ResponsiveActions
         className="ms-auto"
         // The row's own spacing, which is a step tighter than this component's
         // default — a toolbar of icons, not a form.
         gap={1}
-        fit
         toggleLabel={gm?.general.actions}
       >
         {/* The reverse of a press in the picture, which answers with a place on

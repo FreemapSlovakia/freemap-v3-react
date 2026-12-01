@@ -770,7 +770,7 @@ export default function RoutePlannerMenu(): ReactElement {
               ]
             }
             name={rpm?.modeLabel}
-            breakpoint="lg"
+            breakpoint="md"
           >
             {({ props, label, labelClassName }) => (
               <Dropdown.Toggle id="mode" variant="secondary" {...props}>
@@ -811,7 +811,7 @@ export default function RoutePlannerMenu(): ReactElement {
       {activeTTDef?.api === 'osrm' && (
         <SelectDropdown
           id="mode"
-          breakpoint="lg"
+          breakpoint="md"
           name={rpm?.modeLabel}
           value={activeMode}
           onSelect={(mode) => {
@@ -1063,10 +1063,8 @@ export default function RoutePlannerMenu(): ReactElement {
           <Action
             label={m?.general.elevationProfile}
             icon={<FaChartArea />}
-            // Breakpoints, not `fit`: this toolbar wraps onto a line of its
-            // own, where measuring what fits has no stable answer.
             showFrom="lg"
-            showLabelFrom="xxl"
+            showLabelFrom="xl"
             active={elevationProfileIsVisible}
             onClick={() => {
               dispatch(
@@ -1084,7 +1082,7 @@ export default function RoutePlannerMenu(): ReactElement {
           <Action
             label={rpm?.itinerary.button}
             icon={<TbListDetails />}
-            showLabelFrom="xxl"
+            showLabelFrom="xl"
             requiresOnline={routePanelShowsWeather}
             active={routePanelOpen}
             onClick={() => {

@@ -7,6 +7,7 @@ import { Button } from 'react-bootstrap';
 import { FaArrowsAlt } from 'react-icons/fa';
 import { LuMoveDiagonal2 } from 'react-icons/lu';
 import { MdFullscreen, MdFullscreenExit } from 'react-icons/md';
+import { FitProvider, useFitScope } from './FitScope.js';
 import classes from './FloatingWindow.module.css';
 import { LongPressTooltip } from './LongPressTooltip.js';
 
@@ -29,6 +30,8 @@ export function FloatingWindowControls({
 }): ReactElement {
   const sc = useScrollClasses('horizontal');
 
+  const { contentRef, value } = useFitScope();
+
   return (
     // The wrapper is what the scrolled-end fade anchors to — see
     // `controlsScroller` — so it carries the margins.
@@ -40,9 +43,10 @@ export function FloatingWindowControls({
         <div />
 
         <div
+          ref={contentRef}
           className={clsx(classes.controls, !fullscreen && classes.gripReserve)}
         >
-          {children}
+          <FitProvider value={value}>{children}</FitProvider>
         </div>
       </div>
     </div>

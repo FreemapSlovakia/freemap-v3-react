@@ -3,6 +3,7 @@ import RestartDropdownContext, {
 } from '@restart/ui/DropdownContext';
 import { type Context, type ReactNode, useContext } from 'react';
 import { createPortal } from 'react-dom';
+import { FitProvider } from './FitScope.js';
 
 // NodeNext types the package's untyped-ESM default import as its namespace.
 const DropdownContext =
@@ -15,9 +16,12 @@ const DropdownContext =
 export function MenuPortal({ children }: { children: ReactNode }): ReactNode {
   const toggle = useContext(DropdownContext)?.toggleElement;
 
+  // A menu's labels are not the row's to fit.
+  const content = <FitProvider value={null}>{children}</FitProvider>;
+
   // Portal while the toggle is still unknown, so the menu never remounts out of
   // the toolbar once it is.
   return toggle?.closest('.modal')
-    ? children
-    : createPortal(children, document.body);
+    ? content
+    : createPortal(content, document.body);
 }

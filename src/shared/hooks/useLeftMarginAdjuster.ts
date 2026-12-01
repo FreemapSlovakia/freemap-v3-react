@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useCallback, useRef } from 'react';
 
 const elements = new Set<HTMLDivElement>();
 
@@ -23,7 +23,7 @@ requestAnimationFrame(update);
 export function useLeftMarginAdjuster() {
   const el = useRef<HTMLDivElement>(null);
 
-  return (element: HTMLDivElement | null) => {
+  return useCallback((element: HTMLDivElement | null) => {
     if (element) {
       el.current = element;
 
@@ -33,5 +33,5 @@ export function useLeftMarginAdjuster() {
 
       el.current = null;
     }
-  };
+  }, []);
 }

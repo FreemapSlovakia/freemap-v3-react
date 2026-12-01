@@ -269,11 +269,11 @@ shared `matchMedia` store, unchanged.
 
 **The row ends in one ⋮ menu, and packs into it by what fits.** The plain
 buttons — aim, settings, the compass/play toggle, the caveats panel, full
-screen — are `Action`s of a single `ResponsiveActions` with `fit`, which
-measures the row's own scroller and folds one only while it overflows: a
-breakpoint would pack while the row still had room to spare, since it knows
-nothing of the dropdowns sharing the width. `showFrom` is then read as the
-order to fold in — the toposcope first, the crosshair last — and no `showFrom`
+screen — are `Action`s of a single `ResponsiveActions`. `FloatingWindowControls`
+makes the row a fitting scope (`useFitScope`): it measures the row against its
+scroller and, only while it overflows, collapses labels and folds actions,
+lowest priority first. `showFrom` is read as that priority — the toposcope
+first, the crosshair last — and no `showFrom`
 at all means never folding, which is what full screen asks for, being worth most
 where there is least room. One menu rather than two, since a second
 toggle in a row short of space defeats the packing. The dropdowns are not in it:

@@ -13,6 +13,7 @@ import {
   useState,
 } from 'react';
 import { Overlay, Tooltip } from 'react-bootstrap';
+import { breakpointPriority, useFitCollapsed } from './FitScope.js';
 
 const InTooltip = createContext(false);
 
@@ -136,11 +137,18 @@ export function LongPressTooltip({
 
   const matches = useBreakpointMatches();
 
+  // In a fitting row the breakpoint is only a priority; the row decides.
+  const collapsed = useFitCollapsed(
+    hideLabel === undefined ? breakpointPriority(breakpoint) : undefined,
+    'label',
+  );
+
   // Named through the tooltip alone where no breakpoint prints the label; the
   // matches may be a panel's own width rather than the viewport's, so the class
   // is decided here rather than by a `d-{bp}-inline` utility.
   const labelHidden =
     hideLabel ??
+    collapsed ??
     (breakpoint === undefined || (breakpoint !== 'xs' && !matches[breakpoint]));
 
   const handleStart = useCallback(
