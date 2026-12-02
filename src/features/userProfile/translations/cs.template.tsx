@@ -22,7 +22,7 @@ const cs: DeepPartialWithRequiredObjects<UserProfileMessages> = {
   views: 'Zobrazení fotografií',
   averageRating: 'Průměrné hodnocení',
   ratingsGiven: 'Fotografie ohodnocené uživatelem',
-  osmMapperSince: 'Mapovatelem od',
+  osmMapperSince: 'Mapařem od',
   osmChangesets: 'Sady změn',
   osmTraces: 'GPS stopy',
   osmLastEdit: 'Poslední úprava',
