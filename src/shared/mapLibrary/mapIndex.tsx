@@ -493,6 +493,16 @@ export const bundledBodies: Readonly<Record<string, MapBody>> =
     mapIndex.flatMap((e) => (e.bundled ? [[e.type, e.bundled]] : [])),
   );
 
+/**
+ * A library map with its body if bundled, so its defaults are known; a map
+ * with a `defaultOpacity` must be bundled for its setup to keep it right.
+ */
+export const builtInDefOf = (type: string) => {
+  const entry = mapIndexById[type];
+
+  return entry && { ...entry, ...bundledBodies[type] };
+};
+
 /** A library map whole, loading its body if need be; undefined for an unknown id. */
 export async function loadIntegratedLayerDef(
   type: string,

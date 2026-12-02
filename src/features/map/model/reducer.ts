@@ -17,7 +17,7 @@ import { createReducer, current, isDraft } from '@reduxjs/toolkit';
 import { isNamedMapDef } from '@shared/mapDefinitions.js';
 import type { CatalogMap } from '@shared/mapLibrary/catalogMap.js';
 import { isUninstalledByDefault } from '@shared/mapLibrary/installed.js';
-import { mapIndexById } from '@shared/mapLibrary/mapIndex.js';
+import { builtInDefOf } from '@shared/mapLibrary/mapIndex.js';
 import { areFeaturesHidden } from '../featuresOpacity.js';
 import {
   type LayerSettings,
@@ -53,13 +53,14 @@ import {
 } from './actions.js';
 import { kindOverrides, type LayerKind } from './layerKind.js';
 import {
-  compactSetup,
   configOf,
   copySetup,
   isEmptySetup,
   type LayerSetup,
   usageOf,
   withLoadedConfig,
+  withoutDefaultSetups,
+  withoutDefaults,
 } from './layerSetup.js';
 import {
   adoptPresets,
@@ -228,12 +229,16 @@ const nativeKindsOf = (state: MapState) =>
     ),
   );
 
-/** One layer's own kind, without building every layer's. */
-const nativeKindOf = (state: MapState, type: string): LayerKind | undefined =>
-  mapIndexById[type]?.layer ??
+/** One layer's definition, as far as its defaults go. */
+const defOf = (state: MapState, type: string) =>
+  builtInDefOf(type) ??
   [...state.catalogMaps, ...state.customLayers, ...state.cachedMaps].find(
     (def) => def.type === type,
-  )?.layer;
+  );
+
+/** One layer's own kind, without building every layer's. */
+const nativeKindOf = (state: MapState, type: string): LayerKind | undefined =>
+  defOf(state, type)?.layer;
 
 // A new array only for a new order: every slider tick in a base preset ends here.
 function setLayers(state: MapState, layers: string[]) {
@@ -343,17 +348,6 @@ function settleBase(state: MapState) {
   }
 }
 
-/** A setup as stored: no field left undefined, no kind that is the map's own. */
-function normalizeSetup(
-  setup: LayerSetup,
-  nativeKind: string | undefined,
-): LayerSetup {
-  // Its own kind is no switch, and kept as one it would read as a choice.
-  const kind = setup.kind === nativeKind ? undefined : setup.kind;
-
-  return compactSetup({ ...setup, kind });
-}
-
 /** Puts a map's own setup in, dropping an empty one; a new shading drops its draft. */
 function setSetup(state: MapState, type: string, setup: LayerSetup) {
   // An opacity or kind change carries the same shading, and keeps the draft.
@@ -361,7 +355,7 @@ function setSetup(state: MapState, type: string, setup: LayerSetup) {
     delete state.shadingDrafts[type];
   }
 
-  const next = normalizeSetup(setup, nativeKindOf(state, type));
+  const next = withoutDefaults(setup, defOf(state, type));
 
   if (isEmptySetup(next)) {
     delete state.layerSetups[type];
@@ -404,7 +398,7 @@ function setPresetSetup(
     }),
   );
 
-  layer.setup = normalizeSetup(usageOf(setup), nativeKinds.get(type));
+  layer.setup = withoutDefaults(usageOf(setup), defOf(state, type));
 
   if (memberKind(layer, nativeKinds) === 'base') {
     preset.layers = [
@@ -494,14 +488,17 @@ function assignAccountSettings(
     state.layersSettings = settings.layersSettings;
   }
 
-  if (settings.layerSetups) {
-    state.layerSetups = settings.layerSetups;
-
-    state.shadingDrafts = {};
-  }
-
+  // Before the setups: their defaults depend on the custom maps.
   if (settings.customLayers) {
     state.customLayers = settings.customLayers;
+  }
+
+  if (settings.layerSetups) {
+    state.layerSetups = withoutDefaultSetups(settings.layerSetups, (type) =>
+      defOf(state, type),
+    );
+
+    state.shadingDrafts = {};
   }
 
   if (settings.presets) {

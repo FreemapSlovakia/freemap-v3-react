@@ -50,7 +50,10 @@ import {
 import { BRIGHTNESS_STEPS } from '@features/map/brightness.js';
 import { areFeaturesHidden } from '@features/map/featuresOpacity.js';
 import { LayersSettingsCompatSchema } from '@features/map/model/actions.js';
-import { LayerSetupsCompatSchema } from '@features/map/model/layerSetup.js';
+import {
+  LayerSetupsCompatSchema,
+  withoutDefaultSetups,
+} from '@features/map/model/layerSetup.js';
 import {
   MapPresetArrayCompatSchema,
   presetIdOf,
@@ -130,6 +133,7 @@ import {
   resolveLayersSettingsAliases,
   SHADING_SOURCE,
 } from '@shared/mapDefinitions.js';
+import { builtInDefOf } from '@shared/mapLibrary/mapIndex.js';
 import { nearestStep } from '@shared/mathUtils.js';
 import { TransportTypeCompatSchema } from '@shared/transportTypeDefs.js';
 import storage from 'local-storage-fallback';
@@ -665,8 +669,14 @@ const PERSIST: PersistEntry[] = [
         layersSettings: withoutFeaturesLayerKey(
           resolveLayersSettingsAliases(merged.layersSettings),
         ),
-        layerSetups: withoutFeaturesLayerKey(
-          resolveLayersSettingsAliases(merged.layerSetups),
+        // A field at the map's default would otherwise ride in every link.
+        layerSetups: withoutDefaultSetups(
+          withoutFeaturesLayerKey(
+            resolveLayersSettingsAliases(merged.layerSetups),
+          ),
+          (type) =>
+            builtInDefOf(type) ??
+            merged.customLayers.find((def) => def.type === type),
         ),
         zoom: merged.zoomSnap
           ? Math.round(merged.zoom / merged.zoomSnap) * merged.zoomSnap

@@ -24,6 +24,11 @@ describe('mapIndex', () => {
       expect(body, entry.type).not.toHaveProperty('type');
 
       expect(body, entry.type).not.toHaveProperty('technology');
+
+      // `builtInDefOf` sees only a bundled body's, so a stored setup keeps it right.
+      if (!bundledBodies[entry.type]) {
+        expect(body, entry.type).not.toHaveProperty('defaultOpacity');
+      }
     }
     // transforming every body module takes seconds under a full parallel run
   }, 30_000);

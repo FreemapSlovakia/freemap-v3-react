@@ -283,7 +283,7 @@ describe('mapReducer — presets', () => {
       {
         ...state,
         layers: ['X', 'xh', '@p2'],
-        layerSetups: { xh: { opacity: 1 } },
+        layerSetups: { xh: { opacity: 0.5 } },
       },
       mapLayerSetupChange({
         type: 'xh',
@@ -296,7 +296,7 @@ describe('mapReducer — presets', () => {
       { type: 'xh', setup: { opacity: 0.7 } },
     ]);
 
-    expect(next.layerSetups).toEqual({ xh: { opacity: 1 } });
+    expect(next.layerSetups).toEqual({ xh: { opacity: 0.5 } });
   });
 
   it('takes maps in and out; a base map makes it a base', () => {
@@ -502,6 +502,31 @@ describe('mapReducer — layer setups', () => {
     );
 
     expect(next.shadingDrafts['h']).toBe(shading);
+  });
+
+  it('drops an opacity at the map default, keeps one off it', () => {
+    const at = (type: string, opacity: number) =>
+      mapReducer(
+        { ...mapInitialState, layerSetups: { [type]: { opacity: 0.5 } } },
+        mapLayerSetupChange({ type, setup: { opacity } }),
+      ).layerSetups;
+
+    expect(at('X', 1)).toEqual({});
+
+    expect(at('R', 2 / 3)).toEqual({});
+
+    expect(at('R', 1)).toEqual({ R: { opacity: 1 } });
+
+    // R can't be a base, so its kind is ignored and its own default holds.
+    expect(
+      mapReducer(
+        mapInitialState,
+        mapLayerSetupChange({
+          type: 'R',
+          setup: { kind: 'base', opacity: 1 },
+        }),
+      ).layerSetups,
+    ).toEqual({ R: { opacity: 1 } });
   });
 
   it('a reset drops the setup', () => {

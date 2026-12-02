@@ -3,7 +3,9 @@ import {
   type Shading,
   ShadingSchema,
 } from '@features/parameterizedShading/model/Shading.js';
+import { resolveLayerOpacity } from '@shared/mapDefinitions.js';
 import z from 'zod';
+import { canSwitchKind } from './layerKind.js';
 
 /**
  * How a map is drawn: one per map, remembered for the account whether the map
@@ -107,6 +109,41 @@ export const compactSetup = (setup: LayerSetup): LayerSetup =>
   Object.fromEntries(
     Object.entries(setup).filter(([, v]) => v !== undefined),
   ) as LayerSetup;
+
+/** Without what the map does anyway: its own kind, the opacity it is drawn at unset. */
+export function withoutDefaults(
+  setup: LayerSetup,
+  def: { layer?: string; technology?: string } | undefined,
+): LayerSetup {
+  // As `withKind` draws it: a map that can't switch ignores a kind.
+  const kind =
+    setup.kind === def?.layer || (def && !canSwitchKind(def.technology))
+      ? undefined
+      : setup.kind;
+
+  // The default of the kind it is drawn as: a base's is opaque.
+  const opacity =
+    def &&
+    setup.opacity ===
+      resolveLayerOpacity({ ...def, layer: kind ?? def.layer }, undefined)
+      ? undefined
+      : setup.opacity;
+
+  return compactSetup({ ...setup, kind, opacity });
+}
+
+/** Every setup without its defaults, an empty one dropped. */
+export const withoutDefaultSetups = (
+  setups: Readonly<Record<string, LayerSetup>>,
+  defOf: (type: string) => Parameters<typeof withoutDefaults>[1],
+): Record<string, LayerSetup> =>
+  Object.fromEntries(
+    Object.entries(setups).flatMap(([type, setup]) => {
+      const next = withoutDefaults(setup, defOf(type));
+
+      return isEmptySetup(next) ? [] : [[type, next]];
+    }),
+  );
 
 /** A map's own setup taking a loaded config, keeping its own opacity and kind. */
 export const withLoadedConfig = (

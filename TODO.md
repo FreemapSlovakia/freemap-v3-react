@@ -541,6 +541,11 @@ Remaining work is issues under `area: gallery`, plus a backend-repo item:
 
 Bugs and feature requests are issues under `area: maps-layers`.
 
+- [ ] **Stored setups at their defaults.** `withoutDefaults` cleans a map's own
+  setup on change, sign-in and reload, but a stored preset's copies, and
+  catalog/offline maps' setups on reload (no defs yet), keep a default
+  opacity or own kind until next changed, and links carry it (`o100`).
+
 - [ ] **Decide a map's kind once, per drawing.** It is worked out in about eight
   places: `withKind` in `allLayerEntries`, `libraryIndexSelector` and
   `resolvedCustomLayersSelector` hand out defs already switched by the map's
