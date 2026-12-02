@@ -16,7 +16,7 @@ const sk: DeepPartialWithRequiredObjects<DataViewerMessages> = {
   loginToSaveMap: 'Pre uloženie trasy do vašich máp sa najprv prihláste.',
   snapshotGone: 'Dáta z tohto kroku už tento prehliadač neuchováva.',
   snapshotFailed:
-    'Tento prehliadač nedokázal dáta uchovať, takže po opätovnom načítaní stránky sa stratia. Ak ich chcete zachovať, uložte ich do svojich máp.',
+    'Dáta sa nepodarilo uložiť do pamäte prehliadača, takže po opätovnom načítaní stránky sa stratia. Ak o ne nechcete prísť, uložte ich do svojich máp.',
   vertex: {
     menuItem: 'Údaje bodu',
     latitude: 'Zemepisná šírka',

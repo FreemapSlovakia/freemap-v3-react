@@ -16,7 +16,7 @@ const en: DataViewerMessages = {
   snapshotGone:
     'The data shown at this step is no longer kept in this browser.',
   snapshotFailed:
-    'This browser could not keep the data, so reloading the page will lose it. Save it to your maps to keep it.',
+    'The data could not be stored in the browser, so reloading the page will lose it. Save it to your maps to keep it.',
   vertex: {
     menuItem: 'Point data',
     latitude: 'Latitude',
