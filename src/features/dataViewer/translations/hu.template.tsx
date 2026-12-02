@@ -37,6 +37,13 @@ const hu: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     pick: 'Kattintson a nyomvonalra a felosztás helyén',
     here: 'Felosztás itt',
   },
+  move: {
+    action: 'Áthelyezés',
+    pick: 'Húzza az új helyére',
+    byDistance: 'Áthelyezés távolsággal és irányszöggel',
+    done: 'Kész',
+  },
+  duplicate: 'Másolat készítése',
   join: {
     action: 'Összefűzés',
     asLine: 'Összefűzés egy vonallá',

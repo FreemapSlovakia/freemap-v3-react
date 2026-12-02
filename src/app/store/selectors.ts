@@ -92,27 +92,37 @@ const PICKING_CURSOR: Record<PickingMode, string> = {
 };
 
 /**
- * True while the map is given over to a click on a *feature* — joining two
- * lines, aiming a cut. The chrome goes away as it does for a picking mode, but
- * the features stay live: the click these are waiting for is a click on one.
- * The armed mode's own toolbar says what it wants and cancels it.
+ * True while the map is given over to the selected *feature* — joining two
+ * lines, aiming a cut, moving it. The chrome goes away as it does for a picking
+ * mode, but the features stay live. The armed mode's own toolbar says what it
+ * wants and cancels it.
  */
 export const armedModeSelector = (state: RootState): boolean =>
   // The feature's toolbar rides its selection, so a mode can never take the
   // chrome away without it.
   state.main.selection?.type === 'feature' &&
-  (state.trackViewer.joinWith !== null || state.trackViewer.splitting);
+  (state.trackViewer.joinWith !== null ||
+    state.trackViewer.splitting ||
+    state.trackViewer.moving);
 
 /** Whether the map is in a mode of its own, whichever kind. */
 export const mapModeSelector = (state: RootState): boolean =>
   inPickingModeSelector(state) || armedModeSelector(state);
 
+/**
+ * Whether a mode owns the pointer — a picking mode, or moving a feature: tools
+ * go inert and other features click-through (`Map.tsx`), leaving the mode's own
+ * handles in `fm-active-overlay`.
+ */
+export const pointerOwnedSelector = (state: RootState): boolean =>
+  inPickingModeSelector(state) || state.trackViewer.moving;
+
 // The active tool as far as map interaction is concerned: the open map-click
-// tool, but masked to null while a picking mode owns the map so it goes inert.
+// tool, but masked to null while a mode owns the pointer so it goes inert.
 // Map-interaction code should read this; menus/processors that want to know
 // whether a toolbar is up should use isToolOpen.
 export const activeMapToolSelector = (state: RootState): Tool | null =>
-  inPickingModeSelector(state) ? null : activeModeSelector(state);
+  pointerOwnedSelector(state) ? null : activeModeSelector(state);
 
 export const showGalleryPickerSelector = createSelector(
   activeMapToolSelector,

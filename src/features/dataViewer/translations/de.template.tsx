@@ -38,6 +38,13 @@ const de: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     pick: 'Klicken Sie auf die Spur an der Trennstelle',
     here: 'Hier teilen',
   },
+  move: {
+    action: 'Verschieben',
+    pick: 'An die neue Stelle ziehen',
+    byDistance: 'Um Entfernung und Azimut verschieben',
+    done: 'Fertig',
+  },
+  duplicate: 'Duplizieren',
   join: {
     action: 'Verbinden',
     asLine: 'Zu einer Linie verbinden',

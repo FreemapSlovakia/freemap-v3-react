@@ -6,7 +6,7 @@ import { useEscapeKbd } from '@shared/hooks/useEscapeKbd.js';
 import { useScrollClasses } from '@shared/hooks/useScrollClasses.js';
 import type { ReactElement, ReactNode } from 'react';
 import { Button } from 'react-bootstrap';
-import { FaTimes } from 'react-icons/fa';
+import { FaCheck, FaTimes } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 
 /**
@@ -16,11 +16,14 @@ import { useDispatch } from 'react-redux';
 export function PromptToolbar({
   prompt,
   cancel,
+  doneLabel,
   children,
 }: {
   prompt: ReactNode;
   /** What leaves the mode; an action, so Escape's hint can tell it is the one. */
   cancel: UnknownAction;
+  /** Labels the way out as finishing rather than cancelling: what the mode did stays. */
+  doneLabel?: string;
   /** What the mode itself offers — a confirmation, say — before the way out. */
   children?: ReactNode;
 }): ReactElement {
@@ -44,7 +47,7 @@ export function PromptToolbar({
         <LongPressTooltip
           priority={5}
           kbd={cancelKbd}
-          label={m?.general.cancel}
+          label={doneLabel ?? m?.general.cancel}
         >
           {({ label, labelClassName, props }) => (
             <Button
@@ -52,8 +55,8 @@ export function PromptToolbar({
               onClick={() => dispatch(cancel)}
               {...props}
             >
-              <FaTimes />
-              <span className={labelClassName}>{label}</span>
+              {doneLabel === undefined ? <FaTimes /> : <FaCheck />}
+              <span className={labelClassName}> {label}</span>
             </Button>
           )}
         </LongPressTooltip>

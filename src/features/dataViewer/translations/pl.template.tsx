@@ -38,6 +38,13 @@ const pl: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     pick: 'Kliknij ślad w miejscu podziału',
     here: 'Podziel tutaj',
   },
+  move: {
+    action: 'Przesuń',
+    pick: 'Przeciągnięcie przenosi obiekt w nowe miejsce',
+    byDistance: 'Przesuń o odległość i azymut',
+    done: 'Gotowe',
+  },
+  duplicate: 'Duplikuj',
   join: {
     action: 'Połącz',
     asLine: 'Połącz w jedną linię',

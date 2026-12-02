@@ -1,5 +1,5 @@
 import { useMouseCursor } from '@app/hooks/useMouseCursor.js';
-import { inPickingModeSelector } from '@app/store/selectors.js';
+import { pointerOwnedSelector } from '@app/store/selectors.js';
 import { brightnessFilter } from '@features/map/brightness.js';
 import { areFeaturesHidden } from '@features/map/featuresOpacity.js';
 import {
@@ -47,10 +47,10 @@ export function TheMap({ children }: Props): ReactElement {
   const zoomSnap = useAppSelector((state) => state.map.zoomSnap);
 
   // While a dedicated map mode is active (picking a home/photo location, showing
-  // a photo location, or drawing an export/cache rectangle), all other map
-  // features stay visible but become non-interactive (see leaflet.css) so clicks
-  // reach the map and don't hijack the mode.
-  const featuresNonInteractive = useAppSelector(inPickingModeSelector);
+  // a photo location, drawing an export/cache rectangle, moving a feature), all
+  // other map features stay visible but become non-interactive (see leaflet.css)
+  // so clicks reach the map and don't hijack the mode.
+  const featuresNonInteractive = useAppSelector(pointerOwnedSelector);
 
   useEffect(() => {
     map

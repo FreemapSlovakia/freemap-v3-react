@@ -43,8 +43,10 @@ import type { Feature, Polygon } from 'geojson';
 import { type ReactElement, useMemo, useState } from 'react';
 import { Button, Dropdown } from 'react-bootstrap';
 import {
+  FaArrowsAlt,
   FaChartArea,
   FaCheck,
+  FaClone,
   FaCompressAlt,
   FaDrawPolygon,
   FaEdit,
@@ -84,10 +86,12 @@ import {
   dataViewerReverse,
   dataViewerSetElevationPrompt,
   dataViewerSetJoining,
+  dataViewerSetMoving,
   dataViewerSetShowInfo,
   dataViewerSetSplitting,
   dataViewerSplitTrack,
   dataViewerToggleElevationChart,
+  dataViewerTranslate,
 } from '../model/actions.js';
 import {
   infoNeedsElevationPrompt,
@@ -97,9 +101,17 @@ import { isSimplifiable } from '../simplifyTrack.js';
 import { breakApart, isExplodable, isSplittable } from '../splitTrack.js';
 import type { TraceKind } from '../traceServices.js';
 import { isTrackLine, trackLineFeatures } from '../trackSelection.js';
+import {
+  mercatorPerPixel,
+  offsetByDistance,
+  translateFeature,
+} from '../translateFeature.js';
 import { useDataViewerMessages } from '../translations/useDataViewerMessages.js';
 import { editableParts } from '../vertexEditing.js';
 import { DataViewerToggleButton } from './DataViewerToggleButton.js';
+
+// How far from the original a duplicate lands, right and down.
+const DUPLICATE_SHIFT_PX = 24;
 
 const TRACE_ITEMS: { kind: TraceKind; icon: ReactElement; flag?: string }[] = [
   { kind: 'streams', icon: <FaWater /> },
@@ -197,6 +209,10 @@ export default function DataViewerSelection(): ReactElement | null {
 
   const splitting = useAppSelector((state) => state.trackViewer.splitting);
 
+  const moving = useAppSelector((state) => state.trackViewer.moving);
+
+  const zoom = useAppSelector((state) => state.map.zoom);
+
   const splitPoint = useAppSelector((state) => state.trackViewer.splitPoint);
 
   const joinWith = useAppSelector((state) => state.trackViewer.joinWith);
@@ -293,7 +309,45 @@ export default function DataViewerSelection(): ReactElement | null {
     );
   }
 
+  if (moving) {
+    return <MoveToolbar index={index} feature={feature} />;
+  }
+
   const lines = trackLineFeatures(trackGeojson);
+
+  // Whole lines and polygons; a point drags by itself.
+  const movable =
+    !window.fmEmbedded &&
+    hole === undefined &&
+    (feature.geometry.type === 'LineString' ||
+      feature.geometry.type === 'MultiLineString' ||
+      feature.geometry.type === 'Polygon' ||
+      feature.geometry.type === 'MultiPolygon');
+
+  const duplicate = () => {
+    // A little down and right of the original, so both stay in sight.
+    const shift = DUPLICATE_SHIFT_PX * mercatorPerPixel(zoom);
+
+    // Without the original's id, which two features must not share.
+    const { id: _id, ...copy } = translateFeature(feature, {
+      x: shift,
+      y: -shift,
+    });
+
+    dispatch(dataViewerAddFeatures({ features: [copy], select: true }));
+
+    // Most copies are wanted somewhere else.
+    if (movable) {
+      dispatch(dataViewerSetMoving(true));
+    }
+
+    trackMatomo([
+      'trackEvent',
+      'DataViewer',
+      'duplicate',
+      feature.geometry.type,
+    ]);
+  };
 
   // A join needs a second line to aim at.
   const joinable = line !== undefined && lines.length > 1;
@@ -549,6 +603,27 @@ export default function DataViewerSelection(): ReactElement | null {
             />
           )}
 
+          {movable && (
+            <Action
+              icon={<FaArrowsAlt />}
+              label={dvm?.move.action}
+              showFrom="never"
+              onClick={() => {
+                dispatch(dataViewerSetMoving(true));
+              }}
+            />
+          )}
+
+          {/* A point has it in its place menu, its only ⋮. */}
+          {hole === undefined && !placeMenu && (
+            <Action
+              icon={<FaClone />}
+              label={dvm?.duplicate}
+              showFrom="never"
+              onClick={duplicate}
+            />
+          )}
+
           {line && isSplittable(line) && (
             <Action
               icon={<RiScissorsFill />}
@@ -779,6 +854,13 @@ export default function DataViewerSelection(): ReactElement | null {
                   // A MultiPoint has no one point to project from.
                   feature.geometry.type === 'Point' ? (
                     <>
+                      <Dropdown.Item as="button" onClick={duplicate}>
+                        <FaClone />
+                        <MenuLabel>
+                          <Text m={dvm} k="duplicate" />
+                        </MenuLabel>
+                      </Dropdown.Item>
+
                       <Dropdown.Item
                         as="button"
                         onClick={() => setProjecting(true)}
@@ -797,14 +879,23 @@ export default function DataViewerSelection(): ReactElement | null {
                       </Dropdown.Item>
                     </>
                   ) : (
-                    breakable && (
-                      <Dropdown.Item as="button" onClick={doBreakApart}>
-                        <FaObjectUngroup />
+                    <>
+                      <Dropdown.Item as="button" onClick={duplicate}>
+                        <FaClone />
                         <MenuLabel>
-                          <Text m={dvm} k="breakApart" />
+                          <Text m={dvm} k="duplicate" />
                         </MenuLabel>
                       </Dropdown.Item>
-                    )
+
+                      {breakable && (
+                        <Dropdown.Item as="button" onClick={doBreakApart}>
+                          <FaObjectUngroup />
+                          <MenuLabel>
+                            <Text m={dvm} k="breakApart" />
+                          </MenuLabel>
+                        </Dropdown.Item>
+                      )}
+                    </>
                   )
                 }
               >
@@ -814,6 +905,70 @@ export default function DataViewerSelection(): ReactElement | null {
           </LongPressTooltip>
         )}
       </Selection>
+    </>
+  );
+}
+
+/** The toolbar while moving is armed; its dialog's state goes with it. */
+function MoveToolbar({
+  index,
+  feature,
+}: {
+  index: number;
+  feature: Feature;
+}): ReactElement {
+  const dvm = useDataViewerMessages();
+
+  const dispatch = useDispatch();
+
+  const [byDistance, setByDistance] = useState(false);
+
+  return (
+    <>
+      <ProjectPointModal
+        show={byDistance}
+        onClose={() => setByDistance(false)}
+        title={<Text m={dvm} k="move.byDistance" />}
+        submitLabel={<Text m={dvm} k="move.action" />}
+        onAdd={(distance, azimuth) => {
+          setByDistance(false);
+
+          const offset = offsetByDistance(feature, distance, azimuth);
+
+          if (offset) {
+            dispatch(dataViewerTranslate({ indexes: [index], offset }));
+
+            dispatch(drawingMeasure({}));
+
+            trackMatomo([
+              'trackEvent',
+              'DataViewer',
+              'moveByDistance',
+              feature.geometry.type,
+            ]);
+          }
+        }}
+      />
+
+      <PromptToolbar
+        prompt={dvm?.move.pick}
+        cancel={dataViewerSetMoving(false)}
+        // TODO shows Cancel ✕ until the messages have loaded.
+        doneLabel={dvm?.move.done}
+      >
+        <LongPressTooltip label={dvm?.move.byDistance}>
+          {({ label, labelClassName, props }) => (
+            <Button
+              variant="secondary"
+              onClick={() => setByDistance(true)}
+              {...props}
+            >
+              <TbAngle />
+              <span className={labelClassName}> {label}</span>
+            </Button>
+          )}
+        </LongPressTooltip>
+      </PromptToolbar>
     </>
   );
 }

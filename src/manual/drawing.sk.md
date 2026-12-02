@@ -37,6 +37,8 @@ Nakreslený bod, čiaru alebo polygón vyberiete kliknutím (keď je kresliaci n
 
 Vybraný bod môžete presunúť ťahaním. Ukázaním na vrchol sa zobrazí vzdialenosť a azimut od predchádzajúceho vrcholu.
 
+Celú čiaru alebo polygón presuniete voľbou :FaArrowsAlt: **Presunúť** v ponuke :FaEllipsisV: jeho lišty a potiahnutím tvaru na nové miesto. :TbAngle: **Presunúť o vzdialenosť a azimut** ho posunie o presné hodnoty. :FaCheck: **Hotovo** (<kbd>Esc</kbd>) presúvanie ukončí. :FaClone: **Duplikovať** v tej istej ponuke vytvorí kópiu vedľa originálu, pripravenú na presunutie.
+
 ![Vybraná čiara](./images/drawing-line.sk.webp)
 
 ## Popisy a štýl

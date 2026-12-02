@@ -46,6 +46,13 @@ const sl: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     pick: 'Kliknite sled na mestu razdelitve',
     here: 'Razdeli tukaj',
   },
+  move: {
+    action: 'Premakni',
+    pick: 'Povlecite na novo mesto',
+    byDistance: 'Premakni za razdaljo in azimut',
+    done: 'Končano',
+  },
+  duplicate: 'Podvoji',
   join: {
     action: 'Združi',
     asLine: 'Združi v eno črto',

@@ -37,6 +37,8 @@ Click a drawn point, line or polygon to select it (with the drawing tool on **Se
 
 A selected point can be dragged to a new place. Pointing at a vertex shows the distance and azimuth from the previous one.
 
+To move a whole line or polygon, choose :FaArrowsAlt: **Move** in the :FaEllipsisV: menu of its toolbar and drag the shape to its new place. :TbAngle: **Move by distance and azimuth** moves it by exact numbers instead. :FaCheck: **Done** (<kbd>Esc</kbd>) ends moving. :FaClone: **Duplicate** in the same menu makes a copy beside the original, ready to be dragged into place.
+
 ![A selected line](./images/drawing-line.en.webp)
 
 ## Labels and style

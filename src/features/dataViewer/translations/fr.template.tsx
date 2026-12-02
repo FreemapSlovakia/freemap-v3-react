@@ -47,6 +47,13 @@ const fr: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     pick: 'Cliquez sur la trace à l’endroit de la coupure',
     here: 'Diviser ici',
   },
+  move: {
+    action: 'Déplacer',
+    pick: 'Faites glisser vers le nouvel emplacement',
+    byDistance: 'Déplacer selon une distance et un azimut',
+    done: 'Terminé',
+  },
+  duplicate: 'Dupliquer',
   join: {
     action: 'Fusionner',
     asLine: 'Fusionner en une seule ligne',

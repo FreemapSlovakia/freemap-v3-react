@@ -56,6 +56,15 @@ export type DataViewerMessages = {
     pick: string;
     here: string;
   };
+  /** Shifting the selected line or polygon as a whole. */
+  move: {
+    action: string;
+    /** Stands in for the feature's name while moving is armed. */
+    pick: string;
+    byDistance: string;
+    done: string;
+  };
+  duplicate: string;
   /** Joining the selected track with another loaded one. */
   join: {
     action: string;

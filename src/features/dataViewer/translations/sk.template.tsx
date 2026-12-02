@@ -49,6 +49,13 @@ const sk: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     pick: 'Kliknite na trasu v mieste rozdelenia',
     here: 'Rozdeliť tu',
   },
+  move: {
+    action: 'Presunúť',
+    pick: 'Potiahnite na nové miesto',
+    byDistance: 'Presunúť o vzdialenosť a azimut',
+    done: 'Hotovo',
+  },
+  duplicate: 'Duplikovať',
   join: {
     action: 'Spojiť',
     asLine: 'Spojiť do jednej čiary',

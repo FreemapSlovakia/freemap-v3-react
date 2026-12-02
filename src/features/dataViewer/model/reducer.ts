@@ -51,6 +51,7 @@ import {
 } from '../splitTrack.js';
 import { isRecording, withCanonicalTimesAll } from '../trackChannels.js';
 import { isTrackLine, type TrackLine } from '../trackSelection.js';
+import { translateFeature } from '../translateFeature.js';
 import {
   completed,
   deletePart,
@@ -97,6 +98,7 @@ import {
   dataViewerSetFeatureProperties,
   dataViewerSetGpxUrl,
   dataViewerSetJoining,
+  dataViewerSetMoving,
   dataViewerSetRenderGeojson,
   dataViewerSetSplitPoint,
   dataViewerSetSplitting,
@@ -104,6 +106,7 @@ import {
   dataViewerSetVertexValues,
   dataViewerSimplify,
   dataViewerSplitTrack,
+  dataViewerTranslate,
   type ElevationConsumer,
   type ElevationFillMode,
   NO_COLORIZE,
@@ -147,6 +150,8 @@ export interface DataViewerState extends DataViewerStateBase {
   // The track a join is armed on, how the two are put together, and the end
   // armed from, if any; the next line clicked is joined onto it.
   joinWith: { featureIndex: number; mode: TrackJoinMode; end?: LineEnd } | null;
+  // Whether a drag on the map moves the selected feature.
+  moving: boolean;
   // The snapshot still being read back, if any. The only way to tell "nothing
   // loaded" from "not loaded yet" on a reload, and which of several quick
   // history steps a finished read still stands for.
@@ -179,6 +184,7 @@ export const dataViewerInitialState: DataViewerState = {
   splitting: false,
   splitPoint: null,
   joinWith: null,
+  moving: false,
   restoringStored: null,
   drawing: null,
   holeFor: null,
@@ -187,13 +193,15 @@ export const dataViewerInitialState: DataViewerState = {
   ...cleanState,
 };
 
-/** Both editing modes are armed on one track, so anything else takes them off. */
+/** The editing modes are armed on one feature, so anything else takes them off. */
 function clearModes(state: DataViewerState) {
   state.splitting = false;
 
   state.splitPoint = null;
 
   state.joinWith = null;
+
+  state.moving = false;
 }
 
 /** An edit makes the data no longer the file it came from. */
@@ -604,6 +612,25 @@ export const dataViewerReducer = createReducer(
           index: payload.index,
           part: lineSegments(feature.geometry).length - 1,
         };
+      })
+      .addCase(dataViewerTranslate, (state, { payload }) => {
+        // Stays armed for the next drag.
+        const { moving } = state;
+
+        for (const index of payload.indexes) {
+          const feature = baseFeature(state, index);
+
+          if (feature) {
+            setFeature(state, index, translateFeature(feature, payload.offset));
+          }
+        }
+
+        state.moving = moving;
+      })
+      .addCase(dataViewerSetMoving, (state, { payload }) => {
+        clearModes(state);
+
+        state.moving = payload;
       })
       .addCase(dataViewerReverse, (state, { payload }) => {
         const feature = baseFeature(state, payload);

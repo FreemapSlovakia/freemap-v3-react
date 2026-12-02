@@ -50,6 +50,13 @@ const en: DataViewerMessages = {
     pick: 'Click the track where to cut it',
     here: 'Split here',
   },
+  move: {
+    action: 'Move',
+    pick: 'Drag to the new place',
+    byDistance: 'Move by distance and azimuth',
+    done: 'Done',
+  },
+  duplicate: 'Duplicate',
   join: {
     action: 'Join',
     asLine: 'Join into one line',

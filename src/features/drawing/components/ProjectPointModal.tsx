@@ -7,6 +7,7 @@ import {
 import { Modal } from '@shared/components/Modal.js';
 import {
   type ReactElement,
+  type ReactNode,
   type SubmitEvent,
   useEffect,
   useState,
@@ -19,12 +20,17 @@ type Props = {
   show: boolean;
   onAdd: (distance: number, azimuth: number) => void;
   onClose: () => void;
+  /** For another use of the same two numbers; projecting a point by default. */
+  title?: ReactNode;
+  submitLabel?: ReactNode;
 };
 
 export function ProjectPointModal({
   show,
   onAdd,
   onClose,
+  title,
+  submitLabel,
 }: Props): ReactElement {
   const [distance, setDistance] = useState('');
 
@@ -64,7 +70,7 @@ export function ProjectPointModal({
       <form onSubmit={handleSubmit} className="d-contents">
         <Modal.Header closeButton>
           <Modal.Title>
-            <TbAngle /> <Text m={dm} k="projection.projectPoint" />
+            <TbAngle /> {title ?? <Text m={dm} k="projection.projectPoint" />}
           </Modal.Title>
         </Modal.Header>
 
@@ -110,7 +116,7 @@ export function ProjectPointModal({
 
         <FmModalFooter>
           <Button type="submit" disabled={!isValid()}>
-            <Text m={dm} k="projection.add" />
+            {submitLabel ?? <Text m={dm} k="projection.add" />}
           </Button>
 
           <FmDismissButton label={m?.general.close} onClick={onClose} />

@@ -18,7 +18,11 @@ import { FaLayerGroup, FaMinus, FaPlus, FaRegDotCircle } from 'react-icons/fa';
 import { RiFullscreenExitLine, RiFullscreenLine } from 'react-icons/ri';
 import { useDispatch } from 'react-redux';
 import { toggleLocate } from '../store/actions.js';
-import { mapModeSelector, pickingModeSelector } from '../store/selectors.js';
+import {
+  armedModeSelector,
+  mapModeSelector,
+  pickingModeSelector,
+} from '../store/selectors.js';
 import classes from './MapControls.module.css';
 import { MapManageButton } from './MapManageButton.js';
 import { MapSwitchButton } from './MapSwitchButton.js';
@@ -64,6 +68,9 @@ export function MapControls(): ReactElement | null {
 
   // Main hides the layers panel in a map mode.
   const inMode = useAppSelector(mapModeSelector);
+
+  // Joining, cutting or moving a feature: managing maps is out of the way.
+  const armed = useAppSelector(armedModeSelector);
 
   const handleLocateClick = useCallback(() => {
     // Locating on but not following — the user panned away from the position,
@@ -206,9 +213,10 @@ export function MapControls(): ReactElement | null {
           acting on it. Never in an embed: the layer table, the custom maps and
           the caches behind it belong to the visitor's own account and browser,
           not to the page the map is embedded in. */}
-      {!window.fmEmbedded && !restrictToMapSwitching && !previewing && (
-        <MapManageButton />
-      )}
+      {!window.fmEmbedded &&
+        !restrictToMapSwitching &&
+        !previewing &&
+        !armed && <MapManageButton />}
     </Toolbar>
   );
 }

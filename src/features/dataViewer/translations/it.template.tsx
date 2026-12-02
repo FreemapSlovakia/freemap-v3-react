@@ -38,6 +38,13 @@ const it: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     pick: 'Clicchi la traccia nel punto di divisione',
     here: 'Dividi qui',
   },
+  move: {
+    action: 'Sposta',
+    pick: 'Trascini nella nuova posizione',
+    byDistance: 'Sposta di distanza e azimut',
+    done: 'Fatto',
+  },
+  duplicate: 'Duplica',
   join: {
     action: 'Unisci',
     asLine: 'Unisci in una sola linea',

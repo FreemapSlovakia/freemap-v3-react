@@ -75,10 +75,9 @@
   }
 }
 
-/* While selecting an export/cache area or picking a photo location, keep all
-   features visible but click-through, so clicks reach the map and don't hijack
-   the selection. The active selection's own handles live in fm-active-overlay
-   and stay interactive. */
+/* While a map mode owns the pointer (see `Map.tsx`), keep all features visible
+   but click-through, so clicks reach the map and don't hijack the mode. The
+   mode's own handles live in fm-active-overlay and stay interactive. */
 /* !important to beat Leaflet's own `.leaflet-pane > svg path.leaflet-interactive`
    rule, which is more specific than a plain descendant selector. */
 .fm-features-noninteractive .leaflet-interactive {
@@ -102,6 +101,11 @@
   )
   .leaflet-interactive {
   pointer-events: none !important;
+}
+
+/* The handle a drawn feature is moved by (`FeatureMover`). */
+.leaflet-interactive.fm-move-handle {
+  cursor: move;
 }
 
 /* A clicked SVG shape takes focus, and Chrome rings its bounding box. */

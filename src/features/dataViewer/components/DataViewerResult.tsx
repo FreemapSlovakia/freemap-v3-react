@@ -72,6 +72,7 @@ import { dataViewerMoveVertex } from '../model/actions.js';
 import { featureCategoryColors } from '../propertyColorize.js';
 import { trackLineParts } from '../trackLineParts.js';
 import { editableParts } from '../vertexEditing.js';
+import { FeatureMover } from './FeatureMover.js';
 import { VertexHandles } from './VertexHandles.js';
 
 // The selection halo, and the colour the far half of a pending cut is told
@@ -228,6 +229,8 @@ export default function DataViewerResult({
   );
 
   const interactive = useAppSelector(selectingModeSelector);
+
+  const moving = useAppSelector((state) => state.trackViewer.moving);
 
   const selection = useAppSelector((state) => state.main.selection);
 
@@ -478,11 +481,11 @@ export default function DataViewerResult({
   const stored = useAppSelector((state) => state.trackViewer.trackGeojson);
 
   // The selected feature's handles, and those of whatever is being drawn. Not
-  // while a split or a join is aimed: the click is theirs.
+  // while a split, a join or a move is armed: the pointer is theirs.
   const handles = useMemo(() => {
     const out: ComponentProps<typeof VertexHandles>[] = [];
 
-    if (window.fmEmbedded || split.armed || join.armed || !stored) {
+    if (window.fmEmbedded || split.armed || join.armed || moving || !stored) {
       return out;
     }
 
@@ -544,7 +547,13 @@ export default function DataViewerResult({
     defaultStyle,
     split.armed,
     join.armed,
+    moving,
   ]);
+
+  const moved =
+    moving && selectedIndex !== undefined
+      ? stored?.features[selectedIndex]
+      : undefined;
 
   const layers = (
     <Fragment key={String(displayingElevationChart)}>
@@ -898,6 +907,14 @@ export default function DataViewerResult({
       {handles.map((props) => (
         <VertexHandles key={`${props.index}-${props.part}`} {...props} />
       ))}
+
+      {moved && selectedIndex !== undefined && !window.fmEmbedded && (
+        <FeatureMover
+          index={selectedIndex}
+          feature={moved}
+          weight={haloWidth}
+        />
+      )}
 
       {/* Armed from an end vertex, the end of another line it is to meet. */}
       {join.ends.length > 0 && (
