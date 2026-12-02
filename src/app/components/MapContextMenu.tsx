@@ -31,7 +31,6 @@ const initialState = {
   y: 0,
   lat: 0,
   lon: 0,
-  maxHeight: 100000,
 };
 
 // this modifier somehow fixes menu
@@ -42,27 +41,53 @@ const fixFlashingModifier: Partial<Modifier<'fixFlashing', Obj>> = {
   effect() {},
 };
 
-// center the menu on the clicked point and leave an 8px gap for the arrow "ear"
+// center the menu vertically on the clicked point and leave an 8px gap for the
+// arrow "ear"
 const offsetModifier: Partial<Modifier<'offset', Obj>> = {
   name: 'offset',
   options: {
-    offset: ({ popper }: { popper: { width: number } }) => [
-      -popper.width / 2,
+    offset: ({ popper }: { popper: { height: number } }) => [
+      -popper.height / 2,
       8,
     ],
   },
 };
 
-// keep the menu start-aligned so the centering offset stays predictable near
-// screen edges (no start<->end flip that would shove the menu off the point)
+// right, else left; where neither has room, it stays right and
+// preventOverflow pushes it over the point
 const flipModifier: Partial<Modifier<'flip', Obj>> = {
   name: 'flip',
-  options: { flipVariations: false },
+  options: {
+    fallbackPlacements: ['left-start'],
+    flipVariations: false,
+    altAxis: false,
+    padding: 8, // as preventOverflow's, or it pushes the menu onto the point
+  },
 };
 
-// place the ear horizontally so it points at the clicked point; react-bootstrap
-// doesn't apply popper's own arrow styles, so we compute the offset from
-// popper's rects and write it onto our element ourselves
+const preventOverflowModifier: Partial<Modifier<'preventOverflow', Obj>> = {
+  name: 'preventOverflow',
+  options: { padding: 8, altAxis: true, tether: false },
+};
+
+// The menu is centered on the point, so it must be placed again when its
+// content (a submenu) changes its height.
+const resizeModifier: Partial<Modifier<'fmResize', Obj>> = {
+  name: 'fmResize',
+  enabled: true,
+  phase: 'write',
+  effect({ state, instance }) {
+    const ro = new ResizeObserver(() => instance.update());
+
+    ro.observe(state.elements.popper);
+
+    return () => ro.disconnect();
+  },
+};
+
+// place the ear so it points at the clicked point, hidden where the menu
+// covers it; react-bootstrap doesn't apply popper's own arrow styles, so we
+// compute the offset from popper's rects and write it onto our element ourselves
 function createArrowModifier(
   arrowRef: RefObject<HTMLSpanElement | null>,
 ): Modifier<'fmArrow', Obj> {
@@ -74,7 +99,7 @@ function createArrowModifier(
       const arrow = arrowRef.current;
 
       const offsets = state.modifiersData['popperOffsets'] as
-        | { x: number }
+        | { x: number; y: number }
         | undefined;
 
       if (!arrow || !offsets) {
@@ -83,13 +108,20 @@ function createArrowModifier(
 
       const { reference, popper } = state.rects;
 
-      const cx = reference.x + reference.width / 2;
       const size = 16; // ear base length
       const pad = 12; // keep the ear off the rounded corners
 
-      const x = Math.max(pad, Math.min(cx - offsets.x, popper.width - pad));
+      const y = Math.max(
+        pad,
+        Math.min(reference.y - offsets.y, popper.height - pad),
+      );
 
-      arrow.style.left = `${x - size / 2}px`;
+      // TODO: near the viewport's top/bottom edge the point can fall past the
+      // clamp, and the ear then points beside it
+      arrow.style.top = `${y - size / 2}px`;
+
+      arrow.hidden =
+        reference.x > offsets.x && reference.x < offsets.x + popper.width;
     },
   };
 }
@@ -109,6 +141,8 @@ export function MapContextMenu(): ReactElement {
     modifiers: [
       fixFlashingModifier,
       offsetModifier,
+      preventOverflowModifier,
+      resizeModifier,
       flipModifier,
       createArrowModifier(arrowRef),
     ],
@@ -156,10 +190,6 @@ export function MapContextMenu(): ReactElement {
         y: e.containerPoint.y,
         lat: e.latlng.lat,
         lon: e.latlng.lng,
-        maxHeight:
-          window.innerHeight / 2 +
-          Math.abs(e.containerPoint.y - window.innerHeight / 2) -
-          10,
       });
     }
 
@@ -189,6 +219,7 @@ export function MapContextMenu(): ReactElement {
 
   return (
     <Dropdown
+      drop="end"
       show={menuShown}
       onToggle={handleMenuToggle}
       onSelect={handleSelect}
@@ -217,10 +248,11 @@ export function MapContextMenu(): ReactElement {
         >
           <span ref={arrowRef} className={classes.arrow} />
 
+          {/* the viewport less the 8px margins and the menu's border */}
           <div
             className="fm-menu-scroller"
             ref={sc}
-            style={{ maxHeight: contextMenu.maxHeight }}
+            style={{ maxHeight: 'calc(100dvh - 18px)' }}
           >
             <div />
 

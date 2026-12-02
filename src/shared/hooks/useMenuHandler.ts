@@ -334,6 +334,14 @@ export function useMenuHandler({
   );
 
   const handleMenuToggle = useCallback((nextShow: boolean) => {
+    // A menu reopened while still shown (the map's context menu at another
+    // point) never goes through the reset on close.
+    if (nextShow) {
+      stack.current = [];
+
+      setSubmenu(null);
+    }
+
     setShow(nextShow);
   }, []);
 

@@ -6,14 +6,13 @@
   overflow: visible;
 }
 
-/* Popover-style "ear" pointing at the clicked map point. The fmArrow modifier
-   sets its horizontal offset; here we place it on the top or bottom edge and
-   draw a bordered triangle (outline ::before + fill ::after) so it joins the
-   menu seamlessly, flipping it depending on whether the menu opens down or up. */
+/* Popover-style "ear" pointing at the clicked map point: a bordered triangle
+   (outline ::before + fill ::after) on the edge facing the point. The fmArrow
+   modifier sets its offset along that edge. */
 .arrow {
   position: absolute;
-  width: 16px;
-  height: 8px;
+  width: 8px;
+  height: 16px;
   pointer-events: none;
 }
 
@@ -26,38 +25,40 @@
   border-style: solid;
 }
 
-/* menu opens downward → ear on the top edge, pointing up */
-:global([data-popper-placement^="bottom"]) .arrow {
-  top: -8px;
+/* menu opens rightward → ear on the left edge, pointing left */
+
+:global([data-popper-placement^="right"]) .arrow {
+  left: -8px;
 }
 
-:global([data-popper-placement^="bottom"]) .arrow::before {
-  top: 0;
-  border-width: 0 8px 8px 8px;
-  border-color: transparent transparent
-    var(--bs-dropdown-border-color, var(--bs-border-color)) transparent;
+:global([data-popper-placement^="right"]) .arrow::before {
+  left: 0;
+  border-width: 8px 8px 8px 0;
+  border-color: transparent
+    var(--bs-dropdown-border-color, var(--bs-border-color)) transparent
+    transparent;
 }
 
-:global([data-popper-placement^="bottom"]) .arrow::after {
-  top: 1px;
-  border-width: 0 8px 8px 8px;
-  border-color: transparent transparent var(--bs-body-bg) transparent;
+:global([data-popper-placement^="right"]) .arrow::after {
+  left: 1px;
+  border-width: 8px 8px 8px 0;
+  border-color: transparent var(--bs-body-bg) transparent transparent;
 }
 
-/* menu opens upward → ear on the bottom edge, pointing down */
-:global([data-popper-placement^="top"]) .arrow {
-  bottom: -8px;
+/* menu opens leftward → ear on the right edge, pointing right */
+:global([data-popper-placement^="left"]) .arrow {
+  right: -8px;
 }
 
-:global([data-popper-placement^="top"]) .arrow::before {
-  bottom: 0;
-  border-width: 8px 8px 0 8px;
-  border-color: var(--bs-dropdown-border-color, var(--bs-border-color))
-    transparent transparent transparent;
+:global([data-popper-placement^="left"]) .arrow::before {
+  right: 0;
+  border-width: 8px 0 8px 8px;
+  border-color: transparent transparent transparent
+    var(--bs-dropdown-border-color, var(--bs-border-color));
 }
 
-:global([data-popper-placement^="top"]) .arrow::after {
-  bottom: 1px;
-  border-width: 8px 8px 0 8px;
-  border-color: var(--bs-body-bg) transparent transparent transparent;
+:global([data-popper-placement^="left"]) .arrow::after {
+  right: 1px;
+  border-width: 8px 0 8px 8px;
+  border-color: transparent transparent transparent var(--bs-body-bg);
 }
