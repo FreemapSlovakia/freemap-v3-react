@@ -46,6 +46,7 @@ const it: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     byDistance: 'Sposta di distanza e azimut',
     byAngle: 'Ruota di un angolo',
     byPercent: 'Ridimensiona in percentuale',
+    mirror: 'Specchia',
     angle: 'Angolo (in senso orario)',
     size: 'Dimensione',
     apply: 'Applica',

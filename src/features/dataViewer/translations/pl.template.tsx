@@ -46,6 +46,7 @@ const pl: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     byDistance: 'Przesuń o odległość i azymut',
     byAngle: 'Obróć o kąt',
     byPercent: 'Zmień rozmiar w procentach',
+    mirror: 'Odbij lustrzanie',
     angle: 'Kąt (zgodnie z ruchem wskazówek zegara)',
     size: 'Rozmiar',
     apply: 'Zastosuj',

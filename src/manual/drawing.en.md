@@ -37,7 +37,7 @@ Click a drawn point, line or polygon to select it (with the drawing tool on **Se
 
 A selected point can be dragged to a new place. Pointing at a vertex shows the distance and azimuth from the previous one.
 
-To move, turn or resize a whole line or polygon, choose :FaArrowsAlt: **Transform** in the :FaEllipsisV: menu of its toolbar. Pick :FaArrowsAlt: **Move**, :TbRotateClockwise: **Rotate** or :TbArrowsDiagonal: **Resize** on its bar and drag the shape: it moves, turns about its centre (hold <kbd>Shift</kbd> for steps of 15°) or grows and shrinks. For exact numbers, the :TbNumber123: button beside them opens a dialog for the chosen operation. :FaCheck: **Done** (<kbd>Esc</kbd>) ends it. :FaClone: **Duplicate** in the same menu makes a copy beside the original, ready to be dragged into place.
+To move, turn, resize or mirror a whole line or polygon, choose :FaArrowsAlt: **Transform** in the :FaEllipsisV: menu of its toolbar. Pick :FaArrowsAlt: **Move**, :TbRotateClockwise: **Rotate** or :TbArrowsDiagonal: **Resize** on its bar and drag the shape: it moves, turns about its centre (hold <kbd>Shift</kbd> for steps of 15°) or grows and shrinks. :TbFlipVertical: **Mirror** flips it left to right at once. For exact numbers, the :TbNumber123: button opens a dialog for the chosen operation. :FaCheck: **Done** (<kbd>Esc</kbd>) ends it. :FaClone: **Duplicate** in the same menu makes a copy beside the original, ready to be dragged into place.
 
 ![A selected line](./images/drawing-line.en.webp)
 

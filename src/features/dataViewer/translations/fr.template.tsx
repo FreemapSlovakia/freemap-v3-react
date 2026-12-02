@@ -55,6 +55,7 @@ const fr: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     byDistance: 'Déplacer selon une distance et un azimut',
     byAngle: 'Pivoter d’un angle',
     byPercent: 'Redimensionner en pourcentage',
+    mirror: 'Symétriser',
     angle: 'Angle (sens horaire)',
     size: 'Taille',
     apply: 'Appliquer',

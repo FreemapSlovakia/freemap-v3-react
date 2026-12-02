@@ -64,6 +64,8 @@ export type DataViewerMessages = {
     move: string;
     rotate: string;
     scale: string;
+    /** Flips it left to right at once. */
+    mirror: string;
     /** The dialogs of exact numbers for each. */
     byDistance: string;
     byAngle: string;

@@ -57,6 +57,7 @@ const sk: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     byDistance: 'Presunúť o vzdialenosť a azimut',
     byAngle: 'Otočiť o uhol',
     byPercent: 'Zmeniť veľkosť v percentách',
+    mirror: 'Zrkadliť',
     angle: 'Uhol (v smere hodinových ručičiek)',
     size: 'Veľkosť',
     apply: 'Použiť',

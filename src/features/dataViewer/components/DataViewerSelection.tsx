@@ -41,12 +41,7 @@ import { booleanContains } from '@turf/boolean-contains';
 import { destination } from '@turf/destination';
 import type { Feature, Polygon } from 'geojson';
 import { type ReactElement, useMemo, useState } from 'react';
-import {
-  Button,
-  Dropdown,
-  ToggleButton,
-  ToggleButtonGroup,
-} from 'react-bootstrap';
+import { Button, ButtonGroup, Dropdown } from 'react-bootstrap';
 import {
   FaArrowsAlt,
   FaChartArea,
@@ -75,6 +70,7 @@ import {
   TbArrowsDiagonal,
   TbArrowsJoin,
   TbArrowsJoin2,
+  TbFlipVertical,
   TbNumber123,
   TbRotateClockwise,
   TbTimeline,
@@ -114,6 +110,7 @@ import {
   type Affine,
   featureCentre,
   mercatorPerPixel,
+  mirroring,
   rotationScaling,
   shiftByDistance,
   type TransformOp,
@@ -960,7 +957,9 @@ function TransformToolbar({
     dispatch(dataViewerSetTransformDialog(open));
   };
 
-  const apply = (transform: Affine | undefined) => {
+  const numbersAction = op === 'move' ? 'moveByDistance' : `${op}ByNumber`;
+
+  const apply = (transform: Affine | undefined, action = numbersAction) => {
     setDialog(false);
 
     if (transform) {
@@ -968,12 +967,7 @@ function TransformToolbar({
 
       dispatch(drawingMeasure({}));
 
-      trackMatomo([
-        'trackEvent',
-        'DataViewer',
-        op === 'move' ? 'moveByDistance' : `${op}ByNumber`,
-        feature.geometry.type,
-      ]);
+      trackMatomo(['trackEvent', 'DataViewer', action, feature.geometry.type]);
     }
   };
 
@@ -1016,30 +1010,38 @@ function TransformToolbar({
         // TODO shows Cancel ✕ until the messages have loaded.
         doneLabel={dvm?.move.done}
       >
-        <ToggleButtonGroup
-          type="radio"
-          name="transform-op"
-          value={op}
-          onChange={(value: TransformOp) =>
-            dispatch(dataViewerSetTransforming(value))
-          }
-        >
+        {/* Plain `active` buttons: a ToggleButton's hidden input takes the
+            tooltip's props and the clicks. */}
+        <ButtonGroup>
           {(['move', 'rotate', 'scale'] as const).map((value) => (
             <LongPressTooltip key={value} label={dvm?.move[value]}>
               {({ label, labelClassName, props }) => (
-                <ToggleButton
-                  id={`transform-op-${value}`}
-                  value={value}
+                <Button
                   variant="secondary"
+                  active={op === value}
+                  onClick={() => dispatch(dataViewerSetTransforming(value))}
                   {...props}
                 >
                   {OP_ICONS[value]}
                   <span className={labelClassName}> {label}</span>
-                </ToggleButton>
+                </Button>
               )}
             </LongPressTooltip>
           ))}
-        </ToggleButtonGroup>
+        </ButtonGroup>
+
+        <LongPressTooltip label={dvm?.move.mirror}>
+          {({ label, labelClassName, props }) => (
+            <Button
+              variant="secondary"
+              onClick={() => apply(centre && mirroring(centre), 'mirror')}
+              {...props}
+            >
+              <TbFlipVertical />
+              <span className={labelClassName}> {label}</span>
+            </Button>
+          )}
+        </LongPressTooltip>
 
         <LongPressTooltip label={numbersLabel}>
           {({ label, labelClassName, props }) => (

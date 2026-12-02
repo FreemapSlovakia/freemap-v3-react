@@ -47,6 +47,13 @@ export function rotationScaling(
   ];
 }
 
+/** A flip left to right, across the north–south line through `pivot`. */
+export function mirroring(pivot: Position): Affine {
+  const [px] = toMercator(pivot) as [number, number];
+
+  return [-1, 0, 0, 1, 2 * px, 0];
+}
+
 /** Web Mercator metres per screen pixel at `zoom`. */
 export function mercatorPerPixel(zoom: number): number {
   return (2 * Math.PI * 6378137) / (256 * 2 ** zoom);
@@ -139,9 +146,38 @@ export function transformFeature(feature: Feature, m: Affine): Feature {
   const { [PATH_DETAILS_PROP]: _details, ...properties } =
     feature.properties ?? {};
 
+  const geometry = mapPositions(feature.geometry, (p) =>
+    transformPosition(p, m),
+  );
+
+  // A mirror turns every ring the other way; turned back, outer rings keep
+  // the right-hand rule GeoJSON asks for.
+  const flips = m[0] * m[3] - m[1] * m[2] < 0;
+
   return {
     ...feature,
     properties: feature.properties && properties,
-    geometry: mapPositions(feature.geometry, (p) => transformPosition(p, m)),
+    geometry: flips ? rewound(geometry) : geometry,
   };
+}
+
+function rewound(geometry: Geometry): Geometry {
+  switch (geometry.type) {
+    case 'Polygon':
+      return {
+        ...geometry,
+        coordinates: geometry.coordinates.map((ring) => ring.toReversed()),
+      };
+
+    case 'MultiPolygon':
+      return {
+        ...geometry,
+        coordinates: geometry.coordinates.map((polygon) =>
+          polygon.map((ring) => ring.toReversed()),
+        ),
+      };
+
+    default:
+      return geometry;
+  }
 }

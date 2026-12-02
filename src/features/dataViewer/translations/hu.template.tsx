@@ -45,6 +45,7 @@ const hu: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     byDistance: 'Áthelyezés távolsággal és irányszöggel',
     byAngle: 'Forgatás szöggel',
     byPercent: 'Átméretezés százalékban',
+    mirror: 'Tükrözés',
     angle: 'Szög (az óramutató járásával egyezően)',
     size: 'Méret',
     apply: 'Alkalmaz',

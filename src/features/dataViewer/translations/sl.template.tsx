@@ -54,6 +54,7 @@ const sl: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     byDistance: 'Premakni za razdaljo in azimut',
     byAngle: 'Zavrti za kot',
     byPercent: 'Spremeni velikost v odstotkih',
+    mirror: 'Zrcali',
     angle: 'Kot (v smeri urnega kazalca)',
     size: 'Velikost',
     apply: 'Uporabi',

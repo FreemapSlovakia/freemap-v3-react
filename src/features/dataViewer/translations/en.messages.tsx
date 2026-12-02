@@ -58,6 +58,7 @@ const en: DataViewerMessages = {
     byDistance: 'Move by distance and azimuth',
     byAngle: 'Rotate by angle',
     byPercent: 'Resize by percentage',
+    mirror: 'Mirror',
     angle: 'Angle (clockwise)',
     size: 'Size',
     apply: 'Apply',

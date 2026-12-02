@@ -46,6 +46,7 @@ const de: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     byDistance: 'Um Entfernung und Azimut verschieben',
     byAngle: 'Um einen Winkel drehen',
     byPercent: 'Größe in Prozent ändern',
+    mirror: 'Spiegeln',
     angle: 'Winkel (im Uhrzeigersinn)',
     size: 'Größe',
     apply: 'Anwenden',

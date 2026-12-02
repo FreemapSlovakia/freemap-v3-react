@@ -3,6 +3,7 @@ import { distance } from '@turf/distance';
 import type { Feature, LineString, Point, Polygon } from 'geojson';
 import { describe, expect, it } from 'vitest';
 import {
+  mirroring,
   rotationScaling,
   shiftByDistance,
   transformFeature,
@@ -110,6 +111,48 @@ describe('rotationScaling', () => {
 
     expect(grown[0]).toBeCloseTo(2, 6);
     expect(grown[1]).toBeCloseTo(0, 6);
+  });
+});
+
+describe('mirroring', () => {
+  it('flips left to right about the pivot', () => {
+    const flipped = at(
+      transformFeature(point([17.3, 48.2]), mirroring([17, 48])),
+    );
+
+    expect(flipped[0]).toBeCloseTo(16.7, 9);
+    expect(flipped[1]).toBeCloseTo(48.2, 9);
+  });
+
+  it('keeps a ring wound the way it was', () => {
+    const ring = [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 0],
+    ];
+
+    // Twice the signed area: positive counter-clockwise.
+    const winding = (r: number[][]) =>
+      r
+        .slice(1)
+        .reduce(
+          (sum, p, i) => sum + (r[i]![0]! * p[1]! - p[0]! * r[i]![1]!),
+          0,
+        );
+
+    const mirrored = transformFeature(
+      {
+        type: 'Feature',
+        properties: {},
+        geometry: { type: 'Polygon', coordinates: [ring] },
+      },
+      mirroring([0.5, 0.5]),
+    ).geometry as Polygon;
+
+    expect(Math.sign(winding(mirrored.coordinates[0]!))).toBe(
+      Math.sign(winding(ring)),
+    );
   });
 });
 
