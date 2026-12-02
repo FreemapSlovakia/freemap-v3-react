@@ -1,4 +1,5 @@
 import { urlWire } from '@features/dataViewer/model/urlForm.js';
+import { serializePropertyColorize } from '@features/dataViewer/propertyColorize.js';
 import {
   GALLERY_SOURCES,
   type GallerySource,
@@ -318,6 +319,21 @@ export function getMapContentParts(state: RootState): QueryPart[] {
   // Only while the link can carry every feature; otherwise a snapshot does
   // (`localTrack`). `track-uid=` / `import-url=` are read, never written.
   parts.push(...(urlWire(trackViewer.trackGeojson) ?? []));
+
+  // How the data is colored, which a saved map keeps too.
+  if (trackViewer.trackGeojson) {
+    if (trackViewer.colorizeTrackBy) {
+      parts.push(['track-colorize-by', trackViewer.colorizeTrackBy]);
+    }
+
+    const prop =
+      trackViewer.colorizeByProperty &&
+      serializePropertyColorize(trackViewer.colorizeByProperty);
+
+    if (prop) {
+      parts.push(['track-colorize-prop', prop]);
+    }
+  }
 
   // None while the layer is off: the filter is then only remembered.
   parts.push(...galleryFilterParts(activeGalleryFilterSelector(state)));

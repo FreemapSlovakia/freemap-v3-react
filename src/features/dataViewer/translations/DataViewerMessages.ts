@@ -117,6 +117,16 @@ export type DataViewerMessages = {
     sourceFilledGaps: string;
     sourceFilled: string;
   };
+  /** Coloring the features by a property's value. */
+  propertyColorize: {
+    /** Its row in the colorize menu. */
+    option: string;
+    title: string;
+    property: string;
+    value: string;
+    /** Back to the palette's colors. */
+    reset: string;
+  };
   uploadModal: {
     title: string;
     drop: string;

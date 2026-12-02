@@ -94,6 +94,7 @@ const EMBED_FORBIDDEN_MODAL_IDS = new Set<string>([
 // `show=` in a shared link knows nothing about.
 export const ModalIdSchema = z.enum([
   ...URL_MODAL_IDS,
+  'data-viewer-colorize',
   'data-viewer-properties',
   'data-viewer-vertex',
   'event-form',

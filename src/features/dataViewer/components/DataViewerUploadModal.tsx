@@ -19,7 +19,7 @@ import { useDataViewerMessages } from '../translations/useDataViewerMessages.js'
 
 // Picker filter shown to the user; the actual validation lives in the dropzone
 // `accept` prop (matched by these same extensions).
-const TRACK_FILE_EXTENSIONS = '.gpx,.kml,.kmz,.tcx,.geojson,.json';
+const TRACK_FILE_EXTENSIONS = '.gpx,.kml,.kmz,.tcx,.geojson,.json,.zip';
 
 type Props = { show: boolean };
 
@@ -52,6 +52,8 @@ export default function DataViewerUploadModal({ show }: Props): ReactElement {
       'application/vnd.garmin.tcx+xml': ['.tcx'],
       'application/geo+json': ['.geojson'],
       'application/json': ['.json'],
+      // Zipped shapefiles.
+      'application/zip': ['.zip'],
     },
   });
 

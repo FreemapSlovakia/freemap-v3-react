@@ -103,7 +103,7 @@ function sampled(line: TrackLine, key: Key): boolean {
 export function shownLines(state: RootState): number[] {
   const { trackGeojson, activeTrackIndex } = state.trackViewer;
 
-  const mode = state.trackViewerSettings.colorizeTrackBy;
+  const mode = state.trackViewer.colorizeTrackBy;
 
   if (mode && colorizerNeedsElevation(mode)) {
     return (trackGeojson?.features ?? []).flatMap((f, i) =>

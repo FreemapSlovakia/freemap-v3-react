@@ -32,13 +32,32 @@ export const fieldSafe = (text: string) =>
  * A field of key/value pairs: `code`, then the pairs joined by the unit
  * separator; empty is no field. Keys and values must be {@link fieldSafe}.
  */
-function serializePairs(
+export function serializePairs(
   code: string,
   record: Readonly<Record<string, string>> | undefined,
 ): string {
   const entries = Object.entries(record ?? {});
 
   return entries.length ? `\x1e${code}${entries.flat().join('\x1f')}` : '';
+}
+
+/**
+ * A pair field's pairs, its code dropped. A trailing key with no value is
+ * dropped, so a truncated link invents nothing; so is `__proto__`, a prototype
+ * setter.
+ */
+export function parsePairs(field: string): [string, string][] {
+  const parts = field.slice(1).split('\x1f');
+
+  const pairs: [string, string][] = [];
+
+  for (let i = 0; i + 1 < parts.length; i += 2) {
+    if (parts[i] !== '__proto__') {
+      pairs.push([parts[i]!, parts[i + 1]!]);
+    }
+  }
+
+  return pairs;
 }
 
 /** The data table, as `P`. */

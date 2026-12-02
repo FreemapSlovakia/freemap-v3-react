@@ -15,8 +15,16 @@ import {
   isDraft,
   original,
 } from '@reduxjs/toolkit';
+import {
+  type ColorizingMode,
+  colorizerNeedsElevation,
+} from '@shared/colorizers/index.js';
 import { ELEVATION_ATTRIBUTIONS_PROP } from '@shared/elevation.js';
-import { lineSegments, withoutPerPointData } from '@shared/geoutils.js';
+import {
+  elevationCoverage,
+  lineSegments,
+  withoutPerPointData,
+} from '@shared/geoutils.js';
 import type { AttributionDef } from '@shared/mapDefinitions.js';
 import { lineStyleFromProperties } from '@shared/styleFromProperties.js';
 import { isDrawTool, isMapClickTool } from '@shared/toolDefinitions.js';
@@ -33,6 +41,7 @@ import {
   type LineEnd,
   type TrackJoinMode,
 } from '../joinTracks.js';
+import type { PropertyColorize } from '../propertyColorize.js';
 import { simplifyDataFeature } from '../simplifyTrack.js';
 import {
   breakApart,
@@ -40,7 +49,7 @@ import {
   splitTrackFeature,
   type TrackSplitPoint,
 } from '../splitTrack.js';
-import { withCanonicalTimesAll } from '../trackChannels.js';
+import { isRecording, withCanonicalTimesAll } from '../trackChannels.js';
 import { isTrackLine, type TrackLine } from '../trackSelection.js';
 import {
   completed,
@@ -55,6 +64,8 @@ import {
 } from '../vertexEditing.js';
 import {
   dataViewerAddFeatures,
+  dataViewerColorizeByProperty,
+  dataViewerColorizeTrackBy,
   dataViewerCutHole,
   dataViewerDelete,
   dataViewerDeleteFeature,
@@ -78,6 +89,7 @@ import {
   dataViewerRestoreStoredDone,
   dataViewerReverse,
   dataViewerSetActiveTrack,
+  dataViewerSetColorize,
   dataViewerSetData,
   dataViewerSetElevation,
   dataViewerSetElevationPrompt,
@@ -93,6 +105,7 @@ import {
   dataViewerSplitTrack,
   type ElevationConsumer,
   type ElevationFillMode,
+  NO_COLORIZE,
 } from './actions.js';
 import { documentFeatures, ingest, withTypedGeometry } from './collection.js';
 
@@ -141,6 +154,9 @@ export interface DataViewerState extends DataViewerStateBase {
   drawing: { index: number; part: number } | null;
   // The polygon the next drawing click starts a hole of.
   holeFor: number | null;
+  // How the data is colored, at most one of the two; saved with the map.
+  colorizeTrackBy: ColorizingMode | null;
+  colorizeByProperty: PropertyColorize | null;
 }
 
 export type ElevationDecision =
@@ -165,6 +181,8 @@ export const dataViewerInitialState: DataViewerState = {
   restoringStored: null,
   drawing: null,
   holeFor: null,
+  colorizeTrackBy: null,
+  colorizeByProperty: null,
   ...cleanState,
 };
 
@@ -670,6 +688,8 @@ export const dataViewerReducer = createReducer(
 
           const features = ingest(trackGeojson.features);
 
+          const wasEmpty = !state.trackGeojson;
+
           // Not only imports land here: a saved map and the IndexedDB restore
           // hand back whatever they stored, root-spelled times included.
           state.trackGeojson =
@@ -696,6 +716,43 @@ export const dataViewerReducer = createReducer(
           state.activeTrackIndex = null;
 
           clearModes(state);
+
+          const { colorize, replace } = action.payload;
+
+          if (colorize || replace || wasEmpty) {
+            Object.assign(state, colorize ?? NO_COLORIZE);
+          }
+
+          // An elevation mode would paint a recording short of elevation in
+          // one flat colour, so the new data starts uncolored instead.
+          const recordings = features.filter(isTrackLine).filter(isRecording);
+
+          if (
+            !colorize &&
+            state.colorizeTrackBy &&
+            colorizerNeedsElevation(state.colorizeTrackBy) &&
+            recordings.length > 0 &&
+            elevationCoverage(recordings) !== 'full'
+          ) {
+            state.colorizeTrackBy = null;
+          }
+        }
+      })
+      .addCase(dataViewerSetColorize, (state, { payload }) => {
+        Object.assign(state, payload);
+      })
+      .addCase(dataViewerColorizeTrackBy, (state, { payload }) => {
+        state.colorizeTrackBy = payload;
+
+        if (payload) {
+          state.colorizeByProperty = null;
+        }
+      })
+      .addCase(dataViewerColorizeByProperty, (state, { payload }) => {
+        state.colorizeByProperty = payload;
+
+        if (payload) {
+          state.colorizeTrackBy = null;
         }
       })
       .addCase(dataViewerDeleteFeature, (state, { payload }) => {
@@ -945,10 +1002,19 @@ export const dataViewerReducer = createReducer(
           ];
 
           // A source the document names is downloaded once and kept as features
-          // (`mapsLoadProcessor`); a map never re-reads it.
+          // (`mapsLoadProcessor`); a map never re-reads it. Merged into data,
+          // the coloring that data has stays.
+          const coloring =
+            merge && state.trackGeojson?.features.length ? state : trackViewer;
+
           const restored: DataViewerState = {
             ...dataViewerInitialState,
             trackGeojson: null,
+            colorizeTrackBy: coloring?.colorizeTrackBy ?? null,
+            // One or the other, should a document hold both.
+            colorizeByProperty:
+              (!coloring?.colorizeTrackBy && coloring?.colorizeByProperty) ||
+              null,
           };
 
           return features.length

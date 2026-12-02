@@ -1,10 +1,17 @@
 import { ColorizeLegend } from '@shared/colorizers/components/ColorizeLegend.js';
 import { useUnlockedColorizingMode } from '@shared/colorizers/premiumColorize.js';
+import {
+  LegendShell,
+  LegendSwatch,
+  LegendSwatches,
+} from '@shared/components/Legend.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import type { Feature, LineString } from 'geojson';
 import { useMemo } from 'react';
+import { FaPalette } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 import { dataViewerSetColorizeLegend } from '../model/actions.js';
+import { categoryColors } from '../propertyColorize.js';
 import { trackLineParts } from '../trackLineParts.js';
 import { DataViewerToggleButton } from './DataViewerToggleButton.js';
 
@@ -16,7 +23,11 @@ export default function DataViewerColorizeLegend() {
   const dispatch = useDispatch();
 
   const colorizeTrackBy = useUnlockedColorizingMode(
-    useAppSelector((state) => state.trackViewerSettings.colorizeTrackBy),
+    useAppSelector((state) => state.trackViewer.colorizeTrackBy),
+  );
+
+  const colorizeByProperty = useAppSelector(
+    (state) => state.trackViewer.colorizeByProperty,
   );
 
   const colorizeLegend = useAppSelector(
@@ -35,7 +46,38 @@ export default function DataViewerColorizeLegend() {
     [trackGeojson],
   );
 
-  if (!colorizeLegend || !colorizeTrackBy || !lineFeatures.length) {
+  const categories = useMemo(
+    () =>
+      colorizeByProperty && trackGeojson
+        ? [...categoryColors(trackGeojson.features, colorizeByProperty)]
+        : [],
+    [trackGeojson, colorizeByProperty],
+  );
+
+  const close = () => dispatch(dataViewerSetColorizeLegend(false));
+
+  if (!colorizeLegend) {
+    return null;
+  }
+
+  if (colorizeByProperty) {
+    return categories.length ? (
+      <LegendShell
+        icon={<FaPalette />}
+        label={colorizeByProperty.key}
+        control={<DataViewerToggleButton />}
+        onClose={close}
+      >
+        <LegendSwatches>
+          {categories.map(([value, color]) => (
+            <LegendSwatch key={value} color={color} label={value} />
+          ))}
+        </LegendSwatches>
+      </LegendShell>
+    ) : null;
+  }
+
+  if (!colorizeTrackBy || !lineFeatures.length) {
     return null;
   }
 
@@ -44,7 +86,7 @@ export default function DataViewerColorizeLegend() {
       mode={colorizeTrackBy}
       control={<DataViewerToggleButton />}
       features={lineFeatures}
-      onClose={() => dispatch(dataViewerSetColorizeLegend(false))}
+      onClose={close}
     />
   );
 }

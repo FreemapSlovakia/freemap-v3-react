@@ -115,7 +115,6 @@ import {
 } from '@features/viewshed/model/settingsReducer.js';
 import { weatherRadarSettingsInitialState } from '@features/weatherRadar/model/settingsReducer.js';
 import { ColorizeSettingsShape } from '@shared/colorizers/colorizeSettings.js';
-import { ColorizingModeSchema } from '@shared/colorizers/index.js';
 import {
   STEEPNESS_DEFAULT_SCALE,
   STEEPNESS_SCALES,
@@ -480,7 +479,6 @@ export const PersistedDataViewerSettingsSchema = z
     style: DrawingStyleSchema.partial(),
     labelVisibility: LabelVisibilitySchema,
     labelMinZoom: LabelMinZoomSchema,
-    colorizeTrackBy: ColorizingModeSchema.nullable(),
     colorizeLegend: z.boolean(),
     traceOutput: TraceOutputSchema.nullable(),
     listSort: z.string().catch('order'),
@@ -849,7 +847,6 @@ const PERSIST: PersistEntry[] = [
       style: t.style,
       labelVisibility: t.labelVisibility,
       labelMinZoom: t.labelMinZoom,
-      colorizeTrackBy: t.colorizeTrackBy,
       colorizeLegend: t.colorizeLegend,
       traceOutput: t.traceOutput,
       listSort: t.listSort,

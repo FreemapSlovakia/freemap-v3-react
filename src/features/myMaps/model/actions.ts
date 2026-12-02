@@ -51,7 +51,14 @@ export interface MapData<LT = Line, PT = DrawingPoint> {
   routePlanner?: RoutePlannerMapData;
   galleryFilter?: GalleryFilter;
   trackViewer?: Partial<
-    Pick<DataViewerState, 'trackGeojson' | 'trackUID' | 'gpxUrl'>
+    Pick<
+      DataViewerState,
+      | 'trackGeojson'
+      | 'trackUID'
+      | 'gpxUrl'
+      | 'colorizeTrackBy'
+      | 'colorizeByProperty'
+    >
   > & {
     /** See `DataViewerMapDataSchema`. */
     order?: number[];

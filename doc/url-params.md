@@ -58,7 +58,8 @@ Params are read from `document.location.hash || document.location.search` (so `?
 | `track-uid`         | Saved track id to import once; never written back               | read-only | UUID                        |
 | `import-url`        | External GPX/KML/TCX/GeoJSON to import once; never written back | read-only | URL-encoded URL             |
 | `gpx-url`, `load`   | Legacy aliases of `import-url`                                  | read-only | URL                         |
-| `track-colorize-by` | Track colorization mode                                         | r/w       | mode id                     |
+| `track-colorize-by` | Track colorization mode; absent means none                      | r/w       | mode id                     |
+| `track-colorize-prop` | Coloring by a property's value; absent means none            | r/w       | `key`, then `␞C` and `value␟color` pairs joined by `␟` (key alone past 2000 chars) |
 | `track-style`       | **Default style for unstyled imported features**                | read-only | [style codec](#style-codec) |
 
 ## Objects (POIs)

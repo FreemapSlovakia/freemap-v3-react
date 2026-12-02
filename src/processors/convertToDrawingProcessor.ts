@@ -3,7 +3,11 @@ import type { Processor } from '@app/store/middleware/processorMiddleware.js';
 import type { RootState } from '@app/store/store.js';
 import { changesetsSet } from '@features/changesets/model/actions.js';
 import { changesetCenter } from '@features/changesets/model/changesetDiff.js';
-import { fromWire, type WireItem } from '@features/dataViewer/drawingWire.js';
+import {
+  fromWire,
+  type WireItem,
+  type WireLine,
+} from '@features/dataViewer/drawingWire.js';
 import { dataViewerAddFeatures } from '@features/dataViewer/model/actions.js';
 import { normalizeName } from '@features/dataViewer/parseDataFile.js';
 import { interpolateLabel } from '@features/drawing/interpolateLabel.js';
@@ -62,7 +66,7 @@ class Batch {
   }
 
   /** Lines whose `holeOf` indexes address the given lines themselves. */
-  lines(lines: Line[]): void {
+  lines(lines: WireLine[]): void {
     const offset = this.lineCount;
 
     for (const line of lines) {
@@ -162,18 +166,66 @@ function carriedProps(
   return normalizeProps(props);
 }
 
-function featuresToLines(
+export function featuresToLines(
   features: Feature[],
   base: Partial<Line>,
   labelLinesToo: boolean,
   carry?: ConvertCarry,
-): Line[] {
-  const lines: Line[] = [];
+): WireLine[] {
+  const lines: WireLine[] = [];
 
   for (const feature of features) {
     const { geometry } = feature;
 
-    if (geometry?.type !== 'LineString' && geometry?.type !== 'Polygon') {
+    if (
+      geometry?.type !== 'LineString' &&
+      geometry?.type !== 'Polygon' &&
+      geometry?.type !== 'MultiPolygon'
+    ) {
+      continue;
+    }
+
+    const start = lines.length;
+
+    // Once per feature: every ring of a polygon shares its table.
+    const all = convertibleProps(feature.properties);
+
+    const props = carriedProps(carry, all, importedProps(feature.properties));
+
+    if (geometry.type === 'MultiPolygon') {
+      const style = lineStyleFromProperties(feature.properties, true);
+
+      // The members' outer rings as one line broken between them, and the
+      // holes naming their member: one feature, as `lineToFeature` reads it.
+      let at = 0;
+
+      const outers = geometry.coordinates.map(([outer]) =>
+        ringToPoints(outer ?? [], true),
+      );
+
+      lines.push({
+        ...base,
+        ...style,
+        type: 'polygon',
+        label: carriedLabel(carry, all, defaultLabel(feature, labelLinesToo)),
+        props,
+        points: outers.flat().map((point, id) => ({ ...point, id })),
+        breaks: outers.slice(0, -1).map((outer) => (at += outer.length)),
+      });
+
+      for (const [member, [, ...holes]] of geometry.coordinates.entries()) {
+        for (const hole of holes) {
+          lines.push({
+            ...base,
+            ...style,
+            type: 'polygon',
+            points: ringToPoints(hole, true),
+            holeOf: start,
+            ...(member > 0 && { member }),
+          });
+        }
+      }
+
       continue;
     }
 
@@ -182,13 +234,6 @@ function featuresToLines(
     const rings: Position[][] = isGeoJsonPolygon
       ? geometry.coordinates
       : [geometry.coordinates];
-
-    const start = lines.length;
-
-    // Once per feature: every ring of a polygon shares its table.
-    const all = convertibleProps(feature.properties);
-
-    const props = carriedProps(carry, all, importedProps(feature.properties));
 
     for (const [i, ring] of rings.entries()) {
       const closed =
@@ -226,7 +271,15 @@ function geojsonToDrawing(
   tolerance = 0,
   carry?: ConvertCarry,
 ): void {
-  const features = flattenTracks(geojson);
+  const input =
+    geojson.type === 'FeatureCollection' ? geojson.features : [geojson];
+
+  // A multi-polygon stays one feature, which `mergeLines` leaves alone:
+  // flattened, its parts would be drawn as shapes of their own, nested in one
+  // another as holes.
+  const features = input.flatMap((f) =>
+    f.geometry?.type === 'MultiPolygon' ? [f] : flattenTracks(f),
+  );
 
   mergeLines(features);
 

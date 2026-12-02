@@ -129,9 +129,16 @@ const sl: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     sourceFilledGaps: 'zabeležena, vrzeli zapolnjene (model terena)',
     sourceFilled: 'model terena',
   },
+  propertyColorize: {
+    option: 'Lastnost',
+    title: 'Barve po lastnosti',
+    property: 'Lastnost',
+    value: 'Vrednost',
+    reset: 'Ponastavi barve',
+  },
   uploadModal: {
     title: 'Uvozi datoteko',
-    drop: 'Sem povlecite datoteke GPX, KML, KMZ, TCX ali GeoJSON ali kliknite za njihovo izbiro. Izberete lahko več datotek naenkrat.',
+    drop: 'Sem povlecite datoteke GPX, KML, KMZ, TCX ali GeoJSON ali stisnjen Shapefile (ZIP) ali kliknite za njihovo izbiro. Izberete lahko več datotek naenkrat.',
     mergeTitle: 'Podatki so že naloženi',
     mergeMessage:
       'Nekateri geopodatki so že prikazani. Ali jim uvožene podatke pripnete ali jih nadomestite?',

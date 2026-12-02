@@ -1,6 +1,7 @@
 import type { Processor } from '@app/store/middleware/processorMiddleware.js';
 import {
   currentEntry,
+  entryColorize,
   entrySettled,
   importRemote,
   isCurrentEntry,
@@ -107,7 +108,12 @@ export const mapsRestoreProcessor: Processor = {
 
       if (track) {
         if (track !== current) {
-          dispatch(dataViewerSetData({ trackGeojson: track }));
+          dispatch(
+            dataViewerSetData({
+              trackGeojson: track,
+              colorize: entryColorize(),
+            }),
+          );
         }
 
         return;
@@ -120,7 +126,7 @@ export const mapsRestoreProcessor: Processor = {
       }
 
       if (source) {
-        importRemote({ getState, dispatch }, entry, source);
+        importRemote({ getState, dispatch }, entry, source, entryColorize());
       }
     };
 

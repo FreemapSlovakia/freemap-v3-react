@@ -11,7 +11,7 @@ Vo Freemape si môžete zobraziť trasy z GPS prístroja, hodiniek či inej apli
 - Pretiahnite súbor kamkoľvek na mapu.
 - Alebo otvorte :FaBars: **Hlavné menu** → :MdShapeLine: **Kreslenie a dáta** (<kbd>g</kbd> <kbd>g</kbd>) a na lište nástroja stlačte :FaUpload: **Nahrať**. V dialógu **Importovať súbor** súbory pustite alebo ich vyberte kliknutím.
 
-Otvoriť môžete súbory GPX, KML, KMZ, TCX a GeoJSON, aj viacero naraz. Ak už Kreslenie a dáta niečo obsahujú, zvolíte **Pripojiť** (pridať nové údaje k existujúcim) alebo **Nahradiť**.
+Otvoriť môžete súbory GPX, KML, KMZ, TCX a GeoJSON, ako aj Shapefile zbalený v ZIP-e (so súborom `.prj`, aby sa dali previesť jeho súradnice), aj viacero naraz. Ak už Kreslenie a dáta niečo obsahujú, zvolíte **Pripojiť** (pridať nové údaje k existujúcim) alebo **Nahradiť**.
 
 ## Čo uvidíte
 
@@ -43,6 +43,8 @@ Rozhodnutie môžete kedykoľvek zmeniť v ponuke :FaEllipsisV: na lište → :F
 ## Vyfarbenie
 
 :FaPalette: **Vyfarbiť podľa** na lište vyfarbí čiary – napríklad podľa nadmorskej výšky, sklonu, rýchlosti či tepovej frekvencie. Voľby, pre ktoré trasa nemá údaje, sú sivé; **Nadmorská výška**, **Rýchlosť** a **Čas** sú zadarmo, voľby so značkou :FaGem.text-warning: vyžadujú [prémiový prístup](#show=premium). **Legenda** na začiatku zoznamu zobrazí farebnú stupnicu; ukázaním na stupnicu zistíte presnú hodnotu.
+
+**Vlastnosť** vyfarbí všetky prvky – čiary, polygóny aj body – podľa hodnoty niektorej z ich vlastností, napríklad podľa zóny chráneného územia. V okne **Farby podľa vlastnosti** vyberiete vlastnosť a môžete zmeniť farbu každej hodnoty; **Obnoviť farby** vráti automatické. Vyfarbenie sa uloží s mapou.
 
 Povrch, typ cesty či náročnosť pešo sú k dispozícii, keď trasu priradíte k sieti ciest: :FaEllipsisV: → :FaMagic: **Priradiť k cestám** na lište čiary. Priradenie nahradí zaznamenané body, takže ich časy a údaje zo senzorov sa stratia.
 

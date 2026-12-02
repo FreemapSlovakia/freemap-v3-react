@@ -340,6 +340,18 @@ with what it actually was in the source and key behavior off that — never
 re-derive "is this a track?" from density/timestamps. Remaining user-facing
 gaps are issues under `area: data-viewer`.
 
+- **Shapefile ring pairing** (`shapefile.ts`): shpjs pairs a ring wound as a
+  hole with an outer ring by bounding box alone, and drops one that no outer's
+  box holds. A misoriented shapefile can so get a hole outside its polygon or
+  lose a ring; GDAL repairs both by containment. Unseen in real data so far.
+- **Colors by property past the link's budget** (`propertyColorize.ts`): a
+  coloring of many values puts only its key in the URL, so a reload or a shared
+  link gives those values palette colors again; a saved map keeps them. Carry
+  them in the snapshot, as large data is, if anyone colors hundreds of values.
+- **Shapefile datum** (`shapefile.ts`): an S-JTSK .prj gets Slovakia's 1 m
+  shift; Czech data lands within ~6 m. Pick the shift by the data's extent if
+  Czech users import shapefiles.
+
 The rename to `dataViewer` is done — the directory, filenames, components,
 processors, actions and their type strings, reducers/state/schema types, toast
 ids and the `tools.dataViewer` message key.

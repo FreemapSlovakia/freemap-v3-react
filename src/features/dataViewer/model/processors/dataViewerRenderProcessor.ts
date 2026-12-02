@@ -15,7 +15,7 @@ const inputs = (state: RootState) => [
   state.trackViewer.renderTrackGeojson,
   state.trackViewer.elevationDecision,
   state.elevationSettings,
-  state.trackViewerSettings.colorizeTrackBy,
+  state.trackViewer.colorizeTrackBy,
   state.trackViewer.activeTrackIndex,
   state.elevationChart.target,
   state.toasts.toasts,

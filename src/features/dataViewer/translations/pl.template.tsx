@@ -124,9 +124,16 @@ const pl: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     sourceFilledGaps: 'zarejestrowana, luki uzupełnione (model terenu)',
     sourceFilled: 'model terenu',
   },
+  propertyColorize: {
+    option: 'Właściwość',
+    title: 'Kolory według właściwości',
+    property: 'Właściwość',
+    value: 'Wartość',
+    reset: 'Przywróć kolory',
+  },
   uploadModal: {
     title: 'Importuj plik',
-    drop: 'Upuść plik GPX, KML, KMZ, TCX lub GeoJSON tutaj lub kliknij, aby go wybrać.',
+    drop: 'Upuść plik GPX, KML, KMZ, TCX, GeoJSON lub spakowany Shapefile (ZIP) tutaj lub kliknij, aby go wybrać.',
     mergeTitle: 'Dane są już wczytane',
     mergeMessage:
       'Niektóre geodane są już wyświetlane. Dołączyć do nich zaimportowane dane, czy je zastąpić?',

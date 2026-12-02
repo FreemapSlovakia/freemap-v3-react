@@ -16,6 +16,7 @@ import type {
 } from 'geojson';
 import z from 'zod';
 import type { LineEnd, TrackJoinMode } from '../joinTracks.js';
+import type { PropertyColorize } from '../propertyColorize.js';
 import type { TrackSplitPoint } from '../splitTrack.js';
 import type { TraceOutput } from '../traceServices.js';
 
@@ -48,6 +49,13 @@ export const dataViewerSetData = createAction<{
    * recording, a conversion), not by a link or a reload.
    */
   select?: boolean;
+  /**
+   * The coloring the data comes with, applied as given; without it, new or
+   * replacing data starts uncolored.
+   */
+  colorize?: DataColorize;
+  /** Brought in by the user in place of what was there. */
+  replace?: boolean;
 }>('DATA_VIEWER_SET_TRACK_DATA');
 
 export const dataViewerSetTrackUID = createAction<string | null>(
@@ -78,6 +86,26 @@ export const dataViewerDownloadTrack = createAction<string>(
 
 export const dataViewerColorizeTrackBy = createAction<ColorizingMode | null>(
   'DATA_VIEWER_COLORIZE_TRACK_BY',
+);
+
+/** Colors the features by a property's value; off with `null`. */
+export const dataViewerColorizeByProperty =
+  createAction<PropertyColorize | null>('DATA_VIEWER_COLORIZE_BY_PROPERTY');
+
+/** How the data is colored: at most one of the two. */
+export type DataColorize = {
+  colorizeTrackBy: ColorizingMode | null;
+  colorizeByProperty: PropertyColorize | null;
+};
+
+export const NO_COLORIZE: DataColorize = {
+  colorizeTrackBy: null,
+  colorizeByProperty: null,
+};
+
+/** Both at once, as a history entry gives them. */
+export const dataViewerSetColorize = createAction<DataColorize>(
+  'DATA_VIEWER_SET_COLORIZE',
 );
 
 export const dataViewerSetColorizeLegend = createAction<boolean | undefined>(

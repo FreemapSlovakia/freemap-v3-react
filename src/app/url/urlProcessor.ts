@@ -37,10 +37,7 @@ import { featureIdsEqual, type OsmFeatureId } from '@shared/types/featureId.js';
 import { serializeLatLon } from '@shared/urlSerialization.js';
 import { encodeActiveModal, showWithoutSection } from '../store/activeModal.js';
 import type { Processor } from '../store/middleware/processorMiddleware.js';
-import {
-  openToolsSelector,
-  trackGeojsonIsSuitableForElevationChart,
-} from '../store/selectors.js';
+import { openToolsSelector } from '../store/selectors.js';
 import type { RootState } from '../store/store.js';
 import { entryLoading } from './entryContent.js';
 import {
@@ -76,7 +73,6 @@ const COALESCED_KEYS = new Set([
   // entry standing for one would be an entry Back cannot honour.
   'route-colorize-by',
   'route-colorize-legend',
-  'track-colorize-by',
   'track-colorize-legend',
   'tracking-colorize-by',
   'tracking-colorize-legend',
@@ -413,14 +409,14 @@ function updateUrl(state: RootState, forced: boolean): void {
     tracking.trackedDevices,
     routePlannerSettings.colorizeBy,
     routePlannerSettings.colorizeLegend,
-    trackViewerSettings.colorizeTrackBy,
+    trackViewer.colorizeTrackBy,
+    trackViewer.colorizeByProperty,
     trackViewerSettings.colorizeLegend,
     trackingSettings.colorizeBy,
     trackingSettings.colorizeLegend,
-    // Only whether there is anything to color, which is all the colorize gates
-    // below read: `tracking.tracks` is a fresh array on every incoming fix, and
+    // Only whether there is anything to color, which is all the colorize gate
+    // below reads: `tracking.tracks` is a fresh array on every incoming fix, and
     // naming it here would re-derive the whole URL per fix.
-    trackGeojsonIsSuitableForElevationChart(state),
     tracking.tracks.length > 0,
     trackViewer.gpxUrl,
     search.selectedResults,
@@ -706,14 +702,15 @@ function updateUrl(state: RootState, forced: boolean): void {
     );
   }
 
+  // The data's coloring itself is content (`getMapContentParts`).
   if (
-    trackViewerSettings.colorizeTrackBy &&
-    trackGeojsonIsSuitableForElevationChart(state)
+    trackViewer.trackGeojson &&
+    (trackViewer.colorizeTrackBy || trackViewer.colorizeByProperty)
   ) {
-    historyParts.push(
-      ['track-colorize-by', trackViewerSettings.colorizeTrackBy],
-      ['track-colorize-legend', trackViewerSettings.colorizeLegend ? '1' : '0'],
-    );
+    historyParts.push([
+      'track-colorize-legend',
+      trackViewerSettings.colorizeLegend ? '1' : '0',
+    ]);
   }
 
   if (trackingSettings.colorizeBy && tracking.tracks.length) {

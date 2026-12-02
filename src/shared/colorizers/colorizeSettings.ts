@@ -2,13 +2,10 @@ import z from 'zod';
 import { ColorizingModeSchema } from './index.js';
 
 // Shared bits for the per-feature colorize settings slices (routePlanner,
-// tracking, trackViewer). Only what is genuinely identical lives here: the
-// legend-toggle semantics (`toggleColorizeLegend`, used by all three) and the
-// persisted `{ colorizeBy, colorizeLegend }` shape (used by the two slices
-// whose field is named `colorizeBy`). The colorize-mode *setter* stays inline
-// in each reducer because trackViewer's field is `colorizeTrackBy` (matching
-// its `track-colorize-by` URL param and `dataViewerColorizeTrackBy` action),
-// so a shared setter would need a per-feature field accessor that saves nothing.
+// tracking, trackViewer): the legend-toggle semantics (`toggleColorizeLegend`,
+// used by all three) and the persisted `{ colorizeBy, colorizeLegend }` shape of
+// the two whose mode is a preference. The data viewer's mode belongs to its
+// data (`trackViewer.colorizeTrackBy`) and is saved with the map instead.
 
 /**
  * Shared zod shape for a feature's persisted colorize preferences. Spread into

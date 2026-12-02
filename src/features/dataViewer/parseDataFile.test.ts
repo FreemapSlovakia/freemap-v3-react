@@ -1,4 +1,4 @@
-import type { Feature, LineString } from 'geojson';
+import type { Feature, Geometry, LineString, MultiPolygon } from 'geojson';
 import { describe, expect, it } from 'vitest';
 import { parseDataFile } from './parseDataFile.js';
 
@@ -407,5 +407,71 @@ describe('parseDataFile drawing extensions', () => {
         'own.geojson',
       ),
     ).not.toHaveProperty('name');
+  });
+});
+
+// As `ogr2ogr -f KML` writes a shapefile's multi-polygon: one placemark.
+const KML_MULTI = `<?xml version="1.0"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document><Folder><Placemark>
+ <ExtendedData><SchemaData><SimpleData name="Označenie">B5</SimpleData></SchemaData></ExtendedData>
+ <MultiGeometry>
+  <Polygon><outerBoundaryIs><LinearRing><coordinates>19,49 19.1,49 19.1,49.1 19,49</coordinates></LinearRing></outerBoundaryIs>
+   <innerBoundaryIs><LinearRing><coordinates>19.05,49.01 19.07,49.01 19.07,49.03 19.05,49.01</coordinates></LinearRing></innerBoundaryIs></Polygon>
+  <Polygon><outerBoundaryIs><LinearRing><coordinates>19.2,49 19.3,49 19.3,49.1 19.2,49</coordinates></LinearRing></outerBoundaryIs></Polygon>
+ </MultiGeometry>
+</Placemark></Folder></Document></kml>`;
+
+describe('parseDataFile — multi-geometries', () => {
+  it('keeps a KML MultiGeometry of polygons one MultiPolygon feature', () => {
+    const features = parseDataFile(KML_MULTI, 'zones.kml')?.features;
+
+    expect(features).toHaveLength(1);
+
+    const [feature] = features!;
+
+    expect(feature!.geometry.type).toBe('MultiPolygon');
+
+    const { coordinates } = feature!.geometry as MultiPolygon;
+
+    // Both members, the first with its hole.
+    expect(coordinates.map((rings) => rings.length)).toEqual([2, 1]);
+
+    expect(feature!.properties?.['Označenie']).toBe('B5');
+  });
+
+  it('opens a one-member collection, and leaves a mixed one', () => {
+    const fc = (geometries: Geometry[]) =>
+      JSON.stringify({
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            properties: {},
+            geometry: { type: 'GeometryCollection', geometries },
+          },
+        ],
+      });
+
+    const line: Geometry = {
+      type: 'LineString',
+      coordinates: [
+        [17, 48],
+        [17.1, 48.1],
+      ],
+    };
+
+    const point: Geometry = { type: 'Point', coordinates: [17, 48] };
+
+    expect(
+      parseDataFile(fc([line]), 'a.geojson')?.features[0]?.geometry.type,
+    ).toBe('LineString');
+
+    expect(
+      parseDataFile(fc([line, line]), 'a.geojson')?.features[0]?.geometry.type,
+    ).toBe('MultiLineString');
+
+    expect(
+      parseDataFile(fc([line, point]), 'a.geojson')?.features[0]?.geometry.type,
+    ).toBe('GeometryCollection');
   });
 });

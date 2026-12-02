@@ -104,6 +104,8 @@ export function getMapDataFromState(state: RootState): MapData {
         : null,
       trackUID: trackViewer.trackUID,
       gpxUrl: trackViewer.gpxUrl,
+      colorizeTrackBy: trackViewer.colorizeTrackBy,
+      colorizeByProperty: trackViewer.colorizeByProperty,
       ...(order && { order }),
     },
     map: {
@@ -201,6 +203,8 @@ function fingerprint(state: RootState): string {
     featuresInLink(state.trackViewer) || !fc
       ? ''
       : fingerprintTrack(completeCollection(fc)),
+    // Whole: past its budget the link names only the key.
+    JSON.stringify(state.trackViewer.colorizeByProperty ?? null),
   ]);
 }
 
@@ -265,6 +269,8 @@ export function fingerprintDocument(data: MapData, base: RootState): string {
       // A source the document names is downloaded into features, not kept.
       trackUID: null,
       gpxUrl: null,
+      colorizeTrackBy: data.trackViewer?.colorizeTrackBy ?? null,
+      colorizeByProperty: data.trackViewer?.colorizeByProperty ?? null,
     },
   } as RootState);
 }
@@ -287,6 +293,8 @@ export const fingerprintState = createSelector(
     (state: RootState) => state.trackViewer.trackGeojson,
     (state: RootState) => state.trackViewer.trackUID,
     (state: RootState) => state.trackViewer.gpxUrl,
+    (state: RootState) => state.trackViewer.colorizeTrackBy,
+    (state: RootState) => state.trackViewer.colorizeByProperty,
     (state: RootState) => state.search.selectedResults,
     (state: RootState) => state.search.previewId,
     // Whether the photos layer, and with it the photo filter, is on.
@@ -300,6 +308,8 @@ export const fingerprintState = createSelector(
     trackGeojson,
     trackUID,
     gpxUrl,
+    colorizeTrackBy,
+    colorizeByProperty,
     selectedResults,
     previewId,
     layers,
@@ -312,7 +322,13 @@ export const fingerprintState = createSelector(
       routePlanner,
       objects: { active },
       gallerySettings: { filter },
-      trackViewer: { trackGeojson, trackUID, gpxUrl },
+      trackViewer: {
+        trackGeojson,
+        trackUID,
+        gpxUrl,
+        colorizeTrackBy,
+        colorizeByProperty,
+      },
       search: { selectedResults, previewId },
       map: { layers },
     } as RootState),

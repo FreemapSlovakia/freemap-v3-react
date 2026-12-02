@@ -80,6 +80,7 @@ import {
 } from '../store/actions.js';
 import {
   askingCookieConsentSelector,
+  dataColorizedSelector,
   isToolOpen,
   mapModeSelector,
   openToolsSelector,
@@ -510,6 +511,12 @@ const legendModalFactory = () =>
     '@features/legend/components/LegendModal.js'
   );
 
+const dataViewerColorizeModalFactory = () =>
+  import(
+    /* webpackChunkName: "data-viewer-colorize-modal" */
+    '@features/dataViewer/components/DataViewerColorizeModal.js'
+  );
+
 const dataViewerBatchPropertiesModalFactory = () =>
   import(
     /* webpackChunkName: "data-viewer-batch-properties-modal" */
@@ -841,9 +848,7 @@ export function Main(): ReactElement {
     Boolean(state.routePlannerSettings.colorizeBy),
   );
 
-  const colorizingTrack = useAppSelector((state) =>
-    Boolean(state.trackViewerSettings.colorizeTrackBy),
-  );
+  const colorizingTrack = useAppSelector(dataColorizedSelector);
 
   const colorizingTracking = useAppSelector((state) =>
     Boolean(state.trackingSettings.colorizeBy),
@@ -945,7 +950,7 @@ export function Main(): ReactElement {
       }
 
       const trackFiles = acceptedFiles.filter((file) =>
-        /\.(gpx|kml|kmz|tcx|geojson|json)$/i.test(file.name),
+        /\.(gpx|kml|kmz|tcx|geojson|json|zip)$/i.test(file.name),
       );
 
       if (trackFiles.length) {
@@ -1103,7 +1108,7 @@ export function Main(): ReactElement {
       },
       {
         id: 'track-legend',
-        open: !window.fmEmbedded && colorizingTrack && trackFound,
+        open: !window.fmEmbedded && colorizingTrack,
         hidden: inMode,
         node: <AsyncComponent factory={dataViewerColorizeLegendFactory} />,
       },
@@ -1511,6 +1516,11 @@ export function Main(): ReactElement {
       <AsyncModal
         show={activeModal?.type === 'data-viewer-batch-properties'}
         factory={dataViewerBatchPropertiesModalFactory}
+      />
+
+      <AsyncModal
+        show={activeModal?.type === 'data-viewer-colorize'}
+        factory={dataViewerColorizeModalFactory}
       />
 
       <AsyncModal

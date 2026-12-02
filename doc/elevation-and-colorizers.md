@@ -514,7 +514,7 @@ way, for the map-features list (`MapFeatureItems`).
 
 The chart paints the **fill** with the colorize of the feature it is aimed at, and drops the
 outline to a neutral one: an area reads a palette far better than a hairline, and the mode
-is the host's own (`routePlannerSettings.colorizeBy`, `trackViewerSettings.colorizeTrackBy`,
+is the host's own (`routePlannerSettings.colorizeBy`, `trackViewer.colorizeTrackBy`,
 `trackingSettings.colorizeBy`, premium-gated through `useUnlockedColorizingMode`) so the map
 and the chart can never disagree about what they are showing. A target with no colorize
 setting — a drawn line, a recording — keeps the plain fill.
@@ -854,6 +854,34 @@ togeojson bundles the `gpx`/`kml`/`tcx` parsers, so only KMZ needs an extra step
 - **`kmz.ts` `extractKmlFromKmz`** (lazy `fflate`) unzips the root `.kml` (prefers
   `doc.kml`); bundled icons/overlays are ignored. The extracted KML flows through the
   normal KML path.
+- **`shapefile.ts` `shapefilesFromZip`** (lazy chunk: `fflate` + `shpjs`) reads a ZIP
+  holding a `.shp` — every layer in it — before it is tried as a KMZ. The `.prj` goes to
+  proj4 through shpjs; an S-JTSK Krovak one without `TOWGS84` (the ESRI form) gets
+  Slovakia's 1 m datum shift instead of proj4's own, which lands metres off. A classic
+  (non-East-North) S-JTSK file holds southing then westing, which proj4's krovak can't
+  take even with `+czech`, so those are turned into East North first. A layer whose
+  coordinates are still projected (no `.prj`, or one proj4 can't read) fails the file.
+- **`toGeojson`**, the finalizer every format passes, turns a `GeometryCollection` of one
+  kind into its multi-geometry: togeojson gives a KML `<MultiGeometry>` as a collection,
+  which nothing can edit, convert or export as one shape.
+
+### Colorizing by a property — `propertyColorize.ts`
+
+Besides a mode, the data can be colored by the value of a property (`categoryOf`: the
+feature's data table, `featureDataProps`). Picking the property freezes a color for every
+value (`frozenColorize`: in natural order, Tableau 10 then golden-angle hues), so deleting,
+adding or renaming a value recolors no other; a value that turns up later takes the first
+palette color nothing holds, a removed value's included. The category color replaces a feature's own stroke and fill color — as a mode paints
+over a line's — keeping its width, dash and opacity.
+
+Both it and the mode live in the `trackViewer` slice (`colorizeTrackBy`,
+`colorizeByProperty`), at most one set: they are the data's, so they are saved with the map
+(`data.trackViewer`), carried as URL content (`track-colorize-by`, `track-colorize-prop`,
+part of the unsaved-changes digest) and cleared with the data. A history entry hands its
+coloring over with the data it restores (`dataViewerSetData`'s `colorize`, see
+[What a history entry shows](./entry-content.md)); other data replacing what was there or
+landing on none starts uncolored. Only the legend's visibility stays a preference in
+`trackViewerSettings`.
 
 ### Provenance, not heuristics — the geodata-viewer model
 

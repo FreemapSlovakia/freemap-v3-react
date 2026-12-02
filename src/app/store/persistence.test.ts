@@ -233,11 +233,11 @@ describe('getInitialState — merge over initialState', () => {
   });
 
   it('merges a partial trackViewerSettings blob over its initial state', () => {
-    seed({ trackViewerSettings: { colorizeTrackBy: 'heartRate' } });
+    seed({ trackViewerSettings: { listSort: 'name' } });
 
     expect(getInitialState().trackViewerSettings).toEqual({
       ...dataViewerSettingsInitialState,
-      colorizeTrackBy: 'heartRate',
+      listSort: 'name',
     });
   });
 

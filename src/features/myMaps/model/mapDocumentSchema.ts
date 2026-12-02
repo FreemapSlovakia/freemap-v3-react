@@ -1,3 +1,4 @@
+import { PropertyColorizeSchema } from '@features/dataViewer/propertyColorize.js';
 import { LineCompatSchema } from '@features/drawing/model/actions/drawingLineActions.js';
 import { DrawingPointCompatSchema } from '@features/drawing/model/actions/drawingPointActions.js';
 import { GalleryFilterCompatSchema } from '@features/gallery/model/actions.js';
@@ -12,6 +13,7 @@ import {
 } from '@features/routePlanner/model/actions.js';
 import { SavedSearchResultSchema } from '@features/search/model/actions.js';
 import { TrackedDeviceSchema } from '@features/tracking/model/types.js';
+import { ColorizingModeSchema } from '@shared/colorizers/index.js';
 import {
   CustomLayerDefArrayCompatSchema,
   resolveLayerAliases,
@@ -122,13 +124,13 @@ const MapMapDataCompatSchema = z.preprocess(
     })),
 );
 
-// Colorize is a global display preference (`trackViewerSettings`), not part of
-// the saved map document, so it is intentionally absent here; an old map's
-// `colorizeTrackBy` is simply ignored on load.
 const DataViewerMapDataSchema = z.object({
   trackGeojson: GeoJSONFeatureCollectionSchema.nullable().optional(),
   trackUID: z.string().nullable().optional(),
   gpxUrl: z.string().nullable().optional(),
+  // A mode this client doesn't know colors nothing rather than failing the map.
+  colorizeTrackBy: ColorizingModeSchema.nullable().optional().catch(null),
+  colorizeByProperty: PropertyColorizeSchema.nullable().optional().catch(null),
   /**
    * Where each feature stood on the map, taken in document order — `points`,
    * then `lines`, then `trackGeojson`. Absent when that order is the map's.

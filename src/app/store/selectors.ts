@@ -1,4 +1,5 @@
 import { COOKIE_CONSENT_TOAST_ID } from '@features/cookieConsent/model/toastAction.js';
+import { categoriesOf } from '@features/dataViewer/propertyColorize.js';
 import { isTrackLine } from '@features/dataViewer/trackSelection.js';
 import { areFeaturesHidden } from '@features/map/featuresOpacity.js';
 import type { PickMode } from '@features/routePlanner/model/actions.js';
@@ -231,6 +232,24 @@ export const trackGeojsonIsSuitableForElevationChart = (
   // Any line-like feature (the active track is chosen among them); a
   // `MultiLineString` is a multi-segment recording (an interrupted track).
   (state.trackViewer.trackGeojson?.features ?? []).some(isTrackLine);
+
+/**
+ * Whether the data's legend has something to say: a mode while there are lines
+ * to color, or a property some feature has a value for.
+ */
+export const dataColorizedSelector = createSelector(
+  [
+    (state: RootState) => state.trackViewer.colorizeTrackBy,
+    (state: RootState) => state.trackViewer.colorizeByProperty,
+    (state: RootState) => state.trackViewer.trackGeojson,
+  ],
+  (mode, property, fc): boolean =>
+    Boolean(
+      fc &&
+        ((mode && fc.features.some(isTrackLine)) ||
+          (property && categoriesOf(fc.features, property.key).length > 0)),
+    ),
+);
 
 export const askingCookieConsentSelector = (state: RootState): boolean =>
   COOKIE_CONSENT_TOAST_ID in state.toasts.toasts;

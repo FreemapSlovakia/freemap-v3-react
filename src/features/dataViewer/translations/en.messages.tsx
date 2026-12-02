@@ -134,9 +134,16 @@ const en: DataViewerMessages = {
     sourceFilledGaps: 'recorded, gaps filled (terrain model)',
     sourceFilled: 'terrain model',
   },
+  propertyColorize: {
+    option: 'Property',
+    title: 'Colors by property',
+    property: 'Property',
+    value: 'Value',
+    reset: 'Reset colors',
+  },
   uploadModal: {
     title: 'Import file',
-    drop: 'Drop GPX, KML, KMZ, TCX or GeoJSON files here, or click here to select them. You can pick several at once.',
+    drop: 'Drop GPX, KML, KMZ, TCX or GeoJSON files or a zipped Shapefile here, or click here to select them. You can pick several at once.',
     mergeTitle: 'Data already loaded',
     mergeMessage:
       'Some geodata is already shown. Append the imported data to it, or replace it?',

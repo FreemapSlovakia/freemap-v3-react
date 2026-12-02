@@ -85,7 +85,13 @@ export const mapsLoadProcessor: Processor = {
       const source = remoteSourceOf(data.trackViewer);
 
       if (source && !getState().trackViewer.trackGeojson) {
-        importRemote({ getState, dispatch }, currentEntry(), source);
+        // With the map's own coloring, which `mapsLoaded` has just set.
+        const { colorizeTrackBy, colorizeByProperty } = getState().trackViewer;
+
+        importRemote({ getState, dispatch }, currentEntry(), source, {
+          colorizeTrackBy,
+          colorizeByProperty,
+        });
       }
 
       dispatch(setActiveModal(null));

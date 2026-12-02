@@ -130,8 +130,7 @@ function makeState(): RootState {
         lineCap: 'round',
         lineJoin: 'round',
       },
-      colorizeTrackBy: 'heartRate',
-      colorizeLegend: true,
+      colorizeLegend: false,
     },
     trackingSettings: {
       colorizeBy: 'speed',
@@ -294,8 +293,7 @@ describe('statePersistingMiddleware — what gets persisted', () => {
           lineCap: 'round',
           lineJoin: 'round',
         },
-        colorizeTrackBy: 'heartRate',
-        colorizeLegend: true,
+        colorizeLegend: false,
       },
       trackingSettings: {
         colorizeBy: 'speed',
@@ -477,8 +475,8 @@ describe('save → rehydrate round-trip', () => {
       within: '1w',
       transport: ['hiking'],
     });
-    // trackViewerSettings.colorizeTrackBy round-trips through save → rehydrate.
-    expect(initial.trackViewerSettings?.colorizeTrackBy).toBe('heartRate');
+    // trackViewerSettings round-trips through save → rehydrate (non-default).
+    expect(initial.trackViewerSettings?.colorizeLegend).toBe(false);
     // trackingSettings round-trips through save → rehydrate. The display prefs
     // are non-default here on purpose: with the fixture's defaults they would
     // round-trip even if they were dropped from the schema or the persist call.

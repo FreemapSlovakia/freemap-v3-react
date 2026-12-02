@@ -133,9 +133,16 @@ const sk: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     sourceFilledGaps: 'zaznamenaná, medzery doplnené (model terénu)',
     sourceFilled: 'model terénu',
   },
+  propertyColorize: {
+    option: 'Vlastnosť',
+    title: 'Farby podľa vlastnosti',
+    property: 'Vlastnosť',
+    value: 'Hodnota',
+    reset: 'Obnoviť farby',
+  },
   uploadModal: {
     title: 'Importovať súbor',
-    drop: 'Potiahnite sem súbor GPX, KML, KMZ, TCX alebo GeoJSON alebo kliknite sem pre jeho výber.',
+    drop: 'Potiahnite sem súbor GPX, KML, KMZ, TCX, GeoJSON alebo zazipovaný Shapefile, alebo kliknite sem pre jeho výber.',
     mergeTitle: 'Údaje sú už načítané',
     mergeMessage:
       'Niektoré geoúdaje sú už zobrazené. Pripojiť k nim importované údaje, alebo ich nahradiť?',

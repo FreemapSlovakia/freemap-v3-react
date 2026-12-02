@@ -104,6 +104,11 @@
   pointer-events: none !important;
 }
 
+/* A clicked SVG shape takes focus, and Chrome rings its bounding box. */
+svg path.leaflet-interactive:focus {
+  outline: none;
+}
+
 /* preventing some defaults on L.divIcon */
 .leaflet-div-icon {
   background-color: transparent !important;

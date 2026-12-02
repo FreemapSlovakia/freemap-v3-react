@@ -1,15 +1,22 @@
 import type { RootAction } from '@app/store/rootAction.js';
 import type { RootState } from '@app/store/store.js';
-import { fromWire, type WireItem } from '@features/dataViewer/drawingWire.js';
 import {
+  fromWire,
+  sameValue,
+  type WireItem,
+} from '@features/dataViewer/drawingWire.js';
+import {
+  type DataColorize,
   dataViewerAddFeatures,
   dataViewerDownloadTrack,
   dataViewerGpxLoad,
   dataViewerRestoreStored,
   dataViewerRestoreStoredDone,
+  dataViewerSetColorize,
   dataViewerSetData,
   dataViewerSetGpxUrl,
   dataViewerSetTrackUID,
+  NO_COLORIZE,
 } from '@features/dataViewer/model/actions.js';
 import { localTrack } from '@features/dataViewer/model/localTrack.js';
 import { urlWire, wireParams } from '@features/dataViewer/model/urlForm.js';
@@ -126,7 +133,38 @@ export type EntryRequest = {
   remote: RemoteSource | undefined;
   /** The map it belongs to, which stands in for a snapshot that is gone. */
   mapId: string | undefined;
+  /** How its data is colored, which comes with whatever data it restores. */
+  colorize: DataColorize;
 };
+
+let colorize: DataColorize = NO_COLORIZE;
+
+/** The shown entry's coloring, for data restored on its behalf. */
+export const entryColorize = () => colorize;
+
+const pickColorize = ({
+  colorizeTrackBy,
+  colorizeByProperty,
+}: DataColorize): DataColorize => ({ colorizeTrackBy, colorizeByProperty });
+
+/**
+ * The link's coloring, with the colors on screen kept where it names the same
+ * property and holds no other colors: past its budget a link holds the key alone.
+ */
+function keptColors(link: DataColorize, shown: DataColorize): DataColorize {
+  const linked = link.colorizeByProperty;
+
+  const own = shown.colorizeByProperty;
+
+  return linked &&
+    own?.key === linked.key &&
+    Object.entries(linked.colors).every(
+      ([value, color]) =>
+        Object.hasOwn(own.colors, value) && own.colors[value] === color,
+    )
+    ? { ...link, colorizeByProperty: own }
+    : link;
+}
 
 /** Whether the request carries features of its own, which a map never replaces. */
 export const hasOwnContent = ({ items, tr }: EntryRequest) =>
@@ -145,6 +183,14 @@ export function openEntry(store: Store, request: EntryRequest): number {
   const { getState, dispatch } = store;
 
   const { items, tr, mapId } = request;
+
+  colorize = keptColors(request.colorize, getState().trackViewer);
+
+  // Set now for data already on screen, which no read below replaces; any
+  // data the entry restores comes with it as well.
+  if (!sameValue(pickColorize(getState().trackViewer), colorize)) {
+    dispatch(dataViewerSetColorize(colorize));
+  }
 
   // A map's track is its features; only a link names one by its source.
   const remote = mapId === undefined ? request.remote : undefined;
@@ -166,6 +212,7 @@ export function openEntry(store: Store, request: EntryRequest): number {
     dispatch(
       dataViewerSetData({
         trackGeojson: { type: 'FeatureCollection', features: fromWire(items) },
+        colorize,
       }),
     );
 
@@ -188,7 +235,7 @@ export function openEntry(store: Store, request: EntryRequest): number {
 
     // Named and not in flight, it is on screen already.
     if (!named || inFlight.has(sourceId(remote))) {
-      importRemote(store, e, remote);
+      importRemote(store, e, remote, colorize);
     }
   } else if (tr === true) {
     // An older build's entry: its drawings are these params, and the record it
@@ -318,7 +365,7 @@ function restoreSnapshot(
     } else {
       continueSnapshot(key);
 
-      dispatch(dataViewerSetData({ trackGeojson: record.geojson }));
+      dispatch(dataViewerSetData({ trackGeojson: record.geojson, colorize }));
     }
   }
 }
@@ -338,12 +385,13 @@ const namesSource = (
  * Downloads a remote track, which is local content once here: its source is
  * dropped and the entry replaced, not pushed, by the features or a snapshot.
  * Dropped if the user changed the data meanwhile — opened a map, imported,
- * edited or cleared.
+ * edited or cleared. `colorize` is the coloring it comes with.
  */
 export function importRemote(
   { getState, dispatch }: Store,
   e: number,
   source: RemoteSource,
+  colorize: DataColorize,
 ) {
   // Named in state while it loads, never in the URL: the chart a URL asked for
   // waits for it, and the user's act clears it.
@@ -393,7 +441,7 @@ export function importRemote(
       settle(() => {
         dispatch(
           trackGeojson
-            ? dataViewerSetData({ trackGeojson })
+            ? dataViewerSetData({ trackGeojson, colorize })
             : toastsAdd({
                 messageKey: 'invalidFormat',
                 messageLoader: loadDataViewerMessages,

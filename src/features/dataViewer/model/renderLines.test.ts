@@ -69,7 +69,6 @@ const recording = line(
 
 let state: {
   trackViewer: Record<string, unknown>;
-  trackViewerSettings: Record<string, unknown>;
   elevationChart: Record<string, unknown>;
   toasts: { toasts: Record<string, unknown> };
   elevationSettings: { despikeWindow: number; ditchFillWindow: number };
@@ -100,8 +99,8 @@ beforeEach(() => {
       renderTrackGeojson: null,
       elevationDecision: 'undecided',
       activeTrackIndex: null,
+      colorizeTrackBy: null,
     },
-    trackViewerSettings: { colorizeTrackBy: null },
     elevationChart: { target: null },
     toasts: { toasts: {} },
     elevationSettings: { despikeWindow: 0, ditchFillWindow: 0 },
@@ -246,7 +245,7 @@ describe('render lines', () => {
   it('builds only what is shown', () => {
     expect(shownLines(getState())).toEqual([]);
 
-    state.trackViewerSettings['colorizeTrackBy'] = 'elevation';
+    state.trackViewer['colorizeTrackBy'] = 'elevation';
 
     expect(shownLines(getState())).toEqual([0, 1]);
   });

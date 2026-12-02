@@ -4,9 +4,12 @@ import {
   openTool,
   selectFeature,
 } from '@app/store/actions.js';
+import { mapsLoaded } from '@features/myMaps/model/actions.js';
 import type { Feature, FeatureCollection, Polygon } from 'geojson';
 import { describe, expect, it } from 'vitest';
 import {
+  dataViewerColorizeByProperty,
+  dataViewerColorizeTrackBy,
   dataViewerCutHole,
   dataViewerDelete,
   dataViewerDeleteFeature,
@@ -20,16 +23,218 @@ import {
   dataViewerGpxLoad,
   dataViewerInsertVertex,
   dataViewerJoinTracks,
+  dataViewerSetColorize,
   dataViewerSetData,
   dataViewerSetFeatureProperties,
   dataViewerSetJoining,
   dataViewerSetSplitting,
   dataViewerSetTrackUID,
   dataViewerSplitTrack,
+  NO_COLORIZE,
 } from './actions.js';
-import { dataViewerInitialState, dataViewerReducer } from './reducer.js';
+import {
+  type DataViewerState,
+  dataViewerInitialState,
+  dataViewerReducer,
+} from './reducer.js';
 
 /** Pure reducer tests for the track-viewer slice. */
+
+describe('dataViewerReducer — colorize', () => {
+  const zones = { key: 'Zóna', colors: { A: '#ff0000' } };
+
+  it('colors by a mode or by a property, never both', () => {
+    const byMode = dataViewerReducer(
+      dataViewerInitialState,
+      dataViewerColorizeTrackBy('elevation'),
+    );
+
+    const byProperty = dataViewerReducer(
+      byMode,
+      dataViewerColorizeByProperty(zones),
+    );
+
+    expect(byProperty.colorizeTrackBy).toBeNull();
+    expect(byProperty.colorizeByProperty).toEqual(zones);
+
+    expect(
+      dataViewerReducer(byProperty, dataViewerColorizeTrackBy('elevation'))
+        .colorizeByProperty,
+    ).toBeNull();
+  });
+
+  it('goes with the data', () => {
+    const state = { ...dataViewerInitialState, colorizeByProperty: zones };
+
+    expect(
+      dataViewerReducer(state, clearMapFeatures()).colorizeByProperty,
+    ).toBeNull();
+  });
+
+  it('is set whole, as an entry gives it', () => {
+    const state = {
+      ...dataViewerInitialState,
+      colorizeTrackBy: 'speed' as const,
+    };
+
+    expect(
+      dataViewerReducer(
+        state,
+        dataViewerSetColorize({ ...NO_COLORIZE, colorizeByProperty: zones }),
+      ),
+    ).toMatchObject({ colorizeTrackBy: null, colorizeByProperty: zones });
+  });
+
+  it('is what an opened map says, and stays when one is merged into data', () => {
+    const state = {
+      ...dataViewerInitialState,
+      trackGeojson: fc,
+      colorizeByProperty: zones,
+    };
+
+    const loaded = (merge?: boolean, over: DataViewerState = state) =>
+      dataViewerReducer(
+        over,
+        mapsLoaded({
+          merge,
+          meta: {} as never,
+          data: { trackViewer: { trackGeojson: fc, colorizeTrackBy: 'speed' } },
+        }),
+      );
+
+    expect(loaded()).toMatchObject({
+      colorizeTrackBy: 'speed',
+      colorizeByProperty: null,
+    });
+
+    expect(loaded(true)).toMatchObject({
+      colorizeTrackBy: null,
+      colorizeByProperty: zones,
+    });
+
+    // Merged into nothing, the map's own coloring comes along.
+    expect(
+      loaded(true, { ...dataViewerInitialState, colorizeByProperty: zones }),
+    ).toMatchObject({ colorizeTrackBy: 'speed', colorizeByProperty: null });
+  });
+});
+
+describe('dataViewerReducer — new-track elevation guard', () => {
+  const line = (
+    coordinates: number[][],
+    properties: Record<string, unknown> = {},
+  ): FeatureCollection => ({
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        properties,
+        geometry: { type: 'LineString', coordinates },
+      },
+    ],
+  });
+
+  // Colored data already loaded, which the new data replaces.
+  const state = {
+    ...dataViewerInitialState,
+    trackGeojson: line([
+      [18, 48],
+      [18.1, 48],
+    ]),
+    colorizeTrackBy: 'elevation' as const,
+  };
+
+  it('starts data landing on none uncolored, unless it brings a coloring', () => {
+    const empty = { ...state, trackGeojson: null };
+
+    const data = line([
+      [17, 48],
+      [17.1, 48],
+    ]);
+
+    expect(
+      dataViewerReducer(empty, dataViewerSetData({ trackGeojson: data }))
+        .colorizeTrackBy,
+    ).toBeNull();
+
+    expect(
+      dataViewerReducer(
+        empty,
+        dataViewerSetData({
+          trackGeojson: data,
+          colorize: { ...NO_COLORIZE, colorizeTrackBy: 'elevation' },
+        }),
+      ).colorizeTrackBy,
+    ).toBe('elevation');
+  });
+
+  const partial = line(
+    [
+      [17, 48, 500],
+      [17.1, 48],
+    ],
+    {
+      coordinateProperties: {
+        times: ['2026-01-01T00:00:00Z', '2026-01-01T00:01:00Z'],
+      },
+    },
+  );
+
+  it('drops an elevation-derived mode when new data has a recording short of elevation', () => {
+    // An import, or a recording matched to the roads.
+    const next = dataViewerReducer(
+      state,
+      dataViewerSetData({ trackGeojson: partial }),
+    );
+
+    expect(next.colorizeTrackBy).toBeNull();
+  });
+
+  it('keeps it where a link or a reload restores the data', () => {
+    expect(
+      dataViewerReducer(
+        state,
+        dataViewerSetData({
+          trackGeojson: partial,
+          colorize: { ...NO_COLORIZE, colorizeTrackBy: 'elevation' },
+        }),
+      ).colorizeTrackBy,
+    ).toBe('elevation');
+  });
+
+  it('keeps it for a line without per-point data, drawn from the terrain', () => {
+    const next = dataViewerReducer(
+      state,
+      dataViewerSetData({
+        trackGeojson: line([
+          [17, 48],
+          [17.1, 48],
+        ]),
+      }),
+    );
+
+    expect(next.colorizeTrackBy).toBe('elevation');
+  });
+
+  it('starts replaced data uncolored', () => {
+    const next = dataViewerReducer(
+      {
+        ...dataViewerInitialState,
+        colorizeByProperty: { key: 'Zóna', colors: {} },
+      },
+      dataViewerSetData({ trackGeojson: partial, replace: true }),
+    );
+
+    expect(next.colorizeByProperty).toBeNull();
+  });
+
+  it('leaves the mode untouched when the payload omits the track', () => {
+    expect(
+      dataViewerReducer(state, dataViewerSetData({ focus: true }))
+        .colorizeTrackBy,
+    ).toBe('elevation');
+  });
+});
 
 const fc: FeatureCollection = {
   type: 'FeatureCollection',

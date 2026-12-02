@@ -85,7 +85,7 @@ export function useChartColorize(
   );
 
   const trackMode = useAppSelector(
-    (state) => state.trackViewerSettings.colorizeTrackBy,
+    (state) => state.trackViewer.colorizeTrackBy,
   );
 
   const trackingMode = useAppSelector(

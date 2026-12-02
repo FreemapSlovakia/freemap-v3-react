@@ -3,9 +3,11 @@ import {
   dataViewerAddFeatures,
   dataViewerDownloadTrack,
   dataViewerGpxLoad,
+  dataViewerSetColorize,
   dataViewerSetData,
   dataViewerSetGpxUrl,
   dataViewerSetTrackUID,
+  NO_COLORIZE,
 } from '@features/dataViewer/model/actions.js';
 import { mapsLoad, mapsLoadFailed } from '@features/myMaps/model/actions.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
@@ -52,6 +54,7 @@ const request = (over: Partial<EntryRequest>): EntryRequest => ({
   tr: undefined,
   remote: undefined,
   mapId: undefined,
+  colorize: NO_COLORIZE,
   ...over,
 });
 
@@ -104,6 +107,7 @@ beforeEach(() => {
       trackUID: null,
       gpxUrl: null,
       restoringStored: null,
+      ...NO_COLORIZE,
     },
     myMaps: { loadMeta: null },
   };
@@ -134,7 +138,7 @@ describe('entry content', () => {
     expect(entryLoading()).toBe(false);
 
     expect(dispatched(dataViewerSetData)).toEqual([
-      dataViewerSetData({ trackGeojson: track(1) }),
+      dataViewerSetData({ trackGeojson: track(1), colorize: NO_COLORIZE }),
     ]);
   });
 
@@ -239,7 +243,7 @@ describe('entry content', () => {
     expect(replacing).toEqual([
       dataViewerSetTrackUID(null),
       dataViewerSetGpxUrl(null),
-      dataViewerSetData({ trackGeojson: track(2) }),
+      dataViewerSetData({ trackGeojson: track(2), colorize: NO_COLORIZE }),
     ]);
   });
 
@@ -277,7 +281,9 @@ describe('entry content', () => {
 
     await settled;
 
-    expect(applied).toEqual([dataViewerSetData({ trackGeojson: track(1) })]);
+    expect(applied).toEqual([
+      dataViewerSetData({ trackGeojson: track(1), colorize: NO_COLORIZE }),
+    ]);
   });
 
   it('replaces the entry of a link whose download failed', async () => {
@@ -293,6 +299,48 @@ describe('entry content', () => {
       dataViewerSetTrackUID(null),
       dataViewerSetGpxUrl(null),
     ]);
+  });
+
+  it('colors the data on screen at once, and brings the coloring with the data it restores', async () => {
+    getSnapshot.mockResolvedValue({ geojson: track(1) });
+
+    const colorize = { ...NO_COLORIZE, colorizeTrackBy: 'elevation' as const };
+
+    openEntry(store, request({ tr: 'a', colorize }));
+
+    await settle();
+
+    expect(dispatched(dataViewerSetColorize)).toEqual([
+      dataViewerSetColorize(colorize),
+    ]);
+
+    expect(dispatched(dataViewerSetData)).toEqual([
+      dataViewerSetData({ trackGeojson: track(1), colorize }),
+    ]);
+  });
+
+  it('keeps the colors a link over its budget names only the key of', () => {
+    const own = { key: 'id', colors: { a: '#ff0000' } };
+
+    state.trackViewer['colorizeByProperty'] = own;
+
+    openEntry(
+      store,
+      request({
+        colorize: {
+          ...NO_COLORIZE,
+          colorizeByProperty: { key: 'id', colors: {} },
+        },
+      }),
+    );
+
+    expect(dispatched(dataViewerSetColorize)).toEqual([]);
+  });
+
+  it('leaves a coloring already set alone', () => {
+    openEntry(store, request({}));
+
+    expect(dispatched(dataViewerSetColorize)).toEqual([]);
   });
 
   it('leaves a source already on screen alone', () => {
@@ -366,7 +414,7 @@ describe('entry content', () => {
 
     const e = currentEntry();
 
-    importRemote(store, e, { gpxUrl: 'https://x/t.gpx' });
+    importRemote(store, e, { gpxUrl: 'https://x/t.gpx' }, NO_COLORIZE);
 
     openEntry(store, request({}));
 

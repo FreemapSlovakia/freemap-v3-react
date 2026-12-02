@@ -104,9 +104,10 @@ properties with a `{p:key}` label template language, computed `{length}`/`{area}
 `{azimuth}`/`{location}` in many units, simplification with a real-distance
 Douglas–Peucker slider, project-point, join/split, Open in JOSM.
 
-**Tracks and data** — import GPX/KML/KMZ/TCX/GeoJSON (multi-file, drag-drop, or by
-URL); edit, not just view: select, join, split, split into segments, match to the
-routing graph, convert, elevation fill/override.
+**Tracks and data** — import GPX/KML/KMZ/TCX/GeoJSON and zipped Shapefiles,
+reprojected by their `.prj` (multi-file, drag-drop, or by URL); edit, not just view:
+select, join, split, split into segments, match to the routing graph, convert,
+elevation fill/override; colour features by a property's value, saved with the map.
 
 **Search** — places, addresses (own Photon geocoder), coordinates in common formats,
 OSM element ids, bounding boxes, tile numbers, pasted GeoJSON; POIs by category
@@ -191,7 +192,7 @@ outdoor map only. Reuse these texts; recheck the figures before quoting them.
 > from national terrain models, elevation profiles, panoramas, GPS track recording, live
 > tracking you can share with others, and offline maps. Those who want more get tools
 > close to a GIS: terrain shading you design yourself, drawing and measuring, editing
-> and converting GPX, KML and GeoJSON, your own WMS and tile maps plus a library of over
+> and converting GPX, KML, GeoJSON and Shapefile, your own WMS and tile maps plus a library of over
 > 1,400 more, viewshed and isochrones, print-ready PDF and SVG, MBTiles for GPS devices,
 > and terrain models for 3D printing, in colour too. Most of it is free; an optional
 > €15/year premium pays for the servers. Open source, with no user tracking.
@@ -217,8 +218,8 @@ outdoor map only. Reuse these texts; recheck the figures before quoting them.
   and discussion; live tracking of phones and GPS trackers, shared by link; embed code.
 - **Power tools** — parametric shading; the map library, your own WMS/tile/vector maps,
   presets and stacking with opacity; drawing with styles, properties and label
-  templates; length, area, azimuth; lossless GPX/KML/KMZ/TCX/GeoJSON conversion, join,
-  split, simplify, match to roads; PDF/SVG/PNG with a legend, MBTiles/SQLiteDB; terrain
+  templates; length, area, azimuth; lossless GPX/KML/KMZ/TCX/GeoJSON conversion,
+  Shapefile import, coloring by a property, join, split, simplify, match to roads; PDF/SVG/PNG with a legend, MBTiles/SQLiteDB; terrain
   models for 3D printing, STL or 3MF in colour with your route, drawings and landcover;
   everything in the URL; `llms.txt` and WebMCP for AI agents.
 - **OSM mappers** — element details and history, changeset viewer, OSM notes, open in

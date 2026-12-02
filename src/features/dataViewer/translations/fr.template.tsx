@@ -132,9 +132,16 @@ const fr: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     sourceFilledGaps: 'enregistrée, lacunes comblées (modèle de terrain)',
     sourceFilled: 'modèle de terrain',
   },
+  propertyColorize: {
+    option: 'Propriété',
+    title: 'Couleurs par propriété',
+    property: 'Propriété',
+    value: 'Valeur',
+    reset: 'Rétablir les couleurs',
+  },
   uploadModal: {
     title: 'Importer un fichier',
-    drop: 'Déposez ici un fichier GPX, KML, KMZ, TCX ou GeoJSON, ou cliquez pour le sélectionner. Vous pouvez en choisir plusieurs à la fois.',
+    drop: 'Déposez ici un fichier GPX, KML, KMZ, TCX ou GeoJSON ou un Shapefile zippé, ou cliquez pour le sélectionner. Vous pouvez en choisir plusieurs à la fois.',
     mergeTitle: 'Données déjà chargées',
     mergeMessage:
       'Certaines géodonnées sont déjà affichées. Ajouter les données importées ou les remplacer ?',

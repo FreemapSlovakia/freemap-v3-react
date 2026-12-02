@@ -1,5 +1,6 @@
 import { KML_IMPORT_KEYS, withoutKeys } from '@shared/featureProperties.js';
 import * as toGeoJSON from '@tmcw/togeojson';
+import { flatten } from '@turf/flatten';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import { withGpxHoles } from './gpxHoles.js';
 import { extractKmlFromKmz } from './kmz.js';
@@ -8,7 +9,7 @@ import { parseGpx } from './parseGpx.js';
 import { FM_KIND, type FmKind, isFmKind } from './provenance.js';
 import { withCanonicalTimes } from './trackChannels.js';
 
-type SourceFormat = 'gpx' | 'tcx' | 'kml' | 'geojson';
+type SourceFormat = 'gpx' | 'tcx' | 'kml' | 'geojson' | 'shapefile';
 
 // Deterministically classifies a parsed feature by its source. GPX carries
 // togeojson's `_gpxType` (`trk`/`rte`); TCX is always a recording; KML/GeoJSON
@@ -177,6 +178,39 @@ function withoutKmlKeys<G extends Geometry | null>(
   };
 }
 
+/**
+ * A collection of one kind of geometry as the multi-geometry it is: a KML
+ * `<MultiGeometry>` comes from togeojson as a collection, which nothing can
+ * edit, convert or export as one shape. A mixed collection stays as it is.
+ */
+function withMultiGeometry<G extends Geometry>(
+  feature: Feature<G>,
+): Feature<Geometry> {
+  if (feature.geometry.type !== 'GeometryCollection') {
+    return feature;
+  }
+
+  // Points, lines and polygons, nested collections and multi-parts opened.
+  const parts = flatten(feature).features.map((part) => part.geometry);
+
+  const [first] = parts;
+
+  if (!first || parts.some((part) => part.type !== first.type)) {
+    return feature;
+  }
+
+  return {
+    ...feature,
+    geometry:
+      parts.length === 1
+        ? first
+        : ({
+            type: `Multi${first.type}`,
+            coordinates: parts.map((part) => part.coordinates),
+          } as Geometry),
+  };
+}
+
 // The single finalizer every format funnels through: drop null-geometry
 // features (togeojson can emit them), normalize labels and the times spelling,
 // and stamp each feature's source provenance (`fm:kind`). Returns null when
@@ -187,6 +221,7 @@ function toGeojson(
 ): FeatureCollection | null {
   const features = fc.features
     .filter((f): f is Feature<Geometry> => f.geometry != null)
+    .map(withMultiGeometry)
     .map(normalizeName)
     .map(withCanonicalTimes)
     .map((f) => stampKind(f, format));
@@ -262,11 +297,10 @@ function isZip(bytes: Uint8Array): boolean {
   );
 }
 
-// Parses raw track bytes of any supported format, detecting KMZ by content
-// rather than by name: a ZIP archive is unzipped to its contained KML first,
-// and everything else is decoded as UTF-8 text. Both paths funnel through
-// `parseDataFile`, so the same GPX/KML/TCX/GeoJSON handling applies. Returns
-// null when nothing usable parses.
+// Parses raw track bytes of any supported format, detecting a ZIP by content
+// rather than by name: one holding a .shp is read as zipped shapefiles, any
+// other as a KMZ. Everything else is decoded as UTF-8 text for `parseDataFile`.
+// Returns null when nothing usable parses.
 export async function parseDataBuffer(
   buffer: ArrayBuffer,
   filename: string,
@@ -274,6 +308,14 @@ export async function parseDataBuffer(
   const bytes = new Uint8Array(buffer);
 
   if (isZip(bytes)) {
+    const { shapefilesFromZip } = await import('./shapefile.js');
+
+    const shapes = await shapefilesFromZip(buffer);
+
+    if (shapes) {
+      return toGeojson(shapes, 'shapefile');
+    }
+
     const kml = await extractKmlFromKmz(buffer);
 
     return kml == null ? null : parseDataFile(kml, filename);

@@ -47,6 +47,13 @@ entry names; `entryContent.test.ts` holds a test per behaviour below.
    map is unsaved. A download doesn't hold them: it can take long, and what the
    user does meanwhile is a step of its own.
 
+8. **The entry's coloring comes with its data.** `track-colorize-by` /
+   `track-colorize-prop` go into the request; `openEntry` sets them at once for
+   data already on screen, and every read hands them to `dataViewerSetData`
+   (`colorize`) with what it restores, the map restore through
+   `entryColorize()`. Data cleared stays uncolored, so a download that fails
+   leaves nothing to color what is imported next.
+
 ## Large data
 
 Data too large for the link is stored under a per-page key (`latest-<random>`),

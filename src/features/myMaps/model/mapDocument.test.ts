@@ -272,6 +272,49 @@ describe('the order of a map’s features', () => {
   });
 });
 
+describe('the data’s coloring is part of the map', () => {
+  const colored = (colorize: Record<string, unknown>) => {
+    const plain = state({
+      drawingLines: { lines: [line([{ lat: 48, lon: 17, id: 1 }])] },
+      routePlanner: routePlanner(),
+    });
+
+    return {
+      ...plain,
+      trackViewer: { ...plain.trackViewer, ...colorize },
+    } as RootState;
+  };
+
+  const zones = colored({
+    colorizeByProperty: { key: 'Zóna', colors: { A: '#ff0000' } },
+  });
+
+  it('is saved, and a map matches its own document', () => {
+    expect(getMapDataFromState(zones).trackViewer?.colorizeByProperty).toEqual({
+      key: 'Zóna',
+      colors: { A: '#ff0000' },
+    });
+
+    expect(fingerprintDocument(getMapDataFromState(zones), zones)).toBe(
+      fingerprintState(zones),
+    );
+  });
+
+  it('notices the coloring changed', () => {
+    for (const edited of [
+      colored({}),
+      colored({ colorizeTrackBy: 'elevation' }),
+      colored({
+        colorizeByProperty: { key: 'Zóna', colors: { A: '#00ff00' } },
+      }),
+    ]) {
+      expect(fingerprintDocument(getMapDataFromState(zones), edited)).not.toBe(
+        fingerprintState(edited),
+      );
+    }
+  });
+});
+
 describe('fingerprintDocument — a saved map matches its own document', () => {
   const matchesItsDocument = (over: Record<string, unknown>) => {
     const current = state(over);

@@ -11,7 +11,7 @@ In Freemap you can view tracks from your GPS device, watch or another app, see t
 - Drop the file anywhere on the map.
 - Or open :FaBars: **Main menu** → :MdShapeLine: **Drawing and data** (<kbd>g</kbd> <kbd>g</kbd>) and press :FaUpload: **Upload** in its toolbar. In the **Import file** dialog, drop the files or click to pick them.
 
-GPX, KML, KMZ, TCX and GeoJSON files are read, and several can be opened at once. When Drawing and data already holds something, you choose whether to **Append** the new data or **Replace** what is there.
+GPX, KML, KMZ, TCX and GeoJSON files are read, as are Shapefiles packed in a ZIP (with their `.prj`, so their coordinates can be converted), and several can be opened at once. When Drawing and data already holds something, you choose whether to **Append** the new data or **Replace** what is there.
 
 ## What you see
 
@@ -43,6 +43,8 @@ You can change your mind any time in the toolbar's :FaEllipsisV: menu → :FaMou
 ## Colorizing
 
 :FaPalette: **Colorize by** in the toolbar colours the lines – for example by elevation, steepness, speed or heart rate. Choices the track has no data for are greyed out; **Elevation**, **Speed** and **Time** are free, the ones marked :FaGem.text-warning: need [premium access](#show=premium). **Legend** at the top of the list shows the colour scale; point at it to read the exact value.
+
+**Property** colours every feature – lines, polygons and points – by the value of one of its properties, such as the zone of a protected area. In **Colors by property** you pick the property and can change the colour of each value; **Reset colors** returns to the automatic ones. The colouring is saved with the map.
 
 Surface, road type or hiking difficulty become available once the track has been matched to the path network: :FaEllipsisV: → :FaMagic: **Match to paths** in the line's toolbar. Matching replaces the recorded points, so their times and sensor data are lost.
 

@@ -131,9 +131,16 @@ const hu: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     sourceFilledGaps: 'rögzített, hézagok kitöltve (domborzatmodell)',
     sourceFilled: 'domborzatmodell',
   },
+  propertyColorize: {
+    option: 'Tulajdonság',
+    title: 'Színek tulajdonság szerint',
+    property: 'Tulajdonság',
+    value: 'Érték',
+    reset: 'Színek visszaállítása',
+  },
   uploadModal: {
     title: 'Fájl importálása',
-    drop: 'Húzza ide a GPX-, KML-, KMZ-, TCX- vagy GeoJSON-fájlt, vagy kattintson ide a kijelöléséhez.',
+    drop: 'Húzza ide a GPX-, KML-, KMZ-, TCX- vagy GeoJSON-fájlt vagy a tömörített Shapefile-t (ZIP), vagy kattintson ide a kijelöléséhez.',
     mergeTitle: 'Az adatok már be vannak töltve',
     mergeMessage:
       'Már láthatók geoadatok. Hozzáfűzi az importált adatokat, vagy lecseréli őket?',

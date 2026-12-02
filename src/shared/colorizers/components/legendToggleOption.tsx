@@ -13,7 +13,7 @@ export const LEGEND_ITEM = 'colorize-legend';
  * legend instead of changing the mode.
  */
 export function legendToggleOption(
-  activeMode: ColorizingMode | null | undefined,
+  activeMode: ColorizingMode | boolean | null | undefined,
   legendShown: boolean,
   label: ReactNode,
 ): SelectDropdownOption[] {

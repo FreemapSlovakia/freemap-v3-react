@@ -57,12 +57,18 @@ import { dataViewerBatchCounts } from '../featureEditing.js';
 import { useSimplifyData } from '../hooks/useSimplifyData.js';
 import {
   ColorizingModeSchema,
+  dataViewerColorizeByProperty,
   dataViewerColorizeTrackBy,
   dataViewerSetColorizeLegend,
   dataViewerSetElevationPrompt,
 } from '../model/actions.js';
 import { targetsCoverage } from '../model/elevationTargets.js';
 import { hasOsmTraceLine } from '../osmTrace.js';
+import {
+  categoryKeys,
+  defaultCategoryKey,
+  frozenColorize,
+} from '../propertyColorize.js';
 import { isSimplifiable } from '../simplifyTrack.js';
 import { isRecording } from '../trackChannels.js';
 import { trackLineParts } from '../trackLineParts.js';
@@ -71,6 +77,9 @@ import { loadDataViewerMessages } from '../translations/loadDataViewerMessages.j
 import { useDataViewerMessages } from '../translations/useDataViewerMessages.js';
 
 export default DataViewerMenu;
+
+/** The colorize menu's row for coloring by a property, which opens its modal. */
+const PROPERTY_ITEM = 'property';
 
 export function DataViewerMenu(): ReactElement {
   const m = useMessages();
@@ -131,7 +140,7 @@ export function DataViewerMenu(): ReactElement {
   };
 
   const colorizeTrackBy = useUnlockedColorizingMode(
-    useAppSelector((state) => state.trackViewerSettings.colorizeTrackBy),
+    useAppSelector((state) => state.trackViewer.colorizeTrackBy),
   );
 
   const premiumColorize = usePremiumColorizeLock();
@@ -176,6 +185,31 @@ export function DataViewerMenu(): ReactElement {
 
     return !isAvailable || isAvailable(lineFeatures);
   };
+
+  const colorizeByProperty = useAppSelector(
+    (state) => state.trackViewer.colorizeByProperty,
+  );
+
+  const canColorizeByProperty = useMemo(
+    () => categoryKeys(trackGeojson?.features ?? []).length > 0,
+    [trackGeojson],
+  );
+
+  // A mode is offered only with lines; without them it colors nothing.
+  const colorizeValue =
+    (hasLines ? colorizeTrackBy : null) ??
+    (colorizeByProperty ? PROPERTY_ITEM : 'none');
+
+  // Span-based modes read what a router reported. A recording carries none
+  // until it is matched to the network, and each mode's own `isAvailable` is
+  // what decides once it has been. Modes color lines, so only with lines.
+  const [off, ...modeOptions] = colorizeModeOptions({
+    modes: hasLines ? colorizingModes : [],
+    labels: cm?.mode,
+    activeMode: colorizeTrackBy,
+    premiumColorize,
+    isAvailable: isModeAvailable,
+  });
 
   const canUpdateElevation = useMemo(
     () => targetsCoverage(trackGeojson) !== undefined,
@@ -278,61 +312,97 @@ export function DataViewerMenu(): ReactElement {
       {/* Separate the import action from the loaded-track actions. */}
       {canUpload && hasTrack && <div className="vr align-self-stretch" />}
 
-      {hasLines && (
-        <SelectDropdown
-          id="colorizing_mode"
-          priority={3}
-          toggleIcon={<FaPalette />}
-          name={cm?.colorizeBy}
-          value={colorizeTrackBy ?? 'none'}
-          onSelect={(approach) => {
-            if (approach === LEGEND_ITEM) {
-              dispatch(dataViewerSetColorizeLegend());
+      {/* While colored too, so it can always be turned off. */}
+      {trackGeojson &&
+        (hasLines ||
+          canColorizeByProperty ||
+          colorizeTrackBy ||
+          colorizeByProperty) && (
+          <SelectDropdown
+            id="colorizing_mode"
+            priority={3}
+            toggleIcon={<FaPalette />}
+            name={cm?.colorizeBy}
+            value={colorizeValue}
+            onSelect={(approach) => {
+              if (approach === LEGEND_ITEM) {
+                dispatch(dataViewerSetColorizeLegend());
 
-              return;
-            }
+                return;
+              }
 
-            const mode = ColorizingModeSchema.nullable().parse(
-              approach === 'none' ? null : approach,
-            );
+              if (approach === PROPERTY_ITEM) {
+                const key =
+                  colorizeByProperty?.key ??
+                  defaultCategoryKey(trackGeojson.features);
 
-            trackMatomo([
-              'trackEvent',
-              'TrackViewer',
-              'colorize',
-              mode ?? 'none',
-            ]);
+                if (!colorizeByProperty && key !== undefined) {
+                  trackMatomo([
+                    'trackEvent',
+                    'TrackViewer',
+                    'colorize',
+                    'property',
+                  ]);
 
-            // Elevation-derived modes route through the same fill prompt as
-            // the chart, but only while elevation is missing and undecided;
-            // otherwise apply directly.
-            if (
-              mode &&
-              colorizerNeedsElevation(mode) &&
-              needsElevationDecision
-            ) {
-              dispatch(
-                dataViewerSetElevationPrompt({ type: 'colorize', mode }),
+                  dispatch(
+                    dataViewerColorizeByProperty(
+                      frozenColorize(trackGeojson.features, key),
+                    ),
+                  );
+                }
+
+                dispatch(setActiveModal({ type: 'data-viewer-colorize' }));
+
+                return;
+              }
+
+              const mode = ColorizingModeSchema.nullable().parse(
+                approach === 'none' ? null : approach,
               );
-            } else {
-              dispatch(dataViewerColorizeTrackBy(mode));
-            }
-          }}
-          options={[
-            ...legendToggleOption(colorizeTrackBy, colorizeLegend, cm?.legend),
-            // Span-based modes read what a router reported. A recording
-            // carries none until it is matched to the network, and each
-            // mode's own `isAvailable` is what decides once it has been.
-            ...colorizeModeOptions({
-              modes: colorizingModes,
-              labels: cm?.mode,
-              activeMode: colorizeTrackBy,
-              premiumColorize,
-              isAvailable: isModeAvailable,
-            }),
-          ]}
-        />
-      )}
+
+              trackMatomo([
+                'trackEvent',
+                'TrackViewer',
+                'colorize',
+                mode ?? 'none',
+              ]);
+
+              // Elevation-derived modes route through the same fill prompt as
+              // the chart, but only while elevation is missing and undecided;
+              // otherwise apply directly.
+              if (
+                mode &&
+                colorizerNeedsElevation(mode) &&
+                needsElevationDecision
+              ) {
+                dispatch(
+                  dataViewerSetElevationPrompt({ type: 'colorize', mode }),
+                );
+              } else if (mode) {
+                dispatch(dataViewerColorizeTrackBy(mode));
+              } else {
+                dispatch(dataViewerColorizeTrackBy(null));
+
+                dispatch(dataViewerColorizeByProperty(null));
+              }
+            }}
+            options={[
+              ...legendToggleOption(
+                colorizeValue !== 'none',
+                colorizeLegend,
+                cm?.legend,
+              ),
+              off,
+              {
+                value: PROPERTY_ITEM,
+                label: tvm?.propertyColorize.option,
+                disabled: !canColorizeByProperty,
+                divider: modeOptions.length > 0,
+              },
+              ...modeOptions,
+            ]}
+          />
+        )}
 
       {/* Always there: the default style is wanted before anything is drawn. */}
       <Dropdown id="more" onSelect={handleMoreSelect}>

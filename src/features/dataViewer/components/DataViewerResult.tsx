@@ -69,6 +69,7 @@ import { useStartFinishPoints } from '../hooks/useStartFinishPoints.js';
 import { useTrackJoin } from '../hooks/useTrackJoin.js';
 import { useTrackSplit } from '../hooks/useTrackSplit.js';
 import { dataViewerMoveVertex } from '../model/actions.js';
+import { categoryColors, categoryOf } from '../propertyColorize.js';
 import { trackLineParts } from '../trackLineParts.js';
 import { editableParts } from '../vertexEditing.js';
 import { VertexHandles } from './VertexHandles.js';
@@ -163,7 +164,7 @@ export default function DataViewerResult({
   );
 
   const colorizeTrackBy = useUnlockedColorizingMode(
-    useAppSelector((state) => state.trackViewerSettings.colorizeTrackBy),
+    useAppSelector((state) => state.trackViewer.colorizeTrackBy),
   );
 
   // Style applied to imported features that carry no style of their own. Its own
@@ -173,6 +174,27 @@ export default function DataViewerResult({
     (state) => state.trackViewerSettings.style,
   );
 
+  const colorizeByProperty = useAppSelector(
+    (state) => state.trackViewer.colorizeByProperty,
+  );
+
+  // Each feature's color by its value, by index; over its own color.
+  const featureColors = useMemo(() => {
+    if (!colorizeByProperty) {
+      return undefined;
+    }
+
+    const { features } = trackGeojson;
+
+    const colors = categoryColors(features, colorizeByProperty);
+
+    return features.map((feature) => {
+      const value = categoryOf(feature, colorizeByProperty.key);
+
+      return value === undefined ? undefined : colors.get(value);
+    });
+  }, [trackGeojson, colorizeByProperty]);
+
   const zoom = useAppSelector((state) => state.map.zoom);
 
   // Memoized so the per-zoom colorize cache survives across renders.
@@ -181,9 +203,9 @@ export default function DataViewerResult({
     [trackGeojson],
   );
 
-  // The mode is persisted, so it outlives the track it was picked for. Where it
-  // has nothing to say about this one, the plain styled line stands: painting
-  // the whole track Unknown grey would hide its own style and say nothing.
+  // A mode a link or a map carries may have nothing to say about these lines;
+  // then the plain styled line stands: painting the whole track Unknown grey
+  // would hide its own style and say nothing.
   const picked = colorizeTrackBy ? colorizers[colorizeTrackBy] : null;
 
   const activeColorizer = availableColorizer(picked, lineFeatures);
@@ -321,15 +343,17 @@ export default function DataViewerResult({
             fillSpec ?? style.color ?? defaultStyle.color,
           );
 
+          const category = featureColors?.[featureIndex];
+
           return {
             featureIndex,
             labelled: segmentIndex === labelledIndex,
             lineData: coords.map(([lng, lat]) => ({ lat: lat!, lng: lng! })),
             style: {
               type: style.type === 'polygon' ? 'polygon' : 'line',
-              strokeColor: stroke.color,
+              strokeColor: category ?? stroke.color,
               strokeOpacity: stroke.opacity,
-              fillColor: fill.color,
+              fillColor: category ?? fill.color,
               fillOpacity: fillSpec ? fill.opacity : defaultFillOpacity,
               width: style.width ?? defaultStyle.width,
               dashArray: style.dashArray ?? defaultStyle.dashArray,
@@ -339,7 +363,7 @@ export default function DataViewerResult({
           };
         });
       }),
-    [trackGeojson, defaultStyle],
+    [trackGeojson, defaultStyle, featureColors],
   );
 
   // Native GeoJSON Polygon geometry (e.g. an imported .geojson) and standalone
@@ -377,13 +401,24 @@ export default function DataViewerResult({
         }
 
         if (geom.type === 'Polygon') {
+          const entry = polygonEntry(
+            feature,
+            geom.coordinates,
+            featureIndex,
+            defaultStyle,
+          );
+
+          const category = featureColors?.[featureIndex];
+
           polygons.push({
-            ...polygonEntry(
-              feature,
-              geom.coordinates,
-              featureIndex,
-              defaultStyle,
-            ),
+            ...entry,
+            ...(category && {
+              style: {
+                ...entry.style,
+                strokeColor: category,
+                fillColor: category,
+              },
+            }),
             editable: feature.geometry.type === 'Polygon',
           });
         }
@@ -391,7 +426,7 @@ export default function DataViewerResult({
     }
 
     return [polygons, points] as const;
-  }, [trackGeojson, defaultStyle]);
+  }, [trackGeojson, defaultStyle, featureColors]);
 
   // Width comes from the feature properties alone, so every segment of the
   // selected one shares it.
@@ -838,6 +873,7 @@ export default function DataViewerResult({
           lon={lon}
           name={labels[featureIndex]}
           properties={properties}
+          categoryColor={featureColors?.[featureIndex]}
           interactive={interactive || featureIndex === selectedIndex}
           labelMode={labelModeOf(featureIndex)}
           selected={featureIndex === selectedIndex}
@@ -917,6 +953,7 @@ function WaypointMarker({
   lon,
   name,
   properties,
+  categoryColor,
   interactive,
   labelMode,
   selected,
@@ -928,6 +965,8 @@ function WaypointMarker({
   lon: number;
   name: string | undefined;
   properties: Record<string, unknown> | null | undefined;
+  /** Over the point's own color. */
+  categoryColor: string | undefined;
   interactive: boolean;
   labelMode: LabelTooltipMode | undefined;
   selected: boolean;
@@ -945,7 +984,7 @@ function WaypointMarker({
     (state) => state.trackViewerSettings.style,
   );
 
-  const color = style.color ?? defaultStyle.color;
+  const color = categoryColor ?? style.color ?? defaultStyle.color;
 
   // An imported waypoint with no icon spec wears the flag glyph; a drawn point
   // is the plain marker.

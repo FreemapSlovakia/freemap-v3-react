@@ -12,10 +12,11 @@ import {
   type WireVertex,
 } from '@features/dataViewer/drawingWire.js';
 import {
-  dataViewerColorizeTrackBy,
+  type DataColorize,
   dataViewerSetColorizeLegend,
   dataViewerSetStyle,
 } from '@features/dataViewer/model/actions.js';
+import { parsePropertyColorize } from '@features/dataViewer/propertyColorize.js';
 import type {
   LineCap,
   LineJoin,
@@ -184,7 +185,7 @@ import {
   type OsmFeatureId,
   osmElementTypes,
 } from '@shared/types/featureId.js';
-import type { TypedValue } from '@shared/urlSerialization.js';
+import { parsePairs, type TypedValue } from '@shared/urlSerialization.js';
 import type { Dispatch } from 'redux';
 import {
   closeTool,
@@ -498,17 +499,7 @@ export function handleLocationChange(store: MyStore): void {
 
   const trackUID = query['track-uid'];
 
-  handleColorize(
-    dispatch,
-    query,
-    'track',
-    () => ({
-      mode: getState().trackViewerSettings.colorizeTrackBy,
-      legend: getState().trackViewerSettings.colorizeLegend,
-    }),
-    dataViewerColorizeTrackBy,
-    dataViewerSetColorizeLegend,
-  );
+  const colorize = dataColorize(getState, dispatch, query);
 
   handleColorize(
     dispatch,
@@ -1095,6 +1086,7 @@ export function handleLocationChange(store: MyStore): void {
           ? { gpxUrl }
           : undefined,
     mapId: id,
+    colorize,
   };
 
   const entry = openEntry(store, request);
@@ -1610,24 +1602,6 @@ function handleFilters(
   }
 }
 
-/**
- * A pair field's pairs (`P`, `Q`, `M`). A trailing key with no value is dropped,
- * so a truncated link invents nothing; so is `__proto__`, a prototype setter.
- */
-function parsePairs(field: string): [string, string][] {
-  const parts = field.slice(1).split('\x1f');
-
-  const pairs: [string, string][] = [];
-
-  for (let i = 0; i + 1 < parts.length; i += 2) {
-    if (parts[i] !== '__proto__') {
-      pairs.push([parts[i]!, parts[i + 1]!]);
-    }
-  }
-
-  return pairs;
-}
-
 function parseColorAndLabel(m: string): ReturnType<typeof parseStyleFields> {
   // compatibility
   if (m.startsWith(',') || m.startsWith(';')) {
@@ -1803,6 +1777,40 @@ function handleColorize(
       dispatch(setLegend(shown));
     }
   }
+}
+
+/**
+ * The data's coloring: content, unlike the route's and tracking's, so a link
+ * without it has none. It goes to the entry, whose data it comes with. The
+ * legend flag stays a preference, as in {@link handleColorize}.
+ */
+function dataColorize(
+  getState: () => RootState,
+  dispatch: Dispatch,
+  query: Record<string, string | string[]>,
+): DataColorize {
+  const mode =
+    ColorizingModeSchema.safeParse(query['track-colorize-by']).data ?? null;
+
+  const propText = query['track-colorize-prop'];
+
+  const prop =
+    (!mode &&
+      typeof propText === 'string' &&
+      parsePropertyColorize(propText)) ||
+    null;
+
+  const legend = query['track-colorize-legend'];
+
+  if ((mode || prop) && (legend === '0' || legend === '1')) {
+    const shown = legend === '1';
+
+    if (getState().trackViewerSettings.colorizeLegend !== shown) {
+      dispatch(dataViewerSetColorizeLegend(shown));
+    }
+  }
+
+  return { colorizeTrackBy: mode, colorizeByProperty: prop };
 }
 
 /**

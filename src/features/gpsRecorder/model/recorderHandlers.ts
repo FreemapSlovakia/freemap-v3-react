@@ -495,7 +495,13 @@ function handOverTrack(
   // Not a server-shared track, so it carries no id to share it back by.
   dispatch(dataViewerSetTrackUID(null));
 
-  dispatch(dataViewerSetData({ trackGeojson, select: true }));
+  dispatch(
+    dataViewerSetData({
+      trackGeojson,
+      select: true,
+      replace: mode === 'replace',
+    }),
+  );
 
   // The track viewer's own toolbar is where the saved copy is worked on, so it
   // takes over from the recorder's.
