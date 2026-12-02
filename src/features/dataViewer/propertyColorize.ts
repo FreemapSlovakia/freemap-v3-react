@@ -174,6 +174,20 @@ export function categoryColors(
   );
 }
 
+/** Each feature's color by its value, by index; undefined where it has none. */
+export function featureCategoryColors(
+  features: readonly Feature[],
+  colorize: PropertyColorize,
+): (string | undefined)[] {
+  const colors = categoryColors(features, colorize);
+
+  return features.map((feature) => {
+    const value = categoryOf(feature, colorize.key);
+
+    return value === undefined ? undefined : colors.get(value);
+  });
+}
+
 /**
  * A coloring by `key` that keeps every value's color, so deleting, adding or
  * renaming a value recolors no other.

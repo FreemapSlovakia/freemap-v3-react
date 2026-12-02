@@ -69,7 +69,7 @@ import { useStartFinishPoints } from '../hooks/useStartFinishPoints.js';
 import { useTrackJoin } from '../hooks/useTrackJoin.js';
 import { useTrackSplit } from '../hooks/useTrackSplit.js';
 import { dataViewerMoveVertex } from '../model/actions.js';
-import { categoryColors, categoryOf } from '../propertyColorize.js';
+import { featureCategoryColors } from '../propertyColorize.js';
 import { trackLineParts } from '../trackLineParts.js';
 import { editableParts } from '../vertexEditing.js';
 import { VertexHandles } from './VertexHandles.js';
@@ -179,21 +179,12 @@ export default function DataViewerResult({
   );
 
   // Each feature's color by its value, by index; over its own color.
-  const featureColors = useMemo(() => {
-    if (!colorizeByProperty) {
-      return undefined;
-    }
-
-    const { features } = trackGeojson;
-
-    const colors = categoryColors(features, colorizeByProperty);
-
-    return features.map((feature) => {
-      const value = categoryOf(feature, colorizeByProperty.key);
-
-      return value === undefined ? undefined : colors.get(value);
-    });
-  }, [trackGeojson, colorizeByProperty]);
+  const featureColors = useMemo(
+    () =>
+      colorizeByProperty &&
+      featureCategoryColors(trackGeojson.features, colorizeByProperty),
+    [trackGeojson, colorizeByProperty],
+  );
 
   const zoom = useAppSelector((state) => state.map.zoom);
 

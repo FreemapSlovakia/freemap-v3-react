@@ -17,6 +17,7 @@ import {
 import { listedChangesetsSelector } from '@features/changesets/model/selectors.js';
 import { useChangesetsMessages } from '@features/changesets/translations/useChangesetsMessages.js';
 import { dataViewerSetListSort } from '@features/dataViewer/model/actions.js';
+import { featureCategoryColors } from '@features/dataViewer/propertyColorize.js';
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
 import { selectRecorderLines } from '@features/gpsRecorder/model/selectors.js';
 import { recorderLineLength } from '@features/gpsRecorder/segments.js';
@@ -328,6 +329,19 @@ function DataItems(): ReactElement {
     (state) => state.trackViewerSettings.listSort,
   );
 
+  const colorizeByProperty = useAppSelector(
+    (state) => state.trackViewer.colorizeByProperty,
+  );
+
+  // As the map colors them.
+  const categoryColors = useMemo(
+    () =>
+      features && colorizeByProperty
+        ? featureCategoryColors(features, colorizeByProperty)
+        : undefined,
+    [features, colorizeByProperty],
+  );
+
   const dispatch = useDispatch();
 
   const msm = useMapSettingsMessages();
@@ -483,11 +497,13 @@ function DataItems(): ReactElement {
           ) : (
             <MdPolyline />
           ),
-          // As it is drawn: its own style, else the track viewer's default.
+          // As it is drawn: its value's color, its own style, else the track
+          // viewer's default.
           color: splitColorAlpha(
-            (point
-              ? pointStyleFromProperties(feature.properties).color
-              : lineStyleFromProperties(feature.properties, polygon).color) ??
+            categoryColors?.[index] ??
+              (point
+                ? pointStyleFromProperties(feature.properties).color
+                : lineStyleFromProperties(feature.properties, polygon).color) ??
               defaultStyle.color,
           ).color,
           label: name || size || `#${index + 1}`,
