@@ -89,7 +89,7 @@ An app token lets another application or a script use Freemap as you – for exa
 Press :FaPlus: **New token** and fill in:
 
 - **Note** – what the token is for, so you recognize it in the list.
-- **Permissions** – tick only what the app needs: viewing or changing photos, my maps or tracked devices, and the premium zooms of the Outdoor map, the terrain shadings and the Slovak and Czech aerial imagery. The map zooms work in apps other than JOSM only if you have premium access. A user manager also sees the user account permissions; a token with them must expire within 7 days of its creation.
+- **Permissions** – tick only what the app needs: viewing or changing photos, my maps or tracked devices, and the premium zooms of the Outdoor map, the terrain shadings and the Slovak and Czech aerial imagery, and elevations from the elevation API. The map zooms work in apps other than JOSM only if you have premium access; the elevations are high-precision only with it. A user manager also sees the user account permissions; a token with them must expire within 7 days of its creation.
 - **Expires** – **Never**, in 7, 30, 90 or 365 days, or **On a date**; with a user account permission only in 7 days, or **On a date** within 7 days of the token's creation.
 
 Press :FaCheck: **New token** below the form to create it. The token is shown only once: copy it with :FaClipboard: and store it – later it cannot be read again. Keep the token secret, like a password.

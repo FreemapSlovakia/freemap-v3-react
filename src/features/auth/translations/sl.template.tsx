@@ -92,6 +92,8 @@ const sl: DeepPartialWithRequiredObjects<AuthMessages> = {
         'Premium povečave (16+) senčenj terena v aplikacijah, kot je Locus, če imate premium dostop',
       'tiles:aerial':
         'Premium povečava (20) slovaških in čeških letalskih posnetkov v aplikacijah, kot je Locus, če imate premium dostop',
+      'elevation:read':
+        'Nadmorske višine iz višinskega API-ja, natančne, če imate premium dostop',
       'users:read':
         'Iskanje in ogled uporabniških računov (upravitelj uporabnikov)',
       'users:write':

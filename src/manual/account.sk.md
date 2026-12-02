@@ -89,7 +89,7 @@ Aplikačný token umožní inej aplikácii alebo skriptu používať Freemap vo 
 Stlačte :FaPlus: **Nový token** a vyplňte:
 
 - **Poznámka** – na čo token slúži, aby ste ho v zozname spoznali.
-- **Oprávnenia** – zaškrtnite len to, čo aplikácia potrebuje: prezeranie alebo zmeny fotografií, mojich máp či sledovaných zariadení a prémiové priblíženia Outdoor mapy, tieňovaní terénu a slovenskej a českej leteckej mapy. Priblíženia máp fungujú v iných aplikáciách ako JOSM, len ak máte prémiový prístup. Správca používateľov vidí aj oprávnenia k používateľským účtom; token s nimi musí vypršať do 7 dní od vytvorenia.
+- **Oprávnenia** – zaškrtnite len to, čo aplikácia potrebuje: prezeranie alebo zmeny fotografií, mojich máp či sledovaných zariadení a prémiové priblíženia Outdoor mapy, tieňovaní terénu a slovenskej a českej leteckej mapy a nadmorské výšky z výškového API. Priblíženia máp fungujú v iných aplikáciách ako JOSM, len ak máte prémiový prístup; presné nadmorské výšky tiež len s ním. Správca používateľov vidí aj oprávnenia k používateľským účtom; token s nimi musí vypršať do 7 dní od vytvorenia.
 - **Platnosť do** – **Bez obmedzenia**, 7, 30, 90 alebo 365 dní, alebo **Do dátumu**; s oprávnením k používateľským účtom len 7 dní alebo **Do dátumu** do 7 dní od vytvorenia tokenu.
 
 Token vytvoríte tlačidlom :FaCheck: **Nový token** pod formulárom. Token sa zobrazí iba raz: skopírujte ho tlačidlom :FaClipboard: a uložte si ho – neskôr sa už prečítať nedá. Token uchovávajte v tajnosti, rovnako ako heslo.

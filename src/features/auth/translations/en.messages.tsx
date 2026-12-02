@@ -114,6 +114,8 @@ const en: AuthMessages = {
         'Premium zooms (16+) of the terrain shadings in apps such as Locus, if you have premium',
       'tiles:aerial':
         'Premium zooms (20) of the Slovak and Czech aerial imagery in apps such as Locus, if you have premium',
+      'elevation:read':
+        'Elevations from the elevation API, high-precision if you have premium',
       'users:read': 'Find and view user accounts (user manager)',
       'users:write': 'Change and merge user accounts (user manager)',
     },

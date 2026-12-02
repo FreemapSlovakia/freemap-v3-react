@@ -96,6 +96,8 @@ const de: DeepPartialWithRequiredObjects<AuthMessages> = {
         'Premium-Zoomstufen (16+) der Geländeschattierungen in Apps wie Locus, mit Premium-Zugang',
       'tiles:aerial':
         'Premium-Zoomstufe (20) der slowakischen und tschechischen Luftbilder in Apps wie Locus, mit Premium-Zugang',
+      'elevation:read':
+        'Höhenangaben aus der Höhen-API, hochpräzise mit Premium-Zugang',
       'users:read': 'Benutzerkonten suchen und ansehen (Benutzerverwalter)',
       'users:write':
         'Benutzerkonten ändern und zusammenführen (Benutzerverwalter)',

@@ -102,6 +102,8 @@ const fr: DeepPartialWithRequiredObjects<AuthMessages> = {
         'Zooms premium (16+) des ombrages du terrain dans des applications comme Locus, si vous avez l’accès premium',
       'tiles:aerial':
         'Zoom premium (20) des images aériennes slovaques et tchèques dans des applications comme Locus, si vous avez l’accès premium',
+      'elevation:read':
+        'Altitudes depuis l’API d’altitude, de haute précision si vous avez l’accès premium',
       'users:read':
         'Rechercher et consulter les comptes utilisateurs (gestionnaire des utilisateurs)',
       'users:write':

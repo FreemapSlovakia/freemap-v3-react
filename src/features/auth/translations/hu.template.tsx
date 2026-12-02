@@ -90,6 +90,8 @@ const hu: DeepPartialWithRequiredObjects<AuthMessages> = {
         'A domborzatárnyékolások prémium nagyítási szintjei (16+) olyan alkalmazásokban, mint a Locus, prémium hozzáféréssel',
       'tiles:aerial':
         'A szlovák és cseh légifotók prémium nagyítási szintje (20) olyan alkalmazásokban, mint a Locus, prémium hozzáféréssel',
+      'elevation:read':
+        'Magassági adatok a magassági API-ból, prémium hozzáféréssel nagy pontossággal',
       'users:read':
         'Felhasználói fiókok keresése és megtekintése (felhasználókezelő)',
       'users:write':

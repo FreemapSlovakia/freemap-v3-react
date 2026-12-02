@@ -139,6 +139,7 @@ export const AppTokenScopeSchema = z.enum([
   'tiles:outdoor',
   'tiles:shading',
   'tiles:aerial',
+  'elevation:read',
   'users:read',
   'users:write',
 ]);

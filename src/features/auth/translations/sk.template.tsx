@@ -118,6 +118,8 @@ const sk: DeepPartialWithRequiredObjects<AuthMessages> = {
         'Prémiové priblíženia (16+) tieňovaní terénu v aplikáciách ako Locus, ak máte prémiový prístup',
       'tiles:aerial':
         'Prémiové priblíženie (20) slovenskej a českej leteckej mapy v aplikáciách ako Locus, ak máte prémiový prístup',
+      'elevation:read':
+        'Nadmorské výšky z výškového API, presné, ak máte prémiový prístup',
       'users:read':
         'Vyhľadávanie a zobrazenie používateľských účtov (správca používateľov)',
       'users:write':

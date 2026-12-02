@@ -96,6 +96,8 @@ const pl: DeepPartialWithRequiredObjects<AuthMessages> = {
         'Powiększenia premium (16+) cieniowania terenu w aplikacjach takich jak Locus, jeśli jest dostęp premium',
       'tiles:aerial':
         'Powiększenie premium (20) słowackich i czeskich ortofotomap w aplikacjach takich jak Locus, jeśli jest dostęp premium',
+      'elevation:read':
+        'Wysokości z API wysokości, dokładne, jeśli jest dostęp premium',
       'users:read':
         'Wyszukiwanie i przeglądanie kont użytkowników (administrator użytkowników)',
       'users:write':
