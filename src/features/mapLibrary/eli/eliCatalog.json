@@ -325,7 +325,7 @@
       "bbox": [-7.1302, 52.4476, -6.4661, 52.9263],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/carlow/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/carlow/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -1962,7 +1962,7 @@
       "bbox": [-8.225, 51.8896, -6.95, 52.3765],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/waterford/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/waterford/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -2048,7 +2048,7 @@
       "bbox": [-8.4945, 52.1937, -7.3223, 53.1855],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/tipperary_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/tipperary_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -2089,7 +2089,7 @@
       "bbox": [-8.4434, 53.7945, -7.5531, 54.487],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/leitrim/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/leitrim/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -3078,7 +3078,7 @@
       "bbox": [-10.3135, 53.4653, -8.5023, 54.377],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/mayo_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/mayo_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -3397,7 +3397,7 @@
       "bbox": [-7.0279, 52.1056, -6.1111, 52.8157],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/wexford/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/wexford/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -3476,7 +3476,7 @@
       "bbox": [-8.4434, 53.7945, -7.5531, 54.487],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/leitrim_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/leitrim_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -4185,7 +4185,7 @@
       "bbox": [-6.6873, 54.4596, -5.6126, 55.321],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/antrim_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/antrim_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -5888,26 +5888,6 @@
       }
     },
     {
-      "type": "61JVM",
-      "layer": "overlay",
-      "name": "Regione Piemonte hiking network",
-      "countries": ["it"],
-      "bbox": [6.62, 44.06, 9.2101, 46.46],
-      "category": "other",
-      "technology": "wms",
-      "body": {
-        "url": "https://geomap.reteunitaria.piemonte.it/ws/vtmonfor/rp-01/sentieriwms/wms_vtmonfor_sentieri",
-        "layers": ["ReteEscursionistica"],
-        "attribution": [
-          {
-            "type": "map",
-            "name": "© Regione Piemonte",
-            "url": "https://www.geoportale.piemonte.it/"
-          }
-        ]
-      }
-    },
-    {
       "type": "62K7E",
       "layer": "base",
       "name": "Ortho HR 2015",
@@ -6117,7 +6097,7 @@
       "bbox": [-7.0279, 52.1056, -6.1111, 52.8157],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/wexford_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/wexford_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -6302,7 +6282,7 @@
       "bbox": [-6.4435, 54.0025, -5.3448, 54.7064],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/down_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/down_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -6488,7 +6468,7 @@
       "bbox": [-10.2705, 51.4028, -7.7391, 52.4079],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/cork/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/cork/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -7047,7 +7027,7 @@
       "bbox": [-7.928, 54.3027, -6.473, 54.9558],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/tyrone/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/tyrone/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -7204,7 +7184,7 @@
       "bbox": [-9.9588, 52.5427, -8.2699, 53.1763],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/clare/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/clare/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -7497,7 +7477,7 @@
       "bbox": [-10.6746, 51.664, -9.0561, 52.6127],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/kerry/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/kerry/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -7580,7 +7560,7 @@
       "bbox": [-7.4453, 54.6194, -6.4204, 55.2226],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/londonderry/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/londonderry/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -7623,6 +7603,7 @@
       "body": {
         "url": "https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DVG_ALKIS_WMS_OpenData/guest",
         "layers": ["flur", "gema", "gmdbez", "gmd", "land", "lk"],
+        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -7720,7 +7701,7 @@
       "bbox": [-6.8991, 54.0132, -6.2371, 54.5281],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/armagh/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/armagh/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -8013,6 +7994,7 @@
       "body": {
         "url": "https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOP_WMS_OpenData/guest",
         "layers": ["lsa_lvermgeo_dop20_2"],
+        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -8127,6 +8109,7 @@
       "body": {
         "url": "https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DTK_WMS_OpenData/guest",
         "layers": ["lsa_lvermgeo_dtk25_col_1"],
+        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -8683,7 +8666,7 @@
       "bbox": [-6.4435, 54.0025, -5.3448, 54.7064],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/down/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/down/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -8942,7 +8925,7 @@
       "bbox": [-8.8612, 54.4361, -6.8362, 55.4217],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/donegal_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/donegal_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -10819,6 +10802,7 @@
       "body": {
         "url": "https://datacube.services.geo.ca/wrapper/ogc/elevation-hrdem-mosaic",
         "layers": ["dsm-hillshade"],
+        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -11131,7 +11115,7 @@
       "bbox": [-7.9947, 53.3136, -6.9162, 53.8039],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/westmeath/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/westmeath/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -11604,7 +11588,7 @@
       "bbox": [-7.1878, 52.8384, -6.4269, 53.4591],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/kildare/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/kildare/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -11694,7 +11678,7 @@
       "bbox": [-7.1878, 52.8384, -6.4269, 53.4591],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/kildare_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/kildare_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -12423,7 +12407,7 @@
       "bbox": [-8.1052, 52.8255, -6.9474, 53.4294],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/kings/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/kings/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -12685,7 +12669,7 @@
       "bbox": [-6.5592, 53.1714, -5.9772, 53.6585],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/dublin/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/dublin/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -12889,6 +12873,27 @@
             "type": "map",
             "name": "Land Steiermark – data.steiermark.gv.at",
             "url": "https://data.steiermark.gv.at/"
+          }
+        ]
+      }
+    },
+    {
+      "type": "ECKRJ",
+      "layer": "base",
+      "name": "Maine Orthoimagery Program: Sanford (2022)",
+      "countries": ["us"],
+      "bbox": [-70.8747, 43.3331, -70.6412, 43.4948],
+      "category": "photo",
+      "technology": "wms",
+      "body": {
+        "url": "https://gis.maine.gov/arcgis/services/imageryBaseMapsEarthCover/orthoMunicipalSanford2022/ImageServer/WMSServer",
+        "layers": ["orthoMunicipalSanford2022"],
+        "maxNativeZoom": 21,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Maine Orthoimagery Program",
+            "url": "https://storymaps.arcgis.com/stories/e9ed89b235dd41b6add0ee32b6e722e7"
           }
         ]
       }
@@ -13351,7 +13356,7 @@
       "bbox": [-9.9588, 52.5427, -8.2699, 53.1763],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/clare_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/clare_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -13371,7 +13376,7 @@
       "bbox": [-10.6746, 51.664, -9.0561, 52.6127],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/kerry_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/kerry_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -13414,7 +13419,7 @@
       "bbox": [-8.225, 51.8896, -6.95, 52.3765],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/waterford_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/waterford_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -13474,7 +13479,7 @@
       "bbox": [-8.8612, 54.4361, -6.8362, 55.4217],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/donegal/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/donegal/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -13821,7 +13826,7 @@
       "bbox": [-8.4945, 52.1937, -7.3223, 53.1855],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/tipperary/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/tipperary/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -14971,7 +14976,7 @@
       "bbox": [-7.7468, 52.7624, -6.8822, 53.2295],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/queens/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/queens/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -15116,7 +15121,7 @@
       "bbox": [-7.4453, 54.6194, -6.4204, 55.2226],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/londonderry_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/londonderry_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -15740,6 +15745,27 @@
             "type": "map",
             "name": "© GeoBasis-DE / LVermGeoRP 2016, dl-de/by-2-0, www.lvermgeo.rlp.de",
             "url": "https://www.lvermgeo.rlp.de/"
+          }
+        ]
+      }
+    },
+    {
+      "type": "HLRI6",
+      "layer": "base",
+      "name": "Maine Orthoimagery Program: Wells (2022)",
+      "countries": ["us"],
+      "bbox": [-70.727, 43.2595, -70.5232, 43.395],
+      "category": "photo",
+      "technology": "wms",
+      "body": {
+        "url": "https://gis.maine.gov/arcgis/services/imageryBaseMapsEarthCover/orthoMunicipalWells2022/ImageServer/WMSServer",
+        "layers": ["orthoMunicipalWells2022"],
+        "maxNativeZoom": 21,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Maine Orthoimagery Program",
+            "url": "https://storymaps.arcgis.com/stories/e9ed89b235dd41b6add0ee32b6e722e7"
           }
         ]
       }
@@ -16548,7 +16574,7 @@
       "bbox": [-8.0643, 53.7621, -6.7456, 54.3101],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/cavan/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/cavan/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -16568,7 +16594,7 @@
       "bbox": [-6.5592, 53.1714, -5.9772, 53.6585],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/dublin_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/dublin_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -17591,7 +17617,7 @@
       "bbox": [-7.7063, 52.2315, -6.8911, 52.9085],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/kilkenny/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/kilkenny/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -17967,7 +17993,7 @@
       "bbox": [-8.8317, 53.2664, -7.8394, 54.1388],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/roscommon/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/roscommon/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -18259,7 +18285,7 @@
       "bbox": [-6.8061, 52.6609, -5.9745, 53.2499],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/wicklow/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/wicklow/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -18446,7 +18472,7 @@
       "bbox": [-8.2164, 54.094, -7.1122, 54.6354],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/fermanagh_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/fermanagh_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -19218,6 +19244,27 @@
       }
     },
     {
+      "type": "M2JO3",
+      "layer": "base",
+      "name": "Cartas Topográficas do Exército Brasileiro",
+      "countries": ["br"],
+      "bbox": [-73.991, -33.869, -34.5995, 5.2835],
+      "category": "map",
+      "technology": "wms",
+      "body": {
+        "url": "https://bdgex.eb.mil.br/mapcache",
+        "layers": ["ctmmultiescalas_mercator"],
+        "minZoom": 1,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "BDGEx",
+            "url": "https://bdgex.eb.mil.br/"
+          }
+        ]
+      }
+    },
+    {
       "type": "M35C5",
       "layer": "overlay",
       "name": "ČGS geological map 1:50 000",
@@ -19396,6 +19443,27 @@
       }
     },
     {
+      "type": "M5XH4",
+      "layer": "base",
+      "name": "Maine Orthoimagery Program: Rangeley (2022)",
+      "countries": ["us"],
+      "bbox": [-70.8246, 44.9184, -70.6218, 45.0359],
+      "category": "photo",
+      "technology": "wms",
+      "body": {
+        "url": "https://gis.maine.gov/arcgis/services/imageryBaseMapsEarthCover/orthoMunicipalRangeley2022/ImageServer/WMSServer",
+        "layers": ["orthoMunicipalRangeley2022"],
+        "maxNativeZoom": 21,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Maine Orthoimagery Program",
+            "url": "https://storymaps.arcgis.com/stories/e9ed89b235dd41b6add0ee32b6e722e7"
+          }
+        ]
+      }
+    },
+    {
       "type": "M75WN",
       "layer": "base",
       "name": "Kanton Solothurn, Orthofoto 2014 RGB",
@@ -19485,7 +19553,7 @@
       "bbox": [-8.8317, 53.2664, -7.8394, 54.1388],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/roscommon_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/roscommon_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -19686,7 +19754,7 @@
       "bbox": [-8.2164, 54.094, -7.1122, 54.6354],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/fermanagh/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/fermanagh/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -19771,7 +19839,7 @@
       "bbox": [-8.0643, 53.7621, -6.7456, 54.3101],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/cavan_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/cavan_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -20275,7 +20343,7 @@
       "bbox": [-7.3636, 53.8885, -6.5279, 54.4334],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/monaghan/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/monaghan/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -20373,7 +20441,7 @@
       "bbox": [-7.9947, 53.3136, -6.9162, 53.8039],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/westmeath_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/westmeath_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -20521,7 +20589,7 @@
       "bbox": [-10.3135, 53.4653, -8.5023, 54.377],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/mayo/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/mayo/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -21107,6 +21175,27 @@
       }
     },
     {
+      "type": "O9BOM",
+      "layer": "base",
+      "name": "Maine Orthoimagery Program: Windham (2022)",
+      "countries": ["us"],
+      "bbox": [-70.4903, 43.6955, -70.3208, 43.8909],
+      "category": "photo",
+      "technology": "wms",
+      "body": {
+        "url": "https://gis.maine.gov/arcgis/services/imageryBaseMapsEarthCover/orthoMunicipalWindham2022/ImageServer/WMSServer",
+        "layers": ["orthoMunicipalWindham2022"],
+        "maxNativeZoom": 21,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Maine Orthoimagery Program",
+            "url": "https://storymaps.arcgis.com/stories/e9ed89b235dd41b6add0ee32b6e722e7"
+          }
+        ]
+      }
+    },
+    {
       "type": "OAA86",
       "layer": "base",
       "name": "GIS-Steiermark multidirectional hillshade (DGM)",
@@ -21134,7 +21223,7 @@
       "bbox": [-7.1302, 52.4476, -6.4661, 52.9263],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/carlow_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/carlow_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -21181,6 +21270,27 @@
             "type": "map",
             "name": "© Federal Office for the Environment FOEN",
             "url": "https://www.geo.admin.ch"
+          }
+        ]
+      }
+    },
+    {
+      "type": "OCQIG",
+      "layer": "base",
+      "name": "Maine Orthoimagery Program: Weston (2022)",
+      "countries": ["us"],
+      "bbox": [-67.9455, 45.6631, -67.7724, 45.7918],
+      "category": "photo",
+      "technology": "wms",
+      "body": {
+        "url": "https://gis.maine.gov/arcgis/services/imageryBaseMapsEarthCover/orthoMunicipalWeston2022/ImageServer/WMSServer",
+        "layers": ["orthoMunicipalWeston2022"],
+        "maxNativeZoom": 21,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Maine Orthoimagery Program",
+            "url": "https://storymaps.arcgis.com/stories/e9ed89b235dd41b6add0ee32b6e722e7"
           }
         ]
       }
@@ -21244,7 +21354,6 @@
         "layers": ["dtk100"],
         "minZoom": 7,
         "maxNativeZoom": 16,
-        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -22442,7 +22551,7 @@
       "bbox": [-6.8061, 52.6609, -5.9745, 53.2499],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/wicklow_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/wicklow_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -22649,7 +22758,7 @@
       "bbox": [-6.7261, 53.6845, -6.0809, 54.1231],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/louth_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/louth_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -22770,7 +22879,7 @@
       "bbox": [-7.928, 54.3027, -6.473, 54.9558],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/tyrone_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/tyrone_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -23528,6 +23637,27 @@
       }
     },
     {
+      "type": "R22B8",
+      "layer": "base",
+      "name": "Maine Orthoimagery Program: South Portland (2022)",
+      "countries": ["us"],
+      "bbox": [-70.3732, 43.5952, -70.21, 43.6604],
+      "category": "photo",
+      "technology": "wms",
+      "body": {
+        "url": "https://gis.maine.gov/arcgis/services/imageryBaseMapsEarthCover/orthoMunicipalSouthPortland2022/ImageServer/WMSServer",
+        "layers": ["orthoMunicipalSouthPortland2022"],
+        "maxNativeZoom": 21,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Maine Orthoimagery Program",
+            "url": "https://storymaps.arcgis.com/stories/e9ed89b235dd41b6add0ee32b6e722e7"
+          }
+        ]
+      }
+    },
+    {
       "type": "R22CN",
       "layer": "overlay",
       "name": "Riksantikvarieämbetet - Heritage buildings",
@@ -23819,7 +23949,7 @@
       "bbox": [-9.4153, 52.24, -8.113, 52.7679],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/limerick/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/limerick/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -23878,7 +24008,7 @@
       "bbox": [-9.186, 53.9029, -8.1267, 54.4841],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/sligo/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/sligo/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -23965,7 +24095,7 @@
       "bbox": [-8.1052, 52.8255, -6.9474, 53.4294],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/kings_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/kings_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -24975,7 +25105,7 @@
       "bbox": [-7.3636, 53.8885, -6.5279, 54.4334],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/monaghan_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/monaghan_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -25016,7 +25146,7 @@
       "bbox": [-10.2705, 51.4028, -7.7391, 52.4079],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/cork_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/cork_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -25138,7 +25268,7 @@
       "bbox": [-7.7468, 52.7624, -6.8822, 53.2295],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/queens_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/queens_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -25158,7 +25288,7 @@
       "bbox": [-10.3124, 52.9043, -7.9463, 53.7299],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/galway/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/galway/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -25416,7 +25546,7 @@
       "bbox": [-6.8991, 54.0132, -6.2371, 54.5281],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/armagh_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/armagh_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -25806,7 +25936,7 @@
       "bbox": [-10.3124, 52.9043, -7.9463, 53.7299],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/galway_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/galway_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -25846,7 +25976,7 @@
       "bbox": [-6.6873, 54.4596, -5.6126, 55.321],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/antrim/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/antrim/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -25955,6 +26085,27 @@
             "type": "map",
             "name": "© ČÚZK (CC BY 4.0)",
             "url": "https://www.cuzk.gov.cz/"
+          }
+        ]
+      }
+    },
+    {
+      "type": "U9FU1",
+      "layer": "base",
+      "name": "Maine Orthoimagery Program: Wilton (2022)",
+      "countries": ["us"],
+      "bbox": [-70.3484, 44.5676, -70.1305, 44.677],
+      "category": "photo",
+      "technology": "wms",
+      "body": {
+        "url": "https://gis.maine.gov/arcgis/services/imageryBaseMapsEarthCover/orthoMunicipalWilton2022/ImageServer/WMSServer",
+        "layers": ["orthoMunicipalWilton2022"],
+        "maxNativeZoom": 21,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Maine Orthoimagery Program",
+            "url": "https://storymaps.arcgis.com/stories/e9ed89b235dd41b6add0ee32b6e722e7"
           }
         ]
       }
@@ -26240,7 +26391,7 @@
       "bbox": [-8.0369, 53.5164, -7.3488, 53.9517],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/longford/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/longford/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -26508,7 +26659,7 @@
       "bbox": [-8.0369, 53.5164, -7.3488, 53.9517],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/longford_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/longford_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -26773,6 +26924,27 @@
           {
             "type": "map",
             "name": "Urząd Miasta Łodzi"
+          }
+        ]
+      }
+    },
+    {
+      "type": "VC89V",
+      "layer": "base",
+      "name": "Maine Orthoimagery Program: Skowhegan (2022)",
+      "countries": ["us"],
+      "bbox": [-69.7651, 44.6805, -69.5742, 44.8303],
+      "category": "photo",
+      "technology": "wms",
+      "body": {
+        "url": "https://gis.maine.gov/arcgis/services/imageryBaseMapsEarthCover/orthoMunicipalSkowhegan2022/ImageServer/WMSServer",
+        "layers": ["orthoMunicipalSkowhegan2022"],
+        "maxNativeZoom": 21,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Maine Orthoimagery Program",
+            "url": "https://storymaps.arcgis.com/stories/e9ed89b235dd41b6add0ee32b6e722e7"
           }
         ]
       }
@@ -27212,7 +27384,7 @@
       "bbox": [-7.7063, 52.2315, -6.8911, 52.9085],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/kilkenny_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/kilkenny_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -27987,7 +28159,7 @@
       "bbox": [-6.7261, 53.6845, -6.0809, 54.1231],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/louth/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/louth/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -28838,7 +29010,7 @@
       "bbox": [-7.3554, 53.3702, -6.1907, 53.9266],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/meath/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/meath/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -29423,7 +29595,7 @@
       "bbox": [-9.4153, 52.24, -8.113, 52.7679],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/limerick_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/limerick_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -29443,7 +29615,7 @@
       "bbox": [-9.186, 53.9029, -8.1267, 54.4841],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/sligo_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/sligo_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
@@ -29483,7 +29655,7 @@
       "bbox": [-7.3554, 53.3702, -6.1907, 53.9266],
       "category": "historicmap",
       "body": {
-        "url": "https://geo.nls.uk/maps/os/sixinchireland/meath_2nd/{z}/{x}/{y}.png",
+        "url": "https://mapseries-tilesets.s3.amazonaws.com/os/meath_2nd/{z}/{x}/{y}.png",
         "minZoom": 6,
         "maxNativeZoom": 17,
         "attribution": [
