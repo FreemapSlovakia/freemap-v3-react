@@ -110,7 +110,7 @@ const hu: DeepPartialWithRequiredObjects<DrawingMessages> = {
   },
 
   projection: {
-    projectPoint: 'Pont vetítése',
+    projectPoint: 'Új pont vetítése',
     distance: 'Távolság',
     azimuth: 'Azimut',
     add: 'Hozzáadás',

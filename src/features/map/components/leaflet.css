@@ -103,9 +103,18 @@
   pointer-events: none !important;
 }
 
-/* The handle a drawn feature is moved by (`FeatureMover`). */
-.leaflet-interactive.fm-move-handle {
+/* The handle a drawn feature is transformed by (`FeatureMover`), by what a
+   drag of it does. */
+.leaflet-interactive.fm-transform-move {
   cursor: move;
+}
+
+.leaflet-interactive.fm-transform-rotate {
+  cursor: grab;
+}
+
+.leaflet-interactive.fm-transform-scale {
+  cursor: nwse-resize;
 }
 
 /* A clicked SVG shape takes focus, and Chrome rings its bounding box. */

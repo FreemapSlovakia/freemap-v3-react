@@ -41,7 +41,12 @@ import { booleanContains } from '@turf/boolean-contains';
 import { destination } from '@turf/destination';
 import type { Feature, Polygon } from 'geojson';
 import { type ReactElement, useMemo, useState } from 'react';
-import { Button, Dropdown } from 'react-bootstrap';
+import {
+  Button,
+  Dropdown,
+  ToggleButton,
+  ToggleButtonGroup,
+} from 'react-bootstrap';
 import {
   FaArrowsAlt,
   FaChartArea,
@@ -67,8 +72,11 @@ import {
 import { RiScissorsFill } from 'react-icons/ri';
 import {
   TbAngle,
+  TbArrowsDiagonal,
   TbArrowsJoin,
   TbArrowsJoin2,
+  TbNumber123,
+  TbRotateClockwise,
   TbTimeline,
 } from 'react-icons/tb';
 import { useDispatch } from 'react-redux';
@@ -86,12 +94,13 @@ import {
   dataViewerReverse,
   dataViewerSetElevationPrompt,
   dataViewerSetJoining,
-  dataViewerSetMoving,
   dataViewerSetShowInfo,
   dataViewerSetSplitting,
+  dataViewerSetTransformDialog,
+  dataViewerSetTransforming,
   dataViewerSplitTrack,
   dataViewerToggleElevationChart,
-  dataViewerTranslate,
+  dataViewerTransform,
 } from '../model/actions.js';
 import {
   infoNeedsElevationPrompt,
@@ -102,13 +111,18 @@ import { breakApart, isExplodable, isSplittable } from '../splitTrack.js';
 import type { TraceKind } from '../traceServices.js';
 import { isTrackLine, trackLineFeatures } from '../trackSelection.js';
 import {
+  type Affine,
+  featureCentre,
   mercatorPerPixel,
-  offsetByDistance,
-  translateFeature,
-} from '../translateFeature.js';
+  rotationScaling,
+  shiftByDistance,
+  type TransformOp,
+  transformFeature,
+} from '../transformFeature.js';
 import { useDataViewerMessages } from '../translations/useDataViewerMessages.js';
 import { editableParts } from '../vertexEditing.js';
 import { DataViewerToggleButton } from './DataViewerToggleButton.js';
+import { RotateScaleModal } from './RotateScaleModal.js';
 
 // How far from the original a duplicate lands, right and down.
 const DUPLICATE_SHIFT_PX = 24;
@@ -209,7 +223,9 @@ export default function DataViewerSelection(): ReactElement | null {
 
   const splitting = useAppSelector((state) => state.trackViewer.splitting);
 
-  const moving = useAppSelector((state) => state.trackViewer.moving);
+  const transforming = useAppSelector(
+    (state) => state.trackViewer.transforming,
+  );
 
   const zoom = useAppSelector((state) => state.map.zoom);
 
@@ -309,8 +325,10 @@ export default function DataViewerSelection(): ReactElement | null {
     );
   }
 
-  if (moving) {
-    return <MoveToolbar index={index} feature={feature} />;
+  if (transforming) {
+    return (
+      <TransformToolbar index={index} feature={feature} op={transforming} />
+    );
   }
 
   const lines = trackLineFeatures(trackGeojson);
@@ -329,16 +347,20 @@ export default function DataViewerSelection(): ReactElement | null {
     const shift = DUPLICATE_SHIFT_PX * mercatorPerPixel(zoom);
 
     // Without the original's id, which two features must not share.
-    const { id: _id, ...copy } = translateFeature(feature, {
-      x: shift,
-      y: -shift,
-    });
+    const { id: _id, ...copy } = transformFeature(feature, [
+      1,
+      0,
+      0,
+      1,
+      shift,
+      -shift,
+    ]);
 
     dispatch(dataViewerAddFeatures({ features: [copy], select: true }));
 
     // Most copies are wanted somewhere else.
     if (movable) {
-      dispatch(dataViewerSetMoving(true));
+      dispatch(dataViewerSetTransforming('move'));
     }
 
     trackMatomo([
@@ -609,7 +631,7 @@ export default function DataViewerSelection(): ReactElement | null {
               label={dvm?.move.action}
               showFrom="never"
               onClick={() => {
-                dispatch(dataViewerSetMoving(true));
+                dispatch(dataViewerSetTransforming('move'));
               }}
             />
           )}
@@ -909,61 +931,124 @@ export default function DataViewerSelection(): ReactElement | null {
   );
 }
 
-/** The toolbar while moving is armed; its dialog's state goes with it. */
-function MoveToolbar({
+const OP_ICONS: Record<TransformOp, ReactElement> = {
+  move: <FaArrowsAlt />,
+  rotate: <TbRotateClockwise />,
+  scale: <TbArrowsDiagonal />,
+};
+
+/**
+ * The toolbar while transforming is armed: what a drag does, and a dialog of
+ * exact numbers for it.
+ */
+function TransformToolbar({
   index,
   feature,
+  op,
 }: {
   index: number;
   feature: Feature;
+  op: TransformOp;
 }): ReactElement {
   const dvm = useDataViewerMessages();
 
   const dispatch = useDispatch();
 
-  const [byDistance, setByDistance] = useState(false);
+  const dialog = useAppSelector((state) => state.trackViewer.transformDialog);
+
+  const setDialog = (open: boolean) => {
+    dispatch(dataViewerSetTransformDialog(open));
+  };
+
+  const apply = (transform: Affine | undefined) => {
+    setDialog(false);
+
+    if (transform) {
+      dispatch(dataViewerTransform({ indexes: [index], transform }));
+
+      dispatch(drawingMeasure({}));
+
+      trackMatomo([
+        'trackEvent',
+        'DataViewer',
+        op === 'move' ? 'moveByDistance' : `${op}ByNumber`,
+        feature.geometry.type,
+      ]);
+    }
+  };
+
+  const centre = featureCentre(feature);
+
+  const numbersLabel =
+    op === 'move'
+      ? dvm?.move.byDistance
+      : op === 'rotate'
+        ? dvm?.move.byAngle
+        : dvm?.move.byPercent;
 
   return (
     <>
       <ProjectPointModal
-        show={byDistance}
-        onClose={() => setByDistance(false)}
+        show={dialog && op === 'move'}
+        onClose={() => setDialog(false)}
         title={<Text m={dvm} k="move.byDistance" />}
-        submitLabel={<Text m={dvm} k="move.action" />}
+        submitLabel={<Text m={dvm} k="move.move" />}
         onAdd={(distance, azimuth) => {
-          setByDistance(false);
+          apply(shiftByDistance(feature, distance, azimuth));
+        }}
+      />
 
-          const offset = offsetByDistance(feature, distance, azimuth);
-
-          if (offset) {
-            dispatch(dataViewerTranslate({ indexes: [index], offset }));
-
-            dispatch(drawingMeasure({}));
-
-            trackMatomo([
-              'trackEvent',
-              'DataViewer',
-              'moveByDistance',
-              feature.geometry.type,
-            ]);
-          }
+      <RotateScaleModal
+        kind={dialog && op !== 'move' ? op : undefined}
+        onClose={() => setDialog(false)}
+        onApply={(value) => {
+          apply(
+            centre &&
+              (op === 'rotate'
+                ? rotationScaling(centre, value, 1)
+                : rotationScaling(centre, 0, value / 100)),
+          );
         }}
       />
 
       <PromptToolbar
-        prompt={dvm?.move.pick}
-        cancel={dataViewerSetMoving(false)}
+        cancel={dataViewerSetTransforming(null)}
         // TODO shows Cancel ✕ until the messages have loaded.
         doneLabel={dvm?.move.done}
       >
-        <LongPressTooltip label={dvm?.move.byDistance}>
+        <ToggleButtonGroup
+          type="radio"
+          name="transform-op"
+          value={op}
+          onChange={(value: TransformOp) =>
+            dispatch(dataViewerSetTransforming(value))
+          }
+        >
+          {(['move', 'rotate', 'scale'] as const).map((value) => (
+            <LongPressTooltip key={value} label={dvm?.move[value]}>
+              {({ label, labelClassName, props }) => (
+                <ToggleButton
+                  id={`transform-op-${value}`}
+                  value={value}
+                  variant="secondary"
+                  {...props}
+                >
+                  {OP_ICONS[value]}
+                  <span className={labelClassName}> {label}</span>
+                </ToggleButton>
+              )}
+            </LongPressTooltip>
+          ))}
+        </ToggleButtonGroup>
+
+        <LongPressTooltip label={numbersLabel}>
           {({ label, labelClassName, props }) => (
             <Button
               variant="secondary"
-              onClick={() => setByDistance(true)}
+              onClick={() => setDialog(true)}
               {...props}
             >
-              <TbAngle />
+              <TbNumber123 />
               <span className={labelClassName}> {label}</span>
             </Button>
           )}

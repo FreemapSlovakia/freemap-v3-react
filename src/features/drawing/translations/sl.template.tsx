@@ -105,7 +105,7 @@ const sl: DeepPartialWithRequiredObjects<DrawingMessages> = {
     applyToAll: 'Shrani in uporabi za vse',
   },
   projection: {
-    projectPoint: 'Projiciraj točko',
+    projectPoint: 'Projiciraj novo točko',
     azimuth: 'Azimut',
     distance: 'Razdalja',
     add: 'Dodaj',

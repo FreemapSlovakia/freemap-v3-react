@@ -8,8 +8,8 @@ import {
   dataViewerCutHole,
   dataViewerDrawStop,
   dataViewerSetJoining,
-  dataViewerSetMoving,
   dataViewerSetSplitting,
+  dataViewerSetTransforming,
 } from '@features/dataViewer/model/actions.js';
 import { editableParts } from '@features/dataViewer/vertexEditing.js';
 import { elevationChartClose } from '@features/elevationChart/model/actions.js';
@@ -197,12 +197,11 @@ export function escapeAction(state: RootState): UnknownAction | undefined {
     return dataViewerSetSplitting(false);
   }
 
-  if (state.trackViewer.moving) {
-    // Its distance dialog is the toolbar's own, outside `activeModal`.
-    // TODO the Esc hint stays on Done while it is open (no store change).
-    return document.querySelector('.modal.show')
+  if (state.trackViewer.transforming) {
+    // Its dialog, outside `activeModal`, closes itself.
+    return state.trackViewer.transformDialog
       ? undefined
-      : dataViewerSetMoving(false);
+      : dataViewerSetTransforming(null);
   }
 
   if (state.elevationChart.target) {
@@ -486,7 +485,7 @@ export function handleEvent(event: KeyboardEvent, state: RootState) {
     // take away the very track it is aimed at.
     state.trackViewer.joinWith === null &&
     !state.trackViewer.splitting &&
-    !state.trackViewer.moving &&
+    !state.trackViewer.transforming &&
     !keyTimer &&
     !showingModal &&
     !suspendedModal &&

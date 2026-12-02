@@ -7,9 +7,9 @@ import { selectFeature } from '../store/actions.js';
 export function SelectionTool(): null {
   const dispatch = useDispatch();
 
-  // Moving a feature ends by its toolbar alone.
+  // Transforming a feature ends by its toolbar alone.
   const selectionActive = useAppSelector(
-    (state) => Boolean(state.main.selection) && !state.trackViewer.moving,
+    (state) => Boolean(state.main.selection) && !state.trackViewer.transforming,
   );
 
   useMapEvent(

@@ -56,12 +56,22 @@ export type DataViewerMessages = {
     pick: string;
     here: string;
   };
-  /** Shifting the selected line or polygon as a whole. */
+  /** Moving, turning and resizing the selected line or polygon as a whole. */
   move: {
+    /** The menu item arming it. */
     action: string;
-    /** Stands in for the feature's name while moving is armed. */
-    pick: string;
+    /** What a drag does, and the distance dialog's confirmation. */
+    move: string;
+    rotate: string;
+    scale: string;
+    /** The dialogs of exact numbers for each. */
     byDistance: string;
+    byAngle: string;
+    byPercent: string;
+    angle: string;
+    size: string;
+    /** Confirms the angle or size dialog. */
+    apply: string;
     done: string;
   };
   duplicate: string;

@@ -1,12 +1,13 @@
 import { PATH_DETAILS_PROP } from '@shared/colorizers/colorize.js';
 import { distance } from '@turf/distance';
-import type { Feature, LineString, Polygon } from 'geojson';
+import type { Feature, LineString, Point, Polygon } from 'geojson';
 import { describe, expect, it } from 'vitest';
 import {
-  mercatorOffset,
-  offsetByDistance,
-  translateFeature,
-} from './translateFeature.js';
+  rotationScaling,
+  shiftByDistance,
+  transformFeature,
+  translation,
+} from './transformFeature.js';
 
 const line: Feature<LineString> = {
   type: 'Feature',
@@ -20,9 +21,17 @@ const line: Feature<LineString> = {
   },
 };
 
-describe('translateFeature', () => {
-  it('moves every vertex by the offset that took one point to another', () => {
-    const moved = translateFeature(line, mercatorOffset([17, 48], [17.5, 48.2]))
+const point = (coordinates: number[]): Feature<Point> => ({
+  type: 'Feature',
+  properties: {},
+  geometry: { type: 'Point', coordinates },
+});
+
+const at = (feature: Feature) => (feature.geometry as Point).coordinates;
+
+describe('transformFeature', () => {
+  it('moves every vertex by the shift that took one point to another', () => {
+    const moved = transformFeature(line, translation([17, 48], [17.5, 48.2]))
       .geometry as LineString;
 
     expect(moved.coordinates[0]![0]).toBeCloseTo(17.5, 9);
@@ -31,7 +40,7 @@ describe('translateFeature', () => {
   });
 
   it('drops elevation but keeps the channels', () => {
-    const moved = translateFeature(line, { x: 10, y: 10 });
+    const moved = transformFeature(line, [1, 0, 0, 1, 10, 10]);
 
     expect(
       (moved.geometry as LineString).coordinates.every((p) => p.length === 2),
@@ -41,12 +50,12 @@ describe('translateFeature', () => {
   });
 
   it('drops path details', () => {
-    const moved = translateFeature(
+    const moved = transformFeature(
       {
         ...line,
         properties: { ...line.properties, [PATH_DETAILS_PROP]: [[]] },
       },
-      { x: 10, y: 10 },
+      [1, 0, 0, 1, 10, 10],
     );
 
     expect(moved.properties).toEqual(line.properties);
@@ -75,29 +84,42 @@ describe('translateFeature', () => {
       },
     };
 
-    const moved = translateFeature(polygon, mercatorOffset([0, 0], [1, 0]))
+    const moved = transformFeature(polygon, translation([0, 0], [1, 0]))
       .geometry as Polygon;
 
     expect(moved.coordinates[1]![0]![0]).toBeCloseTo(1.2, 9);
   });
 });
 
-describe('offsetByDistance', () => {
-  it('moves the centre by the distance', () => {
-    const offset = offsetByDistance(line, 1000, 90)!;
+describe('rotationScaling', () => {
+  it('turns clockwise as seen on the map', () => {
+    // North of the pivot, a quarter turn clockwise lands east of it.
+    const turned = at(
+      transformFeature(point([0, 1]), rotationScaling([0, 0], 90, 1)),
+    );
 
+    // Mercator stretches latitude a little even at 1°.
+    expect(turned[0]).toBeCloseTo(1, 3);
+    expect(turned[1]).toBeCloseTo(0, 6);
+  });
+
+  it('resizes about the pivot', () => {
+    const grown = at(
+      transformFeature(point([1, 0]), rotationScaling([0, 0], 0, 2)),
+    );
+
+    expect(grown[0]).toBeCloseTo(2, 6);
+    expect(grown[1]).toBeCloseTo(0, 6);
+  });
+});
+
+describe('shiftByDistance', () => {
+  it('moves the centre by the distance', () => {
     const before = [17.005, 48.005];
 
-    const after = (
-      translateFeature(
-        {
-          type: 'Feature',
-          properties: {},
-          geometry: { type: 'Point', coordinates: before },
-        },
-        offset,
-      ).geometry as { coordinates: number[] }
-    ).coordinates;
+    const after = at(
+      transformFeature(point(before), shiftByDistance(line, 1000, 90)!),
+    );
 
     expect(distance(before, after, { units: 'meters' })).toBeCloseTo(1000, 0);
   });

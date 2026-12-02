@@ -103,7 +103,7 @@ const en: DrawingMessages = {
     applyToAll: 'Save and apply to all',
   },
   projection: {
-    projectPoint: 'Project point',
+    projectPoint: 'Project a new point',
     azimuth: 'Azimuth',
     distance: 'Distance',
     add: 'Add',

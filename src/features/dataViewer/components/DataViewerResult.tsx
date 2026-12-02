@@ -230,7 +230,9 @@ export default function DataViewerResult({
 
   const interactive = useAppSelector(selectingModeSelector);
 
-  const moving = useAppSelector((state) => state.trackViewer.moving);
+  const transforming = useAppSelector(
+    (state) => state.trackViewer.transforming,
+  );
 
   const selection = useAppSelector((state) => state.main.selection);
 
@@ -485,7 +487,13 @@ export default function DataViewerResult({
   const handles = useMemo(() => {
     const out: ComponentProps<typeof VertexHandles>[] = [];
 
-    if (window.fmEmbedded || split.armed || join.armed || moving || !stored) {
+    if (
+      window.fmEmbedded ||
+      split.armed ||
+      join.armed ||
+      transforming ||
+      !stored
+    ) {
       return out;
     }
 
@@ -547,11 +555,11 @@ export default function DataViewerResult({
     defaultStyle,
     split.armed,
     join.armed,
-    moving,
+    transforming,
   ]);
 
-  const moved =
-    moving && selectedIndex !== undefined
+  const transformed =
+    transforming && selectedIndex !== undefined
       ? stored?.features[selectedIndex]
       : undefined;
 
@@ -908,13 +916,17 @@ export default function DataViewerResult({
         <VertexHandles key={`${props.index}-${props.part}`} {...props} />
       ))}
 
-      {moved && selectedIndex !== undefined && !window.fmEmbedded && (
-        <FeatureMover
-          index={selectedIndex}
-          feature={moved}
-          weight={haloWidth}
-        />
-      )}
+      {transforming &&
+        transformed &&
+        selectedIndex !== undefined &&
+        !window.fmEmbedded && (
+          <FeatureMover
+            index={selectedIndex}
+            feature={transformed}
+            weight={haloWidth}
+            op={transforming}
+          />
+        )}
 
       {/* Armed from an end vertex, the end of another line it is to meet. */}
       {join.ends.length > 0 && (

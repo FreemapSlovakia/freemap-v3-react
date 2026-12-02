@@ -51,7 +51,7 @@ import {
 } from '../splitTrack.js';
 import { isRecording, withCanonicalTimesAll } from '../trackChannels.js';
 import { isTrackLine, type TrackLine } from '../trackSelection.js';
-import { translateFeature } from '../translateFeature.js';
+import { type TransformOp, transformFeature } from '../transformFeature.js';
 import {
   completed,
   deletePart,
@@ -98,15 +98,16 @@ import {
   dataViewerSetFeatureProperties,
   dataViewerSetGpxUrl,
   dataViewerSetJoining,
-  dataViewerSetMoving,
   dataViewerSetRenderGeojson,
   dataViewerSetSplitPoint,
   dataViewerSetSplitting,
   dataViewerSetTrackUID,
+  dataViewerSetTransformDialog,
+  dataViewerSetTransforming,
   dataViewerSetVertexValues,
   dataViewerSimplify,
   dataViewerSplitTrack,
-  dataViewerTranslate,
+  dataViewerTransform,
   type ElevationConsumer,
   type ElevationFillMode,
   NO_COLORIZE,
@@ -150,8 +151,10 @@ export interface DataViewerState extends DataViewerStateBase {
   // The track a join is armed on, how the two are put together, and the end
   // armed from, if any; the next line clicked is joined onto it.
   joinWith: { featureIndex: number; mode: TrackJoinMode; end?: LineEnd } | null;
-  // Whether a drag on the map moves the selected feature.
-  moving: boolean;
+  // What a drag of the selected feature does, if anything.
+  transforming: TransformOp | null;
+  // Whether its dialog of exact numbers is open, which Escape closes first.
+  transformDialog: boolean;
   // The snapshot still being read back, if any. The only way to tell "nothing
   // loaded" from "not loaded yet" on a reload, and which of several quick
   // history steps a finished read still stands for.
@@ -184,7 +187,8 @@ export const dataViewerInitialState: DataViewerState = {
   splitting: false,
   splitPoint: null,
   joinWith: null,
-  moving: false,
+  transforming: null,
+  transformDialog: false,
   restoringStored: null,
   drawing: null,
   holeFor: null,
@@ -201,7 +205,9 @@ function clearModes(state: DataViewerState) {
 
   state.joinWith = null;
 
-  state.moving = false;
+  state.transforming = null;
+
+  state.transformDialog = false;
 }
 
 /** An edit makes the data no longer the file it came from. */
@@ -613,24 +619,31 @@ export const dataViewerReducer = createReducer(
           part: lineSegments(feature.geometry).length - 1,
         };
       })
-      .addCase(dataViewerTranslate, (state, { payload }) => {
+      .addCase(dataViewerTransform, (state, { payload }) => {
         // Stays armed for the next drag.
-        const { moving } = state;
+        const { transforming } = state;
 
         for (const index of payload.indexes) {
           const feature = baseFeature(state, index);
 
           if (feature) {
-            setFeature(state, index, translateFeature(feature, payload.offset));
+            setFeature(
+              state,
+              index,
+              transformFeature(feature, payload.transform),
+            );
           }
         }
 
-        state.moving = moving;
+        state.transforming = transforming;
       })
-      .addCase(dataViewerSetMoving, (state, { payload }) => {
+      .addCase(dataViewerSetTransforming, (state, { payload }) => {
         clearModes(state);
 
-        state.moving = payload;
+        state.transforming = payload;
+      })
+      .addCase(dataViewerSetTransformDialog, (state, { payload }) => {
+        state.transformDialog = payload;
       })
       .addCase(dataViewerReverse, (state, { payload }) => {
         const feature = baseFeature(state, payload);

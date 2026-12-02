@@ -2,6 +2,7 @@ import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
 import {
   FmDismissButton,
+  FmFooterButton,
   FmModalFooter,
 } from '@shared/components/FmModalFooter.js';
 import { Modal } from '@shared/components/Modal.js';
@@ -12,7 +13,8 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { Button, Form, InputGroup } from 'react-bootstrap';
+import { Form, InputGroup } from 'react-bootstrap';
+import { FaCheck, FaPlus } from 'react-icons/fa';
 import { TbAngle } from 'react-icons/tb';
 import { useDrawingMessages } from '../translations/useDrawingMessages.js';
 
@@ -64,6 +66,7 @@ export function ProjectPointModal({
     <Modal
       show={show}
       onHide={onClose}
+      size="sm"
       contentClassName="bg-body-tertiary"
       scrollable
     >
@@ -115,9 +118,12 @@ export function ProjectPointModal({
         </Modal.Body>
 
         <FmModalFooter>
-          <Button type="submit" disabled={!isValid()}>
-            {submitLabel ?? <Text m={dm} k="projection.add" />}
-          </Button>
+          <FmFooterButton
+            type="submit"
+            disabled={!isValid()}
+            icon={submitLabel ? <FaCheck /> : <FaPlus />}
+            label={submitLabel ?? <Text m={dm} k="projection.add" />}
+          />
 
           <FmDismissButton label={m?.general.close} onClick={onClose} />
         </FmModalFooter>

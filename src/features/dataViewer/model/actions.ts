@@ -19,7 +19,7 @@ import type { LineEnd, TrackJoinMode } from '../joinTracks.js';
 import type { PropertyColorize } from '../propertyColorize.js';
 import type { TrackSplitPoint } from '../splitTrack.js';
 import type { TraceOutput } from '../traceServices.js';
-import type { MercatorOffset } from '../translateFeature.js';
+import type { Affine, TransformOp } from '../transformFeature.js';
 
 export { type ColorizingMode, ColorizingModeSchema };
 
@@ -292,16 +292,21 @@ export const dataViewerSplitTrack = createAction<TrackSplitPoint>(
   'DATA_VIEWER_SPLIT_TRACK',
 );
 
-/** Arms dragging the selected feature as a whole; `false` disarms. */
-export const dataViewerSetMoving = createAction<boolean>(
-  'DATA_VIEWER_SET_MOVING',
+/** Arms what a drag of the selected feature does; `null` disarms. */
+export const dataViewerSetTransforming = createAction<TransformOp | null>(
+  'DATA_VIEWER_SET_TRANSFORMING',
 );
 
-/** Shifts whole features; see `translateFeature`. */
-export const dataViewerTranslate = createAction<{
+/** Opens or closes the transform mode's dialog of exact numbers. */
+export const dataViewerSetTransformDialog = createAction<boolean>(
+  'DATA_VIEWER_SET_TRANSFORM_DIALOG',
+);
+
+/** Moves, turns or resizes whole features; see `transformFeature`. */
+export const dataViewerTransform = createAction<{
   indexes: number[];
-  offset: MercatorOffset;
-}>('DATA_VIEWER_TRANSLATE');
+  transform: Affine;
+}>('DATA_VIEWER_TRANSFORM');
 
 /**
  * Arms a join on the given track: while it is on, the next line clicked is

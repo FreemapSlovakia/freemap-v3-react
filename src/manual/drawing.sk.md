@@ -37,7 +37,7 @@ Nakreslený bod, čiaru alebo polygón vyberiete kliknutím (keď je kresliaci n
 
 Vybraný bod môžete presunúť ťahaním. Ukázaním na vrchol sa zobrazí vzdialenosť a azimut od predchádzajúceho vrcholu.
 
-Celú čiaru alebo polygón presuniete voľbou :FaArrowsAlt: **Presunúť** v ponuke :FaEllipsisV: jeho lišty a potiahnutím tvaru na nové miesto. :TbAngle: **Presunúť o vzdialenosť a azimut** ho posunie o presné hodnoty. :FaCheck: **Hotovo** (<kbd>Esc</kbd>) presúvanie ukončí. :FaClone: **Duplikovať** v tej istej ponuke vytvorí kópiu vedľa originálu, pripravenú na presunutie.
+Celú čiaru alebo polygón presuniete, otočíte alebo zmeníte jej veľkosť voľbou :FaArrowsAlt: **Transformovať** v ponuke :FaEllipsisV: jeho lišty. Na jeho lište zvoľte :FaArrowsAlt: **Presunúť**, :TbRotateClockwise: **Otočiť** alebo :TbArrowsDiagonal: **Zmeniť veľkosť** a potiahnite tvar: presunie sa, otočí okolo svojho stredu (s <kbd>Shift</kbd> po 15°) alebo sa zväčší či zmenší. Pre presné hodnoty otvorí tlačidlo :TbNumber123: vedľa nich dialóg zvolenej úpravy. :FaCheck: **Hotovo** (<kbd>Esc</kbd>) úpravu ukončí. :FaClone: **Duplikovať** v tej istej ponuke vytvorí kópiu vedľa originálu, pripravenú na presunutie.
 
 ![Vybraná čiara](./images/drawing-line.sk.webp)
 

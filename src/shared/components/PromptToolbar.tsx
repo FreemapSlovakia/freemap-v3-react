@@ -19,7 +19,8 @@ export function PromptToolbar({
   doneLabel,
   children,
 }: {
-  prompt: ReactNode;
+  /** None where the mode's own controls say it. */
+  prompt?: ReactNode;
   /** What leaves the mode; an action, so Escape's hint can tell it is the one. */
   cancel: UnknownAction;
   /** Labels the way out as finishing rather than cancelling: what the mode did stays. */
@@ -40,7 +41,7 @@ export function PromptToolbar({
       <div />
 
       <Toolbar className="mt-2">
-        <span className="px-1">{prompt}</span>
+        {prompt && <span className="px-1">{prompt}</span>}
 
         {children}
 

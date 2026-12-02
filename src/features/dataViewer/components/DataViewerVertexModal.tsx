@@ -2,6 +2,7 @@ import { setActiveModal } from '@app/store/actions.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import {
   FmDismissButton,
+  FmFooterButton,
   FmModalFooter,
 } from '@shared/components/FmModalFooter.js';
 import { Modal } from '@shared/components/Modal.js';
@@ -13,8 +14,8 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { Button, Form, InputGroup } from 'react-bootstrap';
-import { FaTable } from 'react-icons/fa';
+import { Form, InputGroup } from 'react-bootstrap';
+import { FaCheck, FaTable } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 import { channelLabel } from '../channelLabel.js';
 import { dataViewerSetVertexValues } from '../model/actions.js';
@@ -60,6 +61,7 @@ export default function DataViewerVertexModal({
     <Modal
       show={show}
       onHide={close}
+      size="sm"
       contentClassName="bg-body-tertiary"
       scrollable
     >
@@ -178,12 +180,12 @@ function VertexForm({
       </Modal.Body>
 
       <FmModalFooter>
-        <Button
+        <FmFooterButton
           type="submit"
           disabled={parsed.some(([, , result]) => 'error' in result)}
-        >
-          {m?.general.save}
-        </Button>
+          icon={<FaCheck />}
+          label={m?.general.save}
+        />
 
         <FmDismissButton label={m?.general.cancel} onClick={onClose} />
       </FmModalFooter>

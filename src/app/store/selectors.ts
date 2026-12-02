@@ -103,19 +103,19 @@ export const armedModeSelector = (state: RootState): boolean =>
   state.main.selection?.type === 'feature' &&
   (state.trackViewer.joinWith !== null ||
     state.trackViewer.splitting ||
-    state.trackViewer.moving);
+    Boolean(state.trackViewer.transforming));
 
 /** Whether the map is in a mode of its own, whichever kind. */
 export const mapModeSelector = (state: RootState): boolean =>
   inPickingModeSelector(state) || armedModeSelector(state);
 
 /**
- * Whether a mode owns the pointer — a picking mode, or moving a feature: tools
- * go inert and other features click-through (`Map.tsx`), leaving the mode's own
- * handles in `fm-active-overlay`.
+ * Whether a mode owns the pointer — a picking mode, or transforming a feature:
+ * tools go inert and other features click-through (`Map.tsx`), leaving the
+ * mode's own handles in `fm-active-overlay`.
  */
 export const pointerOwnedSelector = (state: RootState): boolean =>
-  inPickingModeSelector(state) || state.trackViewer.moving;
+  inPickingModeSelector(state) || Boolean(state.trackViewer.transforming);
 
 // The active tool as far as map interaction is concerned: the open map-click
 // tool, but masked to null while a mode owns the pointer so it goes inert.

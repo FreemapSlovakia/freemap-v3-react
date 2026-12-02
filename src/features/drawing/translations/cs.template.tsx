@@ -105,7 +105,7 @@ const cs: DeepPartialWithRequiredObjects<DrawingMessages> = {
     applyToAll: 'Uložit a aplikovat na všechno',
   },
   projection: {
-    projectPoint: 'Zaměřit bod',
+    projectPoint: 'Zaměřit nový bod',
     distance: 'Vzdálenost',
     azimuth: 'Azimut',
     add: 'Přidat',

@@ -94,7 +94,7 @@ const de: DeepPartialWithRequiredObjects<DrawingMessages> = {
   },
 
   projection: {
-    projectPoint: 'Punkt projizieren',
+    projectPoint: 'Neuen Punkt projizieren',
     azimuth: 'Azimut',
     distance: 'Entfernung',
     add: 'Hinzufügen',

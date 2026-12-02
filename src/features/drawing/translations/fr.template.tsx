@@ -105,7 +105,7 @@ const fr: DeepPartialWithRequiredObjects<DrawingMessages> = {
     applyToAll: 'Enregistrer et appliquer à tout',
   },
   projection: {
-    projectPoint: 'Projeter un point',
+    projectPoint: 'Projeter un nouveau point',
     azimuth: 'Azimut',
     distance: 'Distance',
     add: 'Ajouter',
