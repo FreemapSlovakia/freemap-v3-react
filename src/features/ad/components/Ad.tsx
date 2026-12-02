@@ -33,10 +33,13 @@ const ads: AdItem[] = [
 const adViews = new Map<AdItem['id'], number>();
 
 // Where the ad can be closed after the countdown.
-const isSmall = () => window.innerHeight < 800 || window.innerWidth < 800;
+const isSmall = () => window.innerHeight < 600 || window.innerWidth < 800;
+
+// Module-level for the same remounts as `adViews`.
+let adClosed = false;
 
 export default function Ad(): ReactElement | null {
-  const [closed, setClosed] = useState(false);
+  const [closed, setClosed] = useState(adClosed);
 
   const adm = useAdMessages();
 
@@ -57,7 +60,17 @@ export default function Ad(): ReactElement | null {
   useEffect(() => {
     setCloseTime(10);
 
-    const i = window.setInterval(() => setCloseTime((t) => t - 1), 1_000);
+    let t = 10;
+
+    const i = window.setInterval(() => {
+      t--;
+
+      setCloseTime(t);
+
+      if (t <= 0) {
+        window.clearInterval(i);
+      }
+    }, 1_000);
 
     return () => window.clearInterval(i);
   }, []);
@@ -136,7 +149,15 @@ export default function Ad(): ReactElement | null {
               style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}
               variant="warning"
               size="sm"
-              onClick={() => setClosed(true)}
+              onClick={() => {
+                adClosed = true;
+
+                setClosed(true);
+
+                if (ad) {
+                  trackMatomo(['trackEvent', 'Ad', 'close', ad]);
+                }
+              }}
               disabled={closeTime > 0}
             >
               <Text k="general.close" />{' '}

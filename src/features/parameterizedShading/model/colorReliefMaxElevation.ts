@@ -1,6 +1,6 @@
 /** Rounded-up highest elevation (in metres) covered by each parametric-shading layer. */
 const OVERLAY_MAX_ELEVATION: Partial<Record<string, number>> = {
-  h: 5650, // GEDTM30 reaches the Caucasus — Elbrus 5642 m
+  h: 8850, // worldwide coverage — Everest 8849 m
 };
 
 /** Highest elevation any active parametric-shading overlay can show; 4900 m when none is active. */
