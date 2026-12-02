@@ -105,7 +105,7 @@ const sk: DeepPartialWithRequiredObjects<AuthMessages> = {
       'gallery:write': 'Nahrávať, upravovať, hodnotiť a komentovať fotografie',
       'maps:read': 'Prezerať moje mapy',
       'maps:write': 'Vytvárať, meniť a mazať moje mapy',
-      'events:read': 'Prezerať akcie a to, či o ne mám záujem alebo prídem',
+      'events:read': 'Prezerať akcie vrátane môjho záujmu a účasti',
       'events:write':
         'Vytvárať, meniť a mazať moje akcie a dávať vedieť o záujme a účasti',
       'events:calendar':
