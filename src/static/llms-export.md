@@ -32,6 +32,7 @@ Targets with data in one country only appear when the shared place lies in it:
 - OMA (SK)
 - Hiking.sk (SK, CZ) <kbd>j</kbd> <kbd>h</kbd>
 - ZBGIS (SK) <kbd>j</kbd> <kbd>z</kbd>
+- Relief.sk (SK) — 3D terrain
 - ČÚZK (CZ)
 - basemap.at (AT)
 - Geoportal (PL)

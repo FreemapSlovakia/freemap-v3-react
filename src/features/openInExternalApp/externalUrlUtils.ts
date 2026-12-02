@@ -204,6 +204,15 @@ export function getCuzkUrl(lat: number, lon: number, zoom: number): string {
   return `https://ags.cuzk.gov.cz/geoprohlizec?extent=${extent.join(',')}`;
 }
 
+/** 3D terrain: `#@E,N,<camera distance>m` in S-JTSK (EPSG:5514). */
+export function getReliefSkUrl(lat: number, lon: number, zoom: number): string {
+  const [e, n] = toKrovak(lat, lon);
+
+  const dist = metersPerPixel(lat, zoom) * 1000;
+
+  return `https://relief.sk/#@${Math.round(e)},${Math.round(n)},${Math.round(dist)}m`;
+}
+
 /** The level of a tile grid whose top level covers `top` metres a pixel. */
 function tileZoom(lat: number, zoom: number, top: number, max: number): number {
   return Math.max(

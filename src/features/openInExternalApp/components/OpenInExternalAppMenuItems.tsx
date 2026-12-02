@@ -63,6 +63,7 @@ import {
   getPcnUrl,
   getPdokUrl,
   getPeakfinderUrl,
+  getReliefSkUrl,
   getStravaUrl,
   getStreetViewUrl,
   getTopomapviewerUrl,
@@ -605,6 +606,18 @@ export function OpenInExternalTargetItems({
               <Chord external="zbgis" />
             </MenuGutter>
           )}
+        </OnlineOnlyItem>
+      )}
+
+      {sk && (
+        <OnlineOnlyItem
+          href={getReliefSkUrl(lat, lon, zoom)}
+          target="_blank"
+          eventKey="url"
+        >
+          {noIcon}
+          <MenuLabel>Relief.sk</MenuLabel>
+          <CountryFlag country="sk" />
         </OnlineOnlyItem>
       )}
 
