@@ -147,7 +147,11 @@ function vertexDeletable(state: RootState): boolean {
 
   return (
     vertices !== undefined &&
-    vertices.length > (feature?.geometry.type === 'Polygon' ? 3 : 2)
+    vertices.length >
+      (feature?.geometry.type === 'Polygon' ||
+      feature?.geometry.type === 'MultiPolygon'
+        ? 3
+        : 2)
   );
 }
 

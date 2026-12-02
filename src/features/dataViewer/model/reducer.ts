@@ -59,6 +59,7 @@ import {
   insertVertex,
   isCompleteFeature,
   moveVertex,
+  prunedMultiPolygon,
   reverseFeature,
   setVertexValues,
 } from '../vertexEditing.js';
@@ -495,11 +496,13 @@ export const dataViewerReducer = createReducer(
             : deleted;
 
         const kept =
-          payload.part > 0 && feature.geometry.type === 'Polygon'
-            ? completed(edited)
-            : isCompleteFeature(edited)
-              ? edited
-              : undefined;
+          feature.geometry.type === 'MultiPolygon'
+            ? prunedMultiPolygon(edited)
+            : payload.part > 0 && feature.geometry.type === 'Polygon'
+              ? completed(edited)
+              : isCompleteFeature(edited)
+                ? edited
+                : undefined;
 
         if (kept) {
           setFeature(state, payload.index, kept);

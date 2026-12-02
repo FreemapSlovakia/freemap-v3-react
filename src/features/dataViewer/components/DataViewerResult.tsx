@@ -500,12 +500,16 @@ export default function DataViewerResult({
         continue;
       }
 
-      const ring = feature.geometry.type === 'Polygon';
+      const ring =
+        feature.geometry.type === 'Polygon' ||
+        feature.geometry.type === 'MultiPolygon';
 
       const style = lineStyleFromProperties(feature.properties, ring);
 
       const stroke = splitColorAlpha(style.color ?? defaultStyle.color);
 
+      // TODO the handle limits are per part, so a multi-polygon of hundreds of
+      // polygons in view can mount thousands of handles.
       for (const [part, vertices] of parts.entries()) {
         out.push({
           index,

@@ -60,7 +60,9 @@ export default function DataViewerVertexSelection(): ReactElement | null {
 
   const { id: index, part, vertex } = selection;
 
-  const ring = feature.geometry.type === 'Polygon';
+  const ring =
+    feature.geometry.type === 'Polygon' ||
+    feature.geometry.type === 'MultiPolygon';
 
   const line = isTrackLine(feature) ? feature : undefined;
 

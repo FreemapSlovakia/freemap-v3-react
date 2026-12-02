@@ -7,6 +7,7 @@ import {
   editableParts,
   insertVertex,
   moveVertex,
+  prunedMultiPolygon,
   reverseFeature,
   setVertexValues,
 } from './vertexEditing.js';
@@ -57,11 +58,63 @@ describe('editableParts', () => {
     ]);
   });
 
-  it('has no parts for a multi-polygon', () => {
+  it("lists a multi-polygon's rings polygon by polygon", () => {
     expect(
       editableParts({
         type: 'MultiPolygon',
-        coordinates: [square.coordinates],
+        coordinates: [square.coordinates, square.coordinates],
+      }),
+    ).toHaveLength(2);
+  });
+});
+
+describe('editing a multi-polygon', () => {
+  const twoSquares = (): Feature => ({
+    type: 'Feature',
+    properties: {},
+    geometry: {
+      type: 'MultiPolygon',
+      coordinates: [square.coordinates, square.coordinates],
+    },
+  });
+
+  it("moves a vertex of its second polygon's ring, kept closed", () => {
+    const moved = moveVertex(twoSquares(), 1, 0, [5, 5]);
+
+    expect(moved.geometry).toEqual({
+      type: 'MultiPolygon',
+      coordinates: [
+        square.coordinates,
+        [
+          [
+            [5, 5],
+            [1, 0],
+            [1, 1],
+            [0, 1],
+            [5, 5],
+          ],
+        ],
+      ],
+    });
+  });
+
+  it('drops a polygon whose ring falls short, and the feature with the last', () => {
+    const one = prunedMultiPolygon(
+      deleteVertex(deleteVertex(twoSquares(), 0, 0), 0, 0),
+    )!;
+
+    expect(one.geometry).toEqual({
+      type: 'MultiPolygon',
+      coordinates: [square.coordinates],
+    });
+
+    expect(
+      prunedMultiPolygon({
+        ...one,
+        geometry: {
+          type: 'MultiPolygon',
+          coordinates: [[square.coordinates[0]!.slice(2)]],
+        },
       }),
     ).toBeUndefined();
   });

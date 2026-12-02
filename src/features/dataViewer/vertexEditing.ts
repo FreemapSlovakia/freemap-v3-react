@@ -15,8 +15,8 @@ import { isTrackLine, type TrackLine } from './trackSelection.js';
 
 /**
  * A geometry's vertex-editable parts — the point, a line, each segment, each
- * ring — or none for collections and multi-polygons. A ring is listed **open**
- * and written back closed.
+ * ring (a multi-polygon's flattened, polygon by polygon) — or none for
+ * collections. A ring is listed **open** and written back closed.
  */
 export function editableParts(geometry: Geometry): Position[][] | undefined {
   switch (geometry.type) {
@@ -32,9 +32,30 @@ export function editableParts(geometry: Geometry): Position[][] | undefined {
     case 'Polygon':
       return geometry.coordinates.map(openRing);
 
+    case 'MultiPolygon':
+      return geometry.coordinates.flatMap((polygon) => polygon.map(openRing));
+
     default:
       return undefined;
   }
+}
+
+/** A multi-polygon's flat ring index as its polygon and that polygon's ring. */
+function multiPolygonRing(
+  coordinates: Position[][][],
+  part: number,
+): [polygon: number, ring: number] | undefined {
+  let rest = part;
+
+  for (const [polygon, rings] of coordinates.entries()) {
+    if (rest < rings.length) {
+      return [polygon, rest];
+    }
+
+    rest -= rings.length;
+  }
+
+  return undefined;
 }
 
 // Per ring, so an unchanged ring keeps its identity and its handles don't redo
@@ -94,6 +115,24 @@ function withPart(
           closeRing(positions),
         ),
       };
+
+    case 'MultiPolygon': {
+      const at = multiPolygonRing(geometry.coordinates, part);
+
+      if (!at) {
+        return geometry;
+      }
+
+      const [polygon, ring] = at;
+
+      return {
+        ...geometry,
+        coordinates: geometry.coordinates.with(
+          polygon,
+          geometry.coordinates[polygon]!.with(ring, closeRing(positions)),
+        ),
+      };
+    }
 
     default:
       return geometry;
@@ -395,6 +434,31 @@ export function isCompleteFeature(feature: Feature): boolean {
     default:
       return true;
   }
+}
+
+/**
+ * A multi-polygon without its rings short of a ring, a polygon going with its
+ * holes; `undefined` when no polygon is left.
+ */
+export function prunedMultiPolygon(feature: Feature): Feature | undefined {
+  const { geometry } = feature;
+
+  if (geometry.type !== 'MultiPolygon') {
+    return feature;
+  }
+
+  const polygons = geometry.coordinates.flatMap((polygon) => {
+    const rings = polygon.filter((ring) => ring.length > 3);
+
+    return rings[0] && rings[0] === polygon[0] ? [rings] : [];
+  });
+
+  return polygons.length === 0
+    ? undefined
+    : polygons.length === geometry.coordinates.length &&
+        polygons.every((p, i) => p.length === geometry.coordinates[i]!.length)
+      ? feature
+      : { ...feature, geometry: { ...geometry, coordinates: polygons } };
 }
 
 /**
