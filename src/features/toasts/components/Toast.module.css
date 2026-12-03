@@ -39,8 +39,7 @@
   }
 
   /* In the corner, nudged past the toast's own padding, and out of the flow:
-     only the message's first line makes room for it, below which the content
-     has the full width. */
+     only the message's first line, or its first block, makes room for it. */
   .corner {
     position: absolute;
     top: calc(var(--fm-toast-padding) - 0.25rem);
@@ -52,7 +51,7 @@
   }
 
   /* The room, whatever the message starts with: a float the size of the
-     .btn-close box (1.5em) and a gap, which only the first line wraps around. */
+     .btn-close box (1.5em) and a gap, which the first line wraps around. */
   .corner ~ .message::before {
     content: "";
     float: right;
@@ -113,7 +112,8 @@
 
 /* A block beside a float adds nothing to the toast's shrink-to-fit width, so its
    first line would wrap into the ×'s room; a formatting context of its own is
-   sized beside the float. Zero specificity, so any class setting display wins. */
-:where(.toast .corner ~ .message > :is(div, p, ul, ol):first-child) {
+   sized beside the float, though it keeps clear of it for its whole height.
+   Zero specificity, so any class setting display wins. */
+:where(.toast .corner ~ .message > :is(div, p, ul, ol, dl):first-child) {
   display: flow-root;
 }
