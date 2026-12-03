@@ -59,7 +59,6 @@
     width: calc(1.5em + 0.25rem);
     height: 1.5em;
   }
-
   /* The button makes this row far taller than the 2px bar it carries, so it
      sits back in the toast's own bottom padding rather than adding to it. */
   .countdown {
@@ -110,4 +109,11 @@
         var(--bs-focus-ring-color);
     }
   }
+}
+
+/* A block beside a float adds nothing to the toast's shrink-to-fit width, so its
+   first line would wrap into the ×'s room; a formatting context of its own is
+   sized beside the float. Zero specificity, so any class setting display wins. */
+:where(.toast .corner ~ .message > :is(div, p, ul, ol):first-child) {
+  display: flow-root;
 }

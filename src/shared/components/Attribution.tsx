@@ -124,9 +124,7 @@ export function Attribution({ unknown }: Props): ReactElement {
   const esri = esriAttribution.map((a) => SEPARATOR + a).join('');
 
   return (
-    // Its own formatting context, so the toast's width counts the room it floats
-    // beside the × rather than wrapping the first line into it.
-    <ul className="m-0 ps-3" style={{ display: 'flow-root' }}>
+    <ul className="m-0 ps-3">
       {categorized.map(({ type, attributions }) => {
         const terrain = attributions.filter((a) => a.dataset).toSorted(byName);
 

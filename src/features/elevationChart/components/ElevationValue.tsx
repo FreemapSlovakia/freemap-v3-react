@@ -181,7 +181,7 @@ export function ElevationValue({
       ) : elevation == null ? (
         <span className="text-muted">—</span>
       ) : (
-        <>
+        <span className="text-nowrap">
           <b>{nfEle.format(elevation)}</b>&nbsp;
           <Text k="general.masl" />
           {/* Its own icon, not the gem's tooltip: what this reading came from,
@@ -193,7 +193,7 @@ export function ElevationValue({
               hint={premium ? undefined : prm?.higherPrecisionElevation}
             />
           )}
-        </>
+        </span>
       )}
     </div>
   );
