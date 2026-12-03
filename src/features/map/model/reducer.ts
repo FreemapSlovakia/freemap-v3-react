@@ -18,6 +18,7 @@ import { isNamedMapDef } from '@shared/mapDefinitions.js';
 import type { CatalogMap } from '@shared/mapLibrary/catalogMap.js';
 import { isUninstalledByDefault } from '@shared/mapLibrary/installed.js';
 import { builtInDefOf } from '@shared/mapLibrary/mapIndex.js';
+import { currentSite } from '@shared/sites.js';
 import { areFeaturesHidden } from '../featuresOpacity.js';
 import {
   type LayerSettings,
@@ -124,14 +125,15 @@ export function withoutFeaturesLayerKey<T>(
   return rest;
 }
 
-const LAT = 48.70714112;
-const LON = 19.49950112;
+/** The view a fresh visit opens at and the header logo returns to. */
+export const homeView =
+  currentSite === 'eu'
+    ? { lat: 50.325832, lon: 14.488371, zoom: 5 }
+    : { lat: 48.70714112, lon: 19.49950112, zoom: 8 };
 
 export const mapInitialState: MapState = {
   layers: ['X'],
-  lat: LAT,
-  lon: LON,
-  zoom: 8,
+  ...homeView,
   layersSettings: {},
   layerSetups: {},
   removeGalleryOverlayOnGalleryToolQuit: false,
@@ -1090,7 +1092,7 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
       }
     })
     .addCase(processGeoipResult, (state, { payload }) => {
-      if (state.lat !== LAT || state.lon !== LON) {
+      if (state.lat !== homeView.lat || state.lon !== homeView.lon) {
         return;
       }
 

@@ -24,6 +24,7 @@ import { MainMenuButton } from '@features/mainMenu/components/MainMenuButton.js'
 import { TheMap } from '@features/map/components/Map.js';
 import { useMap } from '@features/map/hooks/useMap.js';
 import { mapRefocus } from '@features/map/model/actions.js';
+import { homeView } from '@features/map/model/reducer.js';
 import { MapAreaSelectionResult } from '@features/mapArea/components/MapAreaSelectionResult.js';
 import { MapDetailsMenu } from '@features/mapDetails/components/MapDetailsMenu.js';
 import { drawnTypesSelector } from '@features/mapLibrary/model/selectors.js';
@@ -903,14 +904,7 @@ export function Main(): ReactElement {
 
       window.open(url.toString(), 'freemap');
     } else {
-      dispatch(
-        mapRefocus({
-          lat: 48.70714,
-          lon: 19.4995,
-          zoom: 8,
-          gpsTracked: false,
-        }),
-      );
+      dispatch(mapRefocus({ ...homeView, gpsTracked: false }));
     }
   }, [dispatch]);
 
