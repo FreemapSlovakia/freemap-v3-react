@@ -39,7 +39,7 @@ V časti **Mapové dáta** vyberiete, ktoré vlastné údaje sa nakreslia na map
 
 ## Dekorácie mapy
 
-:FaRulerHorizontal: **Mierka**, :FaCompass: **Smerová šípka**, :FaCopyright: **Uvedenie zdroja** – zdroje mapy vpísané do rohu mapy – a :FaList: **Legenda**, panel vedľa mapy s vysvetlením značiek v oblasti. S legendou bude dokument širší ako zvolený papier.
+:FaRulerHorizontal: **Mierka**, :FaCompass: **Smerová šípka**, :FaCopyright: **Uvedenie zdroja** – zdroje mapy vpísané do rohu mapy – a :TbMapQuestion: **Legenda**, panel vedľa mapy s vysvetlením značiek v oblasti. S legendou bude dokument širší ako zvolený papier.
 
 ## Keď je mapa pripravená
 

@@ -24,7 +24,7 @@ import { layerName } from '@shared/layerName.js';
 import { RENDERER_ROUTES } from '@shared/mapDefinitions.js';
 import { type ReactElement, useMemo, useState } from 'react';
 import { Accordion } from 'react-bootstrap';
-import { FaList } from 'react-icons/fa';
+import { TbMapQuestion } from 'react-icons/tb';
 import { useDispatch } from 'react-redux';
 import {
   EXTERNAL_LEGENDS,
@@ -111,7 +111,7 @@ export default function LegendModal({ show }: Props): ReactElement {
     <Modal show={show} onHide={close} scrollable>
       <Modal.Header closeButton>
         <Modal.Title>
-          <FaList /> <Text k="mainMenu.mapLegend" />
+          <TbMapQuestion /> <Text k="mainMenu.mapLegend" />
         </Modal.Title>
         <ManualHeaderButton chapter="maps" />
       </Modal.Header>

@@ -40,7 +40,6 @@ import {
   FaFileExport,
   FaHeart,
   FaLayerGroup,
-  FaList,
   FaPrint,
   FaRegAddressCard,
   FaRegMap,
@@ -48,6 +47,7 @@ import {
   FaSlidersH,
   FaUser,
 } from 'react-icons/fa';
+import { TbMapQuestion } from 'react-icons/tb';
 import { getDocuments } from '@/documents/index.js';
 import { getManualChapters } from '@/manual/index.js';
 import type { Messages } from '../translations/messagesInterface.js';
@@ -174,7 +174,7 @@ const modalCommands: ModalCommand[] = [
   },
   {
     id: 'legend',
-    icon: <FaList />,
+    icon: <TbMapQuestion />,
     label: (m) => m.mainMenu.mapLegend,
     requiresOnline: true,
     // The modal describes the layers that are on, so with none of them on it

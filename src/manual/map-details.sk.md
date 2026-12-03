@@ -1,6 +1,6 @@
 ---
 title: Detaily v mape
-icon: FaInfo
+icon: TbMapSearch
 order: 560
 ---
 
@@ -8,9 +8,9 @@ Detaily v mape slúžia na zistenie, čo sa nachádza na mieste v mape: adresa m
 
 ## Otvorenie nástroja
 
-V hlavnom menu zvoľte :FaInfo: **Detaily v mape** alebo stlačte <kbd>g</kbd> a potom <kbd>i</kbd>. Hore na obrazovke sa zobrazí lišta nástroja.
+V hlavnom menu zvoľte :TbMapSearch: **Detaily v mape** alebo stlačte <kbd>g</kbd> a potom <kbd>i</kbd>. Hore na obrazovke sa zobrazí lišta nástroja.
 
-Na jedno miesto sa môžete opýtať aj bez otvorenia nástroja: kliknite na miesto pravým tlačidlom myši, alebo na telefóne podržte prst na mieste, a zvoľte :FaInfo: **Zistiť detaily v okolí**.
+Na jedno miesto sa môžete opýtať aj bez otvorenia nástroja: kliknite na miesto pravým tlačidlom myši, alebo na telefóne podržte prst na mieste, a zvoľte :TbMapSearch: **Zistiť detaily v okolí**.
 
 ## Zistenie detailov miesta
 

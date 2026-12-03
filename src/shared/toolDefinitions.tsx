@@ -6,13 +6,13 @@ import {
   FaBullseye,
   FaCircle,
   FaDrawPolygon,
-  FaInfo,
   FaMapMarkerAlt,
   FaPencilAlt,
   FaRoute,
 } from 'react-icons/fa';
 import { MdPolyline, MdShapeLine } from 'react-icons/md';
 import { PiCompassRoseBold, PiMountains } from 'react-icons/pi';
+import { TbMapSearch } from 'react-icons/tb';
 import type { Messages } from '../translations/messagesInterface.js';
 
 export interface ToolDefinition {
@@ -122,7 +122,7 @@ export const toolDefinitions: ToolDefinition[] = [
   },
   {
     tool: 'map-details',
-    icon: <FaInfo />,
+    icon: <TbMapSearch />,
     msgKey: 'mapDetails',
     kbd: 'KeyI',
     requiresOnline: true,

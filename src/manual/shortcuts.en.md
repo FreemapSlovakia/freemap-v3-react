@@ -28,7 +28,7 @@ Most shortcuts are two keys pressed one after another within two seconds – for
 
 - <kbd>g</kbd> – tools, e.g. <kbd>g</kbd> <kbd>r</kbd> :FaRoute: route finder, <kbd>g</kbd> <kbd>l</kbd> :MdPolyline: line drawing, <kbd>g</kbd> <kbd>c</kbd> :FaEraser: clear the map
 - <kbd>e</kbd> – export and sharing, e.g. <kbd>e</kbd> <kbd>p</kbd> :FaPrint: export the map as an image or document, <kbd>e</kbd> <kbd>g</kbd> :FaFileExport: export map data
-- <kbd>m</kbd> – maps, e.g. <kbd>m</kbd> <kbd>m</kbd> :FaLayerGroup: map manager, <kbd>m</kbd> <kbd>l</kbd> :FaList: map legend
+- <kbd>m</kbd> – maps, e.g. <kbd>m</kbd> <kbd>m</kbd> :FaLayerGroup: map manager, <kbd>m</kbd> <kbd>l</kbd> :TbMapQuestion: map legend
 - <kbd>p</kbd> – photos, e.g. <kbd>p</kbd> <kbd>l</kbd> :FaUpload: browse photos from the newest, <kbd>p</kbd> <kbd>u</kbd> :FaUpload: upload photos
 - <kbd>j</kbd> – open the place in another map, e.g. <kbd>j</kbd> <kbd>o</kbd> :SiOpenstreetmap: OpenStreetMap, <kbd>j</kbd> <kbd>c</kbd> :FaClipboard: copy the link
 

@@ -1,12 +1,8 @@
 import { Text } from '@features/l10n/Text.js';
 import type { ReactElement } from 'react';
 import { Form, ToggleButton } from 'react-bootstrap';
-import {
-  FaCompass,
-  FaCopyright,
-  FaList,
-  FaRulerHorizontal,
-} from 'react-icons/fa';
+import { FaCompass, FaCopyright, FaRulerHorizontal } from 'react-icons/fa';
+import { TbMapQuestion } from 'react-icons/tb';
 import { useMapToDocumentExportMessages } from '../translations/useMapToDocumentExportMessages.js';
 
 export type Decoration = 'scaleBar' | 'northArrow' | 'attribution' | 'legend';
@@ -15,7 +11,7 @@ const DECORATIONS: [Decoration, string, ReactElement][] = [
   ['scaleBar', 'exportScaleBar', <FaRulerHorizontal key="i" />],
   ['northArrow', 'exportNorthArrow', <FaCompass key="i" />],
   ['attribution', 'exportAttribution', <FaCopyright key="i" />],
-  ['legend', 'exportLegend', <FaList key="i" />],
+  ['legend', 'exportLegend', <TbMapQuestion key="i" />],
 ];
 
 type Props = {

@@ -37,7 +37,7 @@ The map toolbar at the bottom lists the maps you use most. Press one to switch t
 
 If a map can't be shown in the current view, its button gets a yellow icon: :FaSearchPlus.text-warning: when you need to zoom in, :FaGlobeEurope.text-warning: when you are outside the map's area, :FaSearchLocation.text-warning: when both. Pressing it moves the map to where the map has content.
 
-What the symbols on the map mean is explained in the :FaList: [map legend](#show=legend).
+What the symbols on the map mean is explained in the :TbMapQuestion: [map legend](#show=legend).
 
 ## Finding a place
 
@@ -61,7 +61,7 @@ The browser asks for permission to use your location the first time.
 
 ## The map context menu
 
-Right-click the map, or press and hold it on a phone, to get a menu of actions for that place – for example :FaRuler: find its coordinates and elevation, :FaInfo: show what is there, :FaCamera: show nearby photos, plan a route from or to there, or :MdTimeline: start drawing.
+Right-click the map, or press and hold it on a phone, to get a menu of actions for that place – for example :FaRuler: find its coordinates and elevation, :TbMapSearch: show what is there, :FaCamera: show nearby photos, plan a route from or to there, or :MdTimeline: start drawing.
 
 ![The map context menu](./images/context-menu.en.webp)
 

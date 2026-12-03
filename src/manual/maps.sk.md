@@ -87,7 +87,7 @@ Ak poznáte mapu, ktorá chýba, napíšte na [freemap@freemap.sk](mailto:freema
 
 ## Legenda mapy
 
-:FaInfoCircle: vpravo dole → :FaList: **Legenda mapy** (<kbd>m</kbd> <kbd>l</kbd>) vysvetľuje značky zapnutých máp. Pri viacerých mapách má každá mapa vlastnú časť. V legende turistickej mapy je pole **Hľadať v legende**; pri niektorých mapách je legenda odkazom na OpenStreetMap Wiki. Položka je v ponuke, len keď je zapnutá mapa, ktorá legendu má.
+:FaInfoCircle: vpravo dole → :TbMapQuestion: **Legenda mapy** (<kbd>m</kbd> <kbd>l</kbd>) vysvetľuje značky zapnutých máp. Pri viacerých mapách má každá mapa vlastnú časť. V legende turistickej mapy je pole **Hľadať v legende**; pri niektorých mapách je legenda odkazom na OpenStreetMap Wiki. Položka je v ponuke, len keď je zapnutá mapa, ktorá legendu má.
 
 ## Wikipedia
 

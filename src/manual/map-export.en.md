@@ -39,7 +39,7 @@ Under **Map data** you pick what of your own to draw over the map – a :FaRoute
 
 ## Map decorations
 
-:FaRulerHorizontal: **Scale bar**, :FaCompass: **North arrow**, :FaCopyright: **Attribution** – the sources of the map, written in its corner – and :FaList: **Legend**, a panel beside the map explaining the symbols in the area. The legend makes the document wider than the chosen paper.
+:FaRulerHorizontal: **Scale bar**, :FaCompass: **North arrow**, :FaCopyright: **Attribution** – the sources of the map, written in its corner – and :TbMapQuestion: **Legend**, a panel beside the map explaining the symbols in the area. The legend makes the document wider than the chosen paper.
 
 ## When the map is ready
 

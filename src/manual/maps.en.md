@@ -87,7 +87,7 @@ If you know of a map that is missing, write to [freemap@freemap.sk](mailto:freem
 
 ## Map legend
 
-:FaInfoCircle: at the bottom right → :FaList: **Map legend** (<kbd>m</kbd> <kbd>l</kbd>) explains the symbols of the maps that are on. With several maps, each has its own section. The outdoor map's legend has a **Search the legend** box; for some maps the legend is a link to the OpenStreetMap Wiki. The item is there only when a map with a legend is on.
+:FaInfoCircle: at the bottom right → :TbMapQuestion: **Map legend** (<kbd>m</kbd> <kbd>l</kbd>) explains the symbols of the maps that are on. With several maps, each has its own section. The outdoor map's legend has a **Search the legend** box; for some maps the legend is a link to the OpenStreetMap Wiki. The item is there only when a map with a legend is on.
 
 ## Wikipedia
 

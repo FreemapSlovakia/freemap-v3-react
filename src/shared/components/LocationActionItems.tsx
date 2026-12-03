@@ -32,13 +32,13 @@ import { Dropdown } from 'react-bootstrap';
 import {
   FaCamera,
   FaCloudSun,
-  FaInfo,
   FaLink,
   FaMapMarkerAlt,
   FaRegDotCircle,
   FaRuler,
 } from 'react-icons/fa';
 import { MdTimeline } from 'react-icons/md';
+import { TbMapSearch } from 'react-icons/tb';
 import { useDispatch, useStore } from 'react-redux';
 
 type Props = LatLon & {
@@ -92,7 +92,7 @@ export function LocationActionItems({
             onAct?.();
           }}
         >
-          <FaInfo />
+          <TbMapSearch />
           <MenuLabel>
             <Text k="mapCtxMenu.queryFeatures" />
           </MenuLabel>

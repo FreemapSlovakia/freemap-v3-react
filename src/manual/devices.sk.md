@@ -13,7 +13,7 @@ Ak máte účet [Garmin Connect](https://connect.garmin.com), môžete sa týmto
 Naplánovanú trasu, nakreslenú čiaru, záznam zo sledovania alebo trasu vybranú z mapy potom pošlete do Garmin Connect ako kurz a odtiaľ do zariadenia. Napríklad turistickú trasu takto:
 
 1. Priblížte sa k turistickej trase.
-2. Kliknite na mapu pravým tlačidlom myši, alebo na telefóne podržte prst na mape, a zvoľte :FaInfo: **Zistiť detaily v okolí**.
+2. Kliknite na mapu pravým tlačidlom myši, alebo na telefóne podržte prst na mape, a zvoľte :TbMapSearch: **Zistiť detaily v okolí**.
 3. Zo zoznamu nájdených prvkov vyberte danú trasu.
 4. Otvorte :FaBars: hlavné menu a zvoľte :FaFileExport: [Export mapových dát](#show=map-features-export).
 5. Prepnite **Cieľ** na :SiGarmin: (s označením experimentálnej funkcie :FaFlask:).

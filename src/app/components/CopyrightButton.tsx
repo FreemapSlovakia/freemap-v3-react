@@ -20,11 +20,11 @@ import { Dropdown } from 'react-bootstrap';
 import {
   FaFileContract,
   FaInfoCircle,
-  FaList,
   FaLock,
   FaMoneyBillWave,
   FaRegCopyright,
 } from 'react-icons/fa';
+import { TbMapQuestion } from 'react-icons/tb';
 import { mapModeSelector } from '../store/selectors.js';
 import { useAttributionInfo } from './useAttributionInfo.js';
 
@@ -77,7 +77,7 @@ export function CopyrightButton(): ReactElement {
 
           {showLegendButton && (
             <OnlineOnlyItem {...modalLink({ type: 'legend' })}>
-              <FaList />
+              <TbMapQuestion />
               <MenuLabel>
                 <Text k="mainMenu.mapLegend" />
               </MenuLabel>

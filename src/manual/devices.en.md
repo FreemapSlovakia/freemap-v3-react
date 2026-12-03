@@ -13,7 +13,7 @@ If you have a [Garmin Connect](https://connect.garmin.com) account, you can [log
 A planned route, a drawn line, a live-tracking track or a route picked from the map can then be sent to Garmin Connect as a course, and from there to your device. For example, to send a hiking route:
 
 1. Zoom in to the hiking route.
-2. Right-click the map, or press and hold it on a phone, and choose :FaInfo: **Query nearby features**.
+2. Right-click the map, or press and hold it on a phone, and choose :TbMapSearch: **Query nearby features**.
 3. Pick the route from the list of features found.
 4. Open :FaBars: the main menu and choose :FaFileExport: [Map data export](#show=map-features-export).
 5. Switch **Target** to :SiGarmin: (marked :FaFlask: as an experimental function).

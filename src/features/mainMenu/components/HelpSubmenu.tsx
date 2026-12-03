@@ -18,13 +18,13 @@ import type { JSX } from 'react';
 import { Dropdown } from 'react-bootstrap';
 import {
   FaBook,
-  FaList,
   FaPowerOff,
   FaRegAddressCard,
   FaRegQuestionCircle,
   FaUsers,
 } from 'react-icons/fa';
 import { SiOpenstreetmap } from 'react-icons/si';
+import { TbMapQuestion } from 'react-icons/tb';
 import { getDocuments } from '@/documents/index.js';
 
 export function HelpSubmenu(): JSX.Element {
@@ -53,7 +53,7 @@ export function HelpSubmenu(): JSX.Element {
 
       {hasLegend(layers, libraryIndex, customLayers) && (
         <OnlineOnlyItem {...modalMenuItemProps('legend')}>
-          <FaList />
+          <TbMapQuestion />
           <MenuLabel>
             <Text k="mainMenu.mapLegend" />
           </MenuLabel>

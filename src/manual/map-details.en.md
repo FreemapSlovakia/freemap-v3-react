@@ -1,6 +1,6 @@
 ---
 title: Map details
-icon: FaInfo
+icon: TbMapSearch
 order: 560
 ---
 
@@ -8,9 +8,9 @@ Map details is for finding out what is at a place on the map: its address, the O
 
 ## Opening the tool
 
-Choose :FaInfo: **Map details** in the main menu, or press <kbd>g</kbd>, then <kbd>i</kbd>. Its toolbar appears at the top of the screen.
+Choose :TbMapSearch: **Map details** in the main menu, or press <kbd>g</kbd>, then <kbd>i</kbd>. Its toolbar appears at the top of the screen.
 
-To ask about a single place without opening the tool, right-click it, or press and hold it on a phone, and choose :FaInfo: **Query nearby features**.
+To ask about a single place without opening the tool, right-click it, or press and hold it on a phone, and choose :TbMapSearch: **Query nearby features**.
 
 ## Querying a place
 

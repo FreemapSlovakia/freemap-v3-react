@@ -37,7 +37,7 @@ Na lište máp dole sú mapy, ktoré používate najčastejšie. Stlačením tla
 
 Ak mapu nemožno zobraziť v aktuálnom výreze, na tlačidle mapy sa objaví žltá ikona: :FaSearchPlus.text-warning:, keď treba mapu priblížiť, :FaGlobeEurope.text-warning:, keď ste mimo územia mapy, a :FaSearchLocation.text-warning:, keď platí oboje. Stlačením ikony sa mapa presunie tam, kde má obsah.
 
-Čo znamenajú značky na mape, vysvetľuje :FaList: [legenda mapy](#show=legend).
+Čo znamenajú značky na mape, vysvetľuje :TbMapQuestion: [legenda mapy](#show=legend).
 
 ## Hľadanie miesta
 
@@ -61,7 +61,7 @@ Pri prvom použití si prehliadač vyžiada povolenie na prístup k polohe.
 
 ## Kontextové menu mapy
 
-Kliknite na mapu pravým tlačidlom myši, alebo na telefóne podržte prst na mape, a zobrazí sa ponuka akcií pre toto miesto – napríklad :FaRuler: zistiť súradnice a nadmorskú výšku, :FaInfo: zistiť detaily v okolí, :FaCamera: ukázať fotky v okolí, naplánovať trasu odtiaľ alebo tam, či :MdTimeline: začať kresliť.
+Kliknite na mapu pravým tlačidlom myši, alebo na telefóne podržte prst na mape, a zobrazí sa ponuka akcií pre toto miesto – napríklad :FaRuler: zistiť súradnice a nadmorskú výšku, :TbMapSearch: zistiť detaily v okolí, :FaCamera: ukázať fotky v okolí, naplánovať trasu odtiaľ alebo tam, či :MdTimeline: začať kresliť.
 
 ![Kontextové menu mapy](./images/context-menu.sk.webp)
 
