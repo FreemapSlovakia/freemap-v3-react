@@ -206,7 +206,8 @@ export function Toasts(): ReactElement {
   };
 
   return (
-    <div className={classes.toasts}>
+    // fm-toasts: a hook for scripts/manual-screenshots.mjs; prod hashes module classes.
+    <div className={`${classes.toasts} fm-toasts`}>
       {shown.map(
         ({
           id,

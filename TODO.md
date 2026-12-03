@@ -55,6 +55,11 @@ accessibility-only labels, which this app doesn't add — see `CLAUDE.md`).
 
 ## Cleanups
 
+- [ ] **Manual screenshots against production.** `scripts/manual-screenshots.mjs`
+  still selects by CSS-module class names, which prod hashes: `LAYERS_PANEL`
+  and the elevation chart, layers panel, panorama, floating window and
+  toposcope shots fail with `FM_URL=https://www.freemap.sk`. Give each a stable
+  `fm-*` class, as `fm-toasts` has.
 - [ ] **Back re-pushes an app-driven map fit.** Reproduced (2026-11-13), and
   not one race: the store and the Leaflet map drift apart on several async
   paths, and `mapStateHandler`'s `moveend` later writes the map's real view

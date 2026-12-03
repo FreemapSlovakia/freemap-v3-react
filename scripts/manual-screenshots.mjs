@@ -49,10 +49,9 @@ const VIEWSHED =
 const TRACK_LINE =
   '48.7395/19.1530,48.7520/19.1700,48.7650/19.1850,48.7780/19.1980,48.7905/19.2073';
 
-// Toasts (attribution, cookie consent) would land in every shot. Dev-server
-// CSS module names carry the module path.
-const HIDE_CSS =
-  '[class*="Toasts-module__toasts"] { display: none !important; }';
+// Toasts (attribution, cookie consent) would land in every shot, and on a
+// phone cover the map's clicks.
+const HIDE_CSS = '.fm-toasts { display: none !important; }';
 
 // A phone's viewport, for the shots taken a second time as a phone shows them.
 const PHONE = { width: 390, height: 760 };
@@ -462,7 +461,7 @@ const shots = [
       // A fresh profile has no cookie consent, which disables the providers;
       // the consent toast is hidden, so its button is clicked by event.
       await page
-        .locator('[class*="Toasts-module__toasts"] button', {
+        .locator('.fm-toasts button', {
           hasText: { sk: 'Prijať', en: 'Accept' }[lang],
         })
         .dispatchEvent('click');
