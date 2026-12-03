@@ -10,9 +10,15 @@ import {
   resolvedCustomLayersSelector,
 } from '@features/mapLibrary/model/selectors.js';
 import { legTransports } from '@features/routePlanner/model/legTransports.js';
+import {
+  toastsSetPinned,
+  toastsStopTimeout,
+} from '@features/toasts/model/actions.js';
+import { LinkButton } from '@shared/components/LinkButton.js';
 import { SONNY_ATTR } from '@shared/elevationSources.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useOnline } from '@shared/hooks/useOnline.js';
+import { regionName, useRegionNames } from '@shared/hooks/useRegionNames.js';
 import { cachedMapSource } from '@shared/mapLibrary/exportedLayer.js';
 import {
   licenseAttributions,
@@ -21,7 +27,9 @@ import {
 } from '@shared/tileAttribution.js';
 import { useTerrainLicenses, useTileLicenses } from '@shared/tileLicenses.js';
 import { transportTypeDefs } from '@shared/transportTypeDefs.js';
-import { Fragment, type ReactElement, useMemo } from 'react';
+import { Fragment, type ReactElement, useMemo, useState } from 'react';
+import { FaChevronDown, FaChevronUp } from 'react-icons/fa';
+import { useDispatch } from 'react-redux';
 import type { Messages } from '@/translations/messagesInterface.js';
 import { useTileZoom } from '../hooks/useTileZoom.js';
 import {
@@ -43,7 +51,7 @@ const SEPARATOR = '\u00a0· ';
 
 /**
  * Maps the `state.map.countries` tri-state to the country filter that
- * {@link useResolvedAttribution} expects: not yet loaded (`undefined`) → `[]`
+ * {@link useCategorizedAttribution} expects: not yet loaded (`undefined`) → `[]`
  * to hide country-specific providers until coverage is known, error (`null`) →
  * `undefined` to show all providers, loaded → the country list itself.
  */
@@ -69,25 +77,109 @@ export function coversCountries(
   return !countries || !def.country || countries.includes(def.country);
 }
 
+// Up to this many terrain models are listed inline; more collapse into a count.
+const INLINE_TERRAIN_MAX = 3;
+
 export function Attribution({ unknown }: Props): ReactElement {
   const layers = useAppSelector(drawnTypesSelector);
 
   const countriesState = useAppSelector((state) => state.map.countries);
 
-  const attribution = useResolvedAttribution(
+  const { categorized, esriAttribution } = useCategorizedAttribution(
     layers,
     toAttributionCountries(countriesState),
     true,
     true,
+    true,
   );
 
-  return attribution === null ? (
-    <div>{unknown}</div>
-  ) : (
-    <ul className="m-0 ps-3">
-      {attribution.map(([type, elem]) => (
-        <li key={type}>{elem}</li>
-      ))}
+  const m = useMessages();
+
+  const regionNames = useRegionNames();
+
+  const [terrainExpanded, setTerrainExpanded] = useState(false);
+
+  const pinned = useAppSelector(
+    (state) => state.toasts.toasts['attribution']?.pinned ?? false,
+  );
+
+  // A toast raised again unpinned starts collapsed: expanding is what pins it.
+  const expanded = terrainExpanded && pinned;
+
+  const dispatch = useDispatch();
+
+  if (categorized.length === 0) {
+    return <div>{unknown}</div>;
+  }
+
+  const countryName = (country: string | undefined) =>
+    country ? regionName(regionNames, country) : '';
+
+  // Sorted rather than in the order tiles arrive, so a loading tile adds a
+  // credit in place instead of reshuffling the list.
+  const byName = (a: AttributionDef, b: AttributionDef) =>
+    countryName(a.country).localeCompare(countryName(b.country)) ||
+    creditName(a, m).localeCompare(creditName(b, m));
+
+  const esri = esriAttribution.map((a) => SEPARATOR + a).join('');
+
+  return (
+    // Its own formatting context, so the toast's width counts the room it floats
+    // beside the × rather than wrapping the first line into it.
+    <ul className="m-0 ps-3" style={{ display: 'flow-root' }}>
+      {categorized.map(({ type, attributions }) => {
+        const terrain = attributions.filter((a) => a.dataset).toSorted(byName);
+
+        const collapsed = terrain.length > INLINE_TERRAIN_MAX;
+
+        const shown = collapsed
+          ? attributions.filter((a) => !a.dataset)
+          : [...attributions.filter((a) => !a.dataset), ...terrain];
+
+        return (
+          <li key={type}>
+            <Text k={`mapLayers.type.${type}`} />{' '}
+            <CreditNames attributions={shown} />
+            {collapsed && (
+              <>
+                {shown.length > 0 && SEPARATOR}
+                <LinkButton
+                  style={{ whiteSpace: 'nowrap' }}
+                  onClick={() => {
+                    if (!expanded) {
+                      // a finger has no hover to hold the toast open while reading
+                      dispatch(
+                        toastsSetPinned({ id: 'attribution', pinned: true }),
+                      );
+
+                      dispatch(toastsStopTimeout('attribution'));
+                    }
+
+                    setTerrainExpanded(!expanded);
+                  }}
+                >
+                  <Text k="mapLayers.terrainModels" /> ({terrain.length}){' '}
+                  {expanded ? <FaChevronUp /> : <FaChevronDown />}
+                </LinkButton>
+              </>
+            )}
+            {esri}
+            {/* TODO a dataset of a territory the coverage doesn't list lands in the unlabelled global group */}
+            {collapsed && expanded && (
+              <ul className="ps-3">
+                {Object.entries(
+                  Object.groupBy(terrain, (a) => a.country ?? ''),
+                ).map(([country, defs]) => (
+                  <li key={country}>
+                    {country && <>{countryName(country)}: </>}
+                    <CreditNames attributions={defs ?? []} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -414,35 +506,6 @@ function useCategorizedAttribution(
   return { categorized, esriAttribution };
 }
 
-export function useResolvedAttribution(
-  layers: readonly string[],
-  countries?: string[],
-  creditRouting = true,
-  fromPaintedTiles = false,
-): [string, ReactElement][] | null {
-  const { categorized, esriAttribution } = useCategorizedAttribution(
-    layers,
-    countries,
-    creditRouting,
-    true,
-    fromPaintedTiles,
-  );
-
-  return categorized.length === 0
-    ? null
-    : categorized.map(
-        ({ type, attributions }) =>
-          [
-            type,
-            <>
-              <Text k={`mapLayers.type.${type}`} />{' '}
-              <CreditNames attributions={attributions} />
-              {esriAttribution?.map((a) => SEPARATOR + a).join('') ?? ''}
-            </>,
-          ] as const,
-      );
-}
-
 /**
  * An attribution's display name; only `nameKey` ones are translated, and a
  * label that isn't plain text cannot be burnt into an image or copied.
@@ -509,7 +572,8 @@ export function categorize(
       res[attribution.type] = x;
     }
 
-    const key = `${attribution.type}\0${attribution.name ?? attribution.nameKey}\0${attribution.url}`;
+    // whitespace folded: a cached map's stored copy of a name may predate its no-break spaces
+    const key = `${attribution.type}\0${(attribution.name ?? attribution.nameKey)?.replaceAll('\xa0', ' ')}\0${attribution.url}`;
 
     if (!seen.has(key)) {
       seen.add(key);

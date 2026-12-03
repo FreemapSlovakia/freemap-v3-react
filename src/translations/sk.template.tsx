@@ -646,6 +646,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       WHC: 'Hydrochemická',
     },
     customBase: 'Vlastná mapa',
+    terrainModels: 'výškové modely',
     type: {
       map: 'mapa',
       data: 'dáta',

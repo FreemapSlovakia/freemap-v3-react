@@ -599,6 +599,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       WHC: 'Hydrochimique',
       A: 'Événements',
     },
+    terrainModels: 'modèles de terrain',
     type: {
       map: 'carte',
       data: 'données',

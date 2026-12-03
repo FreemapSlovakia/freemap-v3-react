@@ -140,6 +140,15 @@ never opened the attribution panel would otherwise persist nothing and have
 nothing to fall back on next time it is offline. A refusal or a malformed answer
 clears the in-flight promise, so a later call asks again.
 
+## Showing it
+
+The attribution toast lists terrain datasets — the defs carrying `dataset`,
+their `/licenses` key — inline when there are at most three. More collapse into
+a count ("terrain models (52)") that expands into a list grouped by country, the
+global sources first. Both lists are sorted by country and name, so a tile that
+loads adds a credit in place rather than reshuffling the line. Expanding pins the
+toast, since a finger has no hover to hold its countdown.
+
 ## When the codes do not arrive
 
 A middlebox can strip the header, CORS can hide it, the dictionary fetch can

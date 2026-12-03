@@ -358,7 +358,7 @@ const PRESENTED_LOCALLY: Record<string, AttributionDef> = {
 };
 
 /** Dataset keys the renderer names by a territory the coverage lists differently. */
-const COUNTRY_ALIASES: Record<string, string> = { en: 'gb' };
+const COUNTRY_ALIASES: Record<string, string> = { en: 'gb', wls: 'gb' };
 
 /**
  * The country a dataset key belongs to, for narrowing the catalogue by what is
@@ -387,6 +387,7 @@ export function licenseAttributions(licenses: LicenseDict): AttributionDef[] {
         name: title,
         url,
         country: countryOf(code),
+        dataset: code,
       })),
     );
 }
@@ -437,7 +438,13 @@ export function resolveTileCodes(
     }
 
     for (const { title, url } of entries) {
-      resolved.push({ type: 'data', name: title, url });
+      resolved.push({
+        type: 'data',
+        name: title,
+        url,
+        country: countryOf(expanded),
+        dataset: expanded,
+      });
     }
   }
 

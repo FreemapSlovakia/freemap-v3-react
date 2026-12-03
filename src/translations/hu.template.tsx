@@ -618,6 +618,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       A: 'Események',
     },
 
+    terrainModels: 'domborzatmodellek',
     type: {
       map: 'térkép',
       data: 'adatok',

@@ -21,6 +21,8 @@ export interface AttributionDef {
     | 'photosCc';
   url?: string;
   country?: string;
+  /** The `/licenses` key a terrain dataset was resolved from. */
+  dataset?: string;
 }
 
 export const OSM_MAP_ATTR: AttributionDef = {
@@ -64,7 +66,7 @@ const site = currentSite;
 
 export const FM_ATTR: AttributionDef = {
   type: 'map',
-  name: `©\xa0${siteNames[site]}`,
+  name: `©\xa0${siteNames[site].replaceAll(' ', '\xa0')}`,
   url: siteUrls[site],
 };
 

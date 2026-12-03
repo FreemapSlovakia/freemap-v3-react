@@ -627,6 +627,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       A: 'Eventi',
     },
     customBase: 'Mappa personalizzata',
+    terrainModels: 'modelli del terreno',
     type: {
       map: 'mappa',
       data: 'data',

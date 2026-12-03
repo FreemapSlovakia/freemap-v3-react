@@ -367,6 +367,8 @@ export type Messages = {
     offlineWarning: string;
     letters: Record<string, string>;
     customBase: string;
+    /** Labels the collapsed list of terrain-model credits, followed by its count. */
+    terrainModels: string;
     type: {
       map: string;
       data: string;

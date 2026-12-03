@@ -603,6 +603,7 @@ const messages: Messages = {
       xc: 'Contour lines',
     },
     customBase: 'Custom map',
+    terrainModels: 'terrain models',
     type: {
       map: 'map',
       data: 'data',

@@ -615,6 +615,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       A: 'Akce',
     },
     customBase: 'Vlastní mapa',
+    terrainModels: 'výškové modely',
     type: {
       map: 'mapa',
       data: 'data',

@@ -611,6 +611,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       A: 'Dogodki',
     },
     customBase: 'Zemljevid po meri',
+    terrainModels: 'modeli terena',
     type: {
       map: 'zemljevid',
       data: 'podatki',

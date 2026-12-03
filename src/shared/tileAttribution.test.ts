@@ -70,12 +70,12 @@ describe('resolveTileCodes', () => {
   });
 
   it('credits the renderer and OSM whatever a tile drew', () => {
-    expect(names([])).toEqual(['©\xa0Freemap Slovakia', 'osmData']);
+    expect(names([])).toEqual(['©\xa0Freemap\xa0Slovakia', 'osmData']);
   });
 
   it('takes titles from the dictionary', () => {
     expect(names(['ssk', 'c_'])).toEqual([
-      '©\xa0Freemap Slovakia',
+      '©\xa0Freemap\xa0Slovakia',
       'osmData',
       'DMR 5.0: ÚGKK SR',
       'GEDTM30',
@@ -83,12 +83,12 @@ describe('resolveTileCodes', () => {
   });
 
   it('keeps its own wording, and credits OSM once', () => {
-    expect(names(['o'])).toEqual(['©\xa0Freemap Slovakia', 'osmData']);
+    expect(names(['o'])).toEqual(['©\xa0Freemap\xa0Slovakia', 'osmData']);
   });
 
   it('credits every licence a code is held under', () => {
     expect(names(['sbe'])).toEqual([
-      '©\xa0Freemap Slovakia',
+      '©\xa0Freemap\xa0Slovakia',
       'osmData',
       'SPW, CC BY 4.0',
       'Digitaal Vlaanderen',
