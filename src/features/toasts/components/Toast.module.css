@@ -1,17 +1,50 @@
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateX(var(--fm-toast-enter-x, 0));
+  }
+}
+
+/* Not `enter` reversed: an animation keeping its name does not restart. */
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: translateX(var(--fm-toast-enter-x, 0));
+  }
+}
+
 .toast {
+  --fm-toast-padding: 1rem;
+  --fm-toast-enter-x: 1.5rem;
+
   margin: 10px;
+  padding: var(--fm-toast-padding);
+  /* Not the `.border` utility: being `!important`, it would win over the strip. */
+  border: var(--bs-border-width) solid var(--bs-border-color-translucent);
+  border-left: 0.25rem solid var(--fm-toast-accent);
+  backdrop-filter: blur(4px);
 
   /* A toast floats over the map the way a panel does, and lands on top of it. */
   box-shadow: var(--fm-shadow-2);
   max-width: calc(max(380px, 25dvw));
 
-  /* In the corner, nudged past the alert's own padding, and out of the flow:
+  animation: enter 0.25s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    --fm-toast-enter-x: 0;
+  }
+
+  &.leaving {
+    animation: leave 0.25s ease-in forwards;
+  }
+
+  /* In the corner, nudged past the toast's own padding, and out of the flow:
      only the message's first line makes room for it, below which the content
      has the full width. */
   .corner {
     position: absolute;
-    top: calc(var(--bs-alert-padding-y) - 0.25rem);
-    right: calc(var(--bs-alert-padding-x) - 0.25rem);
+    top: calc(var(--fm-toast-padding) - 0.25rem);
+    right: calc(var(--fm-toast-padding) - 0.25rem);
   }
 
   .message {
@@ -28,12 +61,22 @@
   }
 
   /* The button makes this row far taller than the 2px bar it carries, so it
-     sits back in the alert's own bottom padding rather than adding to it. */
+     sits back in the toast's own bottom padding rather than adding to it. */
   .countdown {
     margin-top: -0.25rem;
     /* Matches .corner's own nudge, so the button lines up under the ×. */
     margin-right: -0.25rem;
     margin-bottom: -0.75rem;
+  }
+
+  .track {
+    height: 2px;
+    background: var(--bs-secondary-bg);
+  }
+
+  .bar {
+    height: 100%;
+    background: var(--fm-toast-accent);
   }
 
   /* Matches Bootstrap's .btn-close box and opacities, whose --bs-btn-close-*

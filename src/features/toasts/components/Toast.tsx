@@ -2,13 +2,14 @@ import type { RootAction } from '@app/store/rootAction.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
 import {
+  type CSSProperties,
   type MouseEvent,
   type ReactElement,
   type ReactNode,
   useEffect,
   useState,
 } from 'react';
-import { Alert, Button, ButtonToolbar, CloseButton } from 'react-bootstrap';
+import { Button, ButtonToolbar, CloseButton } from 'react-bootstrap';
 import { LuAlarmClockOff } from 'react-icons/lu';
 import type { ResolvedToast, ToastAction } from '../model/actions.js';
 import classes from './Toast.module.css';
@@ -24,6 +25,9 @@ interface Props
   message: ReactNode;
   timeout?: number;
   timeoutSince?: number;
+  /** Already removed from the store; animates out, then calls `onLeft`. */
+  leaving?: boolean;
+  onLeft?: (id: string) => void;
 }
 
 export function Toast({
@@ -40,6 +44,8 @@ export function Toast({
   pinned,
   timeout,
   timeoutSince,
+  leaving,
+  onLeft,
 }: Props): ReactElement {
   const m = useMessages();
 
@@ -47,8 +53,20 @@ export function Toast({
 
   const [stopped, setStopped] = useState(false);
 
+  // Re-added under the same id while leaving: starts over like a new toast.
+  const [wasLeaving, setWasLeaving] = useState(leaving);
+
+  if (leaving !== wasLeaving) {
+    setWasLeaving(leaving);
+
+    if (!leaving) {
+      setStopped(false);
+      setElapsed(0);
+    }
+  }
+
   const handlePointerEnter = () => {
-    if (timeout === undefined || pinned) {
+    if (timeout === undefined || pinned || leaving) {
       return;
     }
 
@@ -58,7 +76,7 @@ export function Toast({
   };
 
   const handlePointerLeave = () => {
-    if (timeout === undefined || pinned) {
+    if (timeout === undefined || pinned || leaving) {
       return;
     }
 
@@ -104,13 +122,22 @@ export function Toast({
     return () => window.clearInterval(ref);
   }, [timeoutSince, stopped, timeout, pinned]);
 
+  const variant = style ?? 'primary';
+
   return (
-    <Alert
-      className={classes.toast}
-      variant={style ?? 'primary'}
+    // biome-ignore lint/a11y/useKeyWithClickEvents: clicking anywhere on the toast is a pointer shortcut
+    <div
+      className={`position-relative bg-body bg-opacity-75 rounded ${classes.toast} ${leaving ? classes.leaving : ''}`}
+      onAnimationEnd={(e) => {
+        if (leaving && e.target === e.currentTarget) {
+          onLeft?.(id);
+        }
+      }}
+      style={{ '--fm-toast-accent': `var(--bs-${variant})` } as CSSProperties}
       onClick={clickHandler}
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}
+      inert={leaving}
     >
       {!noClose && (
         <LongPressTooltip label={m?.general.close}>
@@ -154,13 +181,10 @@ export function Toast({
         <div
           className={`d-flex align-items-center gap-2 mt-2 ${classes.countdown}`}
         >
-          <div className="bg-body flex-grow-1">
+          <div className={`flex-grow-1 ${classes.track}`}>
             <div
-              className="bg-primary"
-              style={{
-                width: `${((timeout - elapsed) / timeout) * 100}%`,
-                height: '2px',
-              }}
+              className={classes.bar}
+              style={{ width: `${((timeout - elapsed) / timeout) * 100}%` }}
             />
           </div>
 
@@ -182,6 +206,6 @@ export function Toast({
           )}
         </div>
       )}
-    </Alert>
+    </div>
   );
 }

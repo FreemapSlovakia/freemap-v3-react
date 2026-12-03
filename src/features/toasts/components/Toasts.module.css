@@ -10,7 +10,8 @@
   flex-direction: column;
   align-items: flex-end;
 
-  overflow: auto;
+  /* Hidden on x: a toast sliding in would otherwise flash a scrollbar. */
+  overflow: hidden auto;
   font-size: 0.875rem;
   background-clip: padding-box;
 

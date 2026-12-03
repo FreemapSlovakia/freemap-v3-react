@@ -143,6 +143,38 @@ export function Toasts(): ReactElement {
     [m, toasts],
   );
 
+  // Removed toasts stay rendered at their last place until their exit
+  // animation ends.
+  const [prevItems, setPrevItems] = useState(items);
+
+  const [leaving, setLeaving] = useState<
+    { item: (typeof items)[number]; index: number }[]
+  >([]);
+
+  if (items !== prevItems) {
+    const ids = new Set(items.map(({ id }) => id));
+
+    setLeaving((leaving) => [
+      ...leaving.filter(({ item }) => !ids.has(item.id)),
+      ...prevItems.flatMap((item, index) =>
+        ids.has(item.id) ? [] : [{ item, index }],
+      ),
+    ]);
+
+    setPrevItems(items);
+  }
+
+  const shown: ((typeof items)[number] & { leaving?: boolean })[] = [...items];
+
+  // TODO the index is from `prevItems`, so with several leaving at once, or a
+  // toast arriving meanwhile, a leaving one can land a place off.
+  for (const { item, index } of leaving) {
+    shown.splice(Math.min(index, shown.length), 0, { ...item, leaving: true });
+  }
+
+  const handleLeft = (id: string) =>
+    setLeaving((leaving) => leaving.filter(({ item }) => item.id !== id));
+
   const handleAction = (id: string, action?: RootAction | RootAction[]) => {
     // TODO use some action flag to indicate that we want the action to close the toast
     dispatch(toastsRemove(id));
@@ -175,7 +207,7 @@ export function Toasts(): ReactElement {
 
   return (
     <div className={classes.toasts}>
-      {items.map(
+      {shown.map(
         ({
           id,
           actions,
@@ -185,6 +217,7 @@ export function Toasts(): ReactElement {
           timeout,
           timeoutSince,
           pinned,
+          leaving,
         }) => {
           return (
             <Toast
@@ -202,6 +235,8 @@ export function Toasts(): ReactElement {
               timeout={timeout}
               timeoutSince={timeoutSince}
               pinned={pinned}
+              leaving={leaving}
+              onLeft={handleLeft}
               onKeepOpen={(id) => {
                 dispatch(toastsSetPinned({ id, pinned: true }));
                 dispatch(toastsStopTimeout(id));
