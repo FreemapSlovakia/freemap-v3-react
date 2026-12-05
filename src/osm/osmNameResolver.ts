@@ -212,7 +212,9 @@ function pickPlantOrGenus(parts: Part[], preferGenus: boolean): Part[] {
 }
 
 export async function getOsmMapping(lang: string): Promise<OsmMapping> {
-  const lc = ['sk', 'cs', 'it', 'hu', 'de', 'pl', 'sl', 'fr'].includes(lang)
+  const lc = ['sk', 'cs', 'it', 'hu', 'de', 'pl', 'sl', 'fr', 'es'].includes(
+    lang,
+  )
     ? lang
     : 'en';
 

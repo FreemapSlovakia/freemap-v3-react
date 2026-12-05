@@ -4,6 +4,7 @@ import { type Site, siteNames, siteUrls } from '../src/shared/sites.js';
 import csShared from '../src/translations/cs-shared.js';
 import deShared from '../src/translations/de-shared.js';
 import enShared from '../src/translations/en-shared.js';
+import esShared from '../src/translations/es-shared.js';
 import frShared from '../src/translations/fr-shared.js';
 import huShared from '../src/translations/hu-shared.js';
 import itShared from '../src/translations/it-shared.js';
@@ -23,7 +24,17 @@ export const BASE_EU = siteUrls.eu;
 /** Default base (the Slovak home domain), used for freemap.sk-only artifacts. */
 export const BASE = BASE_SK;
 
-export type Lang = 'sk' | 'en' | 'cs' | 'hu' | 'it' | 'de' | 'pl' | 'sl' | 'fr';
+export type Lang =
+  | 'sk'
+  | 'en'
+  | 'cs'
+  | 'hu'
+  | 'it'
+  | 'de'
+  | 'pl'
+  | 'sl'
+  | 'fr'
+  | 'es';
 
 /** All UI languages the SPA accepts (see locationChangeHandler.ts). */
 export const LANGS: Lang[] = [
@@ -36,6 +47,7 @@ export const LANGS: Lang[] = [
   'pl',
   'sl',
   'fr',
+  'es',
 ];
 
 /** Hub copy exists in every UI language, so hubs render in all of them. */
@@ -95,6 +107,7 @@ export const homeMeta: Record<Lang, { title: string; description: string }> = {
   pl: plShared,
   sl: slShared,
   fr: frShared,
+  es: esShared,
 };
 
 /** "Open the map" call-to-action label per language. */
@@ -108,6 +121,7 @@ export const openMapLabel: Record<Lang, string> = {
   pl: 'Otwórz mapę',
   sl: 'Odpri zemljevid',
   fr: 'Ouvrir la carte',
+  es: 'Abrir el mapa',
 };
 
 /** Section heading ("Map features") per language for the homepage hub list. */
@@ -121,6 +135,7 @@ export const featuresLabel: Record<Lang, string> = {
   pl: 'Funkcje i warstwy mapy',
   sl: 'Funkcije in sloji zemljevida',
   fr: 'Fonctions et couches de la carte',
+  es: 'Funciones y capas del mapa',
 };
 
 /** Section heading for the manual's chapters: the app's own `mainMenu.manual`. */
@@ -134,6 +149,7 @@ export const manualLabel: Record<Lang, string> = {
   pl: 'Podręcznik',
   sl: 'Priročnik',
   fr: 'Manuel',
+  es: 'Manual',
 };
 
 /** A manual chapter as the homepage lists it. */

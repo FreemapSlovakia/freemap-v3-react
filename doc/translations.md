@@ -24,12 +24,14 @@ avoids grammatical gender ("Boli ste prihlásený" assumes a man).
 | `pl`     | neutral, impersonal         | Brak dostępu premium. · można… · Czy na pewno usunąć mapę? |
 | `hu`     | önözés                      | jelentkezzen be · Kérjük, ellenőrizze… · a fiókját         |
 | `sl`     | vikanje                     | Vaš položaj · Zdaj se lahko prijavite… · izberite          |
+| `es`     | `usted`                     | Introduzca un número · su cuenta · Inicie sesión primero   |
 
 - **Polish** avoids `Pan/Pani`, which reads stiffly in a UI. Rephrase without the
   pronoun; the plural `Państwo` only where nothing neutral works.
 - **Short button and menu labels** may stay bare imperatives or infinitives where
   that is the language's UI norm — `it` (Salva, Aggiungi), `pl` (Zapisz,
-  Kliknij), `sl` (Izberi, Shrani). Match the sibling labels in the same template.
+  Kliknij), `sl` (Izberi, Shrani), `es` (Guardar, Añadir). Match the sibling
+  labels in the same template.
 - **Search keywords** (`search.commands.keywords`) are what users type, not text
   addressed to them; they keep whatever verb form people search with.
 - **English** has no formal form; address the user as "you", plainly.

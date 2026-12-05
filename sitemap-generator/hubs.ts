@@ -33,6 +33,7 @@ export const hubs: Hub[] = [
       pl: 'Mapa podkładowa OpenStreetMap',
       sl: 'Osnovni zemljevid OpenStreetMap',
       fr: 'Fond de carte OpenStreetMap',
+      es: 'Mapa base de OpenStreetMap',
     },
     description: {
       sk: 'Podkladová vrstva OpenStreetMap na {brand} — štandardná celosvetová mapa OpenStreetMap. Posúvajte a približujte neustále aktualizované dáta OSM, plánujte trasy a prezerajte body záujmu.',
@@ -44,6 +45,7 @@ export const hubs: Hub[] = [
       pl: 'Warstwa podkładowa OpenStreetMap w {brand} — standardowa ogólnoświatowa mapa OpenStreetMap. Przesuwaj i przybliżaj stale aktualizowane dane OSM, planuj trasy i przeglądaj punkty zainteresowania.',
       sl: 'Osnovni sloj OpenStreetMap na {brand} — standardni svetovni zemljevid OpenStreetMap. Premikajte in približujte nenehno posodabljane podatke OSM, načrtujte poti in si oglejte točke zanimivosti.',
       fr: 'Couche de base OpenStreetMap sur {brand} — la carte OpenStreetMap standard du monde entier. Déplacez, zoomez et explorez des données OSM mises à jour en continu, planifiez des itinéraires et consultez les points d’intérêt.',
+      es: 'Capa base de OpenStreetMap en {brand}: el mapa mundial estándar de OpenStreetMap. Desplace, amplíe y explore datos de OSM actualizados de forma continua, planifique rutas y consulte puntos de interés.',
     },
   },
   {
@@ -58,6 +60,7 @@ export const hubs: Hub[] = [
       pl: 'Mapa lotnicza i satelitarna',
       sl: 'Letalski in satelitski zemljevid',
       fr: 'Carte aérienne et satellite',
+      es: 'Mapa aéreo y satelital',
     },
     description: {
       sk: 'Letecká mapa na {brand} — detailné štátne ortofoto Slovenska a Česka (od priblíženia 20 prémiové), inde celosvetové snímky Esri.',
@@ -69,6 +72,7 @@ export const hubs: Hub[] = [
       pl: 'Mapa lotnicza w {brand} — państwowa ortofotomapa Słowacji i Czech (od przybliżenia 20 premium), gdzie indziej zdjęcia Esri z całego świata.',
       sl: 'Letalski zemljevid na {brand} — podrobni državni ortofoto Slovaške in Češke (od približave 20 premium), drugod svetovni posnetki Esri.',
       fr: 'Carte aérienne sur {brand} — l’orthophoto nationale de Slovaquie et de Tchéquie (premium dès le zoom 20), ailleurs l’imagerie mondiale d’Esri.',
+      es: 'Mapa aéreo en {brand}: la ortofoto nacional detallada de Eslovaquia y Chequia (premium desde el zoom 20) y, en el resto, las imágenes mundiales de Esri.',
     },
   },
   {
@@ -83,6 +87,7 @@ export const hubs: Hub[] = [
       pl: 'Mapa transportu publicznego',
       sl: 'Zemljevid javnega prevoza',
       fr: 'Carte des transports en commun',
+      es: 'Mapa de transporte público',
     },
     description: {
       sk: 'Mapa verejnej dopravy na {brand} — vrstva ÖPNV zobrazujúca autobusové, električkové a vlakové linky a zastávky na základe dát OpenStreetMap (© MeMoMaps).',
@@ -94,6 +99,7 @@ export const hubs: Hub[] = [
       pl: 'Mapa transportu publicznego w {brand} — warstwa ÖPNV pokazująca linie i przystanki autobusowe, tramwajowe i kolejowe na podstawie danych OpenStreetMap (© MeMoMaps).',
       sl: 'Zemljevid javnega prevoza na {brand} — sloj ÖPNV s progami in postajališči avtobusov, tramvajev in vlakov na podlagi podatkov OpenStreetMap (© MeMoMaps).',
       fr: 'Carte des transports en commun sur {brand} — la couche ÖPNV montrant les lignes et arrêts de bus, tram et train à partir des données OpenStreetMap (© MeMoMaps).',
+      es: 'Mapa de transporte público en {brand}: la capa ÖPNV con líneas y paradas de autobús, tranvía y tren a partir de datos de OpenStreetMap (© MeMoMaps).',
     },
   },
   {
@@ -108,6 +114,7 @@ export const hubs: Hub[] = [
       pl: 'Wikipedia na mapie',
       sl: 'Wikipedija na zemljevidu',
       fr: 'Wikipédia sur la carte',
+      es: 'Wikipedia en el mapa',
     },
     description: {
       sk: 'Prekryv Wikipédia na {brand} — objavujte okolité miesta s článkami na Wikipédii zobrazené ako značky priamo v mape.',
@@ -119,6 +126,7 @@ export const hubs: Hub[] = [
       pl: 'Warstwa Wikipedii w {brand} — odkrywaj pobliskie miejsca opisane w Wikipedii, pokazywane jako znaczniki bezpośrednio na mapie.',
       sl: 'Sloj Wikipedije na {brand} — odkrijte bližnje kraje s članki na Wikipediji, prikazane kot oznake neposredno na zemljevidu.',
       fr: 'Calque Wikipédia sur {brand} — découvrez les lieux proches disposant d’un article Wikipédia, affichés en marqueurs directement sur la carte.',
+      es: 'Capa de Wikipedia en {brand}: lugares cercanos con artículo en Wikipedia, mostrados como marcadores directamente en el mapa.',
     },
   },
   {
@@ -133,6 +141,7 @@ export const hubs: Hub[] = [
       pl: 'Wydarzenia na mapie',
       sl: 'Dogodki na zemljevidu',
       fr: 'Événements sur la carte',
+      es: 'Eventos en el mapa',
     },
     description: {
       sk: 'Akcie na {brand} — túry, vyjazdy a iné výlety v mape, filtrované podľa dátumu, miesta, dopravy, náročnosti a dĺžky. Pridať akciu môže každý prihlásený, aj s trasou.',
@@ -144,6 +153,7 @@ export const hubs: Hub[] = [
       pl: 'Wydarzenia w {brand} — wędrówki, wycieczki rowerowe i inne wyjścia na mapie, filtrowane według daty, miejsca, środka transportu, trudności i długości. Każdy zalogowany może dodać własne, z trasą.',
       sl: 'Dogodki na {brand} — pohodi, kolesarjenja in drugi izleti na zemljevidu, filtrirani po datumu, kraju, prevozu, zahtevnosti in dolžini. Vsak prijavljeni lahko doda svojega, s potjo.',
       fr: 'Événements sur {brand} — randonnées, sorties à vélo et autres excursions sur la carte, filtrées par date, lieu, moyen de transport, difficulté et longueur. Toute personne connectée peut en ajouter, avec son itinéraire.',
+      es: 'Eventos en {brand}: excursiones, salidas en bici y otras actividades en el mapa, filtradas por fecha, lugar, medio de transporte, dificultad y longitud. Cualquier persona con sesión iniciada puede añadir uno, con su ruta.',
     },
   },
   {
@@ -158,6 +168,7 @@ export const hubs: Hub[] = [
       pl: 'Uwagi OSM na mapie',
       sl: 'Opombe OSM na zemljevidu',
       fr: 'Notes OSM sur la carte',
+      es: 'Notas de OSM en el mapa',
     },
     description: {
       sk: 'Poznámky OpenStreetMap na {brand} — chyby a podnety hlásené k mape, s ich komentármi, priamo v mape. Otvorte poznámku na osm.org, v JOSM alebo v iD a vyriešte ju.',
@@ -169,6 +180,7 @@ export const hubs: Hub[] = [
       pl: 'Uwagi OpenStreetMap w {brand} — zgłoszone błędy i sugestie dotyczące mapy, z komentarzami, bezpośrednio na mapie. Uwagę można otworzyć na osm.org, w JOSM lub w iD i ją rozwiązać.',
       sl: 'Opombe OpenStreetMap na {brand} — prijavljene napake in predlogi za zemljevid, s komentarji, neposredno na zemljevidu. Opombo odprite na osm.org, v JOSM ali v iD in jo razrešite.',
       fr: 'Notes OpenStreetMap sur {brand} — erreurs et suggestions signalées sur la carte, avec leurs commentaires, directement sur la carte. Ouvrez une note sur osm.org, dans JOSM ou dans iD pour la résoudre.',
+      es: 'Notas de OpenStreetMap en {brand}: errores del mapa y sugerencias comunicados por la gente, con sus comentarios, directamente en el mapa. Abra una nota en osm.org, en JOSM o en iD para resolverla.',
     },
   },
   {
@@ -183,6 +195,7 @@ export const hubs: Hub[] = [
       pl: 'Zdjęcia społeczności i Wikimedia Commons',
       sl: 'Fotografije skupnosti in Wikimedia Commons',
       fr: 'Photos de la communauté et de Wikimedia Commons',
+      es: 'Fotos de la comunidad y de Wikimedia Commons',
     },
     description: {
       sk: 'Fotografie na {brand} — vyše 700 000 fotografií od komunity a vyše 30 miliónov geolokalizovaných fotografií z Wikimedia Commons ako značky v mape; filtrujte, hodnoťte, komentujte a pridávajte vlastné.',
@@ -194,6 +207,7 @@ export const hubs: Hub[] = [
       pl: 'Zdjęcia w {brand} — ponad 700 000 zdjęć społeczności i ponad 30 milionów geolokalizowanych zdjęć z Wikimedia Commons jako znaczniki na mapie; filtrowanie, ocenianie, komentarze i dodawanie własnych.',
       sl: 'Fotografije na {brand} — več kot 700.000 fotografij skupnosti in več kot 30 milijonov geolociranih fotografij iz Wikimedia Commons kot oznake na zemljevidu; filtrirajte, ocenjujte, komentirajte in dodajte svoje.',
       fr: 'Photos sur {brand} — plus de 700 000 photos de la communauté et plus de 30 millions de photos géolocalisées de Wikimedia Commons en marqueurs sur la carte ; filtrez, notez, commentez et ajoutez les vôtres.',
+      es: 'Fotos en {brand}: más de 700 000 fotos de la comunidad y más de 30 millones de fotos geoetiquetadas de Wikimedia Commons como marcadores en el mapa; fíltrelas, valórelas, coméntelas y suba las suyas.',
     },
   },
   {
@@ -208,6 +222,7 @@ export const hubs: Hub[] = [
       pl: 'Radar pogodowy',
       sl: 'Vremenski radar',
       fr: 'Radar météo',
+      es: 'Radar meteorológico',
     },
     description: {
       sk: 'Animovaný zrážkový radar na {brand} — prehrajte dážď a sneh nad Európou (EUMETNET OPERA). Prémium: šesť hodín späť a predpoveď.',
@@ -219,6 +234,7 @@ export const hubs: Hub[] = [
       pl: 'Animowany radar opadów w {brand} — deszcz i śnieg nad Europą (EUMETNET OPERA). Premium: sześć godzin wstecz i prognoza.',
       sl: 'Animiran padavinski radar na {brand} — dež in sneg nad Evropo (EUMETNET OPERA). Premium: šest ur nazaj in napoved.',
       fr: 'Radar de précipitations animé sur {brand} — pluie et neige sur l’Europe (EUMETNET OPERA). Premium : six heures et une prévision.',
+      es: 'Radar de precipitación animado en {brand}: lluvia y nieve sobre Europa (EUMETNET OPERA). Premium: seis horas atrás y una previsión.',
     },
   },
   {
@@ -233,6 +249,7 @@ export const hubs: Hub[] = [
       pl: 'Analiza widoczności: co widać',
       sl: 'Analiza vidnosti: kaj je vidno',
       fr: 'Bassin de visibilité : ce que l’on voit',
+      es: 'Cuenca visual: lo que se ve',
     },
     description: {
       sk: 'Viditeľnosť na {brand} — vyberte bod a uvidíte, ktorý terén je odtiaľ vidieť. Holý terén: lesy a budovy sa nezapočítavajú.',
@@ -244,6 +261,7 @@ export const hubs: Hub[] = [
       pl: 'Widoczność w {brand} — wskaż punkt i zobacz, który teren jest z niego widoczny. Goła ziemia: bez lasów i budynków.',
       sl: 'Vidnost na {brand} — izberite točko in poglejte, katera tla so vidna. Golo površje: brez gozdov in stavb.',
       fr: 'Visibilité sur {brand} — choisissez un point et voyez quel sol est visible. Terrain nu : ni forêts ni bâtiments.',
+      es: 'Cuenca visual en {brand}: elija un punto y vea qué terreno es visible desde él. Terreno desnudo: no cuenta bosques ni edificios.',
     },
   },
   {
@@ -258,6 +276,7 @@ export const hubs: Hub[] = [
       pl: 'Słowacka mapa katastralna',
       sl: 'Slovaški katastrski zemljevid',
       fr: 'Cadastre slovaque',
+      es: 'Mapa catastral eslovaco',
     },
     description: {
       sk: 'Prekryv katastra na {brand} — hranice a čísla parciel na Slovensku (© GKÚ) nad mapou. Od priblíženia 15 prémiové.',
@@ -269,6 +288,7 @@ export const hubs: Hub[] = [
       pl: 'Warstwa katastru w {brand} — granice i numery słowackich działek (© GKÚ) na mapie. Od przybliżenia 15 premium.',
       sl: 'Katastrski sloj na {brand} — meje in številke slovaških parcel (© GKÚ) čez zemljevid. Od približave 15 premium.',
       fr: 'Calque cadastral sur {brand} — limites et numéros des parcelles slovaques (© GKÚ). Premium dès le zoom 15.',
+      es: 'Capa catastral en {brand}: límites y números de las parcelas eslovacas (© GKÚ) sobre el mapa. Premium desde el zoom 15.',
     },
   },
   // ---- Tools ----
@@ -284,6 +304,7 @@ export const hubs: Hub[] = [
       pl: 'Planer tras',
       sl: 'Načrtovalnik poti',
       fr: 'Calculateur d’itinéraire',
+      es: 'Planificador de rutas',
     },
     description: {
       sk: 'Plánovač trás na {brand} — naplánujte pešie, turistické, cyklistické, horské a automobilové trasy pomocou smerovania GraphHopper a OSRM, s viacerými prechodmi, okruhmi a izochrónami, a exportujte do GPX.',
@@ -295,6 +316,7 @@ export const hubs: Hub[] = [
       pl: 'Planer tras w {brand} — zaplanuj trasy piesze, turystyczne, rowerowe, górskie i samochodowe z routingiem GraphHopper i OSRM, z wieloma punktami pośrednimi, pętlami i izochronami, a potem wyeksportuj do GPX.',
       sl: 'Načrtovalnik poti na {brand} — načrtujte peš, pohodniške, kolesarske, gorskokolesarske in avtomobilske poti z usmerjanjem GraphHopper in OSRM, z več vmesnimi točkami, krožnimi potmi in izokronami, nato izvozite v GPX.',
       fr: 'Calculateur d’itinéraire sur {brand} — planifiez des parcours à pied, de randonnée, à vélo, en VTT et en voiture avec le routage GraphHopper et OSRM, avec plusieurs étapes, boucles et isochrones, puis exportez en GPX.',
+      es: 'Planificador de rutas en {brand}: rutas a pie, de senderismo, en bici, en BTT y en coche con el enrutamiento de GraphHopper y OSRM, varios puntos de paso, rutas circulares e isócronas, con exportación a GPX.',
     },
   },
   {
@@ -309,6 +331,7 @@ export const hubs: Hub[] = [
       pl: 'Rysowanie i pomiary',
       sl: 'Risanje in merjenje',
       fr: 'Dessin et mesure',
+      es: 'Dibujo y medición',
     },
     description: {
       sk: 'Kreslenie a meranie na {brand} — kreslite body, čiary a polygóny v mape, merajte vzdialenosť, plochu, výšku a azimut, zobrazujte výškové profily a štýlujte svoje poznámky.',
@@ -320,6 +343,7 @@ export const hubs: Hub[] = [
       pl: 'Rysowanie i pomiary w {brand} — rysuj punkty, linie i wielokąty na mapie, mierz odległość, powierzchnię, wysokość i azymut, oglądaj profile wysokościowe i nadawaj styl swoim adnotacjom.',
       sl: 'Risanje in merjenje na {brand} — rišite točke, črte in poligone na zemljevidu, merite razdaljo, površino, nadmorsko višino in azimut, si oglejte višinske profile in oblikujte svoje oznake.',
       fr: 'Dessin et mesure sur {brand} — tracez des points, lignes et polygones sur la carte, mesurez distance, surface, altitude et azimut, consultez les profils altimétriques et stylisez vos annotations.',
+      es: 'Dibujo y medición en {brand}: puntos, líneas y polígonos en el mapa, medición de distancia, superficie, altitud y azimut, perfiles de altitud y estilos propios para las anotaciones.',
     },
   },
   {
@@ -334,6 +358,7 @@ export const hubs: Hub[] = [
       pl: 'Punkty zainteresowania (POI)',
       sl: 'Točke zanimivosti (POI)',
       fr: 'Points d’intérêt (POI)',
+      es: 'Puntos de interés (PDI)',
     },
     description: {
       sk: 'Body záujmu na {brand} — vyhľadávajte a zobrazujte POI podľa kategórie (ubytovanie, jedlo, obchody, turistika, prírodné prvky a ďalšie) ako ikony v mape.',
@@ -345,6 +370,7 @@ export const hubs: Hub[] = [
       pl: 'Punkty zainteresowania w {brand} — wyszukuj i wyświetlaj POI według kategorii (noclegi, jedzenie, sklepy, turystyka, obiekty przyrodnicze i inne) jako ikony na mapie.',
       sl: 'Točke zanimivosti na {brand} — iščite in prikazujte POI po kategorijah (nastanitve, hrana, trgovine, turizem, naravne značilnosti in drugo) kot ikone na zemljevidu.',
       fr: 'Points d’intérêt sur {brand} — recherchez et affichez les POI par catégorie (hébergement, restauration, commerces, tourisme, éléments naturels et plus) sous forme d’icônes sur la carte.',
+      es: 'Puntos de interés en {brand}: busque y muestre PDI por categoría (alojamiento, comida, tiendas, turismo, elementos naturales y más) como iconos en el mapa.',
     },
   },
   {
@@ -359,6 +385,7 @@ export const hubs: Hub[] = [
       pl: 'Szczegóły mapy',
       sl: 'Podrobnosti zemljevida',
       fr: 'Détails de la carte',
+      es: 'Detalles del mapa',
     },
     description: {
       sk: 'Detaily mapy na {brand} — kliknite na ľubovoľné miesto a získajte jeho adresu, okolité prvky a administratívne a geografické oblasti, ktoré ho obsahujú, s odkazmi na OpenStreetMap.',
@@ -370,6 +397,7 @@ export const hubs: Hub[] = [
       pl: 'Szczegóły mapy w {brand} — kliknij dowolne miejsce, aby poznać jego adres, pobliskie obiekty oraz obszary administracyjne i geograficzne, które je zawierają, z odnośnikami do OpenStreetMap.',
       sl: 'Podrobnosti zemljevida na {brand} — kliknite katero koli mesto in poizvedite po njegovem naslovu, bližnjih objektih ter upravnih in geografskih območjih, ki ga vsebujejo, s povezavami na OpenStreetMap.',
       fr: 'Détails de la carte sur {brand} — cliquez n’importe où pour obtenir l’adresse, les éléments proches et les zones administratives et géographiques qui contiennent ce point, avec des liens vers OpenStreetMap.',
+      es: 'Detalles del mapa en {brand}: haga clic en cualquier lugar para consultar su dirección, los elementos cercanos y las áreas administrativas y geográficas que lo contienen, con enlaces a OpenStreetMap.',
     },
   },
   {
@@ -384,6 +412,7 @@ export const hubs: Hub[] = [
       pl: 'Zmiany w OpenStreetMap',
       sl: 'Spremembe v OpenStreetMap',
       fr: 'Modifications OpenStreetMap',
+      es: 'Cambios en OpenStreetMap',
     },
     description: {
       sk: 'Zmeny OpenStreetMap na {brand} — prezerajte nedávne úpravy OSM v mape podľa časového obdobia a autora a preskúmajte ktorýkoľvek changeset: čo vytvoril, zmenil a zmazal, vykreslené v mape, s tagmi každého prvku pred zmenou a po nej.',
@@ -395,6 +424,7 @@ export const hubs: Hub[] = [
       pl: 'Zmiany OpenStreetMap w {brand} — przeglądanie na mapie ostatnich edycji OSM według okresu i autora oraz wgląd w dowolny zestaw zmian: co utworzył, zmienił i usunął, narysowane na mapie, z tagami każdego elementu przed zmianą i po niej.',
       sl: 'Spremembe OpenStreetMap na {brand} — prebrskajte nedavna urejanja OSM na zemljevidu po časovnem obdobju in avtorju ter preglejte katerokoli množico sprememb: kaj je ustvarila, spremenila in izbrisala, narisano na zemljevidu, z oznakami vsakega elementa pred spremembo in po njej.',
       fr: 'Modifications OpenStreetMap sur {brand} — parcourez sur la carte les éditions OSM récentes par période et par auteur, et examinez n’importe quel changeset : ce qu’il a créé, modifié et supprimé, tracé sur la carte, avec les tags de chaque élément avant et après.',
+      es: 'Cambios en OpenStreetMap en {brand}: ediciones recientes de OSM en el mapa por periodo y autor, y el detalle de cualquier changeset: lo que creó, modificó y eliminó, dibujado en el mapa, con las etiquetas de cada elemento antes y después.',
     },
   },
   {
@@ -409,6 +439,7 @@ export const hubs: Hub[] = [
       pl: 'Toposkop (tablica orientacyjna)',
       sl: 'Toposkop (orientacijska tabla)',
       fr: 'Toposcope (table d’orientation)',
+      es: 'Toposcopio (mesa de orientación)',
     },
     description: {
       sk: 'Toposkop na {brand} — nakreslite v mape orientačnú tabuľu: ružicu s pomenovaným lúčom ku každému bodu, ktorý uvádza smer, vzdialenosť a nadmorskú výšku.',
@@ -420,6 +451,7 @@ export const hubs: Hub[] = [
       pl: 'Toposkop w {brand} — narysuj na mapie tablicę orientacyjną: różę wiatrów z nazwanym promieniem do każdego punktu, podającym kierunek, odległość i wysokość.',
       sl: 'Toposkop na {brand} — na zemljevid narišite orientacijsko tablo: vetrovnico z imenovanim žarkom do vsake točke, ki navaja smer, razdaljo in nadmorsko višino.',
       fr: 'Toposcope sur {brand} — dessinez une table d’orientation : une rose des vents avec un rayon nommé vers chaque point, indiquant direction, distance et altitude.',
+      es: 'Toposcopio en {brand}: una mesa de orientación, con una rosa de los vientos en un punto dibujado y un rayo con nombre hacia cada otro punto que indica dirección, distancia y altitud.',
     },
   },
   {
@@ -434,6 +466,7 @@ export const hubs: Hub[] = [
       pl: 'Śledzenie GPS na żywo',
       sl: 'Sledenje GPS v živo',
       fr: 'Suivi GPS en direct',
+      es: 'Seguimiento GPS en directo',
     },
     description: {
       sk: 'Živé sledovanie na {brand} — sledujte zariadenia v mape v reálnom čase a zdieľajte svoju polohu tokenom. Funguje s OsmAnd, Locus, Traccar a podobnými.',
@@ -445,6 +478,7 @@ export const hubs: Hub[] = [
       pl: 'Śledzenie na żywo w {brand} — obserwuj urządzenia na mapie w czasie rzeczywistym i udostępniaj swoją pozycję tokenem. Działa z OsmAnd, Locus, Traccar i podobnymi.',
       sl: 'Sledenje v živo na {brand} — spremljajte naprave na zemljevidu v realnem času in delite svoj položaj z žetonom. Deluje z OsmAnd, Locus, Traccar in podobnimi.',
       fr: 'Suivi en direct sur {brand} — suivez des appareils sur la carte en temps réel et partagez votre position par jeton. Compatible OsmAnd, Locus, Traccar et similaires.',
+      es: 'Seguimiento en directo en {brand}: siga dispositivos en el mapa en tiempo real y comparta su posición mediante un token. Funciona con OsmAnd, Locus, Traccar y rastreadores similares.',
     },
   },
   {
@@ -459,6 +493,7 @@ export const hubs: Hub[] = [
       pl: 'Przeglądarka GPX: ślady i dane',
       sl: 'Pregledovalnik GPX: sledi in podatki',
       fr: 'Visionneuse GPX : traces et données',
+      es: 'Visor de GPX: tracks y datos',
     },
     description: {
       sk: 'Otvorte GPX na {brand} — načítajte do mapy GPX, KML, KMZ, TCX, GeoJSON či Shapefile, pozrite si vzdialenosť, čas a výškový profil, zafarbite trasu a znova ju exportujte.',
@@ -470,6 +505,7 @@ export const hubs: Hub[] = [
       pl: 'Otwórz plik GPX w {brand} — wczytaj GPX, KML, KMZ, TCX, GeoJSON lub Shapefile na mapę, zobacz dystans, czas i profil wysokościowy, pokoloruj ślad i wyeksportuj go ponownie.',
       sl: 'Odprite GPX na {brand} — naložite GPX, KML, KMZ, TCX, GeoJSON ali Shapefile, si oglejte razdaljo, trajanje in višinski profil, obarvajte sled in jo znova izvozite.',
       fr: 'Ouvrez un GPX sur {brand} — chargez GPX, KML, KMZ, TCX, GeoJSON ou Shapefile, consultez distance, durée et profil altimétrique, colorez la trace et réexportez-la.',
+      es: 'Abra un archivo GPX en {brand}: cargue GPX, KML, KMZ, TCX, GeoJSON o Shapefile en el mapa, vea distancia, duración y perfil de altitud, coloree el track y vuelva a exportarlo.',
     },
   },
   {
@@ -484,6 +520,7 @@ export const hubs: Hub[] = [
       pl: 'Panorama terenu 360°',
       sl: '360-stopinjska panorama terena',
       fr: 'Panorama 360° du relief',
+      es: 'Panorama de 360° del terreno',
     },
     description: {
       sk: 'Panoráma terénu na {brand} — 360° výhľad z ľubovoľného bodu s pomenovanými vrcholmi. Holý terén: bez lesov a budov.',
@@ -495,6 +532,7 @@ export const hubs: Hub[] = [
       pl: 'Panorama terenu w {brand} — widok 360° z dowolnego punktu, z nazwanymi szczytami. Goła ziemia: bez lasów i budynków.',
       sl: 'Panorama terena na {brand} — 360-stopinjski pogled s poljubne točke, s poimenovanimi vrhovi. Golo površje: brez gozdov in stavb.',
       fr: 'Panorama du relief sur {brand} — la vue à 360° depuis tout point, sommets nommés. Terrain nu : ni forêts ni bâtiments.',
+      es: 'Panorama del terreno en {brand}: la vista de 360° desde cualquier punto, con las cumbres nombradas. Terreno desnudo: sin bosques ni edificios.',
     },
   },
   // ---- Dialogs ----
@@ -510,6 +548,7 @@ export const hubs: Hub[] = [
       pl: 'Eksport mapy do obrazu lub PDF',
       sl: 'Izvoz zemljevida v sliko ali PDF',
       fr: 'Export de la carte en image ou PDF',
+      es: 'Exportar el mapa a imagen o PDF',
     },
     description: {
       sk: 'Export mapy na {brand} — exportujte mapu ako JPEG, PNG, PDF alebo SVG vo zvolenom rozlíšení, voliteľne s vrstevnicami, tieňovaným reliéfom, trasami, kresbou a naplánovanými trasami, pripravené na tlač.',
@@ -521,6 +560,7 @@ export const hubs: Hub[] = [
       pl: 'Eksport mapy w {brand} — wyeksportuj mapę jako JPEG, PNG, PDF lub SVG w wybranej rozdzielczości, opcjonalnie z poziomicami, cieniowaniem rzeźby, szlakami, rysunkiem i zaplanowanymi trasami, gotową do druku.',
       sl: 'Izvoz zemljevida na {brand} — izvozite zemljevid kot JPEG, PNG, PDF ali SVG v izbrani ločljivosti, po želji s plastnicami, senčenim reliefom, potmi, risbo in načrtovanimi potmi, pripravljen za tisk.',
       fr: 'Export de la carte sur {brand} — exportez la carte en JPEG, PNG, PDF ou SVG à la résolution choisie, avec en option courbes de niveau, ombrage du relief, sentiers, dessin et itinéraires planifiés, prête à imprimer.',
+      es: 'Exportación del mapa en {brand}: el mapa en JPEG, PNG, PDF o SVG con la resolución elegida, opcionalmente con curvas de nivel, relieve sombreado, senderos, dibujos y rutas planificadas, listo para imprimir.',
     },
   },
   {
@@ -535,6 +575,7 @@ export const hubs: Hub[] = [
       pl: 'Eksport danych mapy (GPX, GeoJSON)',
       sl: 'Izvoz podatkov zemljevida (GPX, GeoJSON)',
       fr: 'Export des données de la carte (GPX, GeoJSON)',
+      es: 'Exportar datos del mapa (GPX, GeoJSON)',
     },
     description: {
       sk: 'Export mapových dát na {brand} — exportujte svoje trasy, body záujmu, fotografie, kresby, živé záznamy a GPX dáta ako GPX alebo GeoJSON, alebo ich odošlite do Google Drive, Dropboxu či Garmin Connect.',
@@ -546,6 +587,7 @@ export const hubs: Hub[] = [
       pl: 'Eksport danych mapy w {brand} — wyeksportuj swoje trasy, punkty zainteresowania, zdjęcia, rysunki, ślady na żywo i dane GPX jako GPX lub GeoJSON albo wyślij je do Google Drive, Dropboksa czy Garmin Connect.',
       sl: 'Izvoz podatkov zemljevida na {brand} — izvozite svoje poti, točke zanimivosti, fotografije, risbe, žive sledi in podatke GPX kot GPX ali GeoJSON ali jih pošljite v Google Drive, Dropbox ali Garmin Connect.',
       fr: 'Export des données sur {brand} — exportez vos itinéraires, points d’intérêt, photos, dessins, traces en direct et données GPX en GPX ou GeoJSON, ou envoyez-les vers Google Drive, Dropbox ou Garmin Connect.',
+      es: 'Exportación de datos en {brand}: rutas, puntos de interés, fotos, dibujos, tracks en directo y datos GPX en GPX o GeoJSON, o enviados a Google Drive, Dropbox o Garmin Connect.',
     },
   },
   {
@@ -560,6 +602,7 @@ export const hubs: Hub[] = [
       pl: 'Osadzenie mapy',
       sl: 'Vgradnja zemljevida',
       fr: 'Intégrer la carte',
+      es: 'Insertar el mapa',
     },
     description: {
       sk: 'Vloženie mapy z {brand} — vygenerujte iframe a umiestnite interaktívnu turistickú mapu na vlastnú stránku s nastaviteľnou veľkosťou a ovládacími prvkami.',
@@ -571,6 +614,7 @@ export const hubs: Hub[] = [
       pl: 'Osadzenie mapy z {brand} — wygeneruj iframe, aby umieścić interaktywną mapę outdoorową na własnej stronie, z konfigurowalnym rozmiarem i elementami sterującymi.',
       sl: 'Vgradnja zemljevida z {brand} — ustvarite iframe in postavite interaktivni pohodniški zemljevid na svojo spletno stran, z nastavljivo velikostjo in kontrolniki.',
       fr: 'Intégrer la carte de {brand} — générez une iframe pour placer une carte outdoor interactive sur votre propre site, avec taille et contrôles configurables.',
+      es: 'Inserte el mapa de {brand}: genere un iframe para poner un mapa interactivo de exterior en su propio sitio web, con tamaño y controles configurables.',
     },
   },
   {
@@ -585,6 +629,7 @@ export const hubs: Hub[] = [
       pl: 'Eksport map offline (MBTiles)',
       sl: 'Izvoz zemljevidov brez povezave (MBTiles)',
       fr: 'Export de cartes hors ligne (MBTiles)',
+      es: 'Exportar mapas sin conexión (MBTiles)',
     },
     description: {
       sk: 'Export offline máp na {brand} — stiahnite oblasti mapy ako MBTiles či SQLiteDB pre GPS aplikácie. Platí sa kreditmi.',
@@ -596,6 +641,7 @@ export const hubs: Hub[] = [
       pl: 'Eksport map offline w {brand} — obszary mapy jako MBTiles lub SQLiteDB do aplikacji GPS. Płatne kredytami.',
       sl: 'Izvoz zemljevidov brez povezave na {brand} — območja kot MBTiles ali SQLiteDB za aplikacije GPS. Plača se s krediti.',
       fr: 'Export de cartes hors ligne sur {brand} — zones en MBTiles ou SQLiteDB pour les applis GPS. Payant en crédits.',
+      es: 'Exportación de mapas sin conexión en {brand}: descargue zonas del mapa en MBTiles o SQLiteDB para aplicaciones GPS. Se paga con créditos.',
     },
   },
   {
@@ -610,6 +656,7 @@ export const hubs: Hub[] = [
       pl: 'Legenda mapy',
       sl: 'Legenda zemljevida',
       fr: 'Légende de la carte',
+      es: 'Leyenda del mapa',
     },
     description: {
       sk: 'Legenda mapy na {brand} — čo znamená každá značka, čiara a farba na turistickej mape: značenie trás, povrch a náročnosť ciest, chránené územia a body záujmu.',
@@ -621,6 +668,7 @@ export const hubs: Hub[] = [
       pl: 'Legenda mapy w {brand} — co oznacza każdy symbol, linia i kolor na mapie outdoorowej: oznakowanie szlaków, nawierzchnia i trudność, obszary chronione i punkty zainteresowania.',
       sl: 'Legenda zemljevida na {brand} — kaj pomenijo znaki, črte in barve na pohodniškem zemljevidu: označbe poti, podlaga in zahtevnost, zavarovana območja in točke zanimivosti.',
       fr: 'Légende de la carte sur {brand} — ce que signifient symboles, traits et couleurs de la carte outdoor : balisage, revêtement et difficulté, espaces protégés et points d’intérêt.',
+      es: 'Leyenda del mapa en {brand}: qué significa cada símbolo, línea y color del mapa de exterior: señalización de senderos, firme y dificultad de los caminos, espacios protegidos y puntos de interés.',
     },
   },
   {
@@ -635,6 +683,7 @@ export const hubs: Hub[] = [
       pl: 'Dodanie własnej warstwy mapy',
       sl: 'Dodajanje lastnega sloja zemljevida',
       fr: 'Ajouter votre propre couche de carte',
+      es: 'Añadir una capa de mapa propia',
     },
     description: {
       sk: 'Vlastné mapy na {brand} — pridajte si vlastnú dlaždicovú, WMS alebo vektorovú vrstvu podľa URL a používajte ju ako podklad či prekryv, s vlastným názvom, ikonou a priblížením.',
@@ -646,6 +695,7 @@ export const hubs: Hub[] = [
       pl: 'Mapy własne w {brand} — dodaj własną warstwę kaflową, WMS lub wektorową przez URL i używaj jej jako podkładu lub nakładki, z własną nazwą, ikoną i zakresem przybliżenia.',
       sl: 'Zemljevidi po meri na {brand} — dodajte svoj tlakovani, WMS ali vektorski sloj prek URL in ga uporabljajte kot podlago ali prekrivni sloj, z lastnim imenom, ikono in približavo.',
       fr: 'Cartes personnalisées sur {brand} — ajoutez votre couche tuilée, WMS ou vectorielle par URL et utilisez-la comme fond ou calque, avec nom, icône et plage de zoom propres.',
+      es: 'Mapas personalizados en {brand}: añada su propia capa de teselas, WMS o vectorial por URL y úsela como mapa base o capa superpuesta, con nombre, icono y rango de zoom propios.',
     },
   },
   {
@@ -660,6 +710,7 @@ export const hubs: Hub[] = [
       pl: 'Mapy offline w przeglądarce',
       sl: 'Zemljevidi brez povezave v brskalniku',
       fr: 'Cartes hors ligne dans le navigateur',
+      es: 'Mapas sin conexión en el navegador',
     },
     description: {
       sk: 'Offline mapy na {brand} — uložte oblasti mapy do prehliadača a používajte ich bez pripojenia; netreba inú aplikáciu.',
@@ -671,6 +722,7 @@ export const hubs: Hub[] = [
       pl: 'Mapy offline w {brand} — zapisz obszary mapy w przeglądarce i używaj ich bez połączenia; nie trzeba innej aplikacji.',
       sl: 'Zemljevidi brez povezave na {brand} — shranite območja v brskalnik in jih uporabljajte brez povezave; druge aplikacije ni treba.',
       fr: 'Cartes hors ligne sur {brand} — mettez des zones en cache dans le navigateur et utilisez-les sans connexion ; aucune autre appli.',
+      es: 'Mapas sin conexión en {brand}: guarde zonas del mapa en la caché del navegador y úselas sin conexión, sin ninguna otra aplicación.',
     },
   },
   {
@@ -685,6 +737,7 @@ export const hubs: Hub[] = [
       pl: 'Dostęp premium',
       sl: 'Dostop premium',
       fr: 'Accès premium',
+      es: 'Acceso premium',
     },
     description: {
       sk: 'Prémium na {brand} — ročne: bez reklám, vyššie priblíženie vybraných vrstiev, presné výškové dáta, multimodálne trasy, všetky režimy zafarbenia, šesť hodín meteoradaru.',
@@ -696,6 +749,7 @@ export const hubs: Hub[] = [
       pl: 'Premium w {brand} — rocznie: bez reklam, wyższe przybliżenie wybranych warstw, dokładne dane wysokościowe, trasy multimodalne, wszystkie kolorowania, sześć godzin radaru.',
       sl: 'Premium na {brand} — letno: brez oglasov, višja približava izbranih slojev, natančni višinski podatki, večmodalne poti, vsi načini obarvanja, šest ur radarja.',
       fr: 'Premium sur {brand} — annuel : sans publicité, zoom plus élevé sur certaines couches, altitudes haute résolution, routage multimodal, toutes les colorisations, six heures de radar.',
+      es: 'Premium en {brand}: anual, sin anuncios, más zoom en capas seleccionadas, altitudes de alta resolución, enrutamiento multimodal, todos los modos de coloreado y seis horas de radar meteorológico.',
     },
   },
 ];

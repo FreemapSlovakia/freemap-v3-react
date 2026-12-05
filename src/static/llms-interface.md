@@ -21,7 +21,7 @@ Wherever the map is asked for a place — a saved place, a photo's location, an 
 ### UI Language switcher
 
 - Access: Main menu > Language
-- Available languages: Slovak, Czech, Hungarian, English, Polish, German, Italian, Slovenian, French
+- Available languages: Slovak, Czech, Hungarian, English, Polish, German, Italian, Slovenian, French, Spanish
 
 ### Account
 

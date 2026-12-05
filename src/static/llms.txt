@@ -19,7 +19,7 @@ Key facts:
 - Keeping and sharing: saved personal maps (opened on any device, shared by link, edited together, flagged for offline use), events with participants and discussion, live tracking of phones and GPS trackers with shareable watch links, GPS track recording on Android, embed code for other websites.
 - Export: GPX, GeoJSON, KML/KMZ (also to Google Drive, Dropbox and Garmin Connect); map images and documents as PDF, SVG, PNG, WebP and JPEG; offline maps as MBTiles/SQLiteDB; terrain models for 3D printing as STL, or 3MF with the route, drawings and landcover in colour.
 - Offline: an installable web app that starts and works without a connection, downloaded offline maps, tile caching while browsing.
-- UI in 9 languages: Slovak, Czech, English, German, Hungarian, Polish, Italian, Slovenian, French.
+- UI in 10 languages: Slovak, Czech, English, German, Hungarian, Polish, Italian, Slovenian, French, Spanish.
 - The application is a single-page application (SPA) and reflects its state in the URL; it registers WebMCP tools for AI agents in the browser.
 
 Only the summary and the deep-link reference are in this file. Everything else — the application's functions (the main-menu tools and modals) and the available map layers — is in the reference files listed below, one fetch each.

@@ -230,8 +230,9 @@ carried the ski/horse error for months and it propagated into two published post
       and announced to the French community. Follow-up: broaden to French-speaking
       outdoor communities (Belgium, CH-Romandy, Pyrenees).
 - [ ] (Optional) Ukrainian — Carpathians + diaspora.
-- [ ] Deferred: Spanish (Spain/LatAm only, peripheral — NOT a pan-Europe lever),
-      Dutch (speakers use English UI).
+- [x] **Spanish** UI added on request (#1139); Spain/LatAm only, peripheral — not a
+      pan-Europe lever, so no outreach planned.
+- [ ] Deferred: Dutch (speakers use English UI).
 - Note: adding a language is an ongoing cost (new `en.tsx` strings need translating);
   `translate-missing` skill fills `TODO translate` markers to keep the cost low.
 
@@ -341,7 +342,7 @@ front of readers already comparing tools, with no forum to cultivate.
 
 ## Current UI languages
 
-Slovak, Czech, Hungarian, English, Polish, German, Italian, French, Slovenian.
+Slovak, Czech, Hungarian, English, Polish, German, Italian, French, Slovenian, Spanish.
 Missing but relevant: **Ukrainian**.
 
 ## Existing promotion channels

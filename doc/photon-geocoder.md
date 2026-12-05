@@ -115,7 +115,7 @@ Weekly dumps: `https://download1.graphhopper.com/public/europe/`. We serve
           -data-dir /fm/data4/photon \
           -languages sk,cs,en,de,fr,it,hu,pl,sl,hr,sr,uk,ro,nl,es,pt
 
-The language list is the nine UI locales plus neighbours and larger markets for
+The language list is the ten UI locales plus neighbours and larger markets for
 freemap.eu. Widening it later costs a full re-import, so it is deliberately a
 superset. Photon has no resume for a stream import: if the import dies, delete
 `/fm/data4/photon/photon_data` and start over.
@@ -316,9 +316,9 @@ local name), but a language that was never imported is a hard **HTTP 400**:
     {"lang":[{"message":"Language is not supported. Supported are: default,
       de, pt, en, hr, it, fr, hu, es, cs, uk, sk, sl, pl, ro, nl, sr", ...}]}
 
-All nine UI locales (`sk en cs de fr it hu pl sl`) are inside that set. The app
-does not rely on that holding: `photonLang` in `photonResult.ts` carries the
-imported list and asks for `default` for anything else, so a tenth UI locale
+All ten UI locales (`sk en cs de fr it hu pl sl es`) are inside that set. The
+app does not rely on that holding: `photonLang` in `photonResult.ts` carries the
+imported list and asks for `default` for anything else, so a new UI locale
 degrades to local names instead of breaking search outright. **Keep that list in
 step with `-languages` on fm5** — widening it there costs a full re-import, and
 until both agree the new locale silently gets `default`.

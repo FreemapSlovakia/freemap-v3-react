@@ -12,6 +12,7 @@ const languageNames: Record<Language, string> = {
   it: 'Italiano',
   sl: 'Slovenščina',
   fr: 'Français',
+  es: 'Español',
 };
 
 // The flag's country code matches the language code for most languages; only
@@ -62,6 +63,7 @@ const usageRank: Record<Language, number> = {
   de: 6,
   fr: 7,
   sl: 8,
+  es: 9,
 };
 
 // English leads off freemap.sk, as in the submenu.

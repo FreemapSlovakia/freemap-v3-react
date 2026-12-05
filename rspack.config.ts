@@ -29,6 +29,7 @@ import {
 import csMessages from './src/translations/cs-shared.js';
 import deMessages from './src/translations/de-shared.js';
 import enMessages from './src/translations/en-shared.js';
+import esMessages from './src/translations/es-shared.js';
 import frMessages from './src/translations/fr-shared.js';
 import huMessages from './src/translations/hu-shared.js';
 import itMessages from './src/translations/it-shared.js';
@@ -226,6 +227,21 @@ const entryDocs: EntryDoc[] = [
       'Freemap est une carte gratuite de l’Europe basée sur les données OpenStreetMap, pour le quotidien, le plein air et le travail avancé avec les cartes',
     shortcutNames: ['Mes cartes', 'Planificateur d’itinéraire', 'Objets'],
     tagline: 'plus qu’une simple carte',
+  },
+  {
+    lang: 'es',
+    shared: esMessages,
+    errorHtml:
+      '<h1>No se ha podido iniciar la aplicación</h1>' +
+      '<p>Asegúrese de usar una versión actual de un navegador moderno (Google Chrome, Firefox, Safari, Opera, Edge, Chromium, Vivaldi, Brave, …).</p>',
+    nojsMessage:
+      'Esta aplicación necesita un navegador con JavaScript activado.',
+    loadingMessage: 'Cargando…',
+    skipNetworkMessage: 'Iniciar la versión guardada en el dispositivo',
+    appDescription:
+      'Freemap es un mapa gratuito de Europa basado en datos de OpenStreetMap, para el día a día, la naturaleza y el trabajo avanzado con mapas',
+    shortcutNames: ['Mis mapas', 'Planificador de rutas', 'Objetos'],
+    tagline: 'más que un simple mapa',
   },
 ];
 

@@ -74,8 +74,8 @@ Aerial `S` is worldwide (Esri), with the national orthophoto over it in `sk`+`cz
 
 **Objects/POI API and the Photon geocoder: Europe only.**
 
-**UI languages (9):** Slovak, Czech, Hungarian, English, Polish, German, Italian,
-Slovenian, French. Missing and relevant: Ukrainian; Spanish/Croatian/Nordic absent
+**UI languages (10):** Slovak, Czech, Hungarian, English, Polish, German, Italian,
+Slovenian, French, Spanish. Missing and relevant: Ukrainian; Croatian/Nordic absent
 despite hi-res terrain there.
 
 ## 3. Feature inventory
