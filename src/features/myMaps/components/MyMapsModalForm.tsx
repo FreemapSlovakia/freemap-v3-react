@@ -2,6 +2,7 @@ import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
 import {
+  FmDeleteButton,
   FmDismissButton,
   FmFooterButton,
   FmModalFooter,
@@ -34,6 +35,7 @@ import {
 import { myMapsTagsSelector } from '../model/selectors.js';
 import { loadMyMapsMessages } from '../translations/loadMyMapsMessages.js';
 import { useMyMapsMessages } from '../translations/useMyMapsMessages.js';
+import { useDeleteMap } from './useDeleteMap.js';
 
 type Props = {
   target?: MapListItem;
@@ -51,6 +53,8 @@ const UsersSchema = z.array(
 
 export function MyMapsModalForm({ target, onDone }: Props): ReactElement {
   const dispatch = useDispatch();
+
+  const deleteMap = useDeleteMap();
 
   const activeMap = useAppSelector((state) => state.myMaps.activeMap);
 
@@ -387,6 +391,17 @@ export function MyMapsModalForm({ target, onDone }: Props): ReactElement {
             disabled={!name || !online}
             icon={<FaSave />}
             label={mm?.save}
+          />
+        )}
+
+        {target && isOwnMap && (
+          <FmDeleteButton
+            disabled={!online}
+            onClick={async () => {
+              if (await deleteMap(target)) {
+                onDone();
+              }
+            }}
           />
         )}
 

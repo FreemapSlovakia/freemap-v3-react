@@ -26,6 +26,7 @@ import {
   type CustomMapKind,
 } from '@shared/components/CustomMapGlyph.js';
 import {
+  FmDeleteButton,
   FmDismissButton,
   FmFooterButton,
   FmModalFooter,
@@ -47,6 +48,7 @@ import { Alert } from 'react-bootstrap';
 import { FaCheck } from 'react-icons/fa';
 import { useDispatch, useStore } from 'react-redux';
 import { useMapSettingsMessages } from '../translations/useMapSettingsMessages.js';
+import { useCustomMapActions } from '../useCustomMapActions.js';
 import { CustomMapForm } from './CustomMapForm.js';
 import {
   type LayerVisibility,
@@ -115,6 +117,8 @@ export function CustomMapEditor({ request }: Props): ReactElement {
   const canSaveSettings = useCanSaveSettings();
 
   const dispatch = useDispatch();
+
+  const { deleteCustomMap, deletePreset } = useCustomMapActions();
 
   const store = useStore<RootState>();
 
@@ -402,6 +406,20 @@ export function CustomMapEditor({ request }: Props): ReactElement {
     </div>
   );
 
+  const editedPreset = presets.find((p) => p.id === request.edit);
+
+  const editedCustom = customLayers.find((d) => d.type === request.edit);
+
+  const handleDelete = async () => {
+    if (
+      editedPreset
+        ? await deletePreset(editedPreset)
+        : editedCustom && (await deleteCustomMap(editedCustom))
+    ) {
+      done();
+    }
+  };
+
   const formFooter = (onSave: () => void, canSave: boolean) => (
     <FmModalFooter>
       <FmFooterButton
@@ -411,6 +429,10 @@ export function CustomMapEditor({ request }: Props): ReactElement {
         icon={<FaCheck />}
         label={m?.general.save}
       />
+
+      {(editedPreset || editedCustom) && (
+        <FmDeleteButton onClick={handleDelete} disabled={!canSaveSettings} />
+      )}
 
       <OfflineBadge offline={!canSaveSettings} />
 

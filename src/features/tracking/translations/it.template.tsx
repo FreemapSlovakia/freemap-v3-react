@@ -29,6 +29,12 @@ const it: DeepPartialWithRequiredObjects<TrackingMessages> = {
         Nuovo dispositivo osservato <i>{name}</i>
       </>
     ),
+    delete: (name) => (
+      <>
+        Vuole davvero eliminare il dispositivo osservato <i>{name}</i>?
+      </>
+    ),
+    deleteTitle: 'Eliminazione dispositivo osservato',
     storageWarning:
       "Tenga presente che l'elenco dei dispositivi si riflette solo nell'URL della pagina. Se vuole salvarlo, usi la funzione 'Le mie mappe'.",
   },

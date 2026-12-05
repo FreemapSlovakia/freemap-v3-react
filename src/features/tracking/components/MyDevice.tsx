@@ -1,5 +1,4 @@
 import { useMessages } from '@features/l10n/l10nInjector.js';
-import { useConfirm } from '@shared/components/ModalProvider.js';
 import {
   Action,
   ActionDivider,
@@ -23,6 +22,7 @@ import { useDispatch } from 'react-redux';
 import { trackingActions } from '../model/actions.js';
 import type { Device as DeviceType } from '../model/types.js';
 import { useTrackingMessages } from '../translations/useTrackingMessages.js';
+import { useDeleteDevice } from './useTrackingDeletes.js';
 
 type Props = {
   device: DeviceType;
@@ -34,8 +34,6 @@ export function MyDevice({ device }: Props): ReactElement {
   const tm = useTrackingMessages();
 
   const dispatch = useDispatch();
-
-  const confirm = useConfirm();
 
   const dateFormat = useDateTimeFormat({
     year: 'numeric',
@@ -51,18 +49,12 @@ export function MyDevice({ device }: Props): ReactElement {
     dispatch(trackingActions.modifyDevice(device.id));
   }, [device.id, dispatch]);
 
-  const handleDelete = useCallback(async () => {
-    if (
-      await confirm({
-        title: tm?.devices.deleteTitle,
-        message: tm?.devices.delete(device.name),
-        confirmLabel: m?.general.delete,
-        confirmStyle: 'danger',
-      })
-    ) {
-      dispatch(trackingActions.deleteDevice(device.id));
-    }
-  }, [device.id, device.name, dispatch, confirm, m, tm]);
+  const deleteDevice = useDeleteDevice();
+
+  const handleDelete = useCallback(
+    () => deleteDevice(device),
+    [deleteDevice, device],
+  );
 
   const handleShowAccessTokens = useCallback(() => {
     dispatch(trackingActions.showAccessTokens(device.id));

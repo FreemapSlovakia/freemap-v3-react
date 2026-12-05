@@ -3,6 +3,7 @@ import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
 import { DateTime } from '@shared/components/DateTime.js';
 import {
+  FmDeleteButton,
   FmDismissButton,
   FmFooterButton,
   FmModalFooter,
@@ -22,6 +23,7 @@ import { shallowEqual, useDispatch } from 'react-redux';
 import { trackingActions } from '../model/actions.js';
 import type { TrackedDevice } from '../model/types.js';
 import { useTrackingMessages } from '../translations/useTrackingMessages.js';
+import { useDeleteTrackedDevice } from './useTrackingDeletes.js';
 
 export function TrackedDeviceForm(): ReactElement {
   const m = useMessages();
@@ -29,6 +31,8 @@ export function TrackedDeviceForm(): ReactElement {
   const tm = useTrackingMessages();
 
   const dispatch = useDispatch();
+
+  const deleteTrackedDevice = useDeleteTrackedDevice();
 
   const { device, forceNew, previousToken } = useAppSelector((state) => {
     const am = state.main.activeModal;
@@ -303,6 +307,16 @@ export function TrackedDeviceForm(): ReactElement {
           label={m?.general.save}
           kbd="Enter"
         />
+
+        {device && !forceNew && (
+          <FmDeleteButton
+            onClick={async () => {
+              if (await deleteTrackedDevice(device)) {
+                dispatch(setActiveModal({ type: 'tracking-watched' }));
+              }
+            }}
+          />
+        )}
 
         <FmDismissButton
           label={m?.general.cancel}

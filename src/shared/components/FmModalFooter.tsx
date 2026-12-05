@@ -1,3 +1,4 @@
+import { useMessages } from '@features/l10n/l10nInjector.js';
 import clsx from 'clsx';
 import {
   createContext,
@@ -11,7 +12,7 @@ import {
   useState,
 } from 'react';
 import { Button, type ButtonProps, Modal } from 'react-bootstrap';
-import { FaTimes } from 'react-icons/fa';
+import { FaTimes, FaTrash } from 'react-icons/fa';
 import { askBeforeClosing } from '../modalCloseGuard.js';
 import classes from './FmModalFooter.module.css';
 import { LongPressTooltip } from './LongPressTooltip.js';
@@ -206,6 +207,28 @@ function CollapsibleButton({
         </Button>
       )}
     </LongPressTooltip>
+  );
+}
+
+/** The footer's Delete, for what the form edits. */
+export function FmDeleteButton({
+  onClick,
+  disabled,
+}: {
+  onClick: () => void;
+  disabled?: boolean;
+}): ReactElement {
+  const m = useMessages();
+
+  return (
+    <CollapsibleButton
+      variant="danger"
+      icon={<FaTrash />}
+      label={m?.general.delete}
+      priority={0}
+      onClick={onClick}
+      disabled={disabled}
+    />
   );
 }
 

@@ -1,6 +1,7 @@
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
 import {
+  FmDeleteButton,
   FmDismissButton,
   FmFooterButton,
   FmModalFooter,
@@ -17,6 +18,7 @@ import { FaBullseye, FaCheck } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 import { trackingActions } from '../model/actions.js';
 import { useTrackingMessages } from '../translations/useTrackingMessages.js';
+import { useDeleteDevice } from './useTrackingDeletes.js';
 
 export function MyDeviceForm(): ReactElement {
   const m = useMessages();
@@ -26,6 +28,8 @@ export function MyDeviceForm(): ReactElement {
   const tm = useTrackingMessages();
 
   const dispatch = useDispatch();
+
+  const deleteDevice = useDeleteDevice();
 
   const device = useAppSelector((state) =>
     state.tracking.modifiedDeviceId
@@ -165,6 +169,17 @@ export function MyDeviceForm(): ReactElement {
           icon={<FaCheck />}
           label={m?.general.save}
         />
+
+        {device && (
+          <FmDeleteButton
+            disabled={!online}
+            onClick={async () => {
+              if (await deleteDevice(device)) {
+                dispatch(trackingActions.modifyDevice(undefined));
+              }
+            }}
+          />
+        )}
 
         <FmDismissButton
           label={m?.general.cancel}

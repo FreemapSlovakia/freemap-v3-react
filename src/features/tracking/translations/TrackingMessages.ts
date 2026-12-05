@@ -10,6 +10,8 @@ export type TrackingMessages = {
     desc: string;
     modifyTitle: (name: ReactNode) => JSX.Element;
     createTitle: (name: ReactNode) => JSX.Element;
+    delete: (name: string) => JSX.Element;
+    deleteTitle: string;
     storageWarning: string;
   };
   accessToken: {

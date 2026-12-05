@@ -163,6 +163,24 @@ export function useConfirm(): ConfirmFn {
   );
 }
 
+/** {@link useConfirm} with the Delete button and its danger style. */
+export function useConfirmDelete(): (
+  title: ReactNode,
+  message: ReactNode,
+) => Promise<boolean> {
+  const m = useMessages();
+
+  const confirm = useConfirm();
+
+  return (title, message) =>
+    confirm({
+      title,
+      message,
+      confirmLabel: m?.general.delete,
+      confirmStyle: 'danger',
+    });
+}
+
 /**
  * Returns a function that cancels the currently open dialog (resolving its
  * pending promise to `'cancel'`, which {@link useConfirm} reports as `false`).

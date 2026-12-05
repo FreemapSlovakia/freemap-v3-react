@@ -11,11 +11,12 @@ import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import { Fragment, type ReactElement, type ReactNode } from 'react';
 import { ListGroup } from 'react-bootstrap';
-import { FaCrosshairs, FaEdit, FaTimes } from 'react-icons/fa';
+import { FaCrosshairs, FaEdit, FaTrash } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 import { trackingActions } from '../model/actions.js';
 import type { TrackedDevice as TrackedDeviceType } from '../model/types.js';
 import { useTrackingMessages } from '../translations/useTrackingMessages.js';
+import { useDeleteTrackedDevice } from './useTrackingDeletes.js';
 
 type Props = {
   device: TrackedDeviceType;
@@ -56,9 +57,7 @@ export function TrackedDevice({ device }: Props): ReactElement {
     }
   };
 
-  const handleDelete = () => {
-    dispatch(trackingActions.deleteTrackedDevice(device.token));
-  };
+  const deleteTrackedDevice = useDeleteTrackedDevice();
 
   const meta: { key: string; label: string; value: ReactNode }[] = [];
 
@@ -155,10 +154,10 @@ export function TrackedDevice({ device }: Props): ReactElement {
           <ActionDivider />
 
           <Action
-            icon={<FaTimes />}
+            icon={<FaTrash />}
             label={m?.general.delete}
             variant="danger"
-            onClick={handleDelete}
+            onClick={() => deleteTrackedDevice(device)}
             showFrom="sm"
           />
         </ResponsiveActions>

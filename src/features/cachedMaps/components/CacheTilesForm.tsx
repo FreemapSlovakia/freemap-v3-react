@@ -21,6 +21,7 @@ import { CustomMapGlyph } from '@shared/components/CustomMapGlyph.js';
 import { FitToggleButtonGroup } from '@shared/components/FitButtonGroup.js';
 import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
 import {
+  FmDeleteButton,
   FmFooterButton,
   FmModalFooter,
 } from '@shared/components/FmModalFooter.js';
@@ -86,6 +87,7 @@ import {
 } from '../model/actions.js';
 import { premiumZoomLimit } from '../sourceLayer.js';
 import { useCachedMapsMessages } from '../translations/useCachedMapsMessages.js';
+import { useDeleteCachedMap } from './useDeleteCachedMap.js';
 
 type CacheableLayerDef = IntegratedLayerDef<IsTileLayerDef> & {
   url: string;
@@ -124,6 +126,8 @@ export function CacheTilesForm({ editing, source }: Props): ReactElement {
   const cm = useCachedMapsMessages();
 
   const dispatch = useDispatch();
+
+  const deleteCachedMap = useDeleteCachedMap();
 
   const customLayers = useAppSelector(resolvedCustomLayersSelector);
 
@@ -847,6 +851,16 @@ export function CacheTilesForm({ editing, source }: Props): ReactElement {
           label={editing ? m?.general.save : cm?.startCaching}
           kbd="Enter"
         />
+
+        {editing && (
+          <FmDeleteButton
+            onClick={async () => {
+              if (await deleteCachedMap(editing)) {
+                dispatch(cachedMapsSetView('list'));
+              }
+            }}
+          />
+        )}
 
         <FmFooterButton
           variant="dark"

@@ -29,6 +29,12 @@ const pl: DeepPartialWithRequiredObjects<TrackingMessages> = {
         Nowe obserwowane urządzenie <i>{name}</i>
       </>
     ),
+    delete: (name) => (
+      <>
+        Czy na pewno usunąć obserwowane urządzenie <i>{name}</i>?
+      </>
+    ),
+    deleteTitle: 'Usunięcie obserwowanego urządzenia',
     storageWarning:
       'Uwaga, lista urządzeń jest zawarta tylko w adresie URL strony. Aby ją zapisać, użyj funkcji „Moje mapy”.',
   },

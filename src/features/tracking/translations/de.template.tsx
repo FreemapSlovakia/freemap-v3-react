@@ -29,6 +29,12 @@ const de: DeepPartialWithRequiredObjects<TrackingMessages> = {
         Neues beobachtetes Gerät <i>{name}</i>
       </>
     ),
+    delete: (name) => (
+      <>
+        Möchten Sie das beobachtete Gerät <i>{name}</i> wirklich löschen?
+      </>
+    ),
+    deleteTitle: 'Löschen des beobachteten Geräts',
     storageWarning:
       'Bitte beachten Sie, dass die Geräteliste nur in der Seiten-URL enthalten ist. Wenn Sie sie speichern möchten, nutzen Sie die Funktion „Meine Karten“.',
   },

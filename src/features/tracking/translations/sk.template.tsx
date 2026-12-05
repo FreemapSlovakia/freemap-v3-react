@@ -29,6 +29,12 @@ const sk: DeepPartialWithRequiredObjects<TrackingMessages> = {
         Nové sledované zariadenie <i>{name}</i>
       </>
     ),
+    delete: (name) => (
+      <>
+        Naozaj chcete odstrániť sledované zariadenie <i>{name}</i>?
+      </>
+    ),
+    deleteTitle: 'Odstránenie sledovaného zariadenia',
     storageWarning:
       'Pozor, zoznam zariadení je premietnutý len do URL stránky. Ak si ho prajete uložiť, využite funkciu "Moje mapy".',
   },

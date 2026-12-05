@@ -67,7 +67,6 @@ import {
   canStandInForMap,
   type MapListItem,
   type MyMapsOwnerFilter,
-  mapsDelete,
   mapsDisconnect,
   mapsLeave,
   mapsLoad,
@@ -82,6 +81,7 @@ import {
 import { myMapsTagsSelector } from '../model/selectors.js';
 import { useMyMapsMessages } from '../translations/useMyMapsMessages.js';
 import { MapSyncStatus } from './MapSyncStatus.js';
+import { useDeleteMap } from './useDeleteMap.js';
 
 /** Stands for the untagged maps among picked tags; no tag is empty. */
 const UNTAGGED = '';
@@ -194,6 +194,8 @@ export function MyMapsModalList({
   const mm = useMyMapsMessages();
 
   const confirm = useConfirm();
+
+  const deleteMap = useDeleteMap();
 
   const askLoadMerge = useAskLoadMerge();
 
@@ -755,18 +757,7 @@ export function MyMapsModalList({
                           label={m?.general.delete}
                           variant="danger"
                           requiresOnline
-                          onClick={async () => {
-                            if (
-                              await confirm({
-                                title: mm?.deleteTitle,
-                                message: mm?.deleteConfirm(map.name),
-                                confirmLabel: m?.general.delete,
-                                confirmStyle: 'danger',
-                              })
-                            ) {
-                              dispatch(mapsDelete(map.id));
-                            }
-                          }}
+                          onClick={() => deleteMap(map)}
                           showFrom="lg"
                         />
                       )}

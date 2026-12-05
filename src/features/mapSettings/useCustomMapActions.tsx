@@ -6,7 +6,7 @@ import {
 } from '@features/map/model/actions.js';
 import type { MapPreset } from '@features/map/model/mapPreset.js';
 import { useMyMapsMessages } from '@features/myMaps/translations/useMyMapsMessages.js';
-import { useConfirm } from '@shared/components/ModalProvider.js';
+import { useConfirmDelete } from '@shared/components/ModalProvider.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { layerLabel } from '@shared/layerName.js';
 import {
@@ -17,7 +17,7 @@ import { trackMatomo } from '@shared/trackMatomo.js';
 import { useDispatch } from 'react-redux';
 import { useMapSettingsMessages } from './translations/useMapSettingsMessages.js';
 
-/** Deleting the user's own maps and presets, from a list of them. */
+/** Deleting the user's own maps and presets; each asks, then resolves whether it deleted. */
 export function useCustomMapActions() {
   const m = useMessages();
 
@@ -29,26 +29,22 @@ export function useCustomMapActions() {
 
   const dispatch = useDispatch();
 
-  const confirm = useConfirm();
+  const confirmDeleteOf = useConfirmDelete();
 
   const confirmDelete = (name: string, alsoNamed: string[] = []) =>
-    confirm({
-      title: mm?.deleteTitle,
-      message: (
-        <>
-          <Text m={mm}>{(mm) => mm.deleteConfirm(name)}</Text>
-          {alsoNamed.length > 0 && (
-            <p className="mt-2 mb-0">
-              <Text m={msm}>
-                {(msm) => msm.deleteAlsoNamed(alsoNamed.join(', '))}
-              </Text>
-            </p>
-          )}
-        </>
-      ),
-      confirmLabel: m?.general.delete,
-      confirmStyle: 'danger',
-    });
+    confirmDeleteOf(
+      mm?.deleteTitle,
+      <>
+        <Text m={mm}>{(mm) => mm.deleteConfirm(name)}</Text>
+        {alsoNamed.length > 0 && (
+          <p className="mt-2 mb-0">
+            <Text m={msm}>
+              {(msm) => msm.deleteAlsoNamed(alsoNamed.join(', '))}
+            </Text>
+          </p>
+        )}
+      </>,
+    );
 
   const deleteCustomMap = async (def: StoredCustomLayerDef) => {
     // The reducer deletes them with it.
@@ -57,22 +53,26 @@ export function useCustomMapActions() {
       .map((named) => layerLabel(named, m));
 
     if (!(await confirmDelete(layerLabel(def, m), alsoNamed))) {
-      return;
+      return false;
     }
 
     trackMatomo(['trackEvent', 'MapSettings', 'delete', 'customMap']);
 
     dispatch(mapCustomLayerDelete({ type: def.type }));
+
+    return true;
   };
 
   const deletePreset = async (preset: MapPreset) => {
     if (!(await confirmDelete(preset.name))) {
-      return;
+      return false;
     }
 
     trackMatomo(['trackEvent', 'MapSettings', 'delete', 'preset']);
 
     dispatch(mapPresetDelete({ id: preset.id }));
+
+    return true;
   };
 
   return { deleteCustomMap, deletePreset };

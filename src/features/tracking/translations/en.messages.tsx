@@ -28,6 +28,12 @@ const en: TrackingMessages = {
         New watched device <i>{name}</i>
       </>
     ),
+    delete: (name) => (
+      <>
+        Do you really want to delete watched device <i>{name}</i>?
+      </>
+    ),
+    deleteTitle: 'Watched device deletion',
     storageWarning:
       'Please note that the list of devices is only reflected in the page URL. If you want to save it, use the "My Maps" function.',
   },

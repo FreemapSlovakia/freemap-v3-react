@@ -29,6 +29,12 @@ const sl: DeepPartialWithRequiredObjects<TrackingMessages> = {
         Nova sledena naprava <i>{name}</i>
       </>
     ),
+    delete: (name) => (
+      <>
+        Ali res želite odstraniti sledeno napravo <i>{name}</i>?
+      </>
+    ),
+    deleteTitle: 'Odstranitev sledene naprave',
     storageWarning:
       'Bodite pozorni, da se seznam naprav odraža le v naslovu URL strani. Če ga želite shraniti, uporabite funkcijo "Moji zemljevidi".',
   },

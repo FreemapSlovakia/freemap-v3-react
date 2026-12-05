@@ -2,7 +2,6 @@ import { setActiveModal } from '@app/store/actions.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { copyToClipboard } from '@shared/clipboardUtils.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
-import { useConfirm } from '@shared/components/ModalProvider.js';
 import {
   Action,
   ActionDivider,
@@ -16,6 +15,7 @@ import { useDispatch } from 'react-redux';
 import { trackingActions } from '../model/actions.js';
 import type { AccessToken as AccessTokenType } from '../model/types.js';
 import { useTrackingMessages } from '../translations/useTrackingMessages.js';
+import { useDeleteAccessToken } from './useTrackingDeletes.js';
 
 type Props = {
   accessToken: AccessTokenType;
@@ -27,8 +27,6 @@ export function AccessToken({ accessToken }: Props): ReactElement {
   const tm = useTrackingMessages();
 
   const dispatch = useDispatch();
-
-  const confirm = useConfirm();
 
   const dateFormat = useDateTimeFormat({
     year: 'numeric',
@@ -42,18 +40,7 @@ export function AccessToken({ accessToken }: Props): ReactElement {
     dispatch(trackingActions.modifyAccessToken(accessToken.id));
   };
 
-  const handleDelete = async () => {
-    if (
-      await confirm({
-        title: tm?.accessToken.deleteTitle,
-        message: tm?.accessToken.delete(accessToken.token),
-        confirmLabel: m?.general.delete,
-        confirmStyle: 'danger',
-      })
-    ) {
-      dispatch(trackingActions.deleteAccessToken(accessToken.id));
-    }
-  };
+  const deleteAccessToken = useDeleteAccessToken();
 
   const handleCopyClick = () => {
     copyToClipboard(
@@ -177,7 +164,7 @@ export function AccessToken({ accessToken }: Props): ReactElement {
             label={m?.general.delete}
             variant="danger"
             requiresOnline
-            onClick={handleDelete}
+            onClick={() => deleteAccessToken(accessToken)}
             showFrom="md"
           />
         </ResponsiveActions>

@@ -2,6 +2,7 @@ import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
 import { DateTime } from '@shared/components/DateTime.js';
 import {
+  FmDeleteButton,
   FmDismissButton,
   FmFooterButton,
   FmModalFooter,
@@ -18,6 +19,7 @@ import { FaBullseye, FaCheck } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 import { trackingActions } from '../model/actions.js';
 import { useTrackingMessages } from '../translations/useTrackingMessages.js';
+import { useDeleteAccessToken } from './useTrackingDeletes.js';
 
 export function AccessTokenForm(): ReactElement {
   const m = useMessages();
@@ -27,6 +29,8 @@ export function AccessTokenForm(): ReactElement {
   const tm = useTrackingMessages();
 
   const dispatch = useDispatch();
+
+  const deleteAccessToken = useDeleteAccessToken();
 
   const accessToken = useAppSelector((state) =>
     state.tracking.modifiedAccessTokenId
@@ -142,6 +146,17 @@ export function AccessTokenForm(): ReactElement {
           label={m?.general.save}
           kbd="Enter"
         />
+
+        {accessToken && (
+          <FmDeleteButton
+            disabled={!online}
+            onClick={async () => {
+              if (await deleteAccessToken(accessToken)) {
+                dispatch(trackingActions.modifyAccessToken(undefined));
+              }
+            }}
+          />
+        )}
 
         <FmDismissButton
           label={m?.general.cancel}

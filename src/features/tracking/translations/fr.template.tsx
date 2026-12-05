@@ -29,6 +29,12 @@ const fr: DeepPartialWithRequiredObjects<TrackingMessages> = {
         Nouvel appareil suivi <i>{name}</i>
       </>
     ),
+    delete: (name) => (
+      <>
+        Voulez-vous vraiment supprimer l’appareil suivi <i>{name}</i> ?
+      </>
+    ),
+    deleteTitle: 'Suppression de l’appareil suivi',
     storageWarning:
       'Veuillez noter que la liste des appareils n’est enregistrée que dans l’URL de la page. Si vous souhaitez la conserver, utilisez la fonction « Mes cartes ».',
   },

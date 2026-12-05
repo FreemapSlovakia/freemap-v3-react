@@ -19,7 +19,6 @@ import { DockPanel } from '@shared/components/DockPanel.js';
 import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
-import { useConfirm } from '@shared/components/ModalProvider.js';
 import { UserChip } from '@shared/components/UserChip.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useOnline } from '@shared/hooks/useOnline.js';
@@ -48,7 +47,6 @@ import {
 import { useDispatch } from 'react-redux';
 import {
   type EventItem,
-  eventsDelete,
   eventsDeleteComment,
   eventsEditComment,
   eventsOpen,
@@ -65,6 +63,7 @@ import { EventDetails } from './EventDetails.js';
 import { EventForecast } from './EventForecast.js';
 import { EventLine } from './EventLine.js';
 import { EventIndicators } from './EventTraits.js';
+import { useDeleteEvent } from './useDeleteEvent.js';
 
 /** The linked map in a tab of its own: the full app, leaving this one's map be. */
 function mapUrl(mapId: string): string {
@@ -309,7 +308,7 @@ function EventActions({ event }: { event: EventItem }): ReactElement {
 
   const online = useOnline();
 
-  const confirm = useConfirm();
+  const deleteEvent = useDeleteEvent();
 
   const loaded = event.mapId !== null && activeMapId === event.mapId;
 
@@ -415,20 +414,7 @@ function EventActions({ event }: { event: EventItem }): ReactElement {
                 <Button
                   variant="danger"
                   disabled={!online}
-                  onClick={async () => {
-                    if (
-                      await confirm({
-                        title: em?.selection.deleteTitle,
-                        message: em?.selection.deleteMessage({
-                          title: event.title,
-                        }),
-                        confirmLabel: m?.general.delete,
-                        confirmStyle: 'danger',
-                      })
-                    ) {
-                      dispatch(eventsDelete(event.id));
-                    }
-                  }}
+                  onClick={() => deleteEvent(event)}
                   {...props}
                 >
                   <FaTrash />

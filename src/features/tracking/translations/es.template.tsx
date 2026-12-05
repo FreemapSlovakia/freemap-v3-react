@@ -29,6 +29,12 @@ const es: DeepPartialWithRequiredObjects<TrackingMessages> = {
         Nuevo dispositivo seguido <i>{name}</i>
       </>
     ),
+    delete: (name) => (
+      <>
+        ¿Desea eliminar realmente el dispositivo seguido <i>{name}</i>?
+      </>
+    ),
+    deleteTitle: 'Eliminación del dispositivo seguido',
     storageWarning:
       'Tenga en cuenta que la lista de dispositivos solo se refleja en la URL de la página. Si desea guardarla, use la función «Mis mapas».',
   },

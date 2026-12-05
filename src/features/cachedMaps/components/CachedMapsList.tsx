@@ -12,7 +12,6 @@ import {
   FmModalFooter,
 } from '@shared/components/FmModalFooter.js';
 import { Modal } from '@shared/components/Modal.js';
-import { useConfirm } from '@shared/components/ModalProvider.js';
 import { OfflineBadge } from '@shared/components/OfflineBadge.js';
 import {
   Action,
@@ -43,12 +42,12 @@ import {
 } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 import {
-  cachedMapDeleted,
   cachedMapsSetView,
   cacheTilesRestart,
   cacheTilesStop,
 } from '../model/actions.js';
 import { useCachedMapsMessages } from '../translations/useCachedMapsMessages.js';
+import { useDeleteCachedMap } from './useDeleteCachedMap.js';
 
 export function CachedMapsList(): ReactElement {
   const m = useMessages();
@@ -63,7 +62,7 @@ export function CachedMapsList(): ReactElement {
 
   const modalLink = useModalLink();
 
-  const confirm = useConfirm();
+  const deleteCachedMap = useDeleteCachedMap();
 
   const cachedMaps = useAppSelector((state) => state.map.cachedMaps);
 
@@ -303,20 +302,7 @@ export function CachedMapsList(): ReactElement {
                           icon={<FaTrash />}
                           label={m?.general.delete}
                           variant="danger"
-                          onClick={async () => {
-                            if (
-                              await confirm({
-                                title: cmm?.deleteTitle,
-                                message: cmm?.deleteConfirm({
-                                  name: cm.name || `{${cm.type}}`,
-                                }),
-                                confirmLabel: m?.general.delete,
-                                confirmStyle: 'danger',
-                              })
-                            ) {
-                              dispatch(cachedMapDeleted({ id: cm.type }));
-                            }
-                          }}
+                          onClick={() => deleteCachedMap(cm)}
                           showFrom="sm"
                         />
                       </ResponsiveActions>

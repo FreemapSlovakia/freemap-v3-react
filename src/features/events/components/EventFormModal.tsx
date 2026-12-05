@@ -15,6 +15,7 @@ import { PlaceName } from '@features/search/components/PlaceName.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
 import { FitToggleButtonGroup } from '@shared/components/FitButtonGroup.js';
 import {
+  FmDeleteButton,
   FmDismissButton,
   FmFooterButton,
   FmModalFooter,
@@ -56,6 +57,7 @@ import {
 import { ReactTags, type Tag } from 'react-tag-autocomplete';
 import z from 'zod';
 import '@shared/styles/react-tags.scss';
+import { useOnline } from '@shared/hooks/useOnline.js';
 import { MdTrendingDown, MdTrendingUp } from 'react-icons/md';
 import { useDispatch, useStore } from 'react-redux';
 import {
@@ -75,6 +77,7 @@ import { tripStartOf, tripStatsOf } from '../model/tripStats.js';
 import { useEventsMessages } from '../translations/useEventsMessages.js';
 import { ActivityToggles } from './ActivityToggles.js';
 import { DIFFICULTY_ICON, DIFFICULTY_ICONS } from './difficultyIcons.js';
+import { useDeleteEvent } from './useDeleteEvent.js';
 
 type Props = { show: boolean };
 
@@ -253,6 +256,10 @@ export default function EventFormModal({ show }: Props): ReactElement {
   const store = useStore<RootState>();
 
   const confirmChoice = useConfirmChoice();
+
+  const deleteEvent = useDeleteEvent();
+
+  const online = useOnline();
 
   const m = useMessages();
 
@@ -1299,6 +1306,17 @@ export default function EventFormModal({ show }: Props): ReactElement {
             icon={<FaSave />}
             label={m?.general.save}
           />
+
+          {editing?.canWrite && (
+            <FmDeleteButton
+              disabled={!online || saving}
+              onClick={async () => {
+                if (await deleteEvent(editing)) {
+                  close();
+                }
+              }}
+            />
+          )}
 
           <FmDismissButton label={m?.general.cancel} onClick={close} />
         </FmModalFooter>

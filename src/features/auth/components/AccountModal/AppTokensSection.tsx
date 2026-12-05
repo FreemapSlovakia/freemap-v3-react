@@ -116,6 +116,9 @@ export function AppTokensSection(): ReactElement | null {
 
   const [busy, setBusy] = useState(false);
 
+  // A count, as rows can revoke concurrently.
+  const [revoking, setRevoking] = useState(0);
+
   const [created, setCreated] = useState<string | null>(null);
 
   // Open by default only while there is no token yet.
@@ -196,6 +199,7 @@ export function AppTokensSection(): ReactElement | null {
   const canSubmit =
     online &&
     !busy &&
+    revoking === 0 &&
     scopes.size > 0 &&
     (expiration !== 'custom' || expiresOn !== '');
 
@@ -329,6 +333,8 @@ export function AppTokensSection(): ReactElement | null {
       return;
     }
 
+    setRevoking((n) => n + 1);
+
     try {
       await request(`/${appToken.id}`, { method: 'DELETE' });
     } catch (err) {
@@ -338,9 +344,15 @@ export function AppTokensSection(): ReactElement | null {
 
         return;
       }
+    } finally {
+      setRevoking((n) => n - 1);
     }
 
     removeFromList(appToken.id);
+
+    setForm((form) =>
+      form !== 'new' && form?.id === appToken.id ? null : form,
+    );
   };
 
   const openForm = (target: AppToken | 'new') => {
@@ -475,6 +487,16 @@ export function AppTokensSection(): ReactElement | null {
             <FaCheck />{' '}
             {form === 'new' ? am?.appTokens.create : m?.general.save}
           </Button>
+
+          {form !== 'new' && (
+            <Button
+              variant="danger"
+              disabled={!online || busy}
+              onClick={() => handleRevoke(form)}
+            >
+              <FaTrash /> {am?.appTokens.revoke}
+            </Button>
+          )}
 
           <Button variant="dark" onClick={() => setForm(null)}>
             <FaTimes /> {m?.general.cancel}
