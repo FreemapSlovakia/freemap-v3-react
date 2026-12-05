@@ -29,7 +29,7 @@ declare global {
     };
     Sentry?: Pick<
       typeof Sentry,
-      'captureException' | 'captureMessage' | 'lastEventId'
+      'captureException' | 'captureMessage' | 'flush' | 'lastEventId'
     >;
     fmStarted?: boolean;
     applyTheme: (theme?: 'dark' | 'light' | 'auto') => void;

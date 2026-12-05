@@ -1,6 +1,7 @@
 import {
   captureException,
   captureMessage,
+  flush,
   init,
   lastEventId,
 } from '@sentry/browser';
@@ -29,5 +30,5 @@ if (
   });
 
   // Only what the app calls; exposing the namespace defeats tree-shaking.
-  window.Sentry = { captureException, captureMessage, lastEventId };
+  window.Sentry = { captureException, captureMessage, flush, lastEventId };
 }

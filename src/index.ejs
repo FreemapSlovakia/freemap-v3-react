@@ -40,7 +40,7 @@
         // A slow start offers the build cached for offline use, if the worker
         // holds one other than this — whose files would come from there anyway.
         setTimeout(function () {
-          if (window.fmStarted) {
+          if (window.fmStarted || window.fmSwBypass) {
             return;
           }
 
@@ -50,7 +50,7 @@
               main: <%= JSON.stringify(htmlWebpackPlugin.files.js.find((src) => src.startsWith('main.')) ?? '') %>,
             },
             function (differs) {
-              if (!differs || window.fmStarted) {
+              if (!differs || window.fmStarted || window.fmSwBypass) {
                 return;
               }
 
@@ -65,6 +65,10 @@
                 'position: fixed; left: 50%; bottom: 15vh; transform: translateX(-50%); z-index: 10000; padding: 8px 16px; border: 0; border-radius: 6px; background: #0d6efd; color: #fff; font: 16px Arial, Helvetica, sans-serif;';
 
               button.onclick = function () {
+                if (window.fmSwBypass) {
+                  return;
+                }
+
                 button.disabled = true;
 
                 ask({ type: 'shell-from-cache', url: url }, function () {
@@ -486,15 +490,126 @@
         window.addEventListener('load', () => {
           window.removeEventListener('error', onError);
 
-          if (!window.fmStarted && !failed) {
-            console.error('Startup error: main did not run.');
+          if (window.fmStarted || failed) {
+            return;
+          }
 
-            if (window.Sentry) {
-              window.Sentry.captureMessage('Startup failed: main did not run', 'error');
+          console.error('Startup error: main did not run.');
+
+          // ES2017 only, like the rest of this script: it isn't transpiled.
+          const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+
+          const entry = performance.getEntriesByName
+            ? performance.getEntriesByName(mainUrl)[0]
+            : undefined;
+
+          // Firefox may fail `main` inside the worker, which a Ctrl+F5 bypasses;
+          // one reload without the worker per minute, so it can't loop.
+          let candidate = false;
+
+          try {
+            const last = Number(sessionStorage.getItem('fmSwBypassAt'));
+
+            // a `main` that arrived but didn't run is no fault of the worker's
+            candidate =
+              Boolean(sw) &&
+              !(entry && entry.encodedBodySize > 0) &&
+              !(Date.now() - last < 60000);
+          } catch (e) {
+            // no sessionStorage, so no bypass: it couldn't be limited to once
+          }
+
+          // sw.ts passes non-GET requests through, so a HEAD asks whether `main`
+          // is reachable without it; a dead link keeps the offline fallback.
+          const probe = candidate
+            ? new Promise((resolve) => {
+                const controller = window.AbortController
+                  ? new AbortController()
+                  : undefined;
+
+                const timer = setTimeout(() => {
+                  if (controller) {
+                    controller.abort();
+                  }
+
+                  resolve(false);
+                }, 3000);
+
+                fetch(mainUrl, {
+                  method: 'HEAD',
+                  cache: 'no-store',
+                  signal: controller && controller.signal,
+                }).then(
+                  (res) => {
+                    clearTimeout(timer);
+
+                    resolve(res.ok);
+                  },
+                  () => {
+                    clearTimeout(timer);
+
+                    resolve(false);
+                  },
+                );
+              })
+            : Promise.resolve(false);
+
+          probe.then((retry) => {
+            if (retry) {
+              try {
+                sessionStorage.setItem('fmSwBypassAt', String(Date.now()));
+              } catch (e) {
+                retry = false;
+              }
             }
 
-            fail();
-          }
+            if (window.Sentry) {
+              window.Sentry.captureMessage('Startup failed: main did not run', {
+                level: 'error',
+                tags: { swControlled: Boolean(sw), swBypassReload: retry },
+                extra: {
+                  swState: sw ? sw.state : undefined,
+                  mainEntry: entry && {
+                    responseStatus: entry.responseStatus,
+                    transferSize: entry.transferSize,
+                    encodedBodySize: entry.encodedBodySize,
+                    workerStart: entry.workerStart,
+                    duration: entry.duration,
+                    deliveryType: entry.deliveryType,
+                  },
+                },
+              });
+            }
+
+            if (!retry) {
+              fail();
+
+              return;
+            }
+
+            // keeps the head script's "start the saved version" button away
+            window.fmSwBypass = true;
+
+            const button = document.getElementById('fm-skip-network');
+
+            if (button) {
+              button.remove();
+            }
+
+            const done = () => {
+              location.reload();
+            };
+
+            // Only the worker controlling this page, not the share target's. Other
+            // tabs lose it too until `main`, after this reload, registers it again.
+            Promise.all([
+              navigator.serviceWorker
+                .getRegistration()
+                .then((reg) => reg && reg.unregister())
+                .catch(() => {}),
+              window.Sentry ? window.Sentry.flush(2000).catch(() => {}) : null,
+            ]).then(done, done);
+          });
         });
       })();
     </script>
