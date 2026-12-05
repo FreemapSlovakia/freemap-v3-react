@@ -62,6 +62,9 @@ const hu: DeepPartialWithRequiredObjects<EventsMessages> = {
     coverTooLarge: 'A kép nagyobb 20 MB-nál.',
     start: 'Kezdés',
     end: 'Befejezés',
+    endHint: 'Ha nincs megadva befejezés, az esemény a nap végéig tart.',
+    endBeforeStart: 'A befejezés a kezdés előtt van.',
+    dateOnly: 'Csak dátumok, időpont nélkül',
     linkedMap: 'Kapcsolt térkép',
     noMap: 'Nincs',
     newMapFromContent: 'Új térkép a jelenlegi tartalomból',
@@ -161,6 +164,7 @@ const hu: DeepPartialWithRequiredObjects<EventsMessages> = {
     },
   },
   selection: {
+    discussion: 'Hozzászólások',
     backToEvents: 'Vissza az eseményekhez',
     interested: 'Érdekel',
     going: 'Részt veszek',

@@ -557,6 +557,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'súgó, előfizetés, ár, fizetés, kreditek, vásárlás, hirdetések, lemondás, visszatérítés, prémium',
         'manual-about':
           'openstreetmap, osm, egyesület, közösség, térképezés, hozzájárulás, licenc, forrásmegjelölés, copyright, szerzői jog, kereskedelmi felhasználás',
+        'manual-events':
+          'súgó, esemény, kirándulás, túra, program, klub, naptár, érdeklődés, részvétel, szervező',
+        'manual-terrain-model':
+          'súgó, 3d nyomtatás, nyomtatás, nyomtató, stl, 3mf, domborzat, domborzati modell, terepmodell, bambu',
+        'manual-weather-forecast':
+          'súgó, meteo, időjárás, hőmérséklet, hó, szél, széllökés, felhőzet, zivatar, óránkénti',
       },
     },
   },

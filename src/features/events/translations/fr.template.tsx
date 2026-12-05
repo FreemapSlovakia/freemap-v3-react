@@ -71,6 +71,10 @@ const fr: DeepPartialWithRequiredObjects<EventsMessages> = {
     coverTooLarge: 'L’image dépasse 20 Mo.',
     start: 'Début',
     end: 'Fin',
+    endHint:
+      'Sans fin indiquée, l’événement dure jusqu’à la fin de la journée.',
+    endBeforeStart: 'La fin précède le début.',
+    dateOnly: 'Dates uniquement, sans heure',
     linkedMap: 'Carte associée',
     noMap: 'Aucune',
     newMapFromContent: 'Nouvelle carte à partir du contenu actuel',
@@ -171,6 +175,7 @@ const fr: DeepPartialWithRequiredObjects<EventsMessages> = {
     },
   },
   selection: {
+    discussion: 'Discussion',
     backToEvents: 'Retour aux événements',
     interested: 'Ça m’intéresse',
     going: 'J’y participe',

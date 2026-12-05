@@ -88,6 +88,8 @@ const de: DeepPartialWithRequiredObjects<AuthMessages> = {
         'Veranstaltungen ansehen und ob ich interessiert bin oder teilnehme',
       'events:write':
         'Meine Veranstaltungen erstellen, ändern und löschen sowie Interesse und Teilnahme angeben',
+      'events:calendar':
+        'Kalenderabonnement: meine Veranstaltungen und die meiner gespeicherten Filter',
       'tracking:read': 'Meine überwachten Geräte ansehen',
       'tracking:write': 'Meine überwachten Geräte und deren Freigabe verwalten',
       'tiles:outdoor':

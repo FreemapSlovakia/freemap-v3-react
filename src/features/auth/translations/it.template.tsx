@@ -8,6 +8,11 @@ const it: DeepPartialWithRequiredObjects<AuthMessages> = {
     name: 'Nome',
     email: 'Email',
     personalInfo: 'Dati personali',
+    notifications: 'Notifiche email',
+    notifyGallery: 'Commenti alle foto',
+    notifyEvents: 'Eventi: commenti, modifiche, eliminazione e partecipazione',
+    notificationsHint:
+      'Su ogni evento e ogni foto, il pulsante a forma di campanella attiva o disattiva le notifiche email che lo riguardano.',
     authProviders: 'Provider di accesso',
     delete: 'Elimina account',
     deleteWarning:
@@ -83,6 +88,8 @@ const it: DeepPartialWithRequiredObjects<AuthMessages> = {
         'Visualizzare gli eventi e se mi interessano o vi partecipo',
       'events:write':
         'Creare, modificare ed eliminare i miei eventi e indicare interesse o partecipazione',
+      'events:calendar':
+        'Abbonamento al calendario:i miei eventi e quelli dei miei filtri salvati',
       'tracking:read': 'Visualizzare i miei dispositivi tracciati',
       'tracking:write':
         'Gestire i miei dispositivi tracciati e la loro condivisione',

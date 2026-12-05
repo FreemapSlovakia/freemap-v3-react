@@ -91,6 +91,9 @@ const sl: DeepPartialWithRequiredObjects<EventsMessages> = {
     coverTooLarge: 'Slika je večja od 20 MB.',
     start: 'Začetek',
     end: 'Konec',
+    endHint: 'Brez konca pomeni do konca dneva.',
+    endBeforeStart: 'Konec je pred začetkom.',
+    dateOnly: 'Samo datumi, brez ure',
     linkedMap: 'Povezan zemljevid',
     noMap: 'Brez',
     newMapFromContent: 'Nov zemljevid iz trenutne vsebine',
@@ -190,6 +193,7 @@ const sl: DeepPartialWithRequiredObjects<EventsMessages> = {
     },
   },
   selection: {
+    discussion: 'Razprava',
     backToEvents: 'Nazaj na dogodke',
     interested: 'Zanima me',
     going: 'Pridem',

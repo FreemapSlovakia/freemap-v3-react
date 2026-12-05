@@ -551,6 +551,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'nápověda, předplatné, cena, platba, kredity, koupit, reklama, zrušit, vrácení peněz, premium',
         'manual-about':
           'openstreetmap, osm, spolek, komunita, mapování, přispívání, licence, atribuce, uvedení zdroje, copyright, komerční použití',
+        'manual-events':
+          'nápověda, akce, výlet, túra, vycházka, klub, kalendář, zájem, účast, organizátor',
+        'manual-terrain-model':
+          'nápověda, 3d tisk, tisk, tiskárna, stl, 3mf, reliéf, bambu',
+        'manual-weather-forecast':
+          'nápověda, meteo, teplota, sníh, vítr, nárazy, oblačnost, bouřka, hodinová',
       },
     },
   },

@@ -15,6 +15,11 @@ const sl: DeepPartialWithRequiredObjects<AuthMessages> = {
     deleteWarning:
       'Ali res želite izbrisati svoj račun? Skupaj z njim bodo odstranjene vse vaše fotografije, komentarji in ocene fotografij, vaši zemljevidi in sledene naprave.',
     personalInfo: 'Osebni podatki',
+    notifications: 'E-poštna obvestila',
+    notifyGallery: 'Komentarji k fotografijam',
+    notifyEvents: 'Dogodki: komentarji, spremembe, izbris in udeležba',
+    notificationsHint:
+      'Pri vsakem dogodku in fotografiji gumb z zvončkom vklopi ali izklopi e-poštna obvestila o njem.',
     authProviders: 'Ponudniki prijave',
     picture: 'Profilna slika',
     choosePicture: 'Izberi sliko',
@@ -83,6 +88,8 @@ const sl: DeepPartialWithRequiredObjects<AuthMessages> = {
         'Ogled dogodkov in tega, ali me zanimajo ali se jih udeležim',
       'events:write':
         'Ustvarjanje, spreminjanje in brisanje mojih dogodkov ter sporočanje zanimanja in udeležbe',
+      'events:calendar':
+        'Naročnina v koledarju:moji dogodki in dogodki mojih shranjenih filtrov',
       'tracking:read': 'Ogled mojih sledenih naprav',
       'tracking:write':
         'Upravljanje mojih sledenih naprav in njihovega deljenja',

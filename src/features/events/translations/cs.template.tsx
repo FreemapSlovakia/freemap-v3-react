@@ -181,6 +181,7 @@ const cs: DeepPartialWithRequiredObjects<EventsMessages> = {
     },
   },
   selection: {
+    discussion: 'Diskuse',
     backToEvents: 'Zpět na akce',
     interested: 'Mám zájem',
     going: 'Přijdu',

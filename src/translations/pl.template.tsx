@@ -542,6 +542,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'pomoc, subskrypcja, cena, płatność, kredyty, kup, reklamy, anuluj, zwrot pieniędzy, premium',
         'manual-about':
           'openstreetmap, osm, stowarzyszenie, społeczność, mapowanie, współtworzenie, licencja, atrybucja, uznanie autorstwa, copyright, użytek komercyjny',
+        'manual-events':
+          'pomoc, wydarzenie, wycieczka, wędrówka, wyjście, klub, kalendarz, zainteresowanie, udział, organizator',
+        'manual-terrain-model':
+          'pomoc, druk 3d, drukowanie, drukarka, stl, 3mf, relief, makieta, bambu',
+        'manual-weather-forecast':
+          'pomoc, meteo, pogoda, temperatura, śnieg, wiatr, porywy, zachmurzenie, burza, godzinowa',
       },
     },
   },

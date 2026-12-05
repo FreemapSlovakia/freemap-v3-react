@@ -94,6 +94,8 @@ const fr: DeepPartialWithRequiredObjects<AuthMessages> = {
       'events:read': 'Voir les événements, et mon intérêt ou ma participation',
       'events:write':
         'Créer, modifier et supprimer mes événements, et indiquer mon intérêt ou ma participation',
+      'events:calendar':
+        'Abonnement au calendrier :mes événements et ceux de mes filtres enregistrés',
       'tracking:read': 'Voir mes appareils suivis',
       'tracking:write': 'Gérer mes appareils suivis et leur partage',
       'tiles:outdoor':

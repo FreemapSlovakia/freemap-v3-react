@@ -11,6 +11,11 @@ const hu: DeepPartialWithRequiredObjects<AuthMessages> = {
     deleteWarning:
       'Biztosan törölni szeretné a fiókját? Ez eltávolítja az összes fotóját, fotómegjegyzését és értékelését, a térképeit és a követett eszközeit.',
     personalInfo: 'Személyes adatok',
+    notifications: 'E-mail-értesítések',
+    notifyGallery: 'Hozzászólások a fotókhoz',
+    notifyEvents: 'Események: hozzászólások, változások, törlés és részvétel',
+    notificationsHint:
+      'Minden eseménynél és fotónál a csengő ikonos gombbal be- vagy kikapcsolhatók az arról szóló e-mail-értesítések.',
     authProviders: 'Bejelentkezési szolgáltatók',
     picture: 'Profilkép',
     choosePicture: 'Kép kiválasztása',
@@ -82,6 +87,8 @@ const hu: DeepPartialWithRequiredObjects<AuthMessages> = {
         'Események megtekintése, és hogy érdekelnek-e vagy részt veszek-e',
       'events:write':
         'Saját események létrehozása, módosítása és törlése, valamint az érdeklődés és a részvétel jelzése',
+      'events:calendar':
+        'Naptár-feliratkozás: saját eseményeim és a mentett szűrőim eseményei',
       'tracking:read': 'Saját követett eszközök megtekintése',
       'tracking:write': 'Saját követett eszközök és megosztásuk kezelése',
       'tiles:outdoor':

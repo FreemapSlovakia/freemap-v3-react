@@ -87,6 +87,8 @@ const pl: DeepPartialWithRequiredObjects<AuthMessages> = {
         'Przeglądanie wydarzeń oraz własnego zainteresowania i udziału',
       'events:write':
         'Tworzenie, zmiana i usuwanie moich wydarzeń oraz zgłaszanie zainteresowania i udziału',
+      'events:calendar':
+        'Subskrypcja w kalendarzu:moje wydarzenia i wydarzenia moich zapisanych filtrów',
       'tracking:read': 'Przeglądanie moich śledzonych urządzeń',
       'tracking:write':
         'Zarządzanie moimi śledzonymi urządzeniami i ich udostępnianiem',

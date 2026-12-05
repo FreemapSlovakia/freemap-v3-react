@@ -550,6 +550,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'pomoč, naročnina, cena, plačilo, krediti, nakup, oglasi, preklic, vračilo denarja, premium',
         'manual-about':
           'openstreetmap, osm, društvo, skupnost, kartiranje, prispevanje, licenca, navedba vira, copyright, komercialna uporaba',
+        'manual-events':
+          'pomoč, dogodek, izlet, pohod, tura, klub, koledar, zanimanje, udeležba, organizator',
+        'manual-terrain-model':
+          'pomoč, 3d tisk, tiskanje, tiskalnik, stl, 3mf, relief, bambu',
+        'manual-weather-forecast':
+          'pomoč, meteo, vreme, temperatura, sneg, veter, sunki, oblačnost, nevihta, urna',
       },
     },
   },

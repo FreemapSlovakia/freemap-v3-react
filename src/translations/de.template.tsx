@@ -559,6 +559,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'hilfe, abo, abonnement, preis, zahlung, guthaben, credits, kaufen, werbung, kündigen, erstattung, premium',
         'manual-about':
           'openstreetmap, osm, verein, gemeinschaft, community, mitmachen, kartierung, lizenz, namensnennung, quellenangabe, copyright, kommerzielle nutzung',
+        'manual-events':
+          'hilfe, veranstaltung, event, ausflug, wanderung, tour, verein, kalender, interessiert, teilnahme, veranstalter',
+        'manual-terrain-model':
+          'hilfe, 3d-druck, drucken, drucker, stl, 3mf, relief, reliefmodell, bambu',
+        'manual-weather-forecast':
+          'hilfe, wetter, meteo, temperatur, schnee, wind, böen, bewölkung, gewitter, stündlich',
       },
     },
   },

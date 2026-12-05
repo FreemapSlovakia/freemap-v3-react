@@ -561,6 +561,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'aiuto, abbonamento, prezzo, pagamento, crediti, acquista, pubblicità, annulla, rimborso, premium',
         'manual-about':
           'openstreetmap, osm, associazione, comunità, contribuisci, mappatura, licenza, attribuzione, copyright, uso commerciale',
+        'manual-events':
+          'aiuto, evento, gita, escursione, uscita, club, calendario, interessato, partecipo, organizzatore',
+        'manual-terrain-model':
+          'aiuto, stampa 3d, stampa, stampante, stl, 3mf, rilievo, plastico, bambu',
+        'manual-weather-forecast':
+          'aiuto, meteo, temperatura, neve, vento, raffiche, nuvolosità, temporale, orario',
       },
     },
   },
