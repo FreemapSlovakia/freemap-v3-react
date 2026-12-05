@@ -16,6 +16,7 @@ import { FaTimes, FaTrash } from 'react-icons/fa';
 import { askBeforeClosing } from '../modalCloseGuard.js';
 import classes from './FmModalFooter.module.css';
 import { LongPressTooltip } from './LongPressTooltip.js';
+import { useModalEscape } from './Modal.js';
 
 const DISMISS_PRIORITY = -1;
 
@@ -160,7 +161,9 @@ type FooterButtonProps = {
    * for a `primary` button, 0 otherwise; the dismiss button is below both.
    */
   priority?: number;
-} & Omit<ButtonProps, 'children'>;
+  /** With `kbd="Esc"`, Escape in the enclosing `Modal` does it too. */
+  onClick?: () => void;
+} & Omit<ButtonProps, 'children' | 'onClick'>;
 
 /**
  * A footer button whose label gives way to its tooltip once the footer has no
@@ -185,9 +188,15 @@ function CollapsibleButton({
   label,
   kbd,
   priority,
+  onClick,
   ...rest
 }: FooterButtonProps & { priority: number }): ReactElement {
   const threshold = useContext(FooterCollapse);
+
+  // Disabled, Escape does nothing rather than close.
+  useModalEscape(
+    kbd === 'Esc' ? (rest.disabled ? () => {} : onClick) : undefined,
+  );
 
   return (
     // Disabled too, or a collapsed button would be a bare icon nothing names.
@@ -198,7 +207,7 @@ function CollapsibleButton({
       disabled={rest.disabled}
     >
       {({ props, label: content, labelClassName }) => (
-        <Button {...rest} {...props}>
+        <Button {...rest} {...props} onClick={onClick}>
           {icon}
 
           <CollapsibleLabel priority={priority} className={labelClassName}>

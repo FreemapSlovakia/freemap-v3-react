@@ -31,6 +31,7 @@ export default function CachedMapsModal({ show }: Props): ReactElement {
   return (
     <Modal
       scrollable
+      view={list ? 'list' : 'form'}
       show={show}
       onHide={() => dispatch(setActiveModal(null))}
       // Only the list needs the width; the form is a single column of fields.
@@ -38,6 +39,8 @@ export default function CachedMapsModal({ show }: Props): ReactElement {
       contentClassName="bg-body-tertiary"
       className={selectingArea ? 'd-none' : undefined}
       backdropClassName={selectingArea ? 'd-none' : undefined}
+      // Hidden, Escape is for the area selection, not for this.
+      keyboard={!selectingArea}
       // The icon picker's popover portals outside the modal; the focus trap
       // would take focus away from its search field.
       enforceFocus={false}

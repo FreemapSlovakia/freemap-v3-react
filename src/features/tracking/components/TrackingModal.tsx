@@ -62,6 +62,7 @@ export default function TrackingModal({ show }: Props): ReactElement {
   return (
     <Modal
       scrollable
+      view={view}
       onHide={() => {
         dispatch(setActiveModal(null));
       }}

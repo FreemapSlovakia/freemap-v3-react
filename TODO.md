@@ -55,6 +55,11 @@ accessibility-only labels, which this app doesn't add — see `CLAUDE.md`).
 
 ## Cleanups
 
+- [ ] **`useModalEscape` holds one handler.** The last one mounted wins, and
+  its unmount leaves none, so a second `FmDismissButton` in one modal (a body
+  panel beside the footer's) would take Escape over, then let it close the
+  modal. An `unguarded` dismiss also skips `askBeforeClosing` on Escape; only
+  ModalProvider's question uses it, outside a guarded `Modal`.
 - [ ] **A form's Delete closes before the server answers.** `useDeleteEvent`,
   `useDeleteMap`, `useDeleteDevice`, `useDeleteAccessToken` and
   `useDeleteCachedMap` resolve on confirm, not on the processor's result, so a

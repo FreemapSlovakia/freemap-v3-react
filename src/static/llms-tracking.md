@@ -25,6 +25,8 @@ Each location sent by a device may carry properties such as altitude, speed, bea
 
 **Watch tokens** (per device): independent share tokens, each with a created date, an optional validity window and a note. They can be copied, viewed, edited, or deleted, and the device owner can add new ones to share position with different people. The token form has **From**, **To**, and **Note** fields.
 
+In these modals <kbd>Esc</kbd> does what the footer's Cancel or Back does: from a form or the token list it goes back a step, to the list where it was scrolled, rather than closing the modal.
+
 #### Watched devices
 
 Manage devices you follow to see your friends' positions. Note: the watched-devices list is only reflected in the page URL — to persist it, save it via **My maps**.

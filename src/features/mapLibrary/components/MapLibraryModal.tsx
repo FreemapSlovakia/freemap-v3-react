@@ -24,7 +24,7 @@ import { MdDashboardCustomize } from 'react-icons/md';
 import { useDispatch } from 'react-redux';
 import { initialManagerFilters, type ManagerFilters } from '../filters.js';
 import { useLibraryEntries } from './LibraryList.js';
-import { MapManager } from './MapManager.js';
+import { MapManager, type Paging } from './MapManager.js';
 
 type Props = { show: boolean };
 
@@ -63,6 +63,9 @@ export default function MapLibraryModal({ show }: Props): ReactElement {
   }));
 
   const [filtersOpen, setFiltersOpen] = useState(false);
+
+  // Here so that coming back from the form finds the rows its scroll was on.
+  const [paging, setPaging] = useState<Paging>();
 
   const { catalog, entries, failed } = useLibraryEntries();
 
@@ -121,6 +124,7 @@ export default function MapLibraryModal({ show }: Props): ReactElement {
       show={show}
       onHide={close}
       scrollable
+      view={customMapRequest ? 'form' : 'list'}
       size="lg"
       className={previewing ? 'd-none' : undefined}
       backdropClassName={previewing ? 'd-none' : undefined}
@@ -161,6 +165,8 @@ export default function MapLibraryModal({ show }: Props): ReactElement {
               onChange={setFilters}
               filtersOpen={filtersOpen}
               onFiltersOpenChange={setFiltersOpen}
+              paging={paging}
+              onPagingChange={setPaging}
               canSave={canSaveSettings}
               highlight={highlight}
               searchRef={searchRef}

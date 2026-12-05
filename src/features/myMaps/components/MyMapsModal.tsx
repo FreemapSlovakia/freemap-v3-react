@@ -52,6 +52,7 @@ export default function MyMapsModal({ show }: Props): ReactElement {
   return (
     <Modal
       scrollable
+      view={editTarget === null ? 'list' : 'form'}
       show={show}
       onHide={close}
       size="lg"

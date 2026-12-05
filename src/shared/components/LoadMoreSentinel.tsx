@@ -49,18 +49,22 @@ export function LoadMoreSentinel({ onMore }: Props): ReactElement {
 
 /**
  * `items` a page at a time: `more` goes after the shown ones, and `reset`
- * goes back to the first page.
+ * goes back to the first page. `kept` holds the count outside the list, so it
+ * outlasts a remount.
  */
-export function usePaged<T>(items: T[], pageSize: number) {
-  const [limit, setLimit] = useState(pageSize);
+export function usePaged<T>(
+  items: T[],
+  pageSize: number,
+  kept?: [number, (limit: number) => void],
+) {
+  const own = useState(pageSize);
+
+  const [limit, setLimit] = kept ?? own;
 
   return {
     shown: items.slice(0, limit),
     more: items.length > limit && (
-      <LoadMoreSentinel
-        key={limit}
-        onMore={() => setLimit((limit) => limit + pageSize)}
-      />
+      <LoadMoreSentinel key={limit} onMore={() => setLimit(limit + pageSize)} />
     ),
     reset: () => setLimit(pageSize),
   };

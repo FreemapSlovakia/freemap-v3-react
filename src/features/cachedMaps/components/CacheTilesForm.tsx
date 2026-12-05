@@ -867,6 +867,7 @@ export function CacheTilesForm({ editing, source }: Props): ReactElement {
           onClick={() => dispatch(cachedMapsSetView('list'))}
           icon={<FaChevronLeft />}
           label={m?.general.back}
+          kbd="Esc"
         />
       </FmModalFooter>
     </form>

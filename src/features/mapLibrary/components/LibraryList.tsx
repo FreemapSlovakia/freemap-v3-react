@@ -217,15 +217,23 @@ type ResultsProps = {
   ranked: CatalogEntry[];
   nameOf: (entry: CatalogEntry) => string;
   canSave: boolean;
+  /** How many rows are shown; unset, the first page. */
+  limit: number | undefined;
+  onLimitChange: (limit: number) => void;
 };
 
-/** The ranked available maps, a page at a time; keyed by the search and filters. */
+/** The ranked available maps, a page at a time. */
 export function LibraryResults({
   ranked,
   nameOf,
   canSave,
+  limit,
+  onLimitChange,
 }: ResultsProps): ReactElement {
-  const { shown: matches, more } = usePaged(ranked, pageSize);
+  const { shown: matches, more } = usePaged(ranked, pageSize, [
+    limit ?? pageSize,
+    onLimitChange,
+  ]);
 
   return (
     <>

@@ -64,10 +64,15 @@ type Props = {
   /** Whether the filter panel is shown; kept by the modal, as the filters are. */
   filtersOpen: boolean;
   onFiltersOpenChange: (open: boolean) => void;
+  /** Available-map rows shown, under the filters they were loaded for. */
+  paging: Paging | undefined;
+  onPagingChange: (paging: Paging) => void;
   canSave: boolean;
   highlight?: string;
   searchRef: RefObject<HTMLInputElement | null>;
 };
+
+export type Paging = { key: string; limit: number };
 
 type ChipOption = { value: string; label: ReactNode; icon?: ReactNode };
 
@@ -101,6 +106,8 @@ export function MapManager({
   onChange,
   filtersOpen,
   onFiltersOpenChange,
+  paging,
+  onPagingChange,
   catalogFailed,
   canSave,
   highlight,
@@ -406,10 +413,11 @@ export function MapManager({
           <CatalogCredit />
 
           <LibraryResults
-            key={pagingKey}
             ranked={ranked}
             nameOf={nameOf}
             canSave={canSave}
+            limit={paging?.key === pagingKey ? paging.limit : undefined}
+            onLimitChange={(limit) => onPagingChange({ key: pagingKey, limit })}
           />
         </>
       )}

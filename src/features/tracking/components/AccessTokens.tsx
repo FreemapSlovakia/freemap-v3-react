@@ -25,7 +25,6 @@ export function AccessTokens(): ReactElement {
   const tm = useTrackingMessages();
 
   const dispatch = useDispatch();
-
   const accessTokens = useAppSelector((state) => state.tracking.accessTokens);
 
   const deviceName = useAppSelector(
@@ -84,6 +83,7 @@ export function AccessTokens(): ReactElement {
           }}
           icon={<FaChevronLeft />}
           label={m?.general.back}
+          kbd="Esc"
         />
       </FmModalFooter>
     </>

@@ -22,7 +22,7 @@ One search box ("Search N maps") and one set of filter chips cover both lists; a
 - Access: **New custom map** in the footer of the map manager (Manage maps button > Map manager), or **Modify** in a custom map's ⋮ menu in **Installed maps**
 - URL path: none of its own; the older `/#show=custom-maps` opens the map manager, which lists them
 
-The form for a user-defined map layer, shown in place of the modal's list; Save returns to the list (see below); Cancel returns to the list, keeping its search, or closes the modal when the form was opened from the Map layers panel. Each custom map has:
+The form for a user-defined map layer, shown in place of the modal's list; Save returns to the list (see below); Cancel (or <kbd>Esc</kbd>) returns to the list, keeping its search and scroll position, or closes the modal when the form was opened from the Map layers panel. Each custom map has:
 
 - name
 - icon, picked from the same icon set the drawing points use (Font Awesome and the OSM POI icons); the map type's icon is used when none is picked
