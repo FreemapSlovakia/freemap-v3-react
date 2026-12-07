@@ -109,6 +109,8 @@ try_files "/sitemap/$args" "/sitemap/layers=X&lang=en";   # freemap.eu
 
 So a bot hitting `/?tool=route-planner&lang=en` is served `sitemap/tool=route-planner&lang=en`; if no prerender exists (or bare `/`), it falls back to the domain's homepage prerender (Slovak on freemap.sk, English on freemap.eu). Humans (no crawler UA) always get the SPA.
 
+A POI URL (`osm-node|way|relation=` in the query) goes to `location = /__prerender_poi` instead, whose fallback is `=410`: a page the last run did not write belongs to a feature that left OSM or its category, and serving the homepage there makes Google file the URL as an alternate of the homepage rather than drop it. This makes a run that wrote no pages for a country answer 410 for all of them, which the zero-features and `MIN_TOTAL_PAGES` guards exist to prevent.
+
 **Canonical is not set in nginx** — each prerender file carries its own `<link rel="canonical">` (cross-domain, from `appUrl`), so a page served on the "wrong" host still points Google at its home domain. (There is no per-domain canonical `Link` header; the old hardcoded-SK one was removed.)
 
 Humans fall through to a `try_files` in the same block that picks the entry document for the domain and the browser's language:

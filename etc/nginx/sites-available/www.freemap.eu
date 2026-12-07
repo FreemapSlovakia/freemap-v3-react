@@ -40,8 +40,16 @@ if ($blocked_country) {
 			set $prerender "${prerender}-unsafe";
 		}
 
+		if ($args ~ "(^|&)osm-(node|way|relation)=") {
+			set $prerender "${prerender}-poi";
+		}
+
 		if ($prerender = bot) {
 			rewrite ^ /__prerender last;
+		}
+
+		if ($prerender = bot-poi) {
+			rewrite ^ /__prerender_poi last;
 		}
 
 		add_header Cache-Control 'no-store, max-age=0';
@@ -62,6 +70,14 @@ if ($blocked_country) {
 		internal;
 		default_type 'text/html; charset=UTF-8';
 		try_files "/sitemap/$args" "/sitemap/layers=X&lang=en";
+	}
+
+	# A POI page the last sitemap run no longer wrote: its feature left OSM or
+	# its category, so tell crawlers it is gone rather than serve the homepage.
+	location = /__prerender_poi {
+		internal;
+		default_type 'text/html; charset=UTF-8';
+		try_files "/sitemap/$args" =410;
 	}
 
 	# Entry documents, the offline page and the build manifest change on every
