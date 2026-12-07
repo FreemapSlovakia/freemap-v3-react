@@ -5,11 +5,25 @@
   }
 }
 
-/* Not `enter` reversed: an animation keeping its name does not restart. */
+/* `enter` reversed, then the room closes; the negative margin takes the
+   container's gap with it. Without `interpolate-size` the height snaps to 0 at 75%. */
 @keyframes leave {
+  50% {
+    opacity: 0;
+    transform: translateX(var(--fm-toast-enter-x, 0));
+    height: auto;
+    padding-block: var(--fm-toast-padding);
+    border-block-width: var(--bs-border-width);
+    margin-bottom: 0;
+  }
+
   to {
     opacity: 0;
     transform: translateX(var(--fm-toast-enter-x, 0));
+    height: 0;
+    padding-block: 0;
+    border-block-width: 0;
+    margin-bottom: calc(-1 * var(--fm-space-2));
   }
 }
 
@@ -17,7 +31,6 @@
   --fm-toast-padding: 1rem;
   --fm-toast-enter-x: 1.5rem;
 
-  margin: 10px;
   padding: var(--fm-toast-padding);
   /* Not the `.border` utility: being `!important`, it would win over the strip. */
   border: var(--bs-border-width) solid var(--bs-border-color-translucent);
@@ -35,7 +48,9 @@
   }
 
   &.leaving {
-    animation: leave 0.25s ease-in forwards;
+    interpolate-size: allow-keywords;
+    overflow: hidden;
+    animation: leave 0.5s ease-in-out forwards;
   }
 
   /* In the corner, nudged past the toast's own padding, and out of the flow:

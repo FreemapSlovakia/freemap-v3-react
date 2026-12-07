@@ -1,17 +1,35 @@
 .toasts {
+  /* Above the bottom map toolbar: its `min-height` and `mb-2`. */
+  --fm-toasts-bottom: calc(3rem + var(--fm-space-2));
+
   position: fixed;
   right: 0px;
-  bottom: 52px;
-  max-height: calc(100dvh - 52px);
+  bottom: var(--fm-toasts-bottom);
+  max-height: calc(100dvh - var(--fm-toasts-bottom));
   z-index: 1070;
 
   /* Each toast as wide as its own content, not the widest one's. */
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  /* The padding lines the toasts up with the map toolbars' `me-2`. */
+  gap: var(--fm-space-2);
+  padding: var(--fm-space-2);
+
+  /* Its padding would otherwise catch clicks meant for the map. */
+  &:empty {
+    display: none;
+  }
 
   /* Hidden on x: a toast sliding in would otherwise flash a scrollbar. */
   overflow: hidden auto;
+
+  /* A leaving toast's collapse rounds a pixel past the height, which would
+     flash a scrollbar. Leaving toasts are the `inert` ones.
+     TODO a stack that does overflow loses its scrollbar for the collapse. */
+  &:has(> [inert]) {
+    overflow-y: hidden;
+  }
   font-size: 0.875rem;
   background-clip: padding-box;
 
@@ -31,7 +49,14 @@
   /* Above a panel up to half the screen; over a taller one, which they are
      above anyway, as a full-screen one leaves no room. */
   :global(body.fm-docked-bottom) & {
-    bottom: calc(52px + min(var(--fm-dock-size, 0px), 50dvh));
-    max-height: calc(100dvh - 52px - min(var(--fm-dock-size, 0px), 50dvh));
+    bottom: calc(
+      var(--fm-toasts-bottom) +
+      min(var(--fm-dock-size, 0px), 50dvh)
+    );
+    max-height: calc(
+      100dvh -
+      var(--fm-toasts-bottom) -
+      min(var(--fm-dock-size, 0px), 50dvh)
+    );
   }
 }
