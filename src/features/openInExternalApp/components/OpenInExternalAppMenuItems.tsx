@@ -611,7 +611,7 @@ export function OpenInExternalTargetItems({
 
       {sk && (
         <OnlineOnlyItem
-          href={getReliefSkUrl(lat, lon, zoom)}
+          href={getReliefSkUrl(lat, lon, zoom, includePoint)}
           target="_blank"
           eventKey="url"
         >
