@@ -5,7 +5,7 @@ import type { DataViewerMessages } from './DataViewerMessages.js';
 
 const en: DataViewerMessages = {
   info: () => <DataViewerDetails />,
-  upload: 'Upload',
+  upload: 'Import file',
   unnamedTrack: ({ n, kind }) =>
     `${kind === 'track' ? 'Recorded track' : kind === 'route' ? 'Planned route' : 'Line'} ${n}`,
   simplifyAll: 'Simplify all',
@@ -148,6 +148,14 @@ const en: DataViewerMessages = {
     sourcePartial: 'recorded, incomplete',
     sourceFilledGaps: 'recorded, gaps filled (terrain model)',
     sourceFilled: 'terrain model',
+  },
+  sourcePrompt: {
+    title: 'Several files',
+    message:
+      'The import holds several files or Shapefile layers. To tell them apart, for example when coloring, each feature can get the name of its file or layer as a property.',
+    property: 'Property name',
+    add: 'Add',
+    skip: 'Don’t add',
   },
   propertyColorize: {
     option: 'Property',

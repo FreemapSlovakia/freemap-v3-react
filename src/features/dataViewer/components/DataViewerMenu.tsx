@@ -64,11 +64,7 @@ import {
 } from '../model/actions.js';
 import { targetsCoverage } from '../model/elevationTargets.js';
 import { hasOsmTraceLine } from '../osmTrace.js';
-import {
-  categoryKeys,
-  defaultCategoryKey,
-  frozenColorize,
-} from '../propertyColorize.js';
+import { categoryKeys } from '../propertyColorize.js';
 import { isSimplifiable } from '../simplifyTrack.js';
 import { isRecording } from '../trackChannels.js';
 import { trackLineParts } from '../trackLineParts.js';
@@ -261,6 +257,26 @@ export function DataViewerMenu(): ReactElement {
 
   return (
     <ToolMenu tool="import-file">
+      {/* Before the mode, so it doesn't read as importing a Line or Point. */}
+      {canUpload && (
+        <LongPressTooltip priority={5} label={tvm?.upload}>
+          {({ label, labelClassName, props }) => (
+            <Button
+              variant={hasTrack ? 'secondary' : 'primary'}
+              onClick={() => {
+                dispatch(setActiveModal({ type: 'file-import' }));
+              }}
+              {...props}
+            >
+              <FaUpload />
+              <span className={labelClassName}> {label}</span>
+            </Button>
+          )}
+        </LongPressTooltip>
+      )}
+
+      {canUpload && <div className="vr align-self-stretch" />}
+
       {/* Drawing is a mode of this toolbar: picking one takes map clicks. */}
       <SelectDropdown
         priority={3}
@@ -292,26 +308,6 @@ export function DataViewerMenu(): ReactElement {
         ]}
       />
 
-      {canUpload && (
-        <LongPressTooltip priority={5} label={tvm?.upload}>
-          {({ label, labelClassName, props }) => (
-            <Button
-              variant={hasTrack ? 'secondary' : 'primary'}
-              onClick={() => {
-                dispatch(setActiveModal({ type: 'file-import' }));
-              }}
-              {...props}
-            >
-              <FaUpload />
-              <span className={labelClassName}> {label}</span>
-            </Button>
-          )}
-        </LongPressTooltip>
-      )}
-
-      {/* Separate the import action from the loaded-track actions. */}
-      {canUpload && hasTrack && <div className="vr align-self-stretch" />}
-
       {/* While colored too, so it can always be turned off. */}
       {trackGeojson &&
         (hasLines ||
@@ -331,26 +327,8 @@ export function DataViewerMenu(): ReactElement {
                 return;
               }
 
+              // The dialog applies it, on Save.
               if (approach === PROPERTY_ITEM) {
-                const key =
-                  colorizeByProperty?.key ??
-                  defaultCategoryKey(trackGeojson.features);
-
-                if (!colorizeByProperty && key !== undefined) {
-                  trackMatomo([
-                    'trackEvent',
-                    'TrackViewer',
-                    'colorize',
-                    'property',
-                  ]);
-
-                  dispatch(
-                    dataViewerColorizeByProperty(
-                      frozenColorize(trackGeojson.features, key),
-                    ),
-                  );
-                }
-
                 dispatch(setActiveModal({ type: 'data-viewer-colorize' }));
 
                 return;

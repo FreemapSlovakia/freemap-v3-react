@@ -8,6 +8,7 @@ import type { LabelVisibility } from '@shared/labelVisibility.js';
 import type { TraceOutput } from '../traceServices.js';
 import {
   dataViewerSetColorizeLegend,
+  dataViewerSetImportSourceKey,
   dataViewerSetLabelSettings,
   dataViewerSetListSort,
   dataViewerSetShowInfo,
@@ -28,6 +29,11 @@ export interface DataViewerSettingsState {
   colorizeLegend: boolean;
   // The trace modal's last result; unset, it is chosen by the device.
   traceOutput: TraceOutput | null;
+  /**
+   * The property an import of several files or layers last named each
+   * feature's one in, offered again; also preferred for coloring.
+   */
+  importSourceKey: string;
   /** The panel list's sort: a built-in one, or `prop:<key>` by a property. */
   listSort: string;
   /** More info is on. For the session only: left out of `persist`. */
@@ -40,6 +46,7 @@ export const dataViewerSettingsInitialState: DataViewerSettingsState = {
   labelMinZoom: null,
   colorizeLegend: true,
   traceOutput: null,
+  importSourceKey: 'file',
   listSort: 'order',
   showInfo: false,
 };
@@ -63,6 +70,9 @@ export const dataViewerSettingsReducer = createReducer(
       })
       .addCase(dataViewerSetListSort, (state, action) => {
         state.listSort = action.payload;
+      })
+      .addCase(dataViewerSetImportSourceKey, (state, action) => {
+        state.importSourceKey = action.payload;
       })
       .addCase(dataViewerSetShowInfo, (state, action) => {
         state.showInfo = action.payload;

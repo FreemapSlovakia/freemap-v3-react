@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import type { MultiPolygon } from 'geojson';
 import { describe, expect, it } from 'vitest';
-import { parseDataBuffer } from './parseDataFile.js';
+import { parseDataBuffer, parseDataParts } from './parseDataFile.js';
+import { mergeParts } from './parseDataFiles.js';
 
 const arrayBuffer = (bytes: Uint8Array) =>
   bytes.buffer.slice(
@@ -32,6 +33,9 @@ describe('zipped shapefile', () => {
       });
 
       expect(feature!.geometry.type).toBe('MultiPolygon');
+
+      // shpjs's record extent, which a snapshot's read-back would reject.
+      expect(feature!.geometry).not.toHaveProperty('bbox');
 
       const { coordinates } = feature!.geometry as MultiPolygon;
 
@@ -67,6 +71,70 @@ describe('zipped shapefile', () => {
     )?.features;
 
     expect(features?.[0]?.properties).toMatchObject({ Označenie: 'B5' });
+  });
+
+  it('names its parts by layer, or by file', async () => {
+    const zone = unzipSync(new Uint8Array(zip('sjtsk-zone.zip')));
+
+    // Two layers, one in a Windows-style folder: each named as its .shp,
+    // folders dropped.
+    const twoLayers = zipSync(
+      Object.fromEntries(
+        Object.entries(zone).flatMap(([name, bytes]) => [
+          [name.replace('zone', 'A zóna'), bytes],
+          [name.replace('zone', 'shp\\B zóna'), bytes],
+        ]),
+      ),
+    );
+
+    const names = async (buffer: ArrayBuffer, filename: string) =>
+      (await parseDataParts(buffer, filename))?.map((part) => part.name);
+
+    expect(await names(arrayBuffer(twoLayers), 'zones.zip')).toEqual([
+      'A zóna',
+      'B zóna',
+    ]);
+
+    const geojson = arrayBuffer(
+      strToU8(
+        JSON.stringify({
+          type: 'Feature',
+          properties: {},
+          geometry: { type: 'Point', coordinates: [17, 48] },
+        }),
+      ),
+    );
+
+    // Only a known extension goes.
+    expect(await names(geojson, 'Zóna C.geojson')).toEqual(['Zóna C']);
+    expect(await names(geojson, 'zone.v2')).toEqual(['zone.v2']);
+  });
+
+  it('names each feature by its part, under the key asked for', () => {
+    const point = (properties: object) => ({
+      type: 'Feature' as const,
+      properties,
+      geometry: { type: 'Point' as const, coordinates: [17, 48] },
+    });
+
+    const merged = mergeParts(
+      [
+        { name: 'A', features: [point({})] },
+        // A value of its own stays.
+        { name: 'B', features: [point({ file: 'GPS' })] },
+      ],
+      'file',
+    );
+
+    expect(merged?.features.map((f) => f.properties?.['file'])).toEqual([
+      'A',
+      'GPS',
+    ]);
+
+    expect(
+      mergeParts([{ name: 'A', features: [point({})] }])?.features[0]
+        ?.properties,
+    ).toEqual({});
   });
 
   it('reads a ZIP without a .shp as a KMZ', async () => {

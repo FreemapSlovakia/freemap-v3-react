@@ -6,7 +6,7 @@ import type { DataViewerMessages } from './DataViewerMessages.js';
 
 const sl: DeepPartialWithRequiredObjects<DataViewerMessages> = {
   info: () => <DataViewerDetails />,
-  upload: 'Naloži',
+  upload: 'Uvozi datoteko',
   unnamedTrack: ({ n }) => `Sled ${n}`,
   simplifyAll: 'Poenostavi vse',
   moreInfo: 'Več informacij',
@@ -143,6 +143,14 @@ const sl: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     sourcePartial: 'zabeležena, nepopolna',
     sourceFilledGaps: 'zabeležena, vrzeli zapolnjene (model terena)',
     sourceFilled: 'model terena',
+  },
+  sourcePrompt: {
+    title: 'Več datotek',
+    message:
+      'Uvoz vsebuje več datotek ali slojev Shapefile. Da jih je mogoče razlikovati, na primer pri obarvanju, lahko vsak element dobi kot lastnost ime svoje datoteke ali sloja.',
+    property: 'Ime lastnosti',
+    add: 'Dodaj',
+    skip: 'Ne dodaj',
   },
   propertyColorize: {
     option: 'Lastnost',

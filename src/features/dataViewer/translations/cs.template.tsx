@@ -92,7 +92,7 @@ const cs: DeepPartialWithRequiredObjects<DataViewerMessages> = {
       'Některé části trasy se nepodařilo přiřadit — zůstávají tak, jak byly zaznamenány. Trasu, která v polovině mění způsob dopravy (túra a poté cesta autem domů), je třeba nejdřív rozdělit.',
   },
   info: () => <DataViewerDetails />,
-  upload: 'Nahrát',
+  upload: 'Importovat soubor',
   unnamedTrack: ({ n, kind }) =>
     `${kind === 'track' ? 'Záznam trasy' : kind === 'route' ? 'Plánovaná trasa' : 'Čára'} ${n}`,
   simplifyAll: 'Zjednodušit vše',
@@ -146,6 +146,14 @@ const cs: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     sourcePartial: 'zaznamenaná, neúplná',
     sourceFilledGaps: 'zaznamenaná, mezery doplněné (model terénu)',
     sourceFilled: 'model terénu',
+  },
+  sourcePrompt: {
+    title: 'Více souborů',
+    message:
+      'Import obsahuje více souborů nebo vrstev Shapefile. Aby se daly rozlišit, například při obarvení, může být každému prvku přiřazena vlastnost s názvem jeho souboru nebo vrstvy.',
+    property: 'Název vlastnosti',
+    add: 'Přidat',
+    skip: 'Nepřidávat',
   },
   propertyColorize: {
     option: 'Vlastnost',

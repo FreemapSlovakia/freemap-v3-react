@@ -138,6 +138,14 @@ export type DataViewerMessages = {
     sourceFilledGaps: string;
     sourceFilled: string;
   };
+  /** Asked on importing several files: the property naming each one's. */
+  sourcePrompt: {
+    title: string;
+    message: string;
+    property: string;
+    add: string;
+    skip: string;
+  };
   /** Coloring the features by a property's value. */
   propertyColorize: {
     /** Its row in the colorize menu. */

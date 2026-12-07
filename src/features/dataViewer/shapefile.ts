@@ -1,5 +1,5 @@
 import { coordEach } from '@turf/meta';
-import type { FeatureCollection, Geometry } from 'geojson';
+import type { Feature, FeatureCollection, Geometry } from 'geojson';
 
 // Krovak East North (proj4's krovak without `+czech`) with Slovakia's 1 m shift
 // to WGS 84 (EPSG:5514 + EPSG:15965 "S-JTSK to WGS 84 (4)"), over whatever
@@ -55,13 +55,19 @@ function inDegrees(fc: FeatureCollection<Geometry | null>): boolean {
   return degrees;
 }
 
+/** A shapefile's features, by its name. */
+export type ShapefileLayer = {
+  name: string;
+  features: Feature<Geometry | null>[];
+};
+
 /**
  * Every layer of a zipped shapefile, in WGS 84 by its .prj, text decoded by its
  * .cpg. Null when the archive holds no .shp, so it can be tried as a KMZ.
  */
 export async function shapefilesFromZip(
   buffer: ArrayBuffer,
-): Promise<FeatureCollection<Geometry | null> | null> {
+): Promise<ShapefileLayer[] | null> {
   const { unzipSync } = await import('fflate');
 
   let entries: Record<string, Uint8Array>;
@@ -78,22 +84,34 @@ export async function shapefilesFromZip(
   // Sidecars by the layer's path, case ignored: archives made on Windows mix it.
   const files = new Map<
     string,
-    Partial<Record<'shp' | 'dbf' | 'prj' | 'cpg', Uint8Array>>
+    Partial<Record<'shp' | 'dbf' | 'prj' | 'cpg', Uint8Array>> & {
+      name?: string;
+    }
   >();
 
-  for (const [name, bytes] of Object.entries(entries)) {
-    const dot = name.lastIndexOf('.');
+  for (const [path, bytes] of Object.entries(entries)) {
+    const dot = path.lastIndexOf('.');
 
-    const layer = name.slice(0, dot).toLowerCase();
+    const ext = path.slice(dot + 1).toLowerCase();
+
+    const layer = path.slice(0, dot).toLowerCase();
 
     files.set(layer, {
       ...files.get(layer),
-      [name.slice(dot + 1).toLowerCase()]: bytes,
+      [ext]: bytes,
+      // As the .shp is named, folders dropped.
+      ...(ext === 'shp' && {
+        // Either separator: some Windows tools zip `\` paths.
+        name: path.slice(
+          Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1,
+          dot,
+        ),
+      }),
     });
   }
 
-  const layers = [...files.values()].flatMap(({ shp, ...rest }) =>
-    shp ? [{ shp, ...rest }] : [],
+  const layers = [...files.values()].flatMap(({ shp, name, ...rest }) =>
+    shp ? [{ shp, name: name ?? '', ...rest }] : [],
   );
 
   if (!layers.length) {
@@ -106,7 +124,7 @@ export async function shapefilesFromZip(
 
   const decoder = new TextDecoder();
 
-  const features = layers.flatMap(({ shp, dbf, prj, cpg }) => {
+  return layers.map(({ name, shp, dbf, prj, cpg }) => {
     const prjText = prj && decoder.decode(prj);
 
     const axes = prjText ? sJtskAxes(prjText) : undefined;
@@ -122,8 +140,19 @@ export async function shapefilesFromZip(
       throw new Error('unknown shapefile projection');
     }
 
-    return fc.features;
-  });
+    // Without shpjs's bbox: the record's extent, in projected metres or loosely
+    // reprojected, which GeoJSON validation rejects as not the geometry's own.
+    return {
+      name,
+      features: fc.features.map((feature) => {
+        if (!feature.geometry || !('bbox' in feature.geometry)) {
+          return feature;
+        }
 
-  return { type: 'FeatureCollection', features };
+        const { bbox: _bbox, ...geometry } = feature.geometry;
+
+        return { ...feature, geometry: geometry as Geometry };
+      }),
+    };
+  });
 }

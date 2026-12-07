@@ -88,14 +88,25 @@ export function categoryKeys(features: readonly Feature[]): string[] {
   return [...valuesByKey(features).keys()].sort(collator.compare);
 }
 
-/** The key coloring is offered by first: the fewest groups, but more than one. */
+/**
+ * The key coloring is offered by first: `preferred` — the property an import
+ * named each file in — where it tells features apart, else the fewest groups
+ * but more than one.
+ */
 export function defaultCategoryKey(
   features: readonly Feature[],
+  preferred?: string,
 ): string | undefined {
+  const values = valuesByKey(features);
+
+  if (preferred !== undefined && (values.get(preferred)?.size ?? 0) > 1) {
+    return preferred;
+  }
+
   let best: { key: string; count: number } | undefined;
 
-  for (const [key, { size: count }] of [...valuesByKey(features)].sort(
-    ([a], [b]) => collator.compare(a, b),
+  for (const [key, { size: count }] of [...values].sort(([a], [b]) =>
+    collator.compare(a, b),
   )) {
     if (!best || (count > 1 && (best.count < 2 || count < best.count))) {
       best = { key, count };

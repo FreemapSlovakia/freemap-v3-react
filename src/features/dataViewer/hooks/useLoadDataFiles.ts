@@ -2,13 +2,19 @@ import { openTool, setActiveModal } from '@app/store/actions.js';
 import { elevationChartClose } from '@features/elevationChart/model/actions.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { trackMatomo } from '@shared/trackMatomo.js';
 import type { FeatureCollection } from 'geojson';
 import { useCallback } from 'react';
 import { useDispatch } from 'react-redux';
-import { dataViewerSetData, dataViewerSetTrackUID } from '../model/actions.js';
-import { parseDataFiles } from '../parseDataFiles.js';
+import {
+  dataViewerSetData,
+  dataViewerSetImportSourceKey,
+  dataViewerSetTrackUID,
+} from '../model/actions.js';
+import { mergeParts, parseDataFiles } from '../parseDataFiles.js';
 import { loadDataViewerMessages } from '../translations/loadDataViewerMessages.js';
 import { useDataMergeMode } from './useDataMergeMode.js';
+import { useSourceKeyPrompt } from './useSourceKeyPrompt.js';
 
 /**
  * Returns a handler that imports one or more track files of any supported
@@ -23,6 +29,8 @@ export function useLoadDataFiles(): (files: File[]) => Promise<void> {
 
   const askMergeMode = useDataMergeMode();
 
+  const askSourceKey = useSourceKeyPrompt();
+
   const existing = useAppSelector((state) => state.trackViewer.trackGeojson);
 
   return useCallback(
@@ -31,7 +39,11 @@ export function useLoadDataFiles(): (files: File[]) => Promise<void> {
         return;
       }
 
-      const { merged, failed } = await parseDataFiles(files);
+      const parsed = await parseDataFiles(files);
+
+      const { parts, failed } = parsed;
+
+      let { merged } = parsed;
 
       if (failed.length) {
         dispatch(
@@ -49,10 +61,33 @@ export function useLoadDataFiles(): (files: File[]) => Promise<void> {
         return;
       }
 
+      // Several files or layers can be told apart only by a property naming
+      // each feature's one; which, if any, is the user's.
+      const key = parts.length > 1 ? await askSourceKey() : undefined;
+
+      if (key === null) {
+        return;
+      }
+
+      if (key) {
+        merged = mergeParts(parts, key);
+      }
+
+      if (!merged) {
+        return;
+      }
+
       const mode = await askMergeMode();
 
       if (mode === 'cancel') {
         return;
+      }
+
+      // Remembered only for an import that happens.
+      if (key) {
+        trackMatomo(['trackEvent', 'DataViewer', 'importSource']);
+
+        dispatch(dataViewerSetImportSourceKey(key));
       }
 
       const trackGeojson: FeatureCollection =
@@ -81,6 +116,6 @@ export function useLoadDataFiles(): (files: File[]) => Promise<void> {
 
       dispatch(openTool('import-file'));
     },
-    [dispatch, askMergeMode, existing],
+    [dispatch, askMergeMode, askSourceKey, existing],
   );
 }

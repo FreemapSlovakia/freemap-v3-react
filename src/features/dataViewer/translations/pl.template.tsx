@@ -139,6 +139,14 @@ const pl: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     sourceFilledGaps: 'zarejestrowana, luki uzupełnione (model terenu)',
     sourceFilled: 'model terenu',
   },
+  sourcePrompt: {
+    title: 'Kilka plików',
+    message:
+      'Import zawiera kilka plików lub warstw Shapefile. Aby można je było rozróżnić, np. przy kolorowaniu, każdy obiekt może otrzymać jako właściwość nazwę swojego pliku lub warstwy.',
+    property: 'Nazwa właściwości',
+    add: 'Dodaj',
+    skip: 'Nie dodawaj',
+  },
   propertyColorize: {
     option: 'Właściwość',
     title: 'Kolory według właściwości',
@@ -225,7 +233,7 @@ const pl: DeepPartialWithRequiredObjects<DataViewerMessages> = {
           ? 'Wysokość została usunięta.'
           : 'Wysokość została nadpisana.',
   },
-  upload: 'Prześlij',
+  upload: 'Importuj plik',
   unnamedTrack: ({ n }) => `Ślad ${n}`,
   simplifyAll: 'Uprość wszystko',
   moreInfo: 'Więcej informacji',

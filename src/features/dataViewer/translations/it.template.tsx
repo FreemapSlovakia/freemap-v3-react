@@ -122,7 +122,7 @@ const it: DeepPartialWithRequiredObjects<DataViewerMessages> = {
       'Alcune parti della traccia non sono state agganciate — restano come registrate. Una traccia che cambia mezzo a metà strada (una camminata, poi il rientro in auto) va prima divisa.',
   },
   info: () => <DataViewerDetails />,
-  upload: 'Carica',
+  upload: 'Importa file',
   unnamedTrack: ({ n }) => `Traccia ${n}`,
   simplifyAll: 'Semplifica tutto',
   moreInfo: 'Maggiori info',
@@ -145,6 +145,14 @@ const it: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     sourcePartial: 'registrata, incompleta',
     sourceFilledGaps: 'registrata, lacune riempite (modello del terreno)',
     sourceFilled: 'modello del terreno',
+  },
+  sourcePrompt: {
+    title: 'Più file',
+    message:
+      'L’importazione contiene più file o livelli Shapefile. Per distinguerli, ad esempio nella colorazione, ogni elemento può ricevere come proprietà il nome del suo file o livello.',
+    property: 'Nome della proprietà',
+    add: 'Aggiungi',
+    skip: 'Non aggiungere',
   },
   propertyColorize: {
     option: 'Proprietà',

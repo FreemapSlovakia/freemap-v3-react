@@ -485,6 +485,7 @@ export const PersistedDataViewerSettingsSchema = z
     labelMinZoom: LabelMinZoomSchema,
     colorizeLegend: z.boolean(),
     traceOutput: TraceOutputSchema.nullable(),
+    importSourceKey: z.string().min(1).catch('file'),
     listSort: z.string().catch('order'),
   })
   .partial();
@@ -859,6 +860,7 @@ const PERSIST: PersistEntry[] = [
       labelMinZoom: t.labelMinZoom,
       colorizeLegend: t.colorizeLegend,
       traceOutput: t.traceOutput,
+      importSourceKey: t.importSourceKey,
       listSort: t.listSort,
     }),
   }),

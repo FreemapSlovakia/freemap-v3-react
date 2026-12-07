@@ -37,6 +37,18 @@ describe('propertyColorize', () => {
     expect(defaultCategoryKey(features)).toBe('Zóna');
   });
 
+  it('picks the preferred key where it tells features apart', () => {
+    const filed = features.map((f, i) =>
+      zone({ ...f.properties, file: i % 3 ? 'B' : 'A' }),
+    );
+
+    expect(defaultCategoryKey(filed, 'file')).toBe('file');
+
+    // Not where it is one value for all.
+    expect(defaultCategoryKey(features, 'Zóna')).toBe('Zóna');
+    expect(defaultCategoryKey(features, 'nothing')).toBe('Zóna');
+  });
+
   it('colors from the palette, a picked color over it', () => {
     const colors = categoryColors(features, {
       key: 'Zóna',

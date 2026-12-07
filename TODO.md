@@ -362,6 +362,17 @@ gaps are issues under `area: data-viewer`.
   coloring of many values puts only its key in the URL, so a reload or a shared
   link gives those values palette colors again; a saved map keeps them. Carry
   them in the snapshot, as large data is, if anyone colors hundreds of values.
+- **Drawing layers**: the data is one collection, so files imported together
+  can be told apart only by a property (the Several files prompt). Layers
+  of its own — named, styled, toggled and listed apart, as uMap's — would make
+  that, and coloring a whole file, direct.
+- **Preferred coloring key** (`defaultCategoryKey`): the remembered
+  `importSourceKey` (`file` at first) is offered first for any data that has it
+  with several values, not only for the import that added it.
+- **Shapefile layer names** (`shapefile.ts`): a layer is named as its .shp,
+  folders dropped, so `2023/zone.shp` and `2024/zone.shp` in one zip both name
+  their features `zone` on an import of several. Keep the folder where two
+  would share a name, if it ever comes up.
 - **Shapefile datum** (`shapefile.ts`): an S-JTSK .prj gets Slovakia's 1 m
   shift; Czech data lands within ~6 m. Pick the shift by the data's extent if
   Czech users import shapefiles.

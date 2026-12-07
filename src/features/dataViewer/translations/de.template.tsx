@@ -138,6 +138,14 @@ const de: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     sourceFilledGaps: 'aufgezeichnet, Lücken ergänzt (Geländemodell)',
     sourceFilled: 'Geländemodell',
   },
+  sourcePrompt: {
+    title: 'Mehrere Dateien',
+    message:
+      'Der Import enthält mehrere Dateien oder Shapefile-Ebenen. Damit sie sich unterscheiden lassen, etwa beim Einfärben, kann jedes Objekt den Namen seiner Datei oder Ebene als Eigenschaft erhalten.',
+    property: 'Name der Eigenschaft',
+    add: 'Hinzufügen',
+    skip: 'Nicht hinzufügen',
+  },
   propertyColorize: {
     option: 'Eigenschaft',
     title: 'Farben nach Eigenschaft',
@@ -226,7 +234,7 @@ const de: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     clearDesc:
       'die gespeicherte Höhe entfernen; Profile lesen sie dann aus dem Geländemodell',
   },
-  upload: 'Hochladen',
+  upload: 'Datei importieren',
   unnamedTrack: ({ n }) => `Track ${n}`,
   simplifyAll: 'Alles vereinfachen',
   moreInfo: 'Mehr Infos',

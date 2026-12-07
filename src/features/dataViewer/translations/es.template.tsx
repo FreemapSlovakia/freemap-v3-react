@@ -6,7 +6,7 @@ import type { DataViewerMessages } from './DataViewerMessages.js';
 
 const es: DeepPartialWithRequiredObjects<DataViewerMessages> = {
   info: () => <DataViewerDetails />,
-  upload: 'Importar',
+  upload: 'Importar archivo',
   unnamedTrack: ({ n, kind }) =>
     `${kind === 'track' ? 'Track grabado' : kind === 'route' ? 'Ruta planificada' : 'Línea'} ${n}`,
   simplifyAll: 'Simplificar todo',
@@ -149,6 +149,14 @@ const es: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     sourcePartial: 'registrada, incompleta',
     sourceFilledGaps: 'registrada, huecos rellenados (modelo del terreno)',
     sourceFilled: 'modelo del terreno',
+  },
+  sourcePrompt: {
+    title: 'Varios archivos',
+    message:
+      'La importación contiene varios archivos o capas Shapefile. Para distinguirlos, por ejemplo al colorearlos, cada elemento puede recibir como propiedad el nombre de su archivo o capa.',
+    property: 'Nombre de la propiedad',
+    add: 'Añadir',
+    skip: 'No añadir',
   },
   propertyColorize: {
     option: 'Propiedad',

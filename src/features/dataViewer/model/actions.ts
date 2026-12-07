@@ -122,6 +122,11 @@ export const dataViewerSetListSort = createAction<string>(
   'DATA_VIEWER_SET_LIST_SORT',
 );
 
+/** The property an import of several files last named each one's in. */
+export const dataViewerSetImportSourceKey = createAction<string>(
+  'DATA_VIEWER_SET_IMPORT_SOURCE_KEY',
+);
+
 /** More info on or off: whether a selected feature opens its info panel. */
 export const dataViewerSetShowInfo = createAction<boolean>(
   'DATA_VIEWER_SET_SHOW_INFO',

@@ -6,7 +6,7 @@ import type { DataViewerMessages } from './DataViewerMessages.js';
 
 const sk: DeepPartialWithRequiredObjects<DataViewerMessages> = {
   info: () => <DataViewerDetails />,
-  upload: 'Nahrať',
+  upload: 'Importovať súbor',
   unnamedTrack: ({ n, kind }) =>
     `${kind === 'track' ? 'Záznam trasy' : kind === 'route' ? 'Plánovaná trasa' : 'Čiara'} ${n}`,
   simplifyAll: 'Zjednodušiť všetko',
@@ -147,6 +147,14 @@ const sk: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     sourcePartial: 'zaznamenaná, neúplná',
     sourceFilledGaps: 'zaznamenaná, medzery doplnené (model terénu)',
     sourceFilled: 'model terénu',
+  },
+  sourcePrompt: {
+    title: 'Viacero súborov',
+    message:
+      'Import obsahuje viacero súborov alebo vrstiev Shapefile. Aby sa dali rozlíšiť, napríklad pri vyfarbení, môže byť každému prvku priradená vlastnosť s názvom jeho súboru alebo vrstvy.',
+    property: 'Názov vlastnosti',
+    add: 'Pridať',
+    skip: 'Nepridávať',
   },
   propertyColorize: {
     option: 'Vlastnosť',

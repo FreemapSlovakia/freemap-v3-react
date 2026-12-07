@@ -121,7 +121,7 @@ const hu: DeepPartialWithRequiredObjects<DataViewerMessages> = {
       'A nyomvonal egyes részeit nem sikerült illeszteni — úgy maradnak, ahogy rögzítve lettek. Az útközben közlekedési módot váltó nyomvonalat (túra, majd autóút haza) előbb fel kell darabolni.',
   },
   info: () => <DataViewerDetails />,
-  upload: 'Feltöltés',
+  upload: 'Fájl importálása',
   unnamedTrack: ({ n }) => `${n}. nyomvonal`,
   simplifyAll: 'Összes egyszerűsítése',
   moreInfo: 'További információ',
@@ -145,6 +145,14 @@ const hu: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     sourcePartial: 'rögzített, hiányos',
     sourceFilledGaps: 'rögzített, hézagok kitöltve (domborzatmodell)',
     sourceFilled: 'domborzatmodell',
+  },
+  sourcePrompt: {
+    title: 'Több fájl',
+    message:
+      'Az importálás több fájlt vagy Shapefile-réteget tartalmaz. Hogy megkülönböztethetők legyenek, például színezéskor, minden objektum megkaphatja tulajdonságként a fájlja vagy rétege nevét.',
+    property: 'Tulajdonság neve',
+    add: 'Hozzáadás',
+    skip: 'Ne adja hozzá',
   },
   propertyColorize: {
     option: 'Tulajdonság',

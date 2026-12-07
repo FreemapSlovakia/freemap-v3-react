@@ -297,29 +297,65 @@ function isZip(bytes: Uint8Array): boolean {
   );
 }
 
+/** A file's features, or a zipped shapefile layer's, by its name. */
+export type DataPart = { name: string; features: Feature[] };
+
+const DATA_EXTENSION = /\.(gpx|kml|kmz|tcx|geojson|json|zip)$/i;
+
 // Parses raw track bytes of any supported format, detecting a ZIP by content
 // rather than by name: one holding a .shp is read as zipped shapefiles, any
 // other as a KMZ. Everything else is decoded as UTF-8 text for `parseDataFile`.
-// Returns null when nothing usable parses.
-export async function parseDataBuffer(
+// Returns its parts — one per shapefile layer, else the file — or null when
+// nothing usable parses.
+export async function parseDataParts(
   buffer: ArrayBuffer,
   filename: string,
-): Promise<FeatureCollection | null> {
+): Promise<DataPart[] | null> {
   const bytes = new Uint8Array(buffer);
 
   if (isZip(bytes)) {
     const { shapefilesFromZip } = await import('./shapefile.js');
 
-    const shapes = await shapefilesFromZip(buffer);
+    const layers = await shapefilesFromZip(buffer);
 
-    if (shapes) {
-      return toGeojson(shapes, 'shapefile');
+    if (layers) {
+      const parts = layers.flatMap(({ name, features }) => {
+        const fc = toGeojson(
+          { type: 'FeatureCollection', features },
+          'shapefile',
+        );
+
+        return fc ? [{ name, features: fc.features }] : [];
+      });
+
+      return parts.length ? parts : null;
     }
-
-    const kml = await extractKmlFromKmz(buffer);
-
-    return kml == null ? null : parseDataFile(kml, filename);
   }
 
-  return parseDataFile(new TextDecoder('utf-8').decode(bytes), filename);
+  const fc = isZip(bytes)
+    ? await extractKmlFromKmz(buffer).then((kml) =>
+        kml == null ? null : parseDataFile(kml, filename),
+      )
+    : parseDataFile(new TextDecoder('utf-8').decode(bytes), filename);
+
+  return (
+    fc && [
+      { name: filename.replace(DATA_EXTENSION, ''), features: fc.features },
+    ]
+  );
+}
+
+/** All of {@link parseDataParts} as one collection. */
+export async function parseDataBuffer(
+  buffer: ArrayBuffer,
+  filename: string,
+): Promise<FeatureCollection | null> {
+  const parts = await parseDataParts(buffer, filename);
+
+  return (
+    parts && {
+      type: 'FeatureCollection',
+      features: parts.flatMap((part) => part.features),
+    }
+  );
 }
