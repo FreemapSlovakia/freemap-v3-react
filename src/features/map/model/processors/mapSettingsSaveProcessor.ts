@@ -40,6 +40,17 @@ let waiting = false;
 /** What waits for the save that carries its change: its toast. */
 let afterSave: (() => void)[] = [];
 
+/** Counts the changes to save; `settledRevision` is the last one sent. */
+let revision = 0;
+
+let settledRevision = 0;
+
+/** Changes the account's map settings got, whether saved yet or not. */
+export const mapSettingsRevision = () => revision;
+
+/** A change waits for its save, or its save is in flight. */
+export const mapSettingsUnsaved = () => settledRevision !== revision;
+
 // Its own id per map, so one toast doesn't replace another's Activate.
 const savedToast = (
   type: string,
@@ -120,6 +131,8 @@ export const mapSettingsSaveProcessor: Processor<
       return;
     }
 
+    revision++;
+
     if (mapPresetSave.match(action)) {
       const { id } = action.payload.preset;
 
@@ -171,6 +184,8 @@ export const mapSettingsSaveProcessor: Processor<
 
         afterSave = [];
 
+        const sending = revision;
+
         try {
           if (getState().auth.user) {
             await patchAccountSettings(getState, {
@@ -188,6 +203,9 @@ export const mapSettingsSaveProcessor: Processor<
             'savingError',
             'settings.savingError',
           );
+        } finally {
+          // Failed too: what nothing retries must not hold off the server's copy.
+          settledRevision = sending;
         }
       });
     };

@@ -1,5 +1,9 @@
 import { httpRequest, isNetworkError } from '@app/httpRequest.js';
 import type { Processor } from '@app/store/middleware/processorMiddleware.js';
+import {
+  mapSettingsRevision,
+  mapSettingsUnsaved,
+} from '@features/map/model/processors/mapSettingsSaveProcessor.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import { loadAuthMessages } from '../../translations/loadAuthMessages.js';
 import { authInit, authSetUser } from '../actions.js';
@@ -30,6 +34,8 @@ export const authInitProcessor: Processor = {
       track(user?.id);
 
       if (user) {
+        const revisionBefore = mapSettingsRevision();
+
         try {
           const res = await httpRequest({
             getState,
@@ -45,6 +51,16 @@ export const authInitProcessor: Processor = {
 
           if (ok) {
             user = parseUser(await res.json());
+
+            // A change not saved yet, or saved after the server read its copy:
+            // the store is newer, and that change's save sends it.
+            // TODO: `maxZoom` saved from the settings modal isn't counted.
+            if (
+              mapSettingsUnsaved() ||
+              mapSettingsRevision() !== revisionBefore
+            ) {
+              user = { ...user, settings: undefined };
+            }
           } else {
             user = null;
           }
