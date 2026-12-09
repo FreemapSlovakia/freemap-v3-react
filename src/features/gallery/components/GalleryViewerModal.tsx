@@ -1248,6 +1248,8 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
                 className={classes.stars}
                 size={READOUT_STAR_SIZE}
                 initialValue={rating}
+                // Without it a fractional rating fills up to the next whole star.
+                allowFraction
                 readonly
               />
 
