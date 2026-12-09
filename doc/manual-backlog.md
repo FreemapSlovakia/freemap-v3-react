@@ -6,6 +6,7 @@ One entry per change, newest first: what changed for the user, the chapters it t
 
 ## Pending
 
+- **Relief.sk shows what is on the map.** _Open in…_ → _Relief.sk_ sends the planned route, drawn lines, areas and points, objects, tracked devices and the search result to relief.sk, which draws them on its 3D terrain (photos stay behind). Chapter: whichever describes Open in external app.
 - **Import file button.** The Drawing and data toolbar's **Upload** / **Nahrať** is now **Import file** / **Importovať súbor** and comes first on the toolbar, before the drawing mode. Chapter: `tracks` (Opening a file). Screenshots showing that toolbar are out of date.
 - **Several files.** Opening several files at once, or a ZIP with several Shapefile layers, asks in **Several files** / **Viacero súborov** for a **Property name** / **Názov vlastnosti** (the last one used offered, `file` at first): **Add** / **Pridať** gives each feature the name of its file or layer under it, so the files can be colored apart; **Don't add** / **Nepridávať** imports them as they are; Cancel drops the import. Colorizing by Property then offers that property first. Chapter: `tracks` (Opening a file, Colorizing).
 - **Save in Colors by property.** The **Colors by property** / **Farby podľa vlastnosti** window now applies the colors only on **Save** / **Uložiť**; Cancel leaves the map as it was. Chapter: `tracks` (Colorizing).

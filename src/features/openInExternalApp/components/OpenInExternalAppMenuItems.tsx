@@ -63,7 +63,6 @@ import {
   getPcnUrl,
   getPdokUrl,
   getPeakfinderUrl,
-  getReliefSkUrl,
   getStravaUrl,
   getStreetViewUrl,
   getTopomapviewerUrl,
@@ -610,11 +609,9 @@ export function OpenInExternalTargetItems({
       )}
 
       {sk && (
-        <OnlineOnlyItem
-          href={getReliefSkUrl(lat, lon, zoom, includePoint)}
-          target="_blank"
-          eventKey="url"
-        >
+        // A button, not a link: the map's content is handed over to the window
+        // the processor opens.
+        <OnlineOnlyItem as="button" {...openMenuItemProps('relief.sk')}>
           {noIcon}
           <MenuLabel>Relief.sk</MenuLabel>
           <CountryFlag country="sk" />

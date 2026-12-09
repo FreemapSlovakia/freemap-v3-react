@@ -286,6 +286,7 @@ export type ExternalTarget =
   | 'osm.org/id'
   | 'panoramax'
   | 'peakfinder'
+  | 'relief.sk'
   | 'streetview'
   | 'url'
   | 'waze'

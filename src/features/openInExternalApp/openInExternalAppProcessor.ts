@@ -23,11 +23,13 @@ import {
   getOsmUrl,
   getPanoramaxUrl,
   getPeakfinderUrl,
+  getReliefSkUrl,
   getStreetViewUrl,
   getWazeUrl,
   getWindyUrl,
   getZbgisUrl,
 } from './externalUrlUtils.js';
+import { handMapFeaturesToReliefSk } from './reliefSkHandoff.js';
 
 /**
  * What the shared picture is called where it lands. The photo's own title is the name a recipient
@@ -278,6 +280,17 @@ export const openInExternalAppProcessor: Processor<typeof openInExternalApp> = {
         window.open(getWindyUrl(lat, lon, zoom));
 
         break;
+
+      case 'relief.sk': {
+        // Without `noopener`: the page answers through `window.opener`.
+        const w = window.open(getReliefSkUrl(lat, lon, zoom, includePoint));
+
+        if (w) {
+          handMapFeaturesToReliefSk(w, getState, dispatch);
+        }
+
+        break;
+      }
 
       case 'waze':
         window.open(getWazeUrl(lat, lon, zoom));
