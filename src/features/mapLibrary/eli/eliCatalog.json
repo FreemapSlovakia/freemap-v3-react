@@ -4878,14 +4878,14 @@
       "category": "photo",
       "technology": "wms",
       "body": {
-        "url": "https://gis.maine.gov/arcgis/services/imageryBaseMapsEarthCover/orthoRegional2021/ImageServer/WMSServer",
+        "url": "https://gis.maine.gov/image/rest/services/Regional/orthoRegional2021/ImageServer/WMSServer",
         "layers": ["0"],
         "maxNativeZoom": 21,
         "attribution": [
           {
             "type": "map",
             "name": "Maine Orthoimagery Program",
-            "url": "https://www.maine.gov/geolib/programs/ortho/index.html"
+            "url": "https://mainegeolibrary-maine.hub.arcgis.com/"
           }
         ]
       }
@@ -5716,28 +5716,6 @@
       }
     },
     {
-      "type": "5SUF9",
-      "layer": "overlay",
-      "name": "Trafikverket Road Network",
-      "countries": ["se"],
-      "bbox": [10.6237, 55.1961, 24.2524, 69.1704],
-      "category": "other",
-      "technology": "wms",
-      "body": {
-        "url": "https://geo-netinfo.trafikverket.se/mapservice/wms.axd/NetInfo_1_8",
-        "layers": ["Vagtrafiknat", "Funkvagklass", "Farjeled"],
-        "minZoom": 13,
-        "maxNativeZoom": 20,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "© Trafikverket, CC0",
-            "url": "https://www.trafikverket.se"
-          }
-        ]
-      }
-    },
-    {
       "type": "5TQHW",
       "layer": "overlay",
       "name": "Bioportal cave cadastre 2024 (1 km grid)",
@@ -6126,28 +6104,6 @@
             "type": "map",
             "name": "imagico.de OSM images for mapping",
             "url": "https://imagico.de/maps/#osmim"
-          }
-        ]
-      }
-    },
-    {
-      "type": "69ERN",
-      "layer": "overlay",
-      "name": "Kystverket Navigational Aid overlay",
-      "countries": ["no"],
-      "bbox": [-10, 56.0859, 37.9962, 80.4158],
-      "category": "other",
-      "technology": "wms",
-      "body": {
-        "url": "https://nfs.kystverket.no/arcgis/services/nfs/NFSSistOperativ/MapServer/WMSServer",
-        "layers": ["13", "12", "10", "8", "6", "5", "4", "3"],
-        "minZoom": 12,
-        "maxNativeZoom": 19,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "© Kystverket",
-            "url": "https://www.kystverket.no/"
           }
         ]
       }
@@ -7575,7 +7531,7 @@
     {
       "type": "896G7",
       "layer": "base",
-      "name": "Canton de Génève, Orthophoto 2021 (20cm) (SITG)",
+      "name": "Canton de Genève, Orthophoto 2021 (20cm) (SITG)",
       "countries": ["ch"],
       "bbox": [5.6894, 45.9473, 6.5554, 46.5491],
       "category": "historicphoto",
@@ -7603,7 +7559,6 @@
       "body": {
         "url": "https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DVG_ALKIS_WMS_OpenData/guest",
         "layers": ["flur", "gema", "gmdbez", "gmd", "land", "lk"],
-        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -7766,7 +7721,6 @@
         "url": "https://imagery.pasda.psu.edu/arcgis/services/pasda/DVRPC2025/MapServer/WMSServer",
         "layers": ["7"],
         "maxNativeZoom": 19,
-        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -7994,7 +7948,6 @@
       "body": {
         "url": "https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOP_WMS_OpenData/guest",
         "layers": ["lsa_lvermgeo_dop20_2"],
-        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -8109,7 +8062,6 @@
       "body": {
         "url": "https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DTK_WMS_OpenData/guest",
         "layers": ["lsa_lvermgeo_dtk25_col_1"],
-        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -8900,7 +8852,7 @@
     {
       "type": "9OMIK",
       "layer": "base",
-      "name": "Canton de Génève, Orthophoto 2019 (5cm) (SITG)",
+      "name": "Canton de Genève, Orthophoto 2019 (5cm) (SITG)",
       "countries": ["ch"],
       "bbox": [5.94, 46.12, 6.32, 46.38],
       "category": "historicphoto",
@@ -10802,7 +10754,6 @@
       "body": {
         "url": "https://datacube.services.geo.ca/wrapper/ogc/elevation-hrdem-mosaic",
         "layers": ["dsm-hillshade"],
-        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -12886,14 +12837,14 @@
       "category": "photo",
       "technology": "wms",
       "body": {
-        "url": "https://gis.maine.gov/arcgis/services/imageryBaseMapsEarthCover/orthoMunicipalSanford2022/ImageServer/WMSServer",
+        "url": "https://gis.maine.gov/image/rest/services/Municipal/orthoMunicipalSanford2022/ImageServer/ImageServer/WMSServer",
         "layers": ["orthoMunicipalSanford2022"],
         "maxNativeZoom": 21,
         "attribution": [
           {
             "type": "map",
             "name": "Maine Orthoimagery Program",
-            "url": "https://storymaps.arcgis.com/stories/e9ed89b235dd41b6add0ee32b6e722e7"
+            "url": "https://mainegeolibrary-maine.hub.arcgis.com/"
           }
         ]
       }
@@ -13454,7 +13405,7 @@
     {
       "type": "EZ468",
       "layer": "base",
-      "name": "Canton de Génève, Orthophoto 2023 (10cm) (SITG)",
+      "name": "Canton de Genève, Orthophoto 2023 (10cm) (SITG)",
       "countries": ["ch"],
       "bbox": [5.6894, 45.9473, 6.5554, 46.5491],
       "category": "historicphoto",
@@ -15177,26 +15128,6 @@
       }
     },
     {
-      "type": "H047M",
-      "layer": "base",
-      "name": "Sacramento County Orthoimagery (2022)",
-      "countries": ["us"],
-      "bbox": [-121.8679, 38.0159, -121.0173, 38.7478],
-      "category": "photo",
-      "body": {
-        "url": "https://mapservices.gis.saccounty.gov/ArcGIS/rest/services/Cache/IMAGERY_2022_WEB_MERCATOR/MapServer/tile/{z}/{y}/{x}",
-        "maxNativeZoom": 23,
-        "scaleWithDpi": true,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "Sacramento County",
-            "url": "https://data.saccounty.gov/"
-          }
-        ]
-      }
-    },
-    {
       "type": "H0I22",
       "layer": "base",
       "name": "Crook County Orthoimagery (2023)",
@@ -15758,14 +15689,14 @@
       "category": "photo",
       "technology": "wms",
       "body": {
-        "url": "https://gis.maine.gov/arcgis/services/imageryBaseMapsEarthCover/orthoMunicipalWells2022/ImageServer/WMSServer",
+        "url": "https://gis.maine.gov/image/rest/services/Municipal/orthoMunicipalWells2022/ImageServer/WMSServer",
         "layers": ["orthoMunicipalWells2022"],
         "maxNativeZoom": 21,
         "attribution": [
           {
             "type": "map",
             "name": "Maine Orthoimagery Program",
-            "url": "https://storymaps.arcgis.com/stories/e9ed89b235dd41b6add0ee32b6e722e7"
+            "url": "https://mainegeolibrary-maine.hub.arcgis.com/"
           }
         ]
       }
@@ -19451,14 +19382,14 @@
       "category": "photo",
       "technology": "wms",
       "body": {
-        "url": "https://gis.maine.gov/arcgis/services/imageryBaseMapsEarthCover/orthoMunicipalRangeley2022/ImageServer/WMSServer",
+        "url": "https://gis.maine.gov/image/rest/services/Municipal/orthoMunicipalRangeley2022/ImageServer/WMSServer",
         "layers": ["orthoMunicipalRangeley2022"],
         "maxNativeZoom": 21,
         "attribution": [
           {
             "type": "map",
             "name": "Maine Orthoimagery Program",
-            "url": "https://storymaps.arcgis.com/stories/e9ed89b235dd41b6add0ee32b6e722e7"
+            "url": "https://mainegeolibrary-maine.hub.arcgis.com/"
           }
         ]
       }
@@ -21183,14 +21114,14 @@
       "category": "photo",
       "technology": "wms",
       "body": {
-        "url": "https://gis.maine.gov/arcgis/services/imageryBaseMapsEarthCover/orthoMunicipalWindham2022/ImageServer/WMSServer",
+        "url": "https://gis.maine.gov/image/rest/services/Municipal/orthoMunicipalWindham2022/ImageServer/WMSServer",
         "layers": ["orthoMunicipalWindham2022"],
         "maxNativeZoom": 21,
         "attribution": [
           {
             "type": "map",
             "name": "Maine Orthoimagery Program",
-            "url": "https://storymaps.arcgis.com/stories/e9ed89b235dd41b6add0ee32b6e722e7"
+            "url": "https://mainegeolibrary-maine.hub.arcgis.com/"
           }
         ]
       }
@@ -21283,14 +21214,14 @@
       "category": "photo",
       "technology": "wms",
       "body": {
-        "url": "https://gis.maine.gov/arcgis/services/imageryBaseMapsEarthCover/orthoMunicipalWeston2022/ImageServer/WMSServer",
+        "url": "https://gis.maine.gov/image/rest/services/Municipal/orthoMunicipalWeston2022/ImageServer/WMSServer",
         "layers": ["orthoMunicipalWeston2022"],
         "maxNativeZoom": 21,
         "attribution": [
           {
             "type": "map",
             "name": "Maine Orthoimagery Program",
-            "url": "https://storymaps.arcgis.com/stories/e9ed89b235dd41b6add0ee32b6e722e7"
+            "url": "https://mainegeolibrary-maine.hub.arcgis.com/"
           }
         ]
       }
@@ -23580,7 +23511,7 @@
     {
       "type": "QZ5MM",
       "layer": "base",
-      "name": "Canton de Génève, Orthophoto 2020 (10cm) (SITG)",
+      "name": "Canton de Genève, Orthophoto 2020 (10cm) (SITG)",
       "countries": ["ch"],
       "bbox": [5.6894, 45.9473, 6.5554, 46.5491],
       "category": "historicphoto",
@@ -23645,14 +23576,14 @@
       "category": "photo",
       "technology": "wms",
       "body": {
-        "url": "https://gis.maine.gov/arcgis/services/imageryBaseMapsEarthCover/orthoMunicipalSouthPortland2022/ImageServer/WMSServer",
+        "url": "https://gis.maine.gov/image/rest/services/Municipal/orthoMunicipalSouthPortland2022/ImageServer/WMSServer",
         "layers": ["orthoMunicipalSouthPortland2022"],
         "maxNativeZoom": 21,
         "attribution": [
           {
             "type": "map",
             "name": "Maine Orthoimagery Program",
-            "url": "https://storymaps.arcgis.com/stories/e9ed89b235dd41b6add0ee32b6e722e7"
+            "url": "https://mainegeolibrary-maine.hub.arcgis.com/"
           }
         ]
       }
@@ -26098,14 +26029,14 @@
       "category": "photo",
       "technology": "wms",
       "body": {
-        "url": "https://gis.maine.gov/arcgis/services/imageryBaseMapsEarthCover/orthoMunicipalWilton2022/ImageServer/WMSServer",
+        "url": "https://gis.maine.gov/image/rest/services/Municipal/orthoMunicipalWilton2022/ImageServer/WMSServer",
         "layers": ["orthoMunicipalWilton2022"],
         "maxNativeZoom": 21,
         "attribution": [
           {
             "type": "map",
             "name": "Maine Orthoimagery Program",
-            "url": "https://storymaps.arcgis.com/stories/e9ed89b235dd41b6add0ee32b6e722e7"
+            "url": "https://mainegeolibrary-maine.hub.arcgis.com/"
           }
         ]
       }
@@ -26937,14 +26868,14 @@
       "category": "photo",
       "technology": "wms",
       "body": {
-        "url": "https://gis.maine.gov/arcgis/services/imageryBaseMapsEarthCover/orthoMunicipalSkowhegan2022/ImageServer/WMSServer",
+        "url": "https://gis.maine.gov/image/rest/services/Municipal/orthoMunicipalSkowhegan2022/ImageServer/WMSServer",
         "layers": ["orthoMunicipalSkowhegan2022"],
         "maxNativeZoom": 21,
         "attribution": [
           {
             "type": "map",
             "name": "Maine Orthoimagery Program",
-            "url": "https://storymaps.arcgis.com/stories/e9ed89b235dd41b6add0ee32b6e722e7"
+            "url": "https://mainegeolibrary-maine.hub.arcgis.com/"
           }
         ]
       }
@@ -27326,6 +27257,7 @@
         "layers": ["0", "1", "2"],
         "minZoom": 14,
         "maxNativeZoom": 19,
+        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -27589,7 +27521,7 @@
     {
       "type": "W6UXX",
       "layer": "base",
-      "name": "Canton de Génève, Orthophoto 2024 (4cm) (SITG)",
+      "name": "Canton de Genève, Orthophoto 2024 (4cm) (SITG)",
       "countries": ["ch"],
       "bbox": [5.9521, 46.1186, 6.3195, 46.3708],
       "category": "photo",
@@ -28052,36 +27984,6 @@
             "type": "map",
             "name": "Kadaster, Basisregistratie Grootschalige Topografie (BGT)",
             "url": "https://www.nationaalgeoregister.nl/geonetwork/srv/dut/catalog.search#/metadata/2891cc29-0a79-46d1-8649-287046d621c7"
-          }
-        ]
-      }
-    },
-    {
-      "type": "WLDGW",
-      "layer": "overlay",
-      "name": "Trafikverket Road Network extra",
-      "countries": ["se"],
-      "bbox": [10.6237, 55.1961, 24.2524, 69.1704],
-      "category": "other",
-      "technology": "wms",
-      "body": {
-        "url": "https://geo-netinfo.trafikverket.se/mapservice/wms.axd/NetInfo_1_8",
-        "layers": [
-          "Vagnummer",
-          "Vaghinder",
-          "Rastplats",
-          "Hallplats",
-          "Farthinder",
-          "BroTunnel",
-          "ATK_Matplats"
-        ],
-        "minZoom": 3,
-        "maxNativeZoom": 20,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "© Trafikverket, CC0",
-            "url": "https://www.trafikverket.se"
           }
         ]
       }
@@ -29025,7 +28927,7 @@
     {
       "type": "XHKKR",
       "layer": "base",
-      "name": "Canton de Génève, Orthophoto 2016 (5cm) (SITG)",
+      "name": "Canton de Genève, Orthophoto 2016 (5cm) (SITG)",
       "countries": ["ch"],
       "bbox": [5.94, 46.12, 6.32, 46.38],
       "category": "historicphoto",
@@ -29692,7 +29594,7 @@
     {
       "type": "YCPP0",
       "layer": "base",
-      "name": "Canton de Génève, Orthophoto 2018 (20cm) (SITG)",
+      "name": "Canton de Genève, Orthophoto 2018 (20cm) (SITG)",
       "countries": ["ch"],
       "bbox": [5.6703, 45.9234, 6.577, 46.57],
       "category": "historicphoto",
