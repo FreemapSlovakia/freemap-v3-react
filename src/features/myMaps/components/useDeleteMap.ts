@@ -1,3 +1,4 @@
+import { whenProcessed } from '@app/store/middleware/processorMiddleware.js';
 import { useConfirmDelete } from '@shared/components/ModalProvider.js';
 import { useDispatch } from 'react-redux';
 import { type MapListItem, mapsDelete } from '../model/actions.js';
@@ -16,8 +17,10 @@ export function useDeleteMap(): (map: MapListItem) => Promise<boolean> {
       return false;
     }
 
-    dispatch(mapsDelete(map.id));
+    const action = mapsDelete(map.id);
 
-    return true;
+    dispatch(action);
+
+    return whenProcessed(action);
   };
 }

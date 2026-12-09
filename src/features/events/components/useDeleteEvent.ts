@@ -1,3 +1,4 @@
+import { whenProcessed } from '@app/store/middleware/processorMiddleware.js';
 import { useConfirmDelete } from '@shared/components/ModalProvider.js';
 import { useDispatch } from 'react-redux';
 import { type EventItem, eventsDelete } from '../model/actions.js';
@@ -21,8 +22,10 @@ export function useDeleteEvent(): (event: EventItem) => Promise<boolean> {
       return false;
     }
 
-    dispatch(eventsDelete(event.id));
+    const action = eventsDelete(event.id);
 
-    return true;
+    dispatch(action);
+
+    return whenProcessed(action);
   };
 }

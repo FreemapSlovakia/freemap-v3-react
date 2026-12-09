@@ -60,10 +60,6 @@ accessibility-only labels, which this app doesn't add — see `CLAUDE.md`).
   panel beside the footer's) would take Escape over, then let it close the
   modal. An `unguarded` dismiss also skips `askBeforeClosing` on Escape; only
   ModalProvider's question uses it, outside a guarded `Modal`.
-- [ ] **A form's Delete closes before the server answers.** `useDeleteEvent`,
-  `useDeleteMap`, `useDeleteDevice`, `useDeleteAccessToken` and
-  `useDeleteCachedMap` resolve on confirm, not on the processor's result, so a
-  failed delete still closes the form and drops its unsaved edits.
 - [ ] **Manual screenshots against production.** `scripts/manual-screenshots.mjs`
   still selects by CSS-module class names, which prod hashes: `LAYERS_PANEL`
   and the elevation chart, layers panel, panorama, floating window and

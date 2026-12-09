@@ -1,3 +1,4 @@
+import { whenProcessed } from '@app/store/middleware/processorMiddleware.js';
 import { useConfirmDelete } from '@shared/components/ModalProvider.js';
 import { useDispatch } from 'react-redux';
 import { trackingActions } from '../model/actions.js';
@@ -23,9 +24,11 @@ export function useDeleteDevice(): (device: Device) => Promise<boolean> {
       return false;
     }
 
-    dispatch(trackingActions.deleteDevice(device.id));
+    const action = trackingActions.deleteDevice(device.id);
 
-    return true;
+    dispatch(action);
+
+    return whenProcessed(action);
   };
 }
 
@@ -48,9 +51,11 @@ export function useDeleteAccessToken(): (
       return false;
     }
 
-    dispatch(trackingActions.deleteAccessToken(accessToken.id));
+    const action = trackingActions.deleteAccessToken(accessToken.id);
 
-    return true;
+    dispatch(action);
+
+    return whenProcessed(action);
   };
 }
 

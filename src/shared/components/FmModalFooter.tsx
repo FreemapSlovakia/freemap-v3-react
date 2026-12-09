@@ -219,15 +219,28 @@ function CollapsibleButton({
   );
 }
 
-/** The footer's Delete, for what the form edits. */
+/** The footer's Delete, for what the form edits; disabled while it runs. */
 export function FmDeleteButton({
   onClick,
   disabled,
 }: {
-  onClick: () => void;
+  /** A promise returned keeps the button disabled until it settles. */
+  onClick: () => unknown;
   disabled?: boolean;
 }): ReactElement {
   const m = useMessages();
+
+  const [pending, setPending] = useState(false);
+
+  const handleClick = async () => {
+    setPending(true);
+
+    try {
+      await onClick();
+    } finally {
+      setPending(false);
+    }
+  };
 
   return (
     <CollapsibleButton
@@ -235,8 +248,8 @@ export function FmDeleteButton({
       icon={<FaTrash />}
       label={m?.general.delete}
       priority={0}
-      onClick={onClick}
-      disabled={disabled}
+      onClick={handleClick}
+      disabled={disabled || pending}
     />
   );
 }

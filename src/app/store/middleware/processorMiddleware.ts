@@ -74,6 +74,17 @@ export interface Processor<T extends BaseActionCreator = BaseActionCreator> {
   predicatesOperation?: 'AND' | 'OR';
 }
 
+const outcomes = new WeakMap<object, Promise<boolean>>();
+
+/**
+ * Resolves once every processor whose `actionCreator` matches `action` (the
+ * object passed to `dispatch`) has finished: `false` if one failed or reported
+ * an error through `toastError`, `true` otherwise, also when none matched.
+ */
+export function whenProcessed(action: object): Promise<boolean> {
+  return outcomes.get(action) ?? Promise.resolve(true);
+}
+
 export function createProcessorMiddleware() {
   const processors: Processor[] = [];
 
@@ -119,6 +130,10 @@ export function createProcessorMiddleware() {
 
       const result = next(a);
 
+      // Outcomes of the processors handling this action by its type, not those
+      // a state change merely woke; each settles to whether it succeeded.
+      const owned: Promise<boolean>[] = [];
+
       function runProcessors() {
         const promises: Promise<void>[] = [];
 
@@ -156,7 +171,11 @@ export function createProcessorMiddleware() {
                     stateChangePredicate(prevState)) &&
                 (!actionPredicate || actionPredicate(action as any)))
           ) {
+            let failed = false;
+
             const handleError = (err: unknown) => {
+              failed = true;
+
               if (isAbortError(err)) {
                 console.log(`Canceled: ${errorKey}; Reason: `, err.message);
               } else {
@@ -183,6 +202,8 @@ export function createProcessorMiddleware() {
               messageKey,
               toastId,
             ) => {
+              failed = true;
+
               if (isAbortError(err)) {
                 return;
               }
@@ -215,9 +236,25 @@ export function createProcessorMiddleware() {
               handleError(err);
             }
 
-            if (promise) {
-              promises.push(
-                errorKey === undefined ? promise : promise.catch(handleError),
+            const tracked =
+              promise &&
+              (errorKey === undefined ? promise : promise.catch(handleError));
+
+            if (tracked) {
+              promises.push(tracked);
+            }
+
+            if (
+              actionType &&
+              (Array.isArray(actionType)
+                ? actionType.some((ac) => ac.match(a))
+                : actionType.match(a))
+            ) {
+              owned.push(
+                Promise.resolve(tracked).then(
+                  () => !failed,
+                  () => false,
+                ),
               );
             }
           }
@@ -242,6 +279,13 @@ export function createProcessorMiddleware() {
           throw err;
         },
       );
+
+      if (owned.length > 0 && typeof action === 'object' && action !== null) {
+        outcomes.set(
+          action,
+          Promise.all(owned).then((oks) => oks.every(Boolean)),
+        );
+      }
 
       // Attached here rather than inside the timer below, which a processor
       // rejecting within a microtask never reaches — its failure would then go

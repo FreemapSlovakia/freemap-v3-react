@@ -24,6 +24,7 @@ export function useDeleteCachedMap(): (
       return false;
     }
 
+    // The reducers drop the map at once, so there is no outcome to wait for.
     dispatch(cachedMapDeleted({ id: cm.type }));
 
     return true;
