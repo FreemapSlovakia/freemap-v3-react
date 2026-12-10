@@ -25,8 +25,10 @@ The map moves from Leaflet (react-leaflet) to MapLibre GL, for 3D terrain, rotat
 - **Max zoom**: `maxZoom` minus one. Done.
 - **Zoom step**: MapLibre's own `zoomSnap`, which snaps the wheel's target, +/−, double-tap, inertia and camera calls. A gesture it misses (a pinch released without inertia) eases on to the next step in its direction (`snapGestureZoom`). Done. Its grid has no offset, so pixel-exact needs its own snapping. Later the snap may depend on whether raster maps are shown.
 - **Resolution scale**: the map's `pixelRatio` (set at creation) and the `@Nx` tile variant. Done for the plain case.
-- **Pixel-exact tiles**: the zoom grid shifted by `zoomGridOffset`, as `shiftZoomGrid` does for Leaflet, and `raster-resampling: nearest` to check. Only while north-up and flat.
-- **Feature size**: raster via `tileSize` (`256 × scale`); vector styles need their symbol and line sizes scaled.
+- **Pixel-exact tiles**: MapLibre's zoom shifted by `zoomGridOffset` against the store's (`toMaplibreZoom`'s `offset`), the canvas at the screen's density, `raster-resampling: nearest` while north-up. MapLibre can't snap to the shifted grid, so `handleMoveEnd` does, in two motions per wheel tick. Done.
+- **Feature size**: raster via `tileSize` (`256 × scale`), `scaleWithDpi` layers at 128 on a dense screen; the `@Nx` pick is shared with Leaflet (`tileScale.ts`). Done for raster; vector styles need their symbol and line sizes scaled.
+- **Map brightness**: `raster-brightness-min/max` from `brightnessRange`, which Leaflet's CSS filter is derived from too. Done for raster.
+- **Features opacity**: per feature layer, once there are any.
 - **Map background and checkerboard**: the container's CSS behind a transparent canvas (`mapBackground.ts`, shared). Done.
 - **Direction indicator, distance and bearing**: part of the location feature; ported with it.
 
@@ -35,7 +37,7 @@ The map moves from Leaflet (react-leaflet) to MapLibre GL, for 3D terrain, rotat
 - **Hotline** (`react-leaflet-hotline`, colorized tracks): a `line-gradient` layer on a source with `lineMetrics: true`, stops at each vertex's share of the line's length, built from the existing colorizers. One source per colorized line.
 - **Gallery layer** (canvas tiles drawn in the browser): served as MVT by the API, drawn as a vector source with `circle` and rotated `symbol` layers. Colorize-by becomes data-driven paint, the filter a tile URL parameter or a `filter` expression, `dirtySeq` a URL parameter that busts the cache. Needs an MVT endpoint in freemap-v3-api.
 - **Parametric shading** (WebGPU per tile): a raster source on a custom protocol (`maplibregl.addProtocol`), whose handler runs the existing per-tile pipeline and returns the tile's image. The tile pipeline stays; only the Leaflet `GridLayer` around it goes.
-- **Premium tiles**: the bearer token via `transformRequest`; the "premium only" placeholder tile from a custom protocol.
+- **Premium tiles**: the bearer token via `transformRequest`; the "premium only" placeholder tile from a custom protocol. Until then a premium map's source stops below `premiumFromZoom`, its deepest free tile drawn enlarged.
 - **Servers without CORS** (`cors: false`, e.g. public transport): WebGL takes no tile without CORS, where Leaflet falls back to a plain `<img>`. They need a proxy, or stay Leaflet-only until one exists.
 - **Detail over coverage** (`CoveragePane`): two raster sources; a custom protocol returns an empty tile where coverage says to skip one.
 - **Tile attribution**: tiles fetched through `transformRequest` or a protocol yield their response, so the codes can be read from headers directly (see `doc/tile-attribution.md`).
@@ -52,7 +54,7 @@ The map moves from Leaflet (react-leaflet) to MapLibre GL, for 3D terrain, rotat
 
 ## Steps
 
-1. [x] Engine flag, MapLibre map with plain tile layers (library and custom, not in presets, not offline), the view synced both ways, max zoom, zoom step, resolution scale, background.
+1. [x] Engine flag, MapLibre map with plain tile layers (library and custom, not in presets, not offline), stacked as in Leaflet, the view synced both ways, and the map preferences: max zoom, zoom step, resolution scale, pixel-exact, feature size, brightness, background. The map toolbar no longer waits for a Leaflet map.
 2. [ ] Map controller over `mapPromise`; the processors use it, so refocus, fit-to-bbox and following work in both engines. Until then everything awaiting `mapPromise` hangs in MapLibre mode, search included. Port `mapStateHandler`'s following rules too: a zoom toward a point and a two-finger touch end following; MapLibre's sync keeps only the zoom.
 3. [ ] The rest of `Layers.tsx`: its engine-neutral decisions extracted (scale, premium, cached maps, presets), then WMS, color, premium tiles, offline maps, presets, detail over coverage.
 4. [ ] Vector maps merged into the style, with the language switch.

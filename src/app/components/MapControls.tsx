@@ -1,6 +1,5 @@
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { ensureCompassPermission } from '@features/location/ensureCompassPermission.js';
-import { useMap } from '@features/map/hooks/useMap.js';
 import { type MapViewState, mapRefocus } from '@features/map/model/actions.js';
 import { steppedZoom } from '@features/map/zoomStep.js';
 import { useMapLayersPanel } from '@features/mapSettings/mapLayersPanelStore.js';
@@ -105,13 +104,14 @@ export function MapControls(): ReactElement | null {
     [dispatch],
   );
 
-  const map = useMap();
+  // The map's own limits, kept by the store for either map engine.
+  const maxZoom = useAppSelector((state) => state.map.maxZoom);
 
   const layersPanel = useMapLayersPanel();
 
   const fullscreen = useFullscreen();
 
-  return !map ? null : (
+  return (
     // No top margin: only the wrapped credits button sits above, with its own.
     <Toolbar className="mx-2 mb-2">
       {!previewing &&
@@ -145,7 +145,7 @@ export function MapControls(): ReactElement | null {
               onClick={() => {
                 onMapRefocus({ zoom: steppedZoom(zoom, 1) });
               }}
-              disabled={zoom >= map.getMaxZoom()}
+              disabled={zoom >= maxZoom}
               {...props}
             >
               <FaPlus />
@@ -160,7 +160,7 @@ export function MapControls(): ReactElement | null {
               onClick={() => {
                 onMapRefocus({ zoom: steppedZoom(zoom, -1) });
               }}
-              disabled={zoom <= map.getMinZoom()}
+              disabled={zoom <= 0}
               {...props}
             >
               <FaMinus />

@@ -17,6 +17,7 @@ import {
   layerInstancesSelector,
   resolvedCustomLayersSelector,
 } from '@features/map/model/selectors.js';
+import { forcedTileScale } from '@features/map/tileScale.js';
 import { tileDensity, zoomGridOffset } from '@features/map/zoomGrid.js';
 import {
   integratedLayerDefMapSelector,
@@ -498,33 +499,15 @@ export function Layers(): ReactNode {
     if (layerDef.technology === 'tile') {
       const effFeatureScale = isHdpi || serverShading ? 1 : featureScale;
 
-      const autoTileScale = dpr * effFeatureScale;
-
-      let effForcedScale: number | undefined;
-
-      if (fixedScale !== undefined) {
-        effForcedScale = fixedScale;
-      } else if (
-        resolutionScale === null &&
-        effFeatureScale === 1 &&
-        !pixelExact
-      ) {
-        effForcedScale = undefined;
-      } else {
-        const requested = pixelExact
-          ? effectiveDpr * effFeatureScale
-          : (resolutionScale ?? autoTileScale);
-
-        if (requested <= 1 || !layerDef.extraScales?.length) {
-          effForcedScale = 1;
-        } else {
-          const ceil = Math.ceil(requested);
-
-          effForcedScale =
-            layerDef.extraScales.find((s) => s >= ceil) ??
-            Math.max(...layerDef.extraScales);
-        }
-      }
+      const effForcedScale = forcedTileScale({
+        extraScales: layerDef.extraScales,
+        fixedScale,
+        resolutionScale,
+        featureScale: effFeatureScale,
+        pixelExact,
+        dpr,
+        effectiveDpr,
+      });
 
       // Opacity and z-index are applied in place (`updateGridLayer`), never by
       // a remount, which would blank the layer while its tiles reload.

@@ -1,9 +1,11 @@
 /**
  * MapLibre counts zoom on a 512 px world, Leaflet and the store on a 256 px
  * one, so the same view is one level lower in MapLibre. Links keep the store's.
+ * `offset` shifts MapLibre's zoom off whole levels, for pixel-exact tiles (see
+ * `zoomGridOffset`).
  */
-export function toMaplibreZoom(storeZoom: number): number {
-  return storeZoom - 1;
+export function toMaplibreZoom(storeZoom: number, offset = 0): number {
+  return storeZoom - 1 + offset;
 }
 
 /**
@@ -29,7 +31,7 @@ export function snapGestureZoom(
   return round(Math.round(zoom / (snap / 100)) / 100) * snap;
 }
 
-export function toStoreZoom(maplibreZoom: number): number {
+export function toStoreZoom(maplibreZoom: number, offset = 0): number {
   // Rounded so float error can't read as a zoom change.
-  return Math.round((maplibreZoom + 1) * 1e9) / 1e9;
+  return Math.round((maplibreZoom + 1 - offset) * 1e9) / 1e9;
 }
