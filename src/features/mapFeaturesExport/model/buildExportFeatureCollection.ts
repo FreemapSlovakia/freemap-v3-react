@@ -111,6 +111,8 @@ export interface BuildExportOptions {
   lineColorFallback?: string;
   /** Fallback width for drawing lines with no width of their own. */
   lineWidthFallback?: number;
+  /** Fallback fill for drawn areas with no fill of their own. */
+  areaFillFallback?: string;
 }
 
 interface Caches {
@@ -644,7 +646,11 @@ export async function buildExportFeatureCollection({
 
     const colorSrc = line.color ?? options.lineColorFallback;
     const stroke = colorSrc ? splitColorAlpha(colorSrc) : undefined;
-    const fill = line.fillColor ? splitColorAlpha(line.fillColor) : undefined;
+    const fillSrc =
+      line.fillColor ??
+      (line.type === 'polygon' ? options.areaFillFallback : undefined);
+
+    const fill = fillSrc ? splitColorAlpha(fillSrc) : undefined;
 
     const props = {
       // The feature's own data first, so a style key can't be shadowed by a

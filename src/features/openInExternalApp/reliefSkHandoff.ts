@@ -7,7 +7,7 @@ const RELIEF_ORIGIN = 'https://relief.sk';
 /** The window name relief.sk is opened under, so a later opening reuses its tab. */
 export const RELIEF_WINDOW_NAME = 'relief.sk';
 
-let current: { target: Window; controller: AbortController } | undefined;
+let previous: AbortController | undefined;
 
 /**
  * Answers each `{ type: 'freemap:ready' }` of the opened relief.sk window (a
@@ -19,13 +19,16 @@ export function handMapFeaturesToReliefSk(
   getState: () => RootState,
   dispatch: Dispatch,
 ): void {
-  const reused = current?.target === target;
-
-  current?.controller.abort();
+  previous?.abort();
 
   const controller = new AbortController();
 
-  current = { target, controller };
+  previous = controller;
+
+  // No `AbortSignal.any`: core-js doesn't polyfill it.
+  const timeout = window.setTimeout(() => controller.abort(), 600_000);
+
+  controller.signal.addEventListener('abort', () => clearTimeout(timeout));
 
   async function send() {
     try {
@@ -33,6 +36,11 @@ export function handMapFeaturesToReliefSk(
         '@features/mapFeaturesExport/model/buildExportFeatureCollection.js'
       );
 
+      // Unstyled drawn lines and areas in the map's default color, width and fill.
+      const style = getState().trackViewerSettings.style;
+
+      // TODO: unstyled imported features the drawing form can't hold, and areas
+      // while the default fill is cleared, get relief.sk's defaults, not the map's.
       const geojson = await buildExportFeatureCollection({
         getState,
         include: {
@@ -45,10 +53,22 @@ export function handMapFeaturesToReliefSk(
           search: true,
         },
         pointMode: { props: true },
-        options: { route: 'active', trackingPoints: false },
+        options: {
+          route: 'active',
+          trackingPoints: false,
+          lineColorFallback: style.color,
+          lineWidthFallback: style.width,
+          areaFillFallback: style.fillColor || undefined,
+        },
       });
 
-      target.postMessage({ type: 'freemap:features', geojson }, RELIEF_ORIGIN);
+      // A later opening's data must not be overwritten by this older one.
+      if (!controller.signal.aborted) {
+        target.postMessage(
+          { type: 'freemap:features', geojson },
+          RELIEF_ORIGIN,
+        );
+      }
     } catch (err) {
       dispatch(
         toastsAdd({
@@ -71,17 +91,10 @@ export function handMapFeaturesToReliefSk(
         send();
       }
     },
-    {
-      signal: AbortSignal.any([
-        controller.signal,
-        AbortSignal.timeout(600_000),
-      ]),
-    },
+    { signal: controller.signal },
   );
 
-  // A URL differing only in its hash doesn't reload the reused tab, so it won't
-  // ask again; relief.sk replaces the drawing on every message.
-  if (reused) {
-    send();
-  }
+  // A reused tab whose URL changes only in its hash doesn't reload and so
+  // doesn't ask; a tab still loading drops this, as it isn't relief.sk yet.
+  send();
 }
