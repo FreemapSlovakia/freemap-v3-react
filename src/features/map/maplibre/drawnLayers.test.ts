@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toMaplibreTiles } from './drawnLayers.js';
+import { drawnLayers, toMaplibreTiles } from './drawnLayers.js';
 
 describe('toMaplibreTiles', () => {
   it('expands `{s}` into one URL per host', () => {
@@ -35,5 +35,48 @@ describe('toMaplibreTiles', () => {
     expect(
       toMaplibreTiles('https://w/?bbox={bbox}', undefined, 1, 1).tiles,
     ).toEqual(['https://w/?bbox={bbox-epsg-3857}']);
+  });
+});
+
+describe('drawnLayers', () => {
+  const options = {
+    dpr: 1,
+    effectiveDpr: 1,
+    resolutionScale: null,
+    featureScale: 1,
+    pixelExact: false,
+    canPreview: false,
+    overlayZIndex: {},
+  };
+
+  it("draws a layer's detail right over its own tiles, free zooms only", () => {
+    const def = {
+      type: 'S',
+      layer: 'base',
+      technology: 'tile',
+      url: 'https://esri/{z}/{y}/{x}',
+      maxNativeZoom: 19,
+      detail: {
+        url: 'https://ortho/{z}/{x}/{y}.jpg?alpha',
+        coverageUrl: 'https://ortho/coverage.bin',
+        maxNativeZoom: 20,
+        premiumFromZoom: 20,
+      },
+    };
+
+    const layers = drawnLayers(
+      [{ key: 'S', type: 'S', setup: {} }],
+      { S: { origin: 'custom', def } } as unknown as Parameters<
+        typeof drawnLayers
+      >[1],
+      options,
+    );
+
+    expect(layers.map((l) => l.id)).toEqual(['S', 'S/detail']);
+
+    expect(layers[1]).toMatchObject({
+      tiles: ['https://ortho/{z}/{x}/{y}.jpg?alpha'],
+      maxzoom: 19,
+    });
   });
 });

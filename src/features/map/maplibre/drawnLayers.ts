@@ -77,8 +77,8 @@ export function toMaplibreTiles(
 
 /**
  * The tile and vector maps of what is drawn, bottom first, stacked as Leaflet
- * stacks them: bases under every overlay. Premium tiles and a layer's detail
- * over coverage are left out for now, and presets, offline maps, servers
+ * stacks them: bases under every overlay, a layer's detail over its own tiles.
+ * Premium tiles are left out for now, and presets, offline maps, servers
  * without CORS and every other technology wholly.
  */
 export function drawnLayers(
@@ -155,24 +155,48 @@ export function drawnLayers(
       effectiveDpr,
     );
 
-    return [
-      [
-        zIndex,
-        {
-          kind: 'raster',
-          id: inst.key,
-          tiles,
-          scheme: def.tms || tms ? 'tms' : 'xyz',
-          tileSize: isHdpi ? 128 : 256 * layerFeatureScale,
-          minZoom: def.minZoom,
-          maxzoom: Math.min(
-            def.maxNativeZoom ?? 22,
-            premiumFromZoom === undefined ? Infinity : premiumFromZoom - 1,
-          ),
-          opacity,
-        },
-      ],
-    ];
+    const tileSize = isHdpi ? 128 : 256 * layerFeatureScale;
+
+    // The deepest zoom fetched: free tiles only, until premium ones carry the
+    // token.
+    const maxzoomOf = (maxNativeZoom: number | undefined, fromZoom?: number) =>
+      Math.min(
+        maxNativeZoom ?? 22,
+        fromZoom === undefined ? Infinity : fromZoom - 1,
+      );
+
+    const own: DrawnLayer = {
+      kind: 'raster',
+      id: inst.key,
+      tiles,
+      scheme: def.tms || tms ? 'tms' : 'xyz',
+      tileSize,
+      minZoom: def.minZoom,
+      maxzoom: maxzoomOf(def.maxNativeZoom, premiumFromZoom),
+      opacity,
+    };
+
+    const detail = 'detail' in def ? def.detail : undefined;
+
+    // Sharper tiles over the layer's own, transparent where they have no data,
+    // so stacked they show the right picture. Both are fetched everywhere for
+    // now: Leaflet skips each where the coverage says the other covers it.
+    return detail
+      ? [
+          [zIndex, own],
+          [
+            zIndex,
+            {
+              ...own,
+              id: `${inst.key}/detail`,
+              tiles: toMaplibreTiles(detail.url, undefined, 1, effectiveDpr)
+                .tiles,
+              scheme: 'xyz',
+              maxzoom: maxzoomOf(detail.maxNativeZoom, detail.premiumFromZoom),
+            },
+          ],
+        ]
+      : [[zIndex, own]];
   });
 
   return layers.toSorted(([a], [b]) => a - b).map(([, layer]) => layer);

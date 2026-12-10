@@ -41,7 +41,7 @@ The map moves from Leaflet (react-leaflet) to MapLibre GL, for 3D terrain, rotat
 - **Parametric shading** (WebGPU per tile): a raster source on a custom protocol (`maplibregl.addProtocol`), whose handler runs the existing per-tile pipeline and returns the tile's image. The tile pipeline stays; only the Leaflet `GridLayer` around it goes.
 - **Premium tiles**: the bearer token via `transformRequest`; the "premium only" placeholder tile from a custom protocol. Until then a premium map's source stops below `premiumFromZoom`, its deepest free tile drawn enlarged.
 - **Servers without CORS** (`cors: false`, e.g. public transport): WebGL takes no tile without CORS, where Leaflet falls back to a plain `<img>`. They need a proxy, or stay Leaflet-only until one exists.
-- **Detail over coverage** (`CoveragePane`): two raster sources; a custom protocol returns an empty tile where coverage says to skip one.
+- **Detail over coverage** (`CoveragePane`): two raster sources, the detail right over the layer's own (done, `drawnLayers.ts`); its tiles are transparent where it has no data. Still to do: a custom protocol returning an empty tile where the coverage says to skip one, as both are fetched everywhere now.
 - **Tile attribution**: tiles fetched through `transformRequest` or a protocol yield their response, so the codes can be read from headers directly (see `doc/tile-attribution.md`).
 - **WMS**: tiled as a raster source with `{bbox-epsg-3857}` (done for tile templates using `{bbox}`); single-image WMS and the viewshed as an `image` source updated on `moveend`.
 - **Color layer**: a `background` layer.
