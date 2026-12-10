@@ -74,9 +74,16 @@ describe('drawnLayers', () => {
 
     expect(layers.map((l) => l.id)).toEqual(['S', 'S/detail']);
 
-    expect(layers[1]).toMatchObject({
-      tiles: ['https://ortho/{z}/{x}/{y}.jpg?alpha'],
-      maxzoom: 19,
-    });
+    // Each through the coverage: the own tiles skipped where the detail has
+    // them whole, the detail's where it has nothing.
+    expect(layers[0]?.kind === 'raster' && layers[0].tiles[0]).toMatch(
+      /^fmcov:\/\/full\/\{z\}\/\{x\}\/\{y\}\?c=.+&t=https%3A%2F%2Fesri/,
+    );
+
+    expect(layers[1]).toMatchObject({ maxzoom: 19 });
+
+    expect(layers[1]?.kind === 'raster' && layers[1].tiles[0]).toMatch(
+      /^fmcov:\/\/none\/\{z\}\/\{x\}\/\{y\}\?c=.+&t=https%3A%2F%2Fortho/,
+    );
   });
 });

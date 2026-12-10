@@ -1,4 +1,6 @@
 import '@app/maplibreWorker.js';
+// Imported for its side effect: answers the `fmcov://` tiles of `coverageTiles`.
+import './coverageProtocol.js';
 import type { RootState } from '@app/store/store.js';
 import { hasRole } from '@features/auth/model/types.js';
 import { brightnessRange } from '@features/map/brightness.js';

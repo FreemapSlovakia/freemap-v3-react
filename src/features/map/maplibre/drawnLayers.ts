@@ -7,6 +7,7 @@ import {
   tileSubdomains,
   withTileScale,
 } from '@shared/tileUrl.js';
+import { coverageTiles } from './coverageTiles.js';
 
 export type RasterLayerSpec = {
   kind: 'raster';
@@ -165,7 +166,7 @@ export function drawnLayers(
         fromZoom === undefined ? Infinity : fromZoom - 1,
       );
 
-    const own: DrawnLayer = {
+    const own: RasterLayerSpec = {
       kind: 'raster',
       id: inst.key,
       tiles,
@@ -178,25 +179,44 @@ export function drawnLayers(
 
     const detail = 'detail' in def ? def.detail : undefined;
 
-    // Sharper tiles over the layer's own, transparent where they have no data,
-    // so stacked they show the right picture. Both are fetched everywhere for
-    // now: Leaflet skips each where the coverage says the other covers it.
-    return detail
-      ? [
-          [zIndex, own],
-          [
-            zIndex,
-            {
+    if (!detail) {
+      return [[zIndex, own]];
+    }
+
+    // A TMS layer counts rows from the south, the coverage from the north, so
+    // it is fetched whole.
+    const skipsOwn = own.scheme === 'xyz';
+
+    // Sharper tiles over the layer's own, transparent where they have no data;
+    // each is skipped where the coverage says the other has the tile.
+    return [
+      [
+        zIndex,
+        skipsOwn
+          ? {
               ...own,
-              id: `${inst.key}/detail`,
-              tiles: toMaplibreTiles(detail.url, undefined, 1, effectiveDpr)
-                .tiles,
-              scheme: 'xyz',
-              maxzoom: maxzoomOf(detail.maxNativeZoom, detail.premiumFromZoom),
-            },
-          ],
-        ]
-      : [[zIndex, own]];
+              tiles: coverageTiles(own.tiles, detail.coverageUrl, 'full'),
+            }
+          : own,
+      ],
+      [
+        zIndex,
+        {
+          ...own,
+          id: `${inst.key}/detail`,
+          tiles: coverageTiles(
+            toMaplibreTiles(detail.url, undefined, 1, effectiveDpr).tiles,
+            detail.coverageUrl,
+            'none',
+            skipsOwn && own.tiles[0] !== undefined
+              ? { template: own.tiles[0], maxZoom: own.maxzoom }
+              : undefined,
+          ),
+          scheme: 'xyz',
+          maxzoom: maxzoomOf(detail.maxNativeZoom, detail.premiumFromZoom),
+        },
+      ],
+    ];
   });
 
   return layers.toSorted(([a], [b]) => a - b).map(([, layer]) => layer);
