@@ -29,7 +29,10 @@ import {
   getWindyUrl,
   getZbgisUrl,
 } from './externalUrlUtils.js';
-import { handMapFeaturesToReliefSk } from './reliefSkHandoff.js';
+import {
+  handMapFeaturesToReliefSk,
+  RELIEF_WINDOW_NAME,
+} from './reliefSkHandoff.js';
 
 /**
  * What the shared picture is called where it lands. The photo's own title is the name a recipient
@@ -282,8 +285,12 @@ export const openInExternalAppProcessor: Processor<typeof openInExternalApp> = {
         break;
 
       case 'relief.sk': {
-        // Without `noopener`: the page answers through `window.opener`.
-        const w = window.open(getReliefSkUrl(lat, lon, zoom, includePoint));
+        // Without `noopener`: the page answers through `window.opener`. The name
+        // reuses the tab of an earlier opening.
+        const w = window.open(
+          getReliefSkUrl(lat, lon, zoom, includePoint),
+          RELIEF_WINDOW_NAME,
+        );
 
         if (w) {
           handMapFeaturesToReliefSk(w, getState, dispatch);
