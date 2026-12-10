@@ -220,6 +220,18 @@ describe('buildMapStyle', () => {
     ]);
   });
 
+  it('leaves out a style that fails, keeping the rest', () => {
+    const broken = { version: 8, layers: [] } as unknown as StyleSpecification;
+
+    const out = buildMapStyle(
+      [raster('X'), vector('C', 'https://c/style.json')],
+      { 'https://c/style.json': broken },
+      options,
+    );
+
+    expect(out.layers.map((l) => l.id)).toEqual(['X']);
+  });
+
   it("resolves a source's own tile templates", () => {
     const tiled: StyleSpecification = {
       ...style,
@@ -247,6 +259,23 @@ describe('localizedTextField', () => {
     expect(
       localizedTextField(['coalesce', ['get', 'name:latin']], 'sk'),
     ).toBeDefined();
+  });
+
+  it('replaces only the name in a combined label', () => {
+    expect(
+      localizedTextField(
+        ['format', ['get', 'name'], {}, '\n', {}, ['get', 'ele'], {}],
+        'sk',
+      ),
+    ).toEqual([
+      'format',
+      ['case', ['has', 'name:sk'], ['get', 'name:sk'], ['get', 'name']],
+      {},
+      '\n',
+      {},
+      ['get', 'ele'],
+      {},
+    ]);
   });
 
   it('keeps refs, house numbers and labels without a name', () => {

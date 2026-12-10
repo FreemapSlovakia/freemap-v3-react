@@ -29,6 +29,7 @@ import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useStore } from 'react-redux';
 import { drawnLayers } from './drawnLayers.js';
 import { buildMapStyle } from './mapStyle.js';
+import { attachSteppedWheelZoom } from './steppedWheelZoom.js';
 import { useVectorStyles } from './useVectorStyles.js';
 import { snapGestureZoom, toMaplibreZoom, toStoreZoom } from './zoom.js';
 
@@ -217,6 +218,51 @@ export default function MaplibreMap(): ReactElement {
     }
   }, [lat, lon, zoom, offset, dispatch]);
 
+  // Set on load, as the effects below need the map itself.
+  const [loadedMap, setLoadedMap] = useState<RawMap>();
+
+  // MapLibre's wheel would stop off a shifted grid and leave the rest to
+  // `handleMoveEnd`, a second motion after a pause.
+  useEffect(
+    () =>
+      loadedMap && offset && zoomSnap
+        ? attachSteppedWheelZoom(loadedMap, () => ({
+            step: zoomSnap,
+            offset,
+            minZoom: loadedMap.getMinZoom(),
+            maxZoom: loadedMap.getMaxZoom(),
+          }))
+        : undefined,
+    [loadedMap, offset, zoomSnap],
+  );
+
+  // The point the last zoom gesture zoomed around, for `handleMoveEnd`'s snap.
+  const zoomAround = useRef<[number, number]>(undefined);
+
+  function handleZoom(e: ViewStateChangeEvent) {
+    const event = e.originalEvent;
+
+    if (!event) {
+      return;
+    }
+
+    const rect = e.target.getCanvasContainer().getBoundingClientRect();
+
+    const points =
+      'touches' in event && event.touches.length
+        ? [...event.touches]
+        : 'clientX' in event
+          ? [event]
+          : [];
+
+    if (points.length) {
+      zoomAround.current = [
+        points.reduce((s, p) => s + p.clientX, 0) / points.length - rect.left,
+        points.reduce((s, p) => s + p.clientY, 0) / points.length - rect.top,
+      ];
+    }
+  }
+
   function handleMoveEnd(e: ViewStateChangeEvent) {
     const map = e.target;
 
@@ -232,6 +278,11 @@ export default function MaplibreMap(): ReactElement {
 
     const newZoom = toStoreZoom(map.getZoom(), moveOffset);
 
+    // This gesture's only.
+    const around = zoomAround.current;
+
+    zoomAround.current = undefined;
+
     // A zoom off the step settles on it, away from the zoom the store still
     // holds, or the store rounds it back: MapLibre's `zoomSnap` misses a pinch
     // released without inertia, and any shifted grid. The snap's own move
@@ -245,7 +296,11 @@ export default function MaplibreMap(): ReactElement {
     );
 
     if (zoomed && Math.abs(snapped - newZoom) > EPSILON) {
-      map.easeTo({ zoom: toMaplibreZoom(snapped, moveOffset), duration: 150 });
+      map.easeTo({
+        zoom: toMaplibreZoom(snapped, moveOffset),
+        duration: 150,
+        ...(around && { around: map.unproject(around) }),
+      });
 
       return;
     }
@@ -272,6 +327,8 @@ export default function MaplibreMap(): ReactElement {
   }
 
   function handleLoad(e: MapEvent) {
+    setLoadedMap(e.target);
+
     const loadOffset = currentOffset();
 
     e.target.setZoomSnap(loadOffset ? 0 : store.getState().map.zoomSnap);
@@ -325,6 +382,10 @@ export default function MaplibreMap(): ReactElement {
       onMoveEnd={handleMoveEnd}
       onDragStart={handleDragStart}
       onRotateEnd={handleRotateEnd}
+      onZoom={handleZoom}
+      onZoomStart={() => {
+        zoomAround.current = undefined;
+      }}
       onLoad={handleLoad}
       onResize={handleViewport}
     />

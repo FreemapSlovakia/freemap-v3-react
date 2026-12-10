@@ -28,11 +28,16 @@ const OPACITY_PROPS: Partial<Record<LayerSpecification['type'], string[]>> = {
   raster: ['raster-opacity'],
 };
 
-/** A URL a style names, against the style's own; templates kept intact. */
+/**
+ * A URL a style names, against the style's own, itself against the page;
+ * templates kept intact.
+ */
 function resolveUrl(url: string, base: string): string {
   return /^([a-z][a-z\d+.-]*:|\/\/)/i.test(url)
     ? url
-    : new URL(url, base).href.replaceAll('%7B', '{').replaceAll('%7D', '}');
+    : new URL(url, new URL(base, globalThis.location?.href)).href
+        .replaceAll('%7B', '{')
+        .replaceAll('%7D', '}');
 }
 
 /**
@@ -148,44 +153,64 @@ export function buildMapStyle(
 
     const resolve = (url: string) => resolveUrl(url, layer.url);
 
-    for (const [id, source] of Object.entries(style.sources)) {
-      sources[`${layer.id}/${id}`] = {
-        ...source,
-        ...('url' in source && source.url && { url: resolve(source.url) }),
-        ...('tiles' in source &&
-          source.tiles && { tiles: source.tiles.map(resolve) }),
-        ...('data' in source &&
-          typeof source.data === 'string' && { data: resolve(source.data) }),
-      } as SourceSpecification;
+    // Built apart and added whole: a style that fails here (a custom map's,
+    // say) is left out rather than taking the map down with it.
+    let merged: {
+      sources: Record<string, SourceSpecification>;
+      glyphs: string | undefined;
+      sprites: { id: string; url: string }[];
+      layers: LayerSpecification[];
+    };
+
+    try {
+      // The lowest map's icons keep their plain names (sprite id `default`); a
+      // later map's get its id before theirs, which its layers don't use yet.
+      const own =
+        typeof style.sprite === 'string'
+          ? [{ id: 'default', url: style.sprite }]
+          : (style.sprite ?? []);
+
+      const minZoom = minZoomOf(layer.minZoom);
+
+      merged = {
+        sources: Object.fromEntries(
+          Object.entries(style.sources).map(([id, source]) => [
+            `${layer.id}/${id}`,
+            {
+              ...source,
+              ...('url' in source &&
+                source.url && { url: resolve(source.url) }),
+              ...('tiles' in source &&
+                source.tiles && { tiles: source.tiles.map(resolve) }),
+              ...('data' in source &&
+                typeof source.data === 'string' && {
+                  data: resolve(source.data),
+                }),
+            } as SourceSpecification,
+          ]),
+        ),
+        glyphs: style.glyphs ? resolve(style.glyphs) : undefined,
+        sprites: own.map((sprite) => ({
+          id: sprites.length ? `${layer.id}/${sprite.id}` : sprite.id,
+          url: resolve(sprite.url),
+        })),
+        layers: style.layers.map((styleLayer) =>
+          vectorLayer(styleLayer, layer.id, minZoom, layer.opacity, language),
+        ),
+      };
+    } catch (err) {
+      console.error(`style ${layer.url}:`, err);
+
+      continue;
     }
 
-    if (style.glyphs && glyphs === undefined) {
-      glyphs = resolve(style.glyphs);
-    }
+    Object.assign(sources, merged.sources);
 
-    // The lowest map's icons keep their plain names (sprite id `default`); a
-    // later map's get its id before theirs, which its layers don't use yet.
-    const own =
-      typeof style.sprite === 'string'
-        ? [{ id: 'default', url: style.sprite }]
-        : (style.sprite ?? []);
+    glyphs ??= merged.glyphs;
 
-    const first = sprites.length === 0;
+    sprites.push(...merged.sprites);
 
-    for (const sprite of own) {
-      sprites.push({
-        id: first ? sprite.id : `${layer.id}/${sprite.id}`,
-        url: resolve(sprite.url),
-      });
-    }
-
-    const minZoom = minZoomOf(layer.minZoom);
-
-    for (const styleLayer of style.layers) {
-      out.push(
-        vectorLayer(styleLayer, layer.id, minZoom, layer.opacity, language),
-      );
-    }
+    out.push(...merged.layers);
   }
 
   return {

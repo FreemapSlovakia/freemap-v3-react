@@ -12,7 +12,19 @@ function fetchStyle(url: string): Promise<StyleSpecification> {
         throw new Error(`style ${url}: HTTP ${res.status}`);
       }
 
-      return res.json() as Promise<StyleSpecification>;
+      return res.json().then((json: unknown) => {
+        // A custom map's URL may name anything, a TileJSON say.
+        if (
+          typeof json !== 'object' ||
+          json === null ||
+          typeof (json as StyleSpecification).sources !== 'object' ||
+          !Array.isArray((json as StyleSpecification).layers)
+        ) {
+          throw new Error(`style ${url}: not a style`);
+        }
+
+        return json as StyleSpecification;
+      });
     });
 
     // A failure is tried again the next time the style is wanted.
