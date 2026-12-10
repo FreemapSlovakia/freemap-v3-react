@@ -6,7 +6,8 @@ import {
 } from '@app/store/actions.js';
 import type { Processor } from '@app/store/middleware/processorMiddleware.js';
 import type { RootState } from '@app/store/store.js';
-import { fitLoadedMap, mapToFit } from '@features/map/fitMapToBbox.js';
+import { fitLoadedMap } from '@features/map/fitMapToBbox.js';
+import { controllerToFit } from '@features/map/mapController.js';
 import { isAbortError } from '@shared/isAbortError.js';
 import { latLngBounds } from 'leaflet';
 import { loadChangesetsMessages } from '../translations/loadChangesetsMessages.js';
@@ -157,16 +158,22 @@ export const changesetsInspectProcessor: Processor<typeof changesetsInspect> = {
         bounds.getNorth(),
       ];
 
-      const map = await mapToFit(bbox);
+      const controller = await controllerToFit(bbox);
 
       // Only when off screen, as a changeset picked on the map is already
       // there; and not once another inspection took over while the map loaded.
       if (
-        map &&
+        controller &&
         getState().changesetInspector.inspected?.id === id &&
-        !map.getBounds().contains(bounds)
+        // Every corner, as a rotated map shows some without the others.
+        ![
+          { lat: bbox[1], lon: bbox[0] },
+          { lat: bbox[1], lon: bbox[2] },
+          { lat: bbox[3], lon: bbox[0] },
+          { lat: bbox[3], lon: bbox[2] },
+        ].every((corner) => controller.isVisible(corner))
       ) {
-        fitLoadedMap(map, dispatch, bbox, { padding: 40, maxZoom: 17 });
+        fitLoadedMap(controller, dispatch, bbox, { padding: 40, maxZoom: 17 });
       }
     } catch (err) {
       // An abort means something else took over the inspection.

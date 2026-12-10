@@ -7,7 +7,7 @@ import {
 import type { Processor } from '@app/store/middleware/processorMiddleware.js';
 import { isToolOpen } from '@app/store/selectors.js';
 import type { RootState } from '@app/store/store.js';
-import { mapPromise } from '@features/map/hooks/leafletElementHolder.js';
+import { mapControllerPromise } from '@features/map/mapController.js';
 import { mapRefocus } from '@features/map/model/actions.js';
 import { toastsAdd, toastsRemove } from '@features/toasts/model/actions.js';
 import { objectToURLSearchParams } from '@shared/stringUtils.js';
@@ -97,7 +97,7 @@ export const changesetsProcessor: Processor = {
         t.getMonth() + 1
       }/${t.getDate()}T00:00:00+00:00`;
 
-      const bbox = (await mapPromise).getBounds().toBBoxString();
+      const bbox = (await mapControllerPromise).bounds().join(',');
 
       dispatch(changesetsSetLastFetchedBBox(bbox));
 

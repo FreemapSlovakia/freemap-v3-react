@@ -9,7 +9,10 @@ import {
   gallerySetItemForPositionPicking,
 } from '@features/gallery/model/actions.js';
 import { setSelectingHomeLocation } from '@features/homeLocation/model/actions.js';
-import { setMapLeafletElement } from '@features/map/hooks/leafletElementHolder.js';
+import {
+  type MapController,
+  setMapController,
+} from '@features/map/mapController.js';
 import { mapRefocus } from '@features/map/model/actions.js';
 import { mapAreaSelectCancel } from '@features/mapArea/model/actions.js';
 import { mapLibraryPreviewEnd } from '@features/mapLibrary/model/actions.js';
@@ -20,14 +23,8 @@ import {
 import { routePlannerSetPickMode } from '@features/routePlanner/model/actions.js';
 import { toposcopeSetPickingCenter } from '@features/toposcope/model/actions.js';
 import { viewshedSetPickingViewpoint } from '@features/viewshed/model/actions.js';
-import {
-  CRS,
-  type LatLngExpression,
-  type Map as LeafletMap,
-  latLng,
-  type PointExpression,
-  point,
-} from 'leaflet';
+import type { LatLon } from '@shared/types/common.js';
+import { CRS, latLng, point } from 'leaflet';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { handleEvent, handleMapKey } from './keyboardHandler.js';
 import { closeTool, selectFeature, setActiveModal } from './store/actions.js';
@@ -48,16 +45,20 @@ const MIN_ZOOM = 5;
 const MAX_ZOOM = 19;
 
 beforeAll(() => {
-  setMapLeafletElement({
-    getCenter: () => latLng(CENTER),
-    getZoom: () => ZOOM,
-    getMinZoom: () => MIN_ZOOM,
-    getMaxZoom: () => MAX_ZOOM,
-    project: (ll: LatLngExpression, z?: number) =>
-      CRS.EPSG3857.latLngToPoint(latLng(ll), z ?? ZOOM),
-    unproject: (p: PointExpression, z?: number) =>
-      CRS.EPSG3857.pointToLatLng(point(p), z ?? ZOOM),
-  } as unknown as LeafletMap);
+  // Container points as world pixels: only their differences matter here.
+  setMapController({
+    center: () => ({ lat: CENTER.lat, lon: CENTER.lng }),
+    zoom: () => ZOOM,
+    minZoom: () => MIN_ZOOM,
+    maxZoom: () => MAX_ZOOM,
+    toPoint: ({ lat, lon }: LatLon) =>
+      CRS.EPSG3857.latLngToPoint(latLng(lat, lon), ZOOM),
+    toLatLon: ({ x, y }: { x: number; y: number }) => {
+      const { lat, lng } = CRS.EPSG3857.pointToLatLng(point(x, y), ZOOM);
+
+      return { lat, lon: lng };
+    },
+  } as unknown as MapController);
 });
 
 function makeState(overrides: Record<string, unknown> = {}): RootState {

@@ -1,4 +1,6 @@
 import type { Map as LeafletMap } from 'leaflet';
+import { leafletController } from '../leafletController.js';
+import { setMapController } from '../mapController.js';
 import './boxZoomTolerance.js';
 import './touchMouseCompat.js';
 
@@ -57,6 +59,8 @@ export function setMapLeafletElement(map: LeafletMap | null): void {
   }
 
   currentMap = map ?? undefined;
+
+  setMapController(map ? leafletController(map) : undefined);
 
   if (!map) {
     // Detached on unmount; arm a fresh promise so consumers awaiting during the

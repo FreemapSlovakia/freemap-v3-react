@@ -6,7 +6,7 @@ import {
 } from '@app/store/actions.js';
 import type { RootState } from '@app/store/store.js';
 import { getMessages } from '@features/l10n/messagesStore.js';
-import { mapPromise } from '@features/map/hooks/leafletElementHolder.js';
+import { mapControllerPromise } from '@features/map/mapController.js';
 import { withTickedLayers } from '@features/map/model/layerSetup.js';
 import { drawnSetupsSelector } from '@features/map/model/selectors.js';
 import {
@@ -43,7 +43,7 @@ import { requestWms, wmsBaseUrl, wmsProxyOf } from '@shared/wms.js';
 import { point } from '@turf/helpers';
 import { toWgs84 } from '@turf/projection';
 import type { FeatureCollection } from 'geojson';
-import { CRS } from 'leaflet';
+import { CRS, latLng, latLngBounds } from 'leaflet';
 import type { Dispatch } from 'redux';
 import { loadMapDetailsMessages } from '../translations/loadMapDetailsMessages.js';
 import {
@@ -164,18 +164,21 @@ export async function handle(
         Boolean(def),
       )
       .map((def) =>
-        mapPromise.then(async (map) => {
+        mapControllerPromise.then(async (controller) => {
           const name =
             'name' in def
               ? (def.name ?? def.type)
               : getMessages()?.mapLayers.letters[def.type];
 
-          const bounds = map.getBounds();
-          const size = map.getSize();
-          const point = map.latLngToContainerPoint({ lat, lng: lon });
+          // TODO the view's bbox, size and point line up only north-up: on a
+          // rotated MapLibre map, ask about a north-up window around the point.
+          const [west, south, east, north] = controller.bounds();
+          const bounds = latLngBounds([south, west], [north, east]);
+          const size = controller.size();
+          const point = controller.toPoint({ lat, lon });
 
-          const a = CRS.EPSG3857.project(bounds.getSouthWest());
-          const b = CRS.EPSG3857.project(bounds.getNorthEast());
+          const a = CRS.EPSG3857.project(latLng(south, west));
+          const b = CRS.EPSG3857.project(latLng(north, east));
 
           const url = new URL(
             wmsBaseUrl(def.url, [

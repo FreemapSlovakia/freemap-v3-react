@@ -32,7 +32,10 @@ import type { Map as RawMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useStore } from 'react-redux';
+import type { Store } from 'redux';
+import { setMapController } from '../mapController.js';
 import { drawnLayers } from './drawnLayers.js';
+import { maplibreController } from './maplibreController.js';
 import { buildMapStyle } from './mapStyle.js';
 import { attachSteppedWheelZoom } from './steppedWheelZoom.js';
 import { useVectorStyles } from './useVectorStyles.js';
@@ -101,6 +104,18 @@ function isPixelExact(pixelExact: boolean, dpr: number) {
   return pixelExact && zoomGridOffset(true, dpr) !== 0;
 }
 
+/**
+ * The zoom offset now, read from the store where an effect or a handler can't
+ * wait for a render.
+ */
+function offsetNow(store: Store<RootState>): number {
+  const ratio = window.devicePixelRatio || 1;
+
+  return isPixelExact(store.getState().map.pixelExact, ratio)
+    ? zoomGridOffset(true, ratio)
+    : 0;
+}
+
 /** The map drawn by MapLibre; opt-in, see `mapEngine.ts`. */
 export default function MaplibreMap(): ReactElement {
   const ref = useRef<MapRef>(null);
@@ -144,14 +159,7 @@ export default function MaplibreMap(): ReactElement {
   // drawn one tile pixel per device pixel.
   const offset = pixelExact ? zoomGridOffset(true, dpr) : 0;
 
-  // Read from the store where an effect or a handler can't wait for a render.
-  function currentOffset() {
-    const ratio = window.devicePixelRatio || 1;
-
-    return isPixelExact(store.getState().map.pixelExact, ratio)
-      ? zoomGridOffset(true, ratio)
-      : 0;
-  }
+  const currentOffset = () => offsetNow(store);
 
   const canPreview = useAppSelector((state) =>
     hasRole(state.auth.user, 'layerPreview'),
@@ -240,6 +248,33 @@ export default function MaplibreMap(): ReactElement {
   // Set on load, as the effects below need the map itself.
   const [loadedMap, setLoadedMap] = useState<RawMap>();
 
+  // `pixelRatio` is fixed at creation, so a change takes a new map.
+  const mapKey = pixelExact
+    ? `exact-${dpr}`
+    : String(resolutionScale ?? 'auto');
+
+  // The old map goes with its key, and with it the controller, so what awaits
+  // the map waits for the new one rather than reaching the removed one.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs as the key changes
+  useEffect(() => () => setLoadedMap(undefined), [mapKey]);
+
+  // What code outside the map reaches it by; see `mapController.ts`.
+  useEffect(() => {
+    if (!loadedMap) {
+      return;
+    }
+
+    setMapController(
+      maplibreController(
+        loadedMap,
+        () => offsetNow(store),
+        () => effectiveZoomSnap(store.getState().map),
+      ),
+    );
+
+    return () => setMapController(undefined);
+  }, [loadedMap, store]);
+
   // MapLibre's wheel would stop off a shifted grid and leave the rest to
   // `handleMoveEnd`, a second motion after a pause.
   useEffect(
@@ -257,6 +292,31 @@ export default function MaplibreMap(): ReactElement {
 
   // The point the last zoom gesture zoomed around, for `handleMoveEnd`'s snap.
   const zoomAround = useRef<[number, number]>(undefined);
+
+  // Where the map was centered as its current zoom began, to tell a zoom that
+  // carried the center along from one that kept it.
+  const centerBeforeZoom = useRef<{ lat: number; lng: number }>(undefined);
+
+  // A second finger places the map by hand, pinching or panning, which ends
+  // following; it may end on the zoom it started from, leaving nothing else
+  // to tell it by.
+  useEffect(() => {
+    if (!loadedMap) {
+      return;
+    }
+
+    const container = loadedMap.getContainer();
+
+    const onTouchStart = (event: TouchEvent) => {
+      if (event.touches.length > 1 && store.getState().map.gpsTracked) {
+        dispatch(mapRefocus({ gpsTracked: false }));
+      }
+    };
+
+    container.addEventListener('touchstart', onTouchStart, { passive: true });
+
+    return () => container.removeEventListener('touchstart', onTouchStart);
+  }, [loadedMap, store, dispatch]);
 
   function handleZoom(e: ViewStateChangeEvent) {
     const event = e.originalEvent;
@@ -324,15 +384,31 @@ export default function MaplibreMap(): ReactElement {
       return;
     }
 
-    if (state.gpsTracked) {
+    const { lat: newLat, lng: newLon } = map.getCenter().wrap();
+
+    const before = centerBeforeZoom.current;
+
+    centerBeforeZoom.current = undefined;
+
+    // As `mapStateHandler`: a zoom that carried the center along anchored on a
+    // point the user picked (wheel, pinch, double-click), which ends following;
+    // one that kept it (`+`/`-`) doesn't.
+    const delta = 5 / 2 ** state.zoom;
+
+    const zoomedToPoint =
+      zoomed &&
+      before !== undefined &&
+      (Math.abs(before.lat - newLat) > delta ||
+        Math.abs(before.lng - newLon) > delta);
+
+    if (state.gpsTracked && !zoomedToPoint) {
+      // GPS owns the center while following: take the zoom only.
       if (zoomed) {
         dispatch(mapRefocus({ zoom: newZoom, gpsTracked: true }));
       }
 
       return;
     }
-
-    const { lat: newLat, lng: newLon } = map.getCenter().wrap();
 
     if (!isAt(map, state, moveOffset)) {
       duringMapSync(() =>
@@ -375,8 +451,7 @@ export default function MaplibreMap(): ReactElement {
   return (
     <MaplibreGlMap
       ref={ref}
-      // `pixelRatio` is fixed at creation, so a change takes a new map.
-      key={pixelExact ? `exact-${dpr}` : (resolutionScale ?? 'auto')}
+      key={mapKey}
       initialViewState={{
         latitude: lat,
         longitude: lon,
@@ -404,8 +479,14 @@ export default function MaplibreMap(): ReactElement {
       onDragStart={handleDragStart}
       onRotateEnd={handleRotateEnd}
       onZoom={handleZoom}
-      onZoomStart={() => {
+      onZoomStart={(e: ViewStateChangeEvent) => {
         zoomAround.current = undefined;
+
+        // A gesture's own start only: the snap ease after it must not take
+        // the place of where the gesture began.
+        if (e.originalEvent) {
+          centerBeforeZoom.current = e.target.getCenter().wrap();
+        }
       }}
       onLoad={handleLoad}
       onResize={handleViewport}

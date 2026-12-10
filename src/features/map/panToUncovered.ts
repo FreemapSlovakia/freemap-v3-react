@@ -1,10 +1,10 @@
 import type { Dispatch } from '@reduxjs/toolkit';
 import type { LatLon } from '@shared/types/common.js';
 import { type Map as LeafletMap, type Point, point } from 'leaflet';
-import { fitLoadedMap, mapToFit } from './fitMapToBbox.js';
+import { fitLoadedMap } from './fitMapToBbox.js';
 import { getMapLeafletElement } from './hooks/leafletElementHolder.js';
+import { controllerToFit } from './mapController.js';
 import { mapRefocus } from './model/actions.js';
-import { storeZoomOf } from './shiftZoomGrid.js';
 
 // Grid the map is probed on: fine enough to find the gaps between the toolbars,
 // and no finer than the margins the answer is measured against — the cell size
@@ -352,25 +352,30 @@ export async function fitToUncovered(
     maxZoom,
   }: UncoveredOptions = {},
 ): Promise<void> {
-  const map = await mapToFit(bbox);
+  const controller = await controllerToFit(bbox);
 
-  if (!map) {
+  if (!controller) {
     return;
   }
 
-  const free = largestUncoveredRect(map.getContainer());
+  const free = largestUncoveredRect(controller.container());
 
   const inner = inset(free, margin);
 
+  // Every corner, as a rotated map shows some without the others.
   if (
     ifHidden &&
-    inside(inner, map.latLngToContainerPoint([bbox[3], bbox[0]])) &&
-    inside(inner, map.latLngToContainerPoint([bbox[1], bbox[2]]))
+    [
+      { lat: bbox[1], lon: bbox[0] },
+      { lat: bbox[1], lon: bbox[2] },
+      { lat: bbox[3], lon: bbox[0] },
+      { lat: bbox[3], lon: bbox[2] },
+    ].every((corner) => inside(inner, controller.toPoint(corner)))
   ) {
     return;
   }
 
-  const size = map.getSize();
+  const size = controller.size();
 
   // A sliver of free map would fit an extent only far zoomed out; the whole
   // map, partly covered, serves better.
@@ -381,12 +386,12 @@ export async function fitToUncovered(
 
   // Never zooming in.
   fitLoadedMap(
-    map,
+    controller,
     dispatch,
     bbox,
     keepZoom
       ? { area, keepZoom }
-      : { area, maxZoom: maxZoom ?? storeZoomOf(map) },
+      : { area, maxZoom: maxZoom ?? controller.zoom() },
   );
 }
 

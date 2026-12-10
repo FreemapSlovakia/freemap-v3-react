@@ -1,6 +1,10 @@
 import { selectFeature } from '@app/store/actions.js';
 import type { RootState } from '@app/store/store.js';
-import { onMap } from '@features/map/hooks/leafletElementHolder.js';
+import {
+  type Bbox,
+  bboxContains,
+  onMapController,
+} from '@features/map/mapController.js';
 import { panToUncovered } from '@features/map/panToUncovered.js';
 import {
   ListSearch,
@@ -16,7 +20,6 @@ import { fuzzyMatch, prepareFuzzyTarget } from '@shared/fuzzyMatch.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useNow } from '@shared/hooks/useNow.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
-import type { LatLngBounds } from 'leaflet';
 import {
   type ReactElement,
   useContext,
@@ -141,7 +144,7 @@ export function EventsLayerList(): ReactElement {
   }, [effectiveSort, sort, dispatch]);
 
   // The map's view, watched only while the list keeps to it.
-  const [bounds, setBounds] = useState<LatLngBounds | null>(null);
+  const [bounds, setBounds] = useState<Bbox | null>(null);
 
   useEffect(() => {
     if (!inView) {
@@ -154,16 +157,14 @@ export function EventsLayerList(): ReactElement {
     let off: (() => void) | undefined;
 
     // A remounted map (max zoom changed) is watched instead.
-    const unsubscribe = onMap((map) => {
+    const unsubscribe = onMapController((controller) => {
       off?.();
 
-      const update = () => setBounds(map.getBounds());
+      const update = () => setBounds(controller.bounds());
 
       update();
 
-      map.on('moveend', update);
-
-      off = () => map.off('moveend', update);
+      off = controller.onMoveEnd(update);
     });
 
     return () => {
@@ -184,9 +185,7 @@ export function EventsLayerList(): ReactElement {
 
     const found = events.filter(
       (e) =>
-        (!inView ||
-          !bounds ||
-          bounds.contains([e.startPoint.lat, e.startPoint.lon])) &&
+        (!inView || !bounds || bboxContains(bounds, e.startPoint)) &&
         (!q || fuzzyMatch(q, targets.get(e.id)!) !== null),
     );
 

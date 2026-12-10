@@ -1,8 +1,6 @@
 import type { Processor } from '@app/store/middleware/processorMiddleware.js';
-import { mapPromise } from '@features/map/hooks/leafletElementHolder.js';
+import { mapControllerPromise } from '@features/map/mapController.js';
 import { mapRefocus } from '@features/map/model/actions.js';
-import { mapZoomOf } from '@features/map/shiftZoomGrid.js';
-import { LatLng } from 'leaflet';
 import { setLocation } from './actions.js';
 
 /**
@@ -18,21 +16,12 @@ export const followLocationProcessor: Processor<typeof setLocation> = {
   statePredicate: (state) =>
     state.map.gpsTracked && state.map.followedDevice === null,
   handle: async ({ getState, dispatch, action }) => {
-    const map = await mapPromise;
-
-    const zoom = mapZoomOf(map, getState().map.zoom);
-
-    // Snap to whole pixels at the zoom on screen, so a fix that moved by less
-    // than one does not nudge the map on every update.
-    const latLng = map.unproject(
-      map
-        .project(new LatLng(action.payload.lat, action.payload.lon), zoom)
-        .round(),
-      zoom,
+    // At the zoom the map is headed to, which the store already holds.
+    const { lat, lon } = (await mapControllerPromise).wholePixel(
+      action.payload,
+      getState().map.zoom,
     );
 
-    dispatch(
-      mapRefocus({ lat: latLng.lat, lon: latLng.lng, gpsTracked: true }),
-    );
+    dispatch(mapRefocus({ lat, lon, gpsTracked: true }));
   },
 };

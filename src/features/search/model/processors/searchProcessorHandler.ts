@@ -2,7 +2,7 @@ import { httpRequest } from '@app/httpRequest.js';
 import { clearMapFeatures } from '@app/store/actions.js';
 import type { ProcessorHandler } from '@app/store/middleware/processorMiddleware.js';
 import { getMessages } from '@features/l10n/messagesStore.js';
-import { mapPromise } from '@features/map/hooks/leafletElementHolder.js';
+import { mapControllerPromise } from '@features/map/mapController.js';
 import {
   startProgress,
   stopProgress,
@@ -179,7 +179,7 @@ export const handle: ProcessorHandler<typeof searchSetQuery> = async ({
 
   // Photon ranks by distance from the given point as well as by relevance. A
   // query from the URL names a place outright, so it is left unbiased.
-  const biasMap = fromUrl ? undefined : await mapPromise;
+  const biasMap = fromUrl ? undefined : await mapControllerPromise;
 
   let results: SearchResult[];
 

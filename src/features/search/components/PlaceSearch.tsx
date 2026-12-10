@@ -1,7 +1,7 @@
 import type { RootState } from '@app/store/store.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { fitMapToBbox } from '@features/map/fitMapToBbox.js';
-import { mapPromise } from '@features/map/hooks/leafletElementHolder.js';
+import { mapControllerPromise } from '@features/map/mapController.js';
 import { mapRefocus } from '@features/map/model/actions.js';
 import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
@@ -17,7 +17,6 @@ import {
   photonShortName,
   uniquePhotonFeatures,
 } from '@shared/types/photonResult.js';
-import type { Map as LeafletMap } from 'leaflet';
 import { type FormEvent, type ReactElement, useEffect, useState } from 'react';
 import { Button, Dropdown, Form, InputGroup, Spinner } from 'react-bootstrap';
 import { FaSearch } from 'react-icons/fa';
@@ -69,22 +68,20 @@ export function PlaceSearch({ onPlace }: Props): ReactElement | null {
   useEffect(() => {
     const close = () => setOpen(false);
 
-    let map: LeafletMap | undefined;
+    let off: (() => void) | undefined;
 
     let gone = false;
 
-    void mapPromise.then((m) => {
+    void mapControllerPromise.then((controller) => {
       if (!gone) {
-        map = m;
-
-        m.on('click', close);
+        off = controller.onClick(close);
       }
     });
 
     return () => {
       gone = true;
 
-      map?.off('click', close);
+      off?.();
     };
   }, []);
 
@@ -110,7 +107,7 @@ export function PlaceSearch({ onPlace }: Props): ReactElement | null {
 
     (async () => {
       const res = await fetch(
-        photonForwardUrl(asked, language, 8, await mapPromise),
+        photonForwardUrl(asked, language, 8, await mapControllerPromise),
         { signal: ac.signal },
       );
 

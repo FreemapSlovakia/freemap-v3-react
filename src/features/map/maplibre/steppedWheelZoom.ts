@@ -85,8 +85,13 @@ export function attachSteppedWheelZoom(
 
     // Cutting off the ease still running fires its `moveend` mid-way, which
     // must not be taken for a gesture that ended off the grid.
+    // The wheel event rides along, so the zoom counts as the user's gesture
+    // (it ends GPS following as MapLibre's own wheel zoom does).
     duringProgrammaticMove(() =>
-      map.easeTo({ zoom: target, around, duration: DURATION_MS }),
+      map.easeTo(
+        { zoom: target, around, duration: DURATION_MS },
+        { originalEvent: e },
+      ),
     );
   }
 

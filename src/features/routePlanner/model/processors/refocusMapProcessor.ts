@@ -1,5 +1,5 @@
 import type { Processor } from '@app/store/middleware/processorMiddleware.js';
-import { mapPromise } from '@features/map/hooks/leafletElementHolder.js';
+import { mapControllerPromise } from '@features/map/mapController.js';
 import { mapRefocus } from '@features/map/model/actions.js';
 import type { LatLon } from '@shared/types/common.js';
 import { routePlannerSetFinish, routePlannerSetStart } from '../actions.js';
@@ -21,12 +21,7 @@ export const routePlannerRefocusMapProcessor: Processor<
       focusPoint = points.at(-1);
     }
 
-    if (
-      focusPoint &&
-      !(await mapPromise)
-        .getBounds()
-        .contains({ lat: focusPoint.lat, lng: focusPoint.lon })
-    ) {
+    if (focusPoint && !(await mapControllerPromise).isVisible(focusPoint)) {
       dispatch(mapRefocus({ lat: focusPoint.lat, lon: focusPoint.lon }));
     }
   },

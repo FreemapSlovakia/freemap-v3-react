@@ -1,0 +1,155 @@
+import type { LatLon } from '@shared/types/common.js';
+
+export type Bbox = [west: number, south: number, east: number, north: number];
+
+export type Point = { x: number; y: number };
+
+export type FitOptions = {
+  /** Free space to leave around the extent, in pixels on every side. */
+  padding?: number;
+  /** In the store's zoom, as every zoom here. */
+  maxZoom?: number;
+  /**
+   * Zoom to keep even where the extent will not fit in it — for a layer that
+   * draws nothing further out, arriving at its area is no use below this.
+   */
+  minZoom?: number;
+  /** The part of the map to fit into, in container pixels; the whole map if unset. */
+  area?: { x: number; y: number; width: number; height: number };
+  /** Moves the center only. */
+  keepZoom?: boolean;
+};
+
+/**
+ * What code outside the map's components needs of the map, whichever engine
+ * draws it. Zooms are the store's; points are container pixels.
+ */
+export interface MapController {
+  container(): HTMLElement;
+  /** What is on screen now, which the store learns only once a move ends. */
+  bounds(): Bbox;
+  center(): LatLon;
+  zoom(): number;
+  minZoom(): number;
+  maxZoom(): number;
+  size(): Point;
+  toPoint(at: LatLon): Point;
+  toLatLon(point: Point): LatLon;
+  /**
+   * Whether `at` is on screen; unlike `bounds()`, which on a rotated map takes
+   * in the corners around the screen.
+   */
+  isVisible(at: LatLon): boolean;
+  /**
+   * `at` moved onto the whole world pixel at `zoom` (the store's), so a
+   * position that moved by less than one doesn't nudge the map.
+   */
+  wholePixel(at: LatLon, zoom: number): LatLon;
+  /** The view fitting `bbox`, or `undefined` where an `area` leaves no room. */
+  fitView(
+    bbox: Bbox,
+    options?: FitOptions,
+  ): (LatLon & { zoom?: number }) | undefined;
+  /** Calls `fn` on a click on the map itself; returns the undo. */
+  onClick(fn: () => void): () => void;
+  /** Calls `fn` whenever a move ends; returns the undo. */
+  onMoveEnd(fn: () => void): () => void;
+}
+
+type Listener = (controller: MapController) => void;
+
+let current: MapController | undefined;
+
+let resolveCurrent: ((controller: MapController) => void) | undefined;
+
+const listeners = new Set<Listener>();
+
+function pending() {
+  const { promise, resolve } = Promise.withResolvers<MapController>();
+
+  resolveCurrent = resolve;
+
+  return promise;
+}
+
+/**
+ * Resolves with the mounted map's controller. A map is recreated when settings
+ * fixed at its creation change, so await this per use instead of keeping what
+ * it resolved with.
+ */
+export let mapControllerPromise = pending();
+
+/** The mounted map's controller, or `undefined` between mounts. */
+export function getMapController(): MapController | undefined {
+  return current;
+}
+
+/**
+ * Calls `fn` with the current controller and every one after it, for consumers
+ * that bind to the map (event handlers). Returns an unsubscribe function.
+ */
+export function onMapController(fn: Listener): () => void {
+  listeners.add(fn);
+
+  if (current) {
+    fn(current);
+  }
+
+  return () => {
+    listeners.delete(fn);
+  };
+}
+
+/** Called by the engine's map as it mounts, and with `undefined` as it goes. */
+export function setMapController(controller: MapController | undefined): void {
+  if (controller === current) {
+    return;
+  }
+
+  current = controller;
+
+  if (!controller) {
+    // Awaiting during the gap gets the next map rather than the gone one; an
+    // unresolved promise is kept for what awaited before the first mount.
+    if (!resolveCurrent) {
+      mapControllerPromise = pending();
+    }
+
+    return;
+  }
+
+  if (resolveCurrent) {
+    resolveCurrent(controller);
+
+    resolveCurrent = undefined;
+  } else {
+    mapControllerPromise = Promise.resolve(controller);
+  }
+
+  for (const fn of listeners) {
+    fn(controller);
+  }
+}
+
+/** The mounted map's controller where it can show `bbox`: finite, and mounted. */
+export async function controllerToFit(
+  bbox: Bbox,
+): Promise<MapController | undefined> {
+  if (!bbox.every((n) => Number.isFinite(n))) {
+    return undefined;
+  }
+
+  const controller = await mapControllerPromise;
+
+  return controller.container().isConnected ? controller : undefined;
+}
+
+/** Whether a point lies inside a bbox. */
+export function bboxContains(bbox: Bbox, { lat, lon }: LatLon): boolean {
+  // A view across the antimeridian has its east past 180°.
+  const inLon =
+    (lon >= bbox[0] && lon <= bbox[2]) ||
+    (bbox[2] > 180 && lon + 360 <= bbox[2]);
+
+  return inLon && lat >= bbox[1] && lat <= bbox[3];
+}

@@ -1,6 +1,6 @@
 import { openInExternalApp } from '@app/store/actions.js';
 import type { Processor } from '@app/store/middleware/processorMiddleware.js';
-import { mapPromise } from '@features/map/hooks/leafletElementHolder.js';
+import { mapControllerPromise } from '@features/map/mapController.js';
 import { josmRemote } from '@features/openInExternalApp/josmRemote.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
 import { copyToClipboard } from '@shared/clipboardUtils.js';
@@ -150,15 +150,7 @@ export const openInExternalAppProcessor: Processor<typeof openInExternalApp> = {
 
           [left, bottom, right, top] = bbox(buffered);
         } else {
-          const bounds = (await mapPromise).getBounds();
-
-          left = bounds.getWest();
-
-          right = bounds.getEast();
-
-          top = bounds.getNorth();
-
-          bottom = bounds.getSouth();
+          [left, bottom, right, top] = (await mapControllerPromise).bounds();
         }
 
         const url = new URL('http://localhost:8111/load_and_zoom');

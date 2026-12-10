@@ -1,7 +1,7 @@
 import { clearMapFeatures, selectFeature } from '@app/store/actions.js';
 import type { Processor } from '@app/store/middleware/processorMiddleware.js';
 import type { RootState } from '@app/store/store.js';
-import { mapPromise } from '@features/map/hooks/leafletElementHolder.js';
+import { mapControllerPromise } from '@features/map/mapController.js';
 import { mapRefocus } from '@features/map/model/actions.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
@@ -86,12 +86,9 @@ export const objectsReleaseProcessor: Processor = {
       return;
     }
 
-    const map = await mapPromise;
+    const controller = await mapControllerPromise;
 
-    if (
-      state.map.zoom >= minZoom &&
-      map.getBounds().contains([object.coords.lat, object.coords.lon])
-    ) {
+    if (state.map.zoom >= minZoom && controller.isVisible(object.coords)) {
       return;
     }
 
@@ -173,19 +170,14 @@ export const objectsFetchProcessor: Processor = {
         return;
       }
 
-      const b = (await mapPromise).getBounds();
+      const [west, south, east, north] = (await mapControllerPromise).bounds();
 
       const limit = objectLimit();
 
       const { objects, truncated } = await fetchObjects(
         {
           active,
-          bounds: {
-            south: b.getSouth(),
-            west: b.getWest(),
-            north: b.getNorth(),
-            east: b.getEast(),
-          },
+          bounds: { south, west, north, east },
           limit,
         },
         {

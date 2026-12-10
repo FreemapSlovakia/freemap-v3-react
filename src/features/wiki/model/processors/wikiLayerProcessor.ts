@@ -1,6 +1,9 @@
 import { httpRequest } from '@app/httpRequest.js';
 import type { Processor } from '@app/store/middleware/processorMiddleware.js';
-import { mapPromise } from '@features/map/hooks/leafletElementHolder.js';
+import {
+  bboxContains,
+  mapControllerPromise,
+} from '@features/map/mapController.js';
 import { mapRefocus, mapToggleLayer } from '@features/map/model/actions.js';
 import { cancellableDelay } from '@shared/cancelRegister.js';
 import { objectToURLSearchParams } from '@shared/stringUtils.js';
@@ -81,19 +84,18 @@ export const wikiLayerProcessor: Processor = {
       cancelActions: [mapRefocus, mapToggleLayer], // TODO use state
     });
 
-    let bb = (await mapPromise).getBounds();
+    let bb = (await mapControllerPromise).bounds();
 
-    const areaSize = area(
-      bboxPolygon([bb.getWest(), bb.getSouth(), bb.getEast(), bb.getNorth()]),
-    );
+    const [west, south, east, north] = bb;
+
+    const areaSize = area(bboxPolygon(bb));
 
     const scale = areaSize / (window.innerHeight * window.innerWidth);
 
     const res = await httpRequest({
       getState,
       method: 'GET',
-      // url: `http://localhost:8040?bbox=${bb.getWest()},${bb.getSouth()},${bb.getEast()},${bb.getNorth()}&scale=${scale}`,
-      url: `https://wiki-pois.freemap.sk/?bbox=${bb.getWest()},${bb.getSouth()},${bb.getEast()},${bb.getNorth()}&scale=${scale}`,
+      url: `https://wiki-pois.freemap.sk/?bbox=${west},${south},${east},${north}&scale=${scale}`,
       expectedStatus: 200,
       cancelActions: [mapRefocus, mapToggleLayer],
     });
@@ -253,13 +255,11 @@ export const wikiLayerProcessor: Processor = {
       }
     }
 
-    bb = (await mapPromise).getBounds();
+    bb = (await mapControllerPromise).bounds();
 
     const pointMap = new Map(
       getState()
-        .wiki.points.filter((point) =>
-          bb.contains({ lat: point.lat, lng: point.lon }),
-        )
+        .wiki.points.filter((point) => bboxContains(bb, point))
         .map((point) => [point.id, point]),
     );
 

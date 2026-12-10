@@ -25,7 +25,7 @@ import {
 } from '@features/gallery/model/actions.js';
 import { galleryEditChangedSelector } from '@features/gallery/model/selectors.js';
 import { toggledFeaturesOpacity } from '@features/map/featuresOpacity.js';
-import { getMapLeafletElement } from '@features/map/hooks/leafletElementHolder.js';
+import { getMapController } from '@features/map/mapController.js';
 import {
   mapPresetToggle,
   mapRefocus,
@@ -682,7 +682,7 @@ export function handleMapKey(event: KeyboardEvent, state: RootState) {
     return undefined;
   }
 
-  const map = getMapLeafletElement();
+  const map = getMapController();
 
   if (!map) {
     return undefined;
@@ -693,21 +693,19 @@ export function handleMapKey(event: KeyboardEvent, state: RootState) {
 
     // Panning starts from where the map actually is, not from the store, which
     // while following runs ahead of it.
-    const mapZoom = map.getZoom();
+    const center = map.toPoint(map.center());
 
-    const { lat, lng } = map.unproject(
-      map
-        .project(map.getCenter(), mapZoom)
-        .add([panOffset[0] * step, panOffset[1] * step]),
-      mapZoom,
-    );
+    const { lat, lon } = map.toLatLon({
+      x: center.x + panOffset[0] * step,
+      y: center.y + panOffset[1] * step,
+    });
 
-    return mapRefocus({ lat, lon: lng });
+    return mapRefocus({ lat, lon });
   }
 
   const zoom = Math.min(
-    map.getMaxZoom(),
-    Math.max(map.getMinZoom(), steppedZoom(state.map.zoom, zoomDirection)),
+    map.maxZoom(),
+    Math.max(map.minZoom(), steppedZoom(state.map.zoom, zoomDirection)),
   );
 
   return zoom === state.map.zoom ? undefined : mapRefocus({ zoom });
