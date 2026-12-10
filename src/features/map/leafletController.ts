@@ -13,8 +13,6 @@ export function leafletController(map: LeafletMap): MapController {
       return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
     },
 
-    isFlatNorthUp: () => true,
-
     center: () => {
       const { lat, lng } = map.getCenter();
 

@@ -33,6 +33,7 @@ import {
   osmApiFeatureId,
 } from '@shared/osmApi.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
+import type { LatLon } from '@shared/types/common.js';
 import type { FeatureId } from '@shared/types/featureId.js';
 import {
   PhotonResponseSchema,
@@ -43,7 +44,7 @@ import { requestWms, wmsBaseUrl, wmsProxyOf } from '@shared/wms.js';
 import { point } from '@turf/helpers';
 import { toWgs84 } from '@turf/projection';
 import type { FeatureCollection } from 'geojson';
-import { CRS, latLng, latLngBounds } from 'leaflet';
+import { CRS, latLng, latLngBounds, point as pixelPoint } from 'leaflet';
 import type { Dispatch } from 'redux';
 import { loadMapDetailsMessages } from '../translations/loadMapDetailsMessages.js';
 import {
@@ -170,20 +171,38 @@ export async function handle(
               ? (def.name ?? def.type)
               : getMessages()?.mapLayers.letters[def.type];
 
-          // The view's bbox, size and point line up only flat and north-up;
-          // asked otherwise, the server answers about another spot.
-          // TODO ask about a north-up window around the point instead.
-          if (!controller.isFlatNorthUp()) {
-            return undefined;
-          }
-
-          const [west, south, east, north] = controller.bounds();
-          const bounds = latLngBounds([south, west], [north, east]);
           const size = controller.size();
-          const point = controller.toPoint({ lat, lon });
 
-          const a = CRS.EPSG3857.project(latLng(south, west));
-          const b = CRS.EPSG3857.project(latLng(north, east));
+          // A north-up window of the screen's size centered on the point, at
+          // the scale drawn there (turned, tilted or on a shifted zoom grid).
+          const project = (at: LatLon) =>
+            CRS.EPSG3857.project(latLng(at.lat, at.lon));
+
+          const center = project({ lat, lon });
+
+          const at = controller.toPoint({ lat, lon });
+
+          const reach = (dx: number, dy: number) =>
+            center.distanceTo(
+              project(controller.toLatLon({ x: at.x + dx, y: at.y + dy })),
+            );
+
+          const metersPerPixel = (reach(1, 0) + reach(0, 1)) / 2;
+
+          const halfWidth = (size.x / 2) * metersPerPixel;
+
+          const halfHeight = (size.y / 2) * metersPerPixel;
+
+          // What is near the window, not the view: far from a tilted view's
+          // center the two part.
+          const bounds = latLngBounds(
+            CRS.EPSG3857.unproject(
+              pixelPoint(center.x - halfWidth, center.y - halfHeight),
+            ),
+            CRS.EPSG3857.unproject(
+              pixelPoint(center.x + halfWidth, center.y + halfHeight),
+            ),
+          );
 
           const url = new URL(
             wmsBaseUrl(def.url, [
@@ -204,11 +223,19 @@ export async function handle(
           // Part of the map request GetFeatureInfo copies, and mandatory there.
           url.searchParams.set('STYLES', '');
           url.searchParams.set('CRS', 'EPSG:3857'); // TODO
-          url.searchParams.set('I', point.x.toFixed());
-          url.searchParams.set('J', point.y.toFixed());
+          url.searchParams.set('I', (size.x / 2).toFixed());
+          url.searchParams.set('J', (size.y / 2).toFixed());
           url.searchParams.set('WIDTH', size.x.toFixed());
           url.searchParams.set('HEIGHT', size.y.toFixed());
-          url.searchParams.set('BBOX', [a.x, a.y, b.x, b.y].join(','));
+          url.searchParams.set(
+            'BBOX',
+            [
+              center.x - halfWidth,
+              center.y - halfHeight,
+              center.x + halfWidth,
+              center.y + halfHeight,
+            ].join(','),
+          );
 
           // Tried in turn, as capabilities can't pick: ags.geology.sk advertises
           // only application/json, refuses it, and serves geo+json. A server

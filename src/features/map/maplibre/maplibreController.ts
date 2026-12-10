@@ -80,8 +80,6 @@ export function maplibreController(
 
     bounds: () => viewBounds(map),
 
-    isFlatNorthUp: () => map.getPitch() === 0 && map.getBearing() === 0,
-
     center: () => {
       const { lat, lng } = map.getCenter().wrap();
 
