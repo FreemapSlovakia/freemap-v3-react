@@ -1,6 +1,11 @@
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { ensureCompassPermission } from '@features/location/ensureCompassPermission.js';
-import { type MapViewState, mapRefocus } from '@features/map/model/actions.js';
+import { mapEngine } from '@features/map/mapEngine.js';
+import {
+  type MapViewState,
+  mapRefocus,
+  mapSetLocalPrefs,
+} from '@features/map/model/actions.js';
 import { steppedZoom } from '@features/map/zoomStep.js';
 import { useMapLayersPanel } from '@features/mapSettings/mapLayersPanelStore.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
@@ -10,10 +15,17 @@ import {
   toggleFullscreen,
   useFullscreen,
 } from '@shared/hooks/useFullscreen.js';
+import { trackMatomo } from '@shared/trackMatomo.js';
 import clsx from 'clsx';
 import { type ReactElement, useCallback } from 'react';
 import { Button, ButtonGroup, Spinner } from 'react-bootstrap';
-import { FaLayerGroup, FaMinus, FaPlus, FaRegDotCircle } from 'react-icons/fa';
+import {
+  FaCube,
+  FaLayerGroup,
+  FaMinus,
+  FaPlus,
+  FaRegDotCircle,
+} from 'react-icons/fa';
 import { RiFullscreenExitLine, RiFullscreenLine } from 'react-icons/ri';
 import { useDispatch } from 'react-redux';
 import { toggleLocate } from '../store/actions.js';
@@ -37,6 +49,8 @@ export function MapControls(): ReactElement | null {
   const dispatch = useDispatch();
 
   const zoom = useAppSelector((state) => state.map.zoom);
+
+  const terrain3d = useAppSelector((state) => state.map.terrain3d);
 
   const embedFeatures = useAppSelector((state) => state.main.embedFeatures);
 
@@ -136,6 +150,28 @@ export function MapControls(): ReactElement | null {
             )}
           </>
         )}
+
+      {mapEngine === 'maplibre' && (
+        <LongPressTooltip label={m?.main.terrain3d}>
+          {({ props }) => (
+            <Button
+              variant="secondary"
+              active={terrain3d}
+              aria-pressed={terrain3d}
+              onClick={() => {
+                if (!terrain3d) {
+                  trackMatomo(['trackEvent', 'Map', 'terrain3d']);
+                }
+
+                dispatch(mapSetLocalPrefs({ terrain3d: !terrain3d }));
+              }}
+              {...props}
+            >
+              <FaCube />
+            </Button>
+          )}
+        </LongPressTooltip>
+      )}
 
       <ButtonGroup>
         <LongPressTooltip label={m?.main.zoomIn}>

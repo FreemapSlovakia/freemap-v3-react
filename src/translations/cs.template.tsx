@@ -355,6 +355,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassPermissionDenied: 'Přístup ke kompasu byl zamítnut.',
     compassUnavailable:
       'Žádná data z kompasu. Vaše zařízení ho nemusí mít, nebo je přístup k němu zablokován.',
+    terrain3d: '3D terén',
     zoomIn: 'Přiblížit mapu',
     zoomOut: 'Oddálit mapu',
     devInfo: () => (

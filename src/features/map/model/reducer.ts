@@ -96,6 +96,8 @@ export interface MapState extends MapStateBase {
   backgroundColor: string;
   /** Draws the background as a checkerboard of its colour, so transparency shows. */
   backgroundCheckerboard: boolean;
+  /** MapLibre's 3D terrain, with tilt; its zoom is free. */
+  terrain3d: boolean;
   /**
    * The map layers darkened (below 0) or lightened (above) by steps, up to
    * `BRIGHTNESS_STEPS`, so the features on them stand out.
@@ -153,6 +155,7 @@ export const mapInitialState: MapState = {
   // Leaflet's own.
   backgroundColor: '#dddddd',
   backgroundCheckerboard: true,
+  terrain3d: false,
   brightness: 0,
   shadingDrafts: {},
   shadingOnServer: true,
@@ -1090,6 +1093,13 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
 
       if (payload.brightness !== undefined) {
         state.brightness = payload.brightness;
+      }
+
+      if (payload.terrain3d !== undefined) {
+        state.terrain3d = payload.terrain3d;
+
+        // 3D zooms freely; off, the zoom goes back onto the step.
+        state.zoom = acceptZoom(state, state.zoom);
       }
     })
     .addCase(processGeoipResult, (state, { payload }) => {

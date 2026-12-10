@@ -368,6 +368,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassPermissionDenied: 'L’accès à la boussole a été refusé.',
     compassUnavailable:
       'Aucune donnée de boussole. Votre appareil n’en a peut-être pas, ou l’accès est bloqué.',
+    terrain3d: 'Relief 3D',
     zoomIn: 'Zoom avant',
     zoomOut: 'Zoom arrière',
     copyright: 'Droits d’auteur',

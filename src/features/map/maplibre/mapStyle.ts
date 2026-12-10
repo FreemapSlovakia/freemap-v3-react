@@ -15,7 +15,12 @@ export type StyleOptions = {
   resampling: 'linear' | 'nearest';
   /** The labels' language, or `null` for the style's own. */
   language: string | null;
+  /** 3D terrain from Terrarium tiles, up to their deepest zoom. */
+  terrain?: { tiles: string[]; maxzoom: number };
 };
+
+/** The terrain's source; no map's id can take it, as those have no `#`. */
+export const TERRAIN_SOURCE = '#terrain';
 
 const OPACITY_PROPS: Partial<Record<LayerSpecification['type'], string[]>> = {
   background: ['background-opacity'],
@@ -98,7 +103,7 @@ function vectorLayer(
 export function buildMapStyle(
   layers: DrawnLayer[],
   styles: Readonly<Record<string, StyleSpecification>>,
-  { offset, brightness, resampling, language }: StyleOptions,
+  { offset, brightness, resampling, language, terrain }: StyleOptions,
 ): StyleSpecification {
   const sources: Record<string, SourceSpecification> = {};
 
@@ -213,11 +218,22 @@ export function buildMapStyle(
     out.push(...merged.layers);
   }
 
+  if (terrain) {
+    sources[TERRAIN_SOURCE] = {
+      type: 'raster-dem',
+      encoding: 'terrarium',
+      tiles: terrain.tiles,
+      tileSize: 256,
+      maxzoom: terrain.maxzoom,
+    };
+  }
+
   return {
     version: 8,
     ...(glyphs && { glyphs }),
     ...(sprites.length && { sprite: sprites }),
     sources,
     layers: out,
+    ...(terrain && { terrain: { source: TERRAIN_SOURCE } }),
   };
 }

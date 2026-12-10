@@ -242,6 +242,7 @@ export const mapSetLocalPrefs = createAction<{
   backgroundColor?: string;
   backgroundCheckerboard?: boolean;
   brightness?: number;
+  terrain3d?: boolean;
 }>('MAP_SET_LOCAL_PREFS');
 
 export const mapSetBounds =

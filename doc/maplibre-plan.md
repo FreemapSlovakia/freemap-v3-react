@@ -50,7 +50,7 @@ The map moves from Leaflet (react-leaflet) to MapLibre GL, for 3D terrain, rotat
 
 ## Open questions
 
-- 3D terrain: which `raster-dem` source. Candidates: our terrain service's Terrarium tiles (the national DEMs, where finer), Mapterhorn's open Terrarium tiles (no key), MapTiler's `terrain-rgb-v2` (Mapbox encoding, our key and its quota). Parametric shading reads Terrarium tiles too, so one source can serve both.
+- 3D terrain over the surface model too: the terrain service will serve `/dsm/terrarium/…` and `/dsm-dtm/terrarium/…` once the DMP dataset is in; a choice of model beside the 3D toggle.
 - More vector maps in the library from free services without a key (OpenFreeMap's OpenMapTiles styles, others): their terms, attribution and request limits, each as a library entry (`doc/map-library.md`, `llms-layers.md`).
 - Gallery MVT: which attributes the tiles carry, and whether filtering is done by the API or by expressions.
 - WebGL on low-end phones: frame rate and memory with several raster layers.
@@ -65,5 +65,8 @@ The map moves from Leaflet (react-leaflet) to MapLibre GL, for 3D terrain, rotat
 6. [ ] Tiles drawn in the browser: shading by custom protocol; gallery as MVT once the API serves it.
 7. [ ] Interactive tools: drawing, route planner, measuring, picking modes, context menu.
 8. [ ] Attribution, offline export, map-to-document export, radar, viewshed.
-9. [ ] 3D terrain and rotation in the UI, right after step 2 so everything ported later is built for a tilted, rotated map: a north-reset control, pitch, terrain toggle, bearing and pitch in the store and links. Rotation is left on until then, to try it; a reload is the only way back to north-up. Pitch is off (`maxPitch={0}`): a tilted view's bounds reach the horizon, and every bbox query (objects, gallery, coverage) takes `state.map.bounds`, so pitch needs bounds clamped to what is near. Tilted, the zoom goes free: a tilted raster is resampled anyway. Rotated, the map details' WMS feature query asks about the wrong spot: its bbox, size and point line up only north-up (TODO in `mapDetailsProcessorHandler.ts`).
+9. [ ] 3D terrain and rotation in the UI, right after step 2 so everything ported later is built for a tilted, rotated map.
+   - [x] The 3D toggle in the map toolbar (MapLibre only; `terrain3d`, persisted): the terrain service's Terrarium tiles as `raster-dem` (`TERRAIN_SOURCE` in `mapStyle.ts`), tilt allowed and eased into, the zoom free (`effectiveZoomSnap`). Off, the map goes flat and north-up, the way back from rotation too. Tiles past zoom 15 carry the premium token (`transformRequest`); without premium the source stops at 15, as the server's "premium only" picture would be read as elevation. Bounds while tilted are what is near the center (`viewBounds`), as the view reaches the horizon.
+   - [ ] Bearing and pitch in the store and links, so a reload or a shared link keeps the view; a compass button that resets north without leaving 3D.
+   - [ ] The map details' WMS feature query is skipped while the map is tilted or turned (`isFlatNorthUp`), as its bbox, size and point line up only flat and north-up; it should ask about a north-up window around the point (TODO in `mapDetailsProcessorHandler.ts`).
 10. [ ] MapLibre the default; Leaflet, react-leaflet, react-leaflet-hotline and maplibre-gl-leaflet removed.

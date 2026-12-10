@@ -315,6 +315,7 @@ export type Messages = {
     bearingLineHelp: string;
     compassPermissionDenied: string;
     compassUnavailable: string;
+    terrain3d: string;
     zoomIn: string;
     zoomOut: string;
     devInfo: () => JSX.Element;

@@ -28,6 +28,8 @@ export interface MapController {
   container(): HTMLElement;
   /** What is on screen now, which the store learns only once a move ends. */
   bounds(): Bbox;
+  /** Whether the screen is the bounds' own rectangle: neither tilted nor turned. */
+  isFlatNorthUp(): boolean;
   center(): LatLon;
   zoom(): number;
   minZoom(): number;

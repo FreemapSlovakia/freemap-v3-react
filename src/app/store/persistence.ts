@@ -177,6 +177,7 @@ export const PersistedMapSchema = z
     pixelExact: z.boolean(),
     backgroundColor: z.string(),
     backgroundCheckerboard: z.boolean(),
+    terrain3d: z.boolean(),
     // Out of range after a change of steps, it alone falls back.
     brightness: z
       .number()
@@ -712,6 +713,7 @@ const PERSIST: PersistEntry[] = [
       pixelExact: m.pixelExact,
       backgroundColor: m.backgroundColor,
       backgroundCheckerboard: m.backgroundCheckerboard,
+      terrain3d: m.terrain3d,
       brightness: m.brightness,
       // A reload must not open on features nobody can see.
       featuresOpacity: areFeaturesHidden(m.featuresOpacity)

@@ -349,6 +349,7 @@ const messages: Messages = {
     compassPermissionDenied: 'Access to the compass was denied.',
     compassUnavailable:
       'No compass data. Your device may have no compass, or access to it is blocked.',
+    terrain3d: '3D terrain',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     devInfo: () => (

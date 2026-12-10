@@ -358,6 +358,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassPermissionDenied: 'Az iránytűhöz való hozzáférés megtagadva.',
     compassUnavailable:
       'Nincsenek iránytűadatok. Lehet, hogy az eszközén nincs iránytű, vagy a hozzáférés blokkolva van.',
+    terrain3d: '3D domborzat',
     zoomIn: 'Nagyítás',
     zoomOut: 'Kicsinyítés',
 

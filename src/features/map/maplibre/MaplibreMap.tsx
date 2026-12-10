@@ -20,8 +20,10 @@ import {
   mapByIdSelector,
   overlayZIndexSelector,
 } from '@features/mapLibrary/model/selectors.js';
+import { isPremium } from '@features/premium/premium.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useDevicePixelRatio } from '@shared/hooks/useDevicePixelRatio.js';
+import { TERRAIN_TILES_URL } from '@shared/mapDefinitions.js';
 import {
   type MapEvent,
   Map as MaplibreGlMap,
@@ -35,7 +37,7 @@ import { useDispatch, useStore } from 'react-redux';
 import type { Store } from 'redux';
 import { setMapController } from '../mapController.js';
 import { drawnLayers } from './drawnLayers.js';
-import { maplibreController } from './maplibreController.js';
+import { maplibreController, viewBounds } from './maplibreController.js';
 import { buildMapStyle } from './mapStyle.js';
 import { attachSteppedWheelZoom } from './steppedWheelZoom.js';
 import { useVectorStyles } from './useVectorStyles.js';
@@ -43,12 +45,24 @@ import { snapGestureZoom, toMaplibreZoom, toStoreZoom } from './zoom.js';
 
 const EPSILON = 1e-9;
 
-function setBounds(map: RawMap, dispatch: ReturnType<typeof useDispatch>) {
-  const b = map.getBounds();
+const TERRAIN_URL = `${TERRAIN_TILES_URL}/terrarium/{z}/{x}/{y}`;
 
-  dispatch(
-    mapSetBounds([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]),
-  );
+// The terrain's deepest tiles (the finest source, Slovakia's DMR), and the
+// deepest a request without a premium token gets real data for.
+const TERRAIN_MAX_ZOOM = 18;
+
+const TERRAIN_FREE_MAX_ZOOM = 15;
+
+// A terrain tile's zoom, from its URL.
+const TERRAIN_ZOOM = new RegExp(
+  `^${TERRAIN_TILES_URL?.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/terrarium/(\\d+)/`,
+);
+
+// How far 3D tilts the map as it starts, in degrees.
+const TERRAIN_PITCH = 60;
+
+function setBounds(map: RawMap, dispatch: ReturnType<typeof useDispatch>) {
+  dispatch(mapSetBounds(viewBounds(map)));
 }
 
 type View = { lat: number; lon: number; zoom: number };
@@ -200,6 +214,15 @@ export default function MaplibreMap(): ReactElement {
   // one to one.
   const [northUp, setNorthUp] = useState(true);
 
+  const terrain3d = useAppSelector((state) => state.map.terrain3d);
+
+  // Past the free zooms a token is sent (`transformRequest`); without one the
+  // server answers with the "premium only" picture, which as elevation would
+  // be spikes, so the free deepest zoom is drawn enlarged instead.
+  const terrainMaxZoom = useAppSelector((state) =>
+    isPremium(state.auth.user) ? TERRAIN_MAX_ZOOM : TERRAIN_FREE_MAX_ZOOM,
+  );
+
   // The whole style, which react-maplibre hands to MapLibre to apply what
   // changed; a new object is diffed even when equal, so it is memoized.
   const mapStyle = useMemo(
@@ -207,11 +230,41 @@ export default function MaplibreMap(): ReactElement {
       buildMapStyle(layers, vectorStyles, {
         offset,
         brightness: brightnessRange(brightness),
-        resampling: pixelExact && northUp ? 'nearest' : 'linear',
+        // Tilted, no pixel meets one of the screen's.
+        resampling: pixelExact && northUp && !terrain3d ? 'nearest' : 'linear',
         language,
+        ...(terrain3d && {
+          terrain: { tiles: [TERRAIN_URL], maxzoom: terrainMaxZoom },
+        }),
       }),
-    [layers, vectorStyles, offset, brightness, pixelExact, northUp, language],
+    [
+      layers,
+      vectorStyles,
+      offset,
+      brightness,
+      pixelExact,
+      northUp,
+      language,
+      terrain3d,
+      terrainMaxZoom,
+    ],
   );
+
+  // The premium token on terrain tiles from the premium zoom up only, as the
+  // tile layers send it: free tiles stay shared in caches. Read per request,
+  // as MapLibre takes this once, at creation.
+  function transformRequest(url: string) {
+    const user = store.getState().auth.user;
+
+    const z = TERRAIN_ZOOM.exec(url)?.[1];
+
+    return user &&
+      isPremium(user) &&
+      z !== undefined &&
+      Number(z) > TERRAIN_FREE_MAX_ZOOM
+      ? { url, headers: { Authorization: `Bearer ${user.authToken}` } }
+      : { url };
+  }
 
   // None over vector maps alone; see `effectiveZoomSnap`.
   const zoomSnap = useAppSelector((state) => effectiveZoomSnap(state.map));
@@ -274,6 +327,14 @@ export default function MaplibreMap(): ReactElement {
 
     return () => setMapController(undefined);
   }, [loadedMap, store]);
+
+  // Into 3D tilted, as a view from above shows no relief; out of it flat and
+  // north-up again, the way back from any rotation too.
+  useEffect(() => {
+    loadedMap?.easeTo(
+      terrain3d ? { pitch: TERRAIN_PITCH } : { pitch: 0, bearing: 0 },
+    );
+  }, [loadedMap, terrain3d]);
 
   // MapLibre's wheel would stop off a shifted grid and leave the rest to
   // `handleMoveEnd`, a second motion after a pause.
@@ -460,9 +521,9 @@ export default function MaplibreMap(): ReactElement {
       mapStyle={mapStyle}
       minZoom={toMaplibreZoom(0, offset)}
       maxZoom={toMaplibreZoom(maxZoom, offset)}
-      // Flat until 3D terrain: a tilted view's bounds reach the horizon, and
-      // every bbox query takes them.
-      maxPitch={0}
+      // Flat but in 3D, where the bounds queries take are cut to what is near.
+      maxPitch={terrain3d ? 85 : 0}
+      transformRequest={transformRequest}
       // Only the starting value; the effect above carries later changes.
       zoomSnap={maplibreZoomSnap}
       // Pixel-exact draws at the screen's own density, as it ignores the

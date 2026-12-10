@@ -1,7 +1,63 @@
 import type { LatLon } from '@shared/types/common.js';
 import { MercatorCoordinate, type Map as RawMap } from 'maplibre-gl';
-import type { MapController } from '../mapController.js';
+import type { Bbox, MapController } from '../mapController.js';
 import { toMaplibreZoom, toStoreZoom } from './zoom.js';
+
+// How far a tilted view's bounds reach, in screen sizes around the center.
+const NEAR_SCREENS = 1.5;
+
+/**
+ * What the map shows, as every query that takes a bbox asks for it: its west
+ * onto ±180° as the center is wrapped (a view across the antimeridian keeps
+ * its east past 180°), and tilted, only what is near, as the view itself
+ * reaches the horizon.
+ */
+export function viewBounds(map: RawMap): Bbox {
+  let [west, south, east, north]: Bbox = [0, 0, 0, 0];
+
+  if (map.getPitch() > 0) {
+    // The screen's size around the center as if flat, at its zoom.
+    const container = map.getContainer();
+
+    const worldSize = 512 * 2 ** map.getZoom();
+
+    const half =
+      (NEAR_SCREENS * Math.max(container.clientWidth, container.clientHeight)) /
+      2 /
+      worldSize;
+
+    const c = MercatorCoordinate.fromLngLat(map.getCenter().wrap());
+
+    ({ lng: west, lat: south } = new MercatorCoordinate(
+      c.x - half,
+      Math.min(1, c.y + half),
+    ).toLngLat());
+
+    ({ lng: east, lat: north } = new MercatorCoordinate(
+      c.x + half,
+      Math.max(0, c.y - half),
+    ).toLngLat());
+  } else {
+    const b = map.getBounds();
+
+    [west, south, east, north] = [
+      b.getWest(),
+      b.getSouth(),
+      b.getEast(),
+      b.getNorth(),
+    ];
+  }
+
+  const width = east - west;
+
+  if (width >= 360) {
+    return [-180, south, 180, north];
+  }
+
+  const wrapped = ((((west + 180) % 360) + 360) % 360) - 180;
+
+  return [wrapped, south, wrapped + width, north];
+}
 
 /**
  * The controller of a MapLibre map; `offset()` as for `toStoreZoom`, `snap()`
@@ -22,21 +78,9 @@ export function maplibreController(
   return {
     container: () => map.getContainer(),
 
-    bounds: () => {
-      const b = map.getBounds();
+    bounds: () => viewBounds(map),
 
-      const width = b.getEast() - b.getWest();
-
-      if (width >= 360) {
-        return [-180, b.getSouth(), 180, b.getNorth()];
-      }
-
-      // Its west onto ±180°, as the center is wrapped; a view across the
-      // antimeridian keeps its east past 180°.
-      const west = ((((b.getWest() + 180) % 360) + 360) % 360) - 180;
-
-      return [west, b.getSouth(), west + width, b.getNorth()];
-    },
+    isFlatNorthUp: () => map.getPitch() === 0 && map.getBearing() === 0,
 
     center: () => {
       const { lat, lng } = map.getCenter().wrap();

@@ -170,8 +170,13 @@ export async function handle(
               ? (def.name ?? def.type)
               : getMessages()?.mapLayers.letters[def.type];
 
-          // TODO the view's bbox, size and point line up only north-up: on a
-          // rotated MapLibre map, ask about a north-up window around the point.
+          // The view's bbox, size and point line up only flat and north-up;
+          // asked otherwise, the server answers about another spot.
+          // TODO ask about a north-up window around the point instead.
+          if (!controller.isFlatNorthUp()) {
+            return undefined;
+          }
+
           const [west, south, east, north] = controller.bounds();
           const bounds = latLngBounds([south, west], [north, east]);
           const size = controller.size();
