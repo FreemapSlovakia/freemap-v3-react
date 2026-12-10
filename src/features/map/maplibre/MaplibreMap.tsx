@@ -60,17 +60,23 @@ const TERRAIN_ZOOM = new RegExp(
   `^${TERRAIN_TILES_URL?.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/terrarium/(\\d+)/`,
 );
 
-// How far 3D tilts the map as it starts, in degrees.
-const TERRAIN_PITCH = 60;
-
 function setBounds(map: RawMap, dispatch: ReturnType<typeof useDispatch>) {
   dispatch(mapSetBounds(viewBounds(map)));
 }
 
-type View = { lat: number; lon: number; zoom: number };
+type View = {
+  lat: number;
+  lon: number;
+  zoom: number;
+  bearing: number;
+  pitch: number;
+};
 
-/** Whether the map shows the view; `offset` as for `toStoreZoom`. */
-function isAt(map: RawMap, view: View, offset: number): boolean {
+// Within it, two angles in degrees are the same: past what a link keeps.
+const ANGLE_EPSILON = 0.05;
+
+/** Whether the map is over the view's place, at its zoom. */
+function isOver(map: RawMap, view: View, offset: number): boolean {
   const { lat, lng } = map.getCenter().wrap();
 
   return (
@@ -80,6 +86,29 @@ function isAt(map: RawMap, view: View, offset: number): boolean {
   );
 }
 
+/** Whether the map is turned and tilted as the view. */
+function isOriented(map: RawMap, view: View): boolean {
+  const turn = Math.abs(map.getBearing() - view.bearing) % 360;
+
+  return (
+    Math.min(turn, 360 - turn) <= ANGLE_EPSILON &&
+    Math.abs(map.getPitch() - view.pitch) <= ANGLE_EPSILON
+  );
+}
+
+/** The map's view as the store holds it. */
+function viewOf(map: RawMap, offset: number): View {
+  const { lat, lng } = map.getCenter().wrap();
+
+  return {
+    lat,
+    lon: lng,
+    zoom: toStoreZoom(map.getZoom(), offset),
+    bearing: map.getBearing(),
+    pitch: map.getPitch(),
+  };
+}
+
 /** Moves the map to the store's view. */
 function showView(
   map: RawMap,
@@ -87,7 +116,19 @@ function showView(
   offset: number,
   dispatch: ReturnType<typeof useDispatch>,
 ) {
-  if (isAt(map, view, offset)) {
+  const over = isOver(map, view, offset);
+
+  if (over && isOriented(map, view)) {
+    return;
+  }
+
+  // Only turned or tilted (the compass, the 3D toggle): eased, the ease's own
+  // `moveend` telling the store where it ended, a tilt past `maxPitch` clamped.
+  if (over) {
+    duringProgrammaticMove(() =>
+      map.easeTo({ bearing: view.bearing, pitch: view.pitch }),
+    );
+
     return;
   }
 
@@ -95,23 +136,16 @@ function showView(
     map.jumpTo({
       center: [view.lon, view.lat],
       zoom: toMaplibreZoom(view.zoom, offset),
+      bearing: view.bearing,
+      pitch: view.pitch,
     }),
   );
 
-  // MapLibre clamps the zoom and the latitude and wraps the longitude, and
-  // `jumpTo`'s own `moveend` is skipped: tell the store where it landed.
-  if (!isAt(map, view, offset)) {
-    const { lat, lng } = map.getCenter().wrap();
-
-    duringMapSync(() =>
-      dispatch(
-        mapRefocus({
-          lat,
-          lon: lng,
-          zoom: toStoreZoom(map.getZoom(), offset),
-        }),
-      ),
-    );
+  // MapLibre clamps the zoom, the latitude and the pitch and wraps the
+  // longitude, and `jumpTo`'s own `moveend` is skipped: tell the store where it
+  // landed.
+  if (!isOver(map, view, offset) || !isOriented(map, view)) {
+    duringMapSync(() => dispatch(mapRefocus(viewOf(map, offset))));
   }
 }
 
@@ -145,6 +179,10 @@ export default function MaplibreMap(): ReactElement {
   const lon = useAppSelector((state) => state.map.lon);
 
   const zoom = useAppSelector((state) => state.map.zoom);
+
+  const bearing = useAppSelector((state) => state.map.bearing);
+
+  const pitch = useAppSelector((state) => state.map.pitch);
 
   const maxZoom = useAppSelector((state) => state.map.maxZoom);
 
@@ -296,9 +334,9 @@ export default function MaplibreMap(): ReactElement {
     const map = ref.current?.getMap();
 
     if (map) {
-      showView(map, { lat, lon, zoom }, offset, dispatch);
+      showView(map, { lat, lon, zoom, bearing, pitch }, offset, dispatch);
     }
-  }, [lat, lon, zoom, offset, dispatch]);
+  }, [lat, lon, zoom, bearing, pitch, offset, dispatch]);
 
   // Set on load, as the effects below need the map itself.
   const [loadedMap, setLoadedMap] = useState<RawMap>();
@@ -329,14 +367,6 @@ export default function MaplibreMap(): ReactElement {
 
     return () => setMapController(undefined);
   }, [loadedMap, store]);
-
-  // Into 3D tilted, as a view from above shows no relief; out of it flat and
-  // north-up again, the way back from any rotation too.
-  useEffect(() => {
-    loadedMap?.easeTo(
-      terrain3d ? { pitch: TERRAIN_PITCH } : { pitch: 0, bearing: 0 },
-    );
-  }, [loadedMap, terrain3d]);
 
   // MapLibre's wheel would stop off a shifted grid and leave the rest to
   // `handleMoveEnd`, a second motion after a pause.
@@ -465,18 +495,24 @@ export default function MaplibreMap(): ReactElement {
         Math.abs(before.lng - newLon) > delta);
 
     if (state.gpsTracked && !zoomedToPoint) {
-      // GPS owns the center while following: take the zoom only.
-      if (zoomed) {
-        dispatch(mapRefocus({ zoom: newZoom, gpsTracked: true }));
+      // GPS owns the center while following: take the zoom and the turn and
+      // tilt only.
+      if (zoomed || !isOriented(map, state)) {
+        dispatch(
+          mapRefocus({
+            zoom: newZoom,
+            bearing: map.getBearing(),
+            pitch: map.getPitch(),
+            gpsTracked: true,
+          }),
+        );
       }
 
       return;
     }
 
-    if (!isAt(map, state, moveOffset)) {
-      duringMapSync(() =>
-        dispatch(mapRefocus({ lat: newLat, lon: newLon, zoom: newZoom })),
-      );
+    if (!isOver(map, state, moveOffset) || !isOriented(map, state)) {
+      duringMapSync(() => dispatch(mapRefocus(viewOf(map, moveOffset))));
     }
   }
 
@@ -519,6 +555,8 @@ export default function MaplibreMap(): ReactElement {
         latitude: lat,
         longitude: lon,
         zoom: toMaplibreZoom(zoom, offset),
+        bearing,
+        pitch,
       }}
       mapStyle={mapStyle}
       minZoom={toMaplibreZoom(0, offset)}

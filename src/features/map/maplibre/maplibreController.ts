@@ -90,6 +90,10 @@ export function maplibreController(
 
     zoom: () => toStoreZoom(map.getZoom(), offset()),
 
+    bearing: () => map.getBearing(),
+
+    pitch: () => map.getPitch(),
+
     minZoom: () => toStoreZoom(map.getMinZoom(), offset()),
 
     maxZoom: () => toStoreZoom(map.getMaxZoom(), offset()),
@@ -243,6 +247,15 @@ export function maplibreController(
 
       return () => {
         map.off('moveend', fn);
+      };
+    },
+
+    // `move` fires on rotation and tilt too.
+    onMove: (fn) => {
+      map.on('move', fn);
+
+      return () => {
+        map.off('move', fn);
       };
     },
   };

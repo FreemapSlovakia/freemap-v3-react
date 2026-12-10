@@ -47,7 +47,7 @@ import {
 } from './mapContentParts.js';
 import { encodePanel, type PanelParam } from './panelParam.js';
 import { stashUrl } from './sessionStash.js';
-import { serializeZoom } from './urlMapUtils.js';
+import { serializeOrientation, serializeZoom } from './urlMapUtils.js';
 import { isReplacingEntry, isUrlUpdatingEnabled } from './urlUpdating.js';
 
 // Browser-history policy for map viewport changes (pan/zoom): a contiguous run
@@ -140,7 +140,7 @@ function setupWriteOf(
 
 let previousRest: unknown[] = [];
 
-let previousView: [number, number, number] | null = null;
+let previousView: number[] | null = null;
 
 let lastWriteWasViewOnly = false;
 
@@ -369,7 +369,7 @@ function updateUrl(state: RootState, forced: boolean): void {
 
   // Map viewport (pan/zoom) is tracked separately from everything else so a
   // run of viewport-only changes can be coalesced into one history entry.
-  const view: [number, number, number] = [map.lat, map.lon, map.zoom];
+  const view = [map.lat, map.lon, map.zoom, map.bearing, map.pitch];
 
   // The map the URL names, and with it whether the content goes into the
   // history entry instead of the address bar.
@@ -465,10 +465,7 @@ function updateUrl(state: RootState, forced: boolean): void {
     previousRest.some((item, i) => item !== rest[i]);
 
   const viewChanged =
-    !previousView ||
-    previousView[0] !== view[0] ||
-    previousView[1] !== view[1] ||
-    previousView[2] !== view[2];
+    !previousView || view.some((value, i) => previousView?.[i] !== value);
 
   // Nothing the URL is derived from moved. The rewrite comes through here
   // with exactly that true — it is scheduled by a change it deliberately did
@@ -509,7 +506,7 @@ function updateUrl(state: RootState, forced: boolean): void {
   const queryParts: QueryPart[] = [
     [
       'map',
-      `${serializeZoom(map.zoom)}/${serializeLatLon({ lat: map.lat, lon: map.lon })}`,
+      `${serializeZoom(map.zoom)}/${serializeLatLon({ lat: map.lat, lon: map.lon })}${serializeOrientation(map.bearing, map.pitch)}`,
     ],
   ];
 

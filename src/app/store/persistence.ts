@@ -160,6 +160,8 @@ export const PersistedMapSchema = z
     lat: z.number(),
     lon: z.number(),
     zoom: z.number(),
+    bearing: z.number(),
+    pitch: z.number(),
     // Each left out on its own when it doesn't parse, rather than the whole
     // slice falling back to its defaults.
     layers: z.array(z.string()).optional().catch(undefined),
@@ -696,6 +698,8 @@ const PERSIST: PersistEntry[] = [
       lat: m.lat,
       lon: m.lon,
       zoom: m.zoom,
+      bearing: m.bearing,
+      pitch: m.pitch,
       layers: m.layers,
       layerSetups: m.layerSetups,
       customLayers: m.customLayers,

@@ -366,6 +366,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassUnavailable:
       'Nessun dato dalla bussola. Il dispositivo potrebbe non averla, oppure l’accesso è bloccato.',
     terrain3d: 'Terreno 3D',
+    resetNorth: 'Orienta a nord',
+    layFlat: 'Annulla inclinazione',
     zoomIn: 'Zoom avanti',
     zoomOut: 'Zoom indietro',
     devInfo: () => (

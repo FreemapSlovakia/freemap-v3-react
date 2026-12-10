@@ -350,6 +350,8 @@ const messages: Messages = {
     compassUnavailable:
       'No compass data. Your device may have no compass, or access to it is blocked.',
     terrain3d: '3D terrain',
+    resetNorth: 'Point north',
+    layFlat: 'Lay flat',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     devInfo: () => (

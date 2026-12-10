@@ -358,6 +358,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassUnavailable:
       'No hay datos de brújula. Puede que el dispositivo no tenga brújula o que el acceso esté bloqueado.',
     terrain3d: 'Relieve 3D',
+    resetNorth: 'Orientar al norte',
+    layFlat: 'Quitar la inclinación',
     zoomIn: 'Acercar',
     zoomOut: 'Alejar',
     devInfo: () => (

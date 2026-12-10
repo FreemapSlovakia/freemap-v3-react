@@ -362,6 +362,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassUnavailable:
       'Keine Kompassdaten. Ihr Gerät hat möglicherweise keinen Kompass, oder der Zugriff darauf ist blockiert.',
     terrain3d: '3D-Gelände',
+    resetNorth: 'Nach Norden ausrichten',
+    layFlat: 'Neigung aufheben',
     zoomIn: 'Vergrößern',
     zoomOut: 'Verkleinern',
     devInfo: () => (

@@ -25,6 +25,8 @@ describe('getMapStateDiffFromUrl — zoom', () => {
     lat: 48.7,
     lon: 19.5,
     zoom: 13.756,
+    bearing: 0,
+    pitch: 0,
     layers: [],
   };
 

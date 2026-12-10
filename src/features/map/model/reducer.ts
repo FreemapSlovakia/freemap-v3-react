@@ -131,8 +131,8 @@ export function withoutFeaturesLayerKey<T>(
 /** The view a fresh visit opens at and the header logo returns to. */
 export const homeView =
   currentSite === 'eu'
-    ? { lat: 50.325832, lon: 14.488371, zoom: 5 }
-    : { lat: 48.70714112, lon: 19.49950112, zoom: 8 };
+    ? { lat: 50.325832, lon: 14.488371, zoom: 5, bearing: 0, pitch: 0 }
+    : { lat: 48.70714112, lon: 19.49950112, zoom: 8, bearing: 0, pitch: 0 };
 
 export const mapInitialState: MapState = {
   layers: ['X'],
@@ -900,6 +900,8 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
             zoom,
             lat,
             lon,
+            bearing,
+            pitch,
             layers,
             gpsTracked,
             followedDevice,
@@ -918,6 +920,15 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
 
         if (lon !== undefined) {
           state.lon = lon;
+        }
+
+        // Onto [0, 360), as a link or a turn past north may give it.
+        if (bearing !== undefined && Number.isFinite(bearing)) {
+          state.bearing = ((bearing % 360) + 360) % 360;
+        }
+
+        if (pitch !== undefined && Number.isFinite(pitch)) {
+          state.pitch = Math.max(0, pitch);
         }
 
         for (const [type, setup] of Object.entries(setups ?? {})) {

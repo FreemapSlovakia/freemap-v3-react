@@ -361,6 +361,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassUnavailable:
       'Ni podatkov kompasa. Vaša naprava ga morda nima ali pa je dostop do njega blokiran.',
     terrain3d: '3D teren',
+    resetNorth: 'Obrni proti severu',
+    layFlat: 'Odpravi nagib',
     zoomIn: 'Približaj',
     zoomOut: 'Oddalji',
     devInfo: () => (

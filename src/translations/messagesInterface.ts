@@ -316,6 +316,8 @@ export type Messages = {
     compassPermissionDenied: string;
     compassUnavailable: string;
     terrain3d: string;
+    resetNorth: string;
+    layFlat: string;
     zoomIn: string;
     zoomOut: string;
     devInfo: () => JSX.Element;

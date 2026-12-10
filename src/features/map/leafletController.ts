@@ -23,6 +23,10 @@ export function leafletController(map: LeafletMap): MapController {
 
     zoom: () => storeZoomOf(map),
 
+    bearing: () => 0,
+
+    pitch: () => 0,
+
     // Unshifted by `shiftZoomGrid`, so the store's already.
     minZoom: () => map.getMinZoom(),
 
@@ -119,6 +123,14 @@ export function leafletController(map: LeafletMap): MapController {
 
       return () => {
         map.off('moveend', fn);
+      };
+    },
+
+    onMove: (fn) => {
+      map.on('move', fn);
+
+      return () => {
+        map.off('move', fn);
       };
     },
   };

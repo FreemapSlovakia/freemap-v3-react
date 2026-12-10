@@ -350,6 +350,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassUnavailable:
       'Brak danych kompasu. Urządzenie może go nie mieć lub dostęp jest zablokowany.',
     terrain3d: 'Teren 3D',
+    resetNorth: 'Obróć na północ',
+    layFlat: 'Wyłącz pochylenie',
     zoomIn: 'Powiększ',
     zoomOut: 'Pomniejsz',
     devInfo: () => (

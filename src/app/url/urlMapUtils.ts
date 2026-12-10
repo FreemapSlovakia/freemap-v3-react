@@ -27,7 +27,8 @@ export function getMapStateFromUrl(
     (location.hash || location.search).slice(1),
   );
 
-  let [zoomFrag, latFrag, lonFrag] = query.get('map')?.split('/') ?? [];
+  let [zoomFrag, latFrag, lonFrag, bearingFrag, pitchFrag] =
+    query.get('map')?.split('/') ?? [];
 
   if (!latFrag || !lonFrag) {
     const geo = parseGeoUri(query.get('geo'));
@@ -100,12 +101,29 @@ export function getMapStateFromUrl(
     layers = undefined;
   }
 
+  // Left out, they are 0: a link without them is north-up and flat.
+  const hasView = lat !== undefined && lon !== undefined;
+
   return {
     lat,
     lon,
     zoom,
+    ...(hasView && {
+      bearing: undefineNaN(parseFloat(bearingFrag ?? '0')) ?? 0,
+      pitch: undefineNaN(parseFloat(pitchFrag ?? '0')) ?? 0,
+    }),
     layers,
   };
+}
+
+// How precisely `map=` carries the bearing and the pitch, in degrees.
+const ANGLE_DECIMALS = 1;
+
+/** `/bearing/pitch` after `map=`'s zoom and center, or nothing when flat and north-up. */
+export function serializeOrientation(bearing: number, pitch: number): string {
+  const angle = (deg: number) => String(Number(deg.toFixed(ANGLE_DECIMALS)));
+
+  return bearing || pitch ? `/${angle(bearing)}/${angle(pitch)}` : '';
 }
 
 function undefineNaN(val: number): number | undefined {
@@ -166,7 +184,7 @@ export function getMapStateDiffFromUrl(
   state1: Partial<MapViewState>,
   state2: MapViewState,
 ): Partial<MapViewState> | null {
-  const { lat, lon, zoom, layers } = state1;
+  const { lat, lon, zoom, bearing, pitch, layers } = state1;
 
   const changes: Partial<MapViewState> = {};
 
@@ -184,6 +202,15 @@ export function getMapStateDiffFromUrl(
 
   if (zoom !== undefined && Math.abs(zoom - state2.zoom) > ZOOM_EPSILON) {
     changes.zoom = zoom;
+  }
+
+  // Past what `serializeOrientation` keeps.
+  if (bearing !== undefined && Math.abs(bearing - state2.bearing) > 0.05) {
+    changes.bearing = bearing;
+  }
+
+  if (pitch !== undefined && Math.abs(pitch - state2.pitch) > 0.05) {
+    changes.pitch = pitch;
   }
 
   return changes;

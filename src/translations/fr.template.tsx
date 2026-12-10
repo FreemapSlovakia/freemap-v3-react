@@ -369,6 +369,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassUnavailable:
       'Aucune donnée de boussole. Votre appareil n’en a peut-être pas, ou l’accès est bloqué.',
     terrain3d: 'Relief 3D',
+    resetNorth: 'Orienter au nord',
+    layFlat: 'Annuler l’inclinaison',
     zoomIn: 'Zoom avant',
     zoomOut: 'Zoom arrière',
     copyright: 'Droits d’auteur',

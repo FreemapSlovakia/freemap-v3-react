@@ -32,6 +32,9 @@ export interface MapController {
   isFlatNorthUp(): boolean;
   center(): LatLon;
   zoom(): number;
+  /** As now, mid-gesture too, unlike the store's; 0 in Leaflet. */
+  bearing(): number;
+  pitch(): number;
   minZoom(): number;
   maxZoom(): number;
   size(): Point;
@@ -56,6 +59,8 @@ export interface MapController {
   onClick(fn: () => void): () => void;
   /** Calls `fn` whenever a move ends; returns the undo. */
   onMoveEnd(fn: () => void): () => void;
+  /** Calls `fn` on every frame of a move, rotation and tilt included; returns the undo. */
+  onMove(fn: () => void): () => void;
 }
 
 type Listener = (controller: MapController) => void;
