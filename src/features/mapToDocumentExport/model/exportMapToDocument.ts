@@ -1,7 +1,6 @@
 import type { RootState } from '@app/store/store.js';
 import type { Exportable } from '@features/mapFeaturesExport/model/actions.js';
 import { buildExportFeatureCollection } from '@features/mapFeaturesExport/model/buildExportFeatureCollection.js';
-import { COLORS } from '@shared/colors.js';
 import { ATTRIBUTION_HEADER } from '@shared/tileAttribution.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import z from 'zod';
@@ -123,12 +122,7 @@ export async function exportMapToDocument({
       search: exportableSet.has('search'),
     },
     pointMode: { svgMarker: true },
-    options: {
-      route: 'active',
-      trackingPoints: false,
-      lineColorFallback: COLORS.normal,
-      lineWidthFallback: 4,
-    },
+    options: { route: 'active', trackingPoints: false },
   });
 
   const [fc, legendLabelsResult] = await Promise.all([

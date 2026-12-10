@@ -36,11 +36,6 @@ export function handMapFeaturesToReliefSk(
         '@features/mapFeaturesExport/model/buildExportFeatureCollection.js'
       );
 
-      // Unstyled drawn lines and areas in the map's default color, width and fill.
-      const style = getState().trackViewerSettings.style;
-
-      // TODO: unstyled imported features the drawing form can't hold, and areas
-      // while the default fill is cleared, get relief.sk's defaults, not the map's.
       const geojson = await buildExportFeatureCollection({
         getState,
         include: {
@@ -53,13 +48,7 @@ export function handMapFeaturesToReliefSk(
           search: true,
         },
         pointMode: { props: true },
-        options: {
-          route: 'active',
-          trackingPoints: false,
-          lineColorFallback: style.color,
-          lineWidthFallback: style.width,
-          areaFillFallback: style.fillColor || undefined,
-        },
+        options: { route: 'active', trackingPoints: false },
       });
 
       // A later opening's data must not be overwritten by this older one.
