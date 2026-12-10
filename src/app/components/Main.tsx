@@ -23,6 +23,7 @@ import { useMessages } from '@features/l10n/l10nInjector.js';
 import { MainMenuButton } from '@features/mainMenu/components/MainMenuButton.js';
 import { TheMap } from '@features/map/components/Map.js';
 import { useMap } from '@features/map/hooks/useMap.js';
+import { mapEngine } from '@features/map/mapEngine.js';
 import { mapRefocus } from '@features/map/model/actions.js';
 import { homeView } from '@features/map/model/reducer.js';
 import { MapAreaSelectionResult } from '@features/mapArea/components/MapAreaSelectionResult.js';
@@ -115,6 +116,12 @@ import { useHtmlMeta } from './useHtmlMeta.js';
 const isEuSite = document.documentElement.dataset['site'] === 'eu';
 
 const fmLogo = isEuSite ? fmLogoEu : fmLogoSk;
+
+const maplibreMapFactory = () =>
+  import(
+    /* webpackChunkName: "maplibre-map" */
+    '@features/map/maplibre/MaplibreMap.js'
+  );
 
 const objectsMenuFactory = () =>
   import(
@@ -1363,51 +1370,55 @@ export function Main(): ReactElement {
         )}
 
         <div onClickCapture={handleMapWrapperClick}>
-          <TheMap>
-            <Layers />
+          {mapEngine === 'maplibre' ? (
+            <AsyncComponent factory={maplibreMapFactory} />
+          ) : (
+            <TheMap>
+              <Layers />
 
-            <Tools />
+              <Tools />
 
-            {/* Faded to nothing, not rendered; in a picking mode visible but
+              {/* Faded to nothing, not rendered; in a picking mode visible but
                 non-interactive (inPickingModeSelector, Map.tsx, leaflet.css). */}
-            {showResults && <Results />}
+              {showResults && <Results />}
 
-            <LocationResult />
+              <LocationResult />
 
-            <WikiLayer />
+              <WikiLayer />
 
-            <EventsLayer />
+              <EventsLayer />
 
-            {showGalleryPicker && <GalleryPicker />}
+              {showGalleryPicker && <GalleryPicker />}
 
-            {pickingMode === 'home-location' && <HomeLocationPickingResult />}
+              {pickingMode === 'home-location' && <HomeLocationPickingResult />}
 
-            {pickingMode === 'toposcope-center' && (
-              <AsyncComponent factory={toposcopeCenterPickingFactory} />
-            )}
+              {pickingMode === 'toposcope-center' && (
+                <AsyncComponent factory={toposcopeCenterPickingFactory} />
+              )}
 
-            {pickingMode === 'panorama' && (
-              <AsyncComponent factory={panoramaPickingFactory} />
-            )}
+              {pickingMode === 'panorama' && (
+                <AsyncComponent factory={panoramaPickingFactory} />
+              )}
 
-            {pickingMode === 'viewshed-viewpoint' && (
-              <AsyncComponent factory={viewshedViewpointPickingFactory} />
-            )}
+              {pickingMode === 'viewshed-viewpoint' && (
+                <AsyncComponent factory={viewshedViewpointPickingFactory} />
+              )}
 
-            {pickingMode === 'weather-forecast' && (
-              <AsyncComponent factory={weatherPickingFactory} />
-            )}
+              {pickingMode === 'weather-forecast' && (
+                <AsyncComponent factory={weatherPickingFactory} />
+              )}
 
-            {pickingMode === 'event-start' && (
-              <AsyncComponent factory={eventStartPickingFactory} />
-            )}
+              {pickingMode === 'event-start' && (
+                <AsyncComponent factory={eventStartPickingFactory} />
+              )}
 
-            {pickingMode === 'map-area' && <MapAreaSelectionResult />}
+              {pickingMode === 'map-area' && <MapAreaSelectionResult />}
 
-            {pickingMode === 'gallery-position' && <GalleryPositionPicking />}
+              {pickingMode === 'gallery-position' && <GalleryPositionPicking />}
 
-            <GalleryResult />
-          </TheMap>
+              <GalleryResult />
+            </TheMap>
+          )}
         </div>
       </div>
 

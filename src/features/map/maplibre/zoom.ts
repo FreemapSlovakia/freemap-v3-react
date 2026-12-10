@@ -1,0 +1,35 @@
+/**
+ * MapLibre counts zoom on a 512 px world, Leaflet and the store on a 256 px
+ * one, so the same view is one level lower in MapLibre. Links keep the store's.
+ */
+export function toMaplibreZoom(storeZoom: number): number {
+  return storeZoom - 1;
+}
+
+/**
+ * Where a zoom gesture from `from` to `zoom` settles on the `snap` grid (0 =
+ * none): the next step in the direction it went, so a small wheel tick still
+ * takes a whole step. A drift too small to be meant snaps back.
+ */
+export function snapGestureZoom(
+  zoom: number,
+  from: number,
+  snap: number,
+): number {
+  if (!snap) {
+    return zoom;
+  }
+
+  const delta = zoom - from;
+
+  const round =
+    Math.abs(delta) < 0.05 ? Math.round : delta > 0 ? Math.ceil : Math.floor;
+
+  // Within 1 % of a step counts as on it, so float error doesn't add a step.
+  return round(Math.round(zoom / (snap / 100)) / 100) * snap;
+}
+
+export function toStoreZoom(maplibreZoom: number): number {
+  // Rounded so float error can't read as a zoom change.
+  return Math.round((maplibreZoom + 1) * 1e9) / 1e9;
+}

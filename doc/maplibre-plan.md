@@ -1,0 +1,64 @@
+# MapLibre migration plan
+
+The map moves from Leaflet (react-leaflet) to MapLibre GL, for 3D terrain, rotation, and vector layers styled and switched in the browser. Leaflet goes once MapLibre does everything it does. Until then Leaflet stays on 1.9 and react-leaflet on 5: no Leaflet 2 step.
+
+## Decisions
+
+- **No engine-neutral map API.** It would cap both engines at what they share, and become dead weight once Leaflet goes. Each component that draws on the map gets a MapLibre sibling; the Leaflet one is deleted at the end.
+- **What isn't Leaflet-specific is extracted and shared** by both siblings: tile URL and scale decisions, styles, geometry, colorizers, the store sync's rules. Extract it when the feature is ported, not ahead of it.
+- **Features hand MapLibre GeoJSON.** `dataViewer` and `routePlanner` already hold it; drawing, objects, search and the rest get selectors that build a `FeatureCollection` from their state. Those selectors outlive Leaflet and can serve export and the agent tools too.
+- **One small seam where code outside the map touches it**: about 13 places, mostly processors, await `mapPromise` (`leafletElementHolder.ts`) for `fitBounds`, `getBounds`, `getZoom`, `setView`. They go behind a map controller with an implementation per engine; the seam stays after Leaflet goes.
+- **`@vis.gl/react-maplibre`** for the React side: `<Source>`/`<Layer>` for what is drawn from state, `<Marker>` for what is dragged, `<Popup>` for tooltips, `useMap()` for anything imperative (terrain, `addProtocol`, custom layers). The map owns its view (`initialViewState`); the store learns it on `moveend` and the map follows the store only when the store asks for a different view.
+- **Developed on branch `maplibre`, behind a flag**: `localStorage.setItem('fm.mapEngine', 'maplibre')` and reload (`src/features/map/mapEngine.ts`). A feature not yet ported is simply absent there. The branch takes `main` in regularly.
+
+## Traps
+
+- **Zoom is one level lower in MapLibre** (512 px world). The store, links and every `minZoom`/`maxZoom` in layer definitions keep Leaflet's numbers; convert only at the map (`maplibre/zoom.ts`). A raster source of `tileSize: 256` fetches tiles at the store's zoom, so tile zooms need no conversion.
+- **One canvas.** Base maps and features share it, so a CSS filter or opacity on a pane has no equivalent: brightness becomes `raster-brightness-*` on raster layers, feature opacity a paint property per layer. The halo pane's group opacity (halos fading as one picture) has no direct equivalent: per layer, overlapping halos darken each other.
+- **Layer order is `beforeId`.** `MaplibreMap.tsx` renders layers top first, so each `beforeId` already exists when it is added; react-maplibre defers a layer whose `beforeId` is missing.
+- **A vector map is a whole style**, not a layer. Showing one under raster overlays and features means merging its sources and layers into the map's style under prefixed ids, plus its sprite and glyphs.
+- **Rotation, pitch and fractional zoom** break pixel-exact raster: tiles are resampled. Pixel-exact can only hold at bearing 0, pitch 0, on its zoom grid.
+- **Render-time reads of the map** freeze under the React Compiler, as with Leaflet (`doc/react-compiler.md`): read the map in effects and handlers only.
+
+## Map preferences in MapLibre
+
+- **Max zoom**: `maxZoom` minus one. Done.
+- **Zoom step**: MapLibre's own `zoomSnap`, which snaps the wheel's target, +/−, double-tap, inertia and camera calls. A gesture it misses (a pinch released without inertia) eases on to the next step in its direction (`snapGestureZoom`). Done. Its grid has no offset, so pixel-exact needs its own snapping. Later the snap may depend on whether raster maps are shown.
+- **Resolution scale**: the map's `pixelRatio` (set at creation) and the `@Nx` tile variant. Done for the plain case.
+- **Pixel-exact tiles**: the zoom grid shifted by `zoomGridOffset`, as `shiftZoomGrid` does for Leaflet, and `raster-resampling: nearest` to check. Only while north-up and flat.
+- **Feature size**: raster via `tileSize` (`256 × scale`); vector styles need their symbol and line sizes scaled.
+- **Map background and checkerboard**: the container's CSS behind a transparent canvas (`mapBackground.ts`, shared). Done.
+- **Direction indicator, distance and bearing**: part of the location feature; ported with it.
+
+## Leaflet-specific implementations
+
+- **Hotline** (`react-leaflet-hotline`, colorized tracks): a `line-gradient` layer on a source with `lineMetrics: true`, stops at each vertex's share of the line's length, built from the existing colorizers. One source per colorized line.
+- **Gallery layer** (canvas tiles drawn in the browser): served as MVT by the API, drawn as a vector source with `circle` and rotated `symbol` layers. Colorize-by becomes data-driven paint, the filter a tile URL parameter or a `filter` expression, `dirtySeq` a URL parameter that busts the cache. Needs an MVT endpoint in freemap-v3-api.
+- **Parametric shading** (WebGPU per tile): a raster source on a custom protocol (`maplibregl.addProtocol`), whose handler runs the existing per-tile pipeline and returns the tile's image. The tile pipeline stays; only the Leaflet `GridLayer` around it goes.
+- **Premium tiles**: the bearer token via `transformRequest`; the "premium only" placeholder tile from a custom protocol.
+- **Servers without CORS** (`cors: false`, e.g. public transport): WebGL takes no tile without CORS, where Leaflet falls back to a plain `<img>`. They need a proxy, or stay Leaflet-only until one exists.
+- **Detail over coverage** (`CoveragePane`): two raster sources; a custom protocol returns an empty tile where coverage says to skip one.
+- **Tile attribution**: tiles fetched through `transformRequest` or a protocol yield their response, so the codes can be read from headers directly (see `doc/tile-attribution.md`).
+- **WMS**: tiled as a raster source with `{bbox-epsg-3857}` (done for tile templates using `{bbox}`); single-image WMS and the viewshed as an `image` source updated on `moveend`.
+- **Color layer**: a `background` layer.
+- **Weather radar**: a raster source per frame, cross-faded by `raster-opacity`.
+- **Leaflet tuning** (`leafletTooltipFixes`, `leafletTileZoomFix`, `doubleTapDragZoom`, `boxZoomTolerance`, `touchMouseCompat`, `snapToDevicePixels`, `wheelZoomCalibration`): each checked against MapLibre's own behavior and dropped where it has no counterpart to fix.
+
+## Open questions
+
+- Does the terrain service serve DEM tiles MapLibre can use for 3D (`raster-dem`, Terrarium or Mapbox encoding)?
+- Gallery MVT: which attributes the tiles carry, and whether filtering is done by the API or by expressions.
+- WebGL on low-end phones: frame rate and memory with several raster layers.
+
+## Steps
+
+1. [x] Engine flag, MapLibre map with plain tile layers (library and custom, not in presets, not offline), the view synced both ways, max zoom, zoom step, resolution scale, background.
+2. [ ] Map controller over `mapPromise`; the processors use it, so refocus, fit-to-bbox and following work in both engines. Until then everything awaiting `mapPromise` hangs in MapLibre mode, search included. Port `mapStateHandler`'s following rules too: a zoom toward a point and a two-finger touch end following; MapLibre's sync keeps only the zoom.
+3. [ ] The rest of `Layers.tsx`: its engine-neutral decisions extracted (scale, premium, cached maps, presets), then WMS, color, premium tiles, offline maps, presets, detail over coverage.
+4. [ ] Vector maps merged into the style, with the language switch.
+5. [ ] Read-only overlays from GeoJSON selectors: search results, objects, data viewer tracks (line gradient for colorize), changesets, wiki, events, location.
+6. [ ] Tiles drawn in the browser: shading by custom protocol; gallery as MVT once the API serves it.
+7. [ ] Interactive tools: drawing, route planner, measuring, picking modes, context menu.
+8. [ ] Attribution, offline export, map-to-document export, radar, viewshed.
+9. [ ] 3D terrain and rotation in the UI: a north-reset control, pitch, terrain toggle, bearing and pitch in the store and links. Rotation is left on until then, to try it; a reload is the only way back to north-up. Pitch is off (`maxPitch={0}`): a tilted view's bounds reach the horizon, and every bbox query (objects, gallery, coverage) takes `state.map.bounds`, so pitch needs bounds clamped to what is near.
+10. [ ] MapLibre the default; Leaflet, react-leaflet, react-leaflet-hotline and maplibre-gl-leaflet removed.

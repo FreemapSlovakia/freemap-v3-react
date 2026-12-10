@@ -8,6 +8,7 @@ import {
 } from '@features/map/hooks/featuresPane.js';
 import { setMapLeafletElement } from '@features/map/hooks/leafletElementHolder.js';
 import { useMap } from '@features/map/hooks/useMap.js';
+import { mapBackgroundStyle } from '@features/map/mapBackground.js';
 import { shiftZoomGrid } from '@features/map/shiftZoomGrid.js';
 import { snapToDevicePixels } from '@features/map/snapToDevicePixels.js';
 import { initialWheelPxPerZoomLevel } from '@features/map/wheelZoomCalibration.js';
@@ -64,19 +65,12 @@ export function TheMap({ children }: Props): ReactElement {
     (state) => state.map.backgroundCheckerboard,
   );
 
-  // Whatever no layer covers: no base map, or a transparent one.
   useEffect(() => {
     if (map) {
-      const { style } = map.getContainer();
-
-      style.backgroundColor = backgroundColor;
-
-      // The second square is pulled towards grey, so it shows on any colour.
-      style.backgroundImage = checkerboard
-        ? `repeating-conic-gradient(${backgroundColor} 0 25%, color-mix(in srgb, ${backgroundColor} 80%, #808080) 0 50%)`
-        : '';
-
-      style.backgroundSize = checkerboard ? '16px 16px' : '';
+      Object.assign(
+        map.getContainer().style,
+        mapBackgroundStyle(backgroundColor, checkerboard),
+      );
     }
   }, [map, backgroundColor, checkerboard]);
 

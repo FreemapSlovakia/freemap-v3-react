@@ -102,7 +102,7 @@ Symptom of breakage: `classes['typo']` stops being a type error (the ambient `Re
 
 ## maplibre-gl's worker is a build-emitted asset, not a bundled module
 
-Since v6, maplibre-gl no longer inlines its worker. It ships `dist/maplibre-gl-worker.mjs` and resolves it from `import.meta.url` at runtime. Under a bundler `import.meta.url` points at the bundle, so the auto-detection yields `''` and `new Worker('')` — the map silently fails. rspack even bakes the build machine's `file:///home/…` path into the output. Consumers must call `setWorkerUrl()`; `MaplibreLayer.tsx` does, at module scope.
+Since v6, maplibre-gl no longer inlines its worker. It ships `dist/maplibre-gl-worker.mjs` and resolves it from `import.meta.url` at runtime. Under a bundler `import.meta.url` points at the bundle, so the auto-detection yields `''` and `new Worker('')` — the map silently fails. rspack even bakes the build machine's `file:///home/…` path into the output. Consumers must call `setWorkerUrl()`; `src/app/maplibreWorker.ts` does, at module scope, and every module that creates a MapLibre map imports it.
 
 The wiring (`rspack.config.ts` + `maplibreWorkerLoader.js`):
 
