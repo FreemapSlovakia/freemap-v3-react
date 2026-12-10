@@ -18,25 +18,21 @@ import {
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useDevicePixelRatio } from '@shared/hooks/useDevicePixelRatio.js';
 import {
-  Layer,
   type MapEvent,
   Map as MaplibreGlMap,
   type MapRef,
-  Source,
   type ViewStateChangeEvent,
 } from '@vis.gl/react-maplibre';
-import type { Map as RawMap, StyleSpecification } from 'maplibre-gl';
+import type { Map as RawMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { type ReactElement, useEffect, useRef, useState } from 'react';
+import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useStore } from 'react-redux';
-import { rasterLayers } from './rasterLayers.js';
+import { drawnLayers } from './drawnLayers.js';
+import { buildMapStyle } from './mapStyle.js';
+import { useVectorStyles } from './useVectorStyles.js';
 import { snapGestureZoom, toMaplibreZoom, toStoreZoom } from './zoom.js';
 
 const EPSILON = 1e-9;
-
-// Constant: a new style object makes react-maplibre diff the live style to it,
-// which drops every source and layer added since.
-const EMPTY_STYLE: StyleSpecification = { version: 8, sources: {}, layers: [] };
 
 function setBounds(map: RawMap, dispatch: ReturnType<typeof useDispatch>) {
   const b = map.getBounds();
@@ -157,35 +153,51 @@ export default function MaplibreMap(): ReactElement {
 
   const overlayZIndex = useAppSelector(overlayZIndexSelector);
 
-  // Each with the id of its source and layer, which changes with whatever
-  // react-maplibre can't update in place: reusing it, the new source would be
-  // taken for the old one, which the old one's cleanup then removes.
-  const layers = rasterLayers(instances, mapById, {
-    dpr,
-    effectiveDpr: tileDensity(pixelExact, resolutionScale, dpr),
-    resolutionScale,
-    featureScale,
-    pixelExact,
-    canPreview,
-    overlayZIndex,
-  }).map((layer) => ({
-    ...layer,
-    id: [
-      layer.id,
-      layer.scheme,
-      layer.tileSize,
-      layer.maxzoom,
-      ...layer.tiles,
-    ].join('|'),
-  }));
+  const layers = useMemo(
+    () =>
+      drawnLayers(instances, mapById, {
+        dpr,
+        effectiveDpr: tileDensity(pixelExact, resolutionScale, dpr),
+        resolutionScale,
+        featureScale,
+        pixelExact,
+        canPreview,
+        overlayZIndex,
+      }),
+    [
+      instances,
+      mapById,
+      dpr,
+      pixelExact,
+      resolutionScale,
+      featureScale,
+      canPreview,
+      overlayZIndex,
+    ],
+  );
 
-  const [brightnessMin, brightnessMax] = brightnessRange(brightness);
+  const vectorStyles = useVectorStyles(
+    layers.flatMap((layer) => (layer.kind === 'vector' ? [layer.url] : [])),
+  );
+
+  const language = useAppSelector((state) => state.l10n.language);
 
   // Tile pixels are copied, not blended, only while they meet device pixels
   // one to one.
   const [northUp, setNorthUp] = useState(true);
 
-  const resampling = pixelExact && northUp ? 'nearest' : 'linear';
+  // The whole style, which react-maplibre hands to MapLibre to apply what
+  // changed; a new object is diffed even when equal, so it is memoized.
+  const mapStyle = useMemo(
+    () =>
+      buildMapStyle(layers, vectorStyles, {
+        offset,
+        brightness: brightnessRange(brightness),
+        resampling: pixelExact && northUp ? 'nearest' : 'linear',
+        language,
+      }),
+    [layers, vectorStyles, offset, brightness, pixelExact, northUp, language],
+  );
 
   const zoomSnap = useAppSelector((state) => state.map.zoomSnap);
 
@@ -292,7 +304,7 @@ export default function MaplibreMap(): ReactElement {
         longitude: lon,
         zoom: toMaplibreZoom(zoom, offset),
       }}
-      mapStyle={EMPTY_STYLE}
+      mapStyle={mapStyle}
       minZoom={toMaplibreZoom(0, offset)}
       maxZoom={toMaplibreZoom(maxZoom, offset)}
       // Flat until 3D terrain: a tilted view's bounds reach the horizon, and
@@ -315,36 +327,6 @@ export default function MaplibreMap(): ReactElement {
       onRotateEnd={handleRotateEnd}
       onLoad={handleLoad}
       onResize={handleViewport}
-    >
-      {/* Top first, so each one's `beforeId` is on the map when it is added. */}
-      {layers.toReversed().map((layer, i, above) => (
-        <Source
-          key={layer.id}
-          id={layer.id}
-          type="raster"
-          tiles={layer.tiles}
-          tileSize={layer.tileSize}
-          scheme={layer.scheme}
-          maxzoom={layer.maxzoom}
-        >
-          <Layer
-            id={layer.id}
-            type="raster"
-            beforeId={above[i - 1]?.id}
-            minzoom={
-              layer.minZoom === undefined
-                ? undefined
-                : toMaplibreZoom(layer.minZoom, offset)
-            }
-            paint={{
-              'raster-opacity': layer.opacity,
-              'raster-brightness-min': brightnessMin,
-              'raster-brightness-max': brightnessMax,
-              'raster-resampling': resampling,
-            }}
-          />
-        </Source>
-      ))}
-    </MaplibreGlMap>
+    />
   );
 }

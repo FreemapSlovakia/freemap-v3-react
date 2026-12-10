@@ -1,0 +1,198 @@
+import { localizedTextField } from '@shared/localizedLabels.js';
+import type {
+  LayerSpecification,
+  SourceSpecification,
+  StyleSpecification,
+} from 'maplibre-gl';
+import type { DrawnLayer } from './drawnLayers.js';
+import { toMaplibreZoom } from './zoom.js';
+
+export type StyleOptions = {
+  /** As for `toMaplibreZoom`. */
+  offset: number;
+  /** Where black and white land on raster layers; see `brightnessRange`. */
+  brightness: [min: number, max: number];
+  resampling: 'linear' | 'nearest';
+  /** The labels' language, or `null` for the style's own. */
+  language: string | null;
+};
+
+const OPACITY_PROPS: Partial<Record<LayerSpecification['type'], string[]>> = {
+  background: ['background-opacity'],
+  fill: ['fill-opacity'],
+  line: ['line-opacity'],
+  symbol: ['icon-opacity', 'text-opacity'],
+  circle: ['circle-opacity', 'circle-stroke-opacity'],
+  'fill-extrusion': ['fill-extrusion-opacity'],
+  heatmap: ['heatmap-opacity'],
+  raster: ['raster-opacity'],
+};
+
+/** A URL a style names, against the style's own; templates kept intact. */
+function resolveUrl(url: string, base: string): string {
+  return /^([a-z][a-z\d+.-]*:|\/\/)/i.test(url)
+    ? url
+    : new URL(url, base).href.replaceAll('%7B', '{').replaceAll('%7D', '}');
+}
+
+/**
+ * A vector style's layer as drawn here: under its own id and source, from the
+ * map's min zoom, labelled in the language, faded by the map's opacity. An
+ * opacity given by an expression is left as is.
+ */
+function vectorLayer(
+  layer: LayerSpecification,
+  prefix: string,
+  minZoom: number | undefined,
+  opacity: number,
+  language: string | null,
+): LayerSpecification {
+  const out = structuredClone(layer) as LayerSpecification & {
+    source?: string;
+    paint?: Record<string, unknown>;
+    layout?: Record<string, unknown>;
+  };
+
+  out.id = `${prefix}/${layer.id}`;
+
+  if (out.source !== undefined) {
+    out.source = `${prefix}/${out.source}`;
+  }
+
+  if (minZoom !== undefined) {
+    out.minzoom = Math.max(out.minzoom ?? 0, minZoom);
+  }
+
+  if (language && out.layout && 'text-field' in out.layout) {
+    const localized = localizedTextField(out.layout['text-field'], language);
+
+    if (localized) {
+      out.layout['text-field'] = localized;
+    }
+  }
+
+  if (opacity < 1) {
+    for (const prop of OPACITY_PROPS[layer.type] ?? []) {
+      const value = out.paint?.[prop] ?? 1;
+
+      if (typeof value === 'number') {
+        out.paint = { ...out.paint, [prop]: value * opacity };
+      }
+    }
+  }
+
+  return out;
+}
+
+/**
+ * The map's whole style: every drawn layer in order, a vector map's sources and
+ * layers under its own id. A vector map whose style hasn't arrived is left out.
+ * A style holds one glyphs URL, the lowest vector map's, and finds unprefixed
+ * icons in the lowest map's sprite only.
+ */
+export function buildMapStyle(
+  layers: DrawnLayer[],
+  styles: Readonly<Record<string, StyleSpecification>>,
+  { offset, brightness, resampling, language }: StyleOptions,
+): StyleSpecification {
+  const sources: Record<string, SourceSpecification> = {};
+
+  const out: LayerSpecification[] = [];
+
+  let glyphs: string | undefined;
+
+  const sprites: { id: string; url: string }[] = [];
+
+  // None at or below 0: MapLibre refuses a negative one, and 0 would hide the
+  // layer at the store's lowest zooms.
+  const minZoomOf = (zoom: number | undefined) => {
+    const minzoom =
+      zoom === undefined ? undefined : toMaplibreZoom(zoom, offset);
+
+    return minzoom === undefined || minzoom <= 0 ? undefined : minzoom;
+  };
+
+  for (const layer of layers) {
+    if (layer.kind === 'raster') {
+      sources[layer.id] = {
+        type: 'raster',
+        tiles: layer.tiles,
+        tileSize: layer.tileSize,
+        scheme: layer.scheme,
+        maxzoom: layer.maxzoom,
+      };
+
+      const minzoom = minZoomOf(layer.minZoom);
+
+      out.push({
+        id: layer.id,
+        type: 'raster',
+        source: layer.id,
+        ...(minzoom !== undefined && { minzoom }),
+        paint: {
+          'raster-opacity': layer.opacity,
+          'raster-brightness-min': brightness[0],
+          'raster-brightness-max': brightness[1],
+          'raster-resampling': resampling,
+        },
+      });
+
+      continue;
+    }
+
+    const style = styles[layer.url];
+
+    if (!style) {
+      continue;
+    }
+
+    const resolve = (url: string) => resolveUrl(url, layer.url);
+
+    for (const [id, source] of Object.entries(style.sources)) {
+      sources[`${layer.id}/${id}`] = {
+        ...source,
+        ...('url' in source && source.url && { url: resolve(source.url) }),
+        ...('tiles' in source &&
+          source.tiles && { tiles: source.tiles.map(resolve) }),
+        ...('data' in source &&
+          typeof source.data === 'string' && { data: resolve(source.data) }),
+      } as SourceSpecification;
+    }
+
+    if (style.glyphs && glyphs === undefined) {
+      glyphs = resolve(style.glyphs);
+    }
+
+    // The lowest map's icons keep their plain names (sprite id `default`); a
+    // later map's get its id before theirs, which its layers don't use yet.
+    const own =
+      typeof style.sprite === 'string'
+        ? [{ id: 'default', url: style.sprite }]
+        : (style.sprite ?? []);
+
+    const first = sprites.length === 0;
+
+    for (const sprite of own) {
+      sprites.push({
+        id: first ? sprite.id : `${layer.id}/${sprite.id}`,
+        url: resolve(sprite.url),
+      });
+    }
+
+    const minZoom = minZoomOf(layer.minZoom);
+
+    for (const styleLayer of style.layers) {
+      out.push(
+        vectorLayer(styleLayer, layer.id, minZoom, layer.opacity, language),
+      );
+    }
+  }
+
+  return {
+    version: 8,
+    ...(glyphs && { glyphs }),
+    ...(sprites.length && { sprite: sprites }),
+    sources,
+    layers: out,
+  };
+}

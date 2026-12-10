@@ -8,15 +8,17 @@ The map moves from Leaflet (react-leaflet) to MapLibre GL, for 3D terrain, rotat
 - **What isn't Leaflet-specific is extracted and shared** by both siblings: tile URL and scale decisions, styles, geometry, colorizers, the store sync's rules. Extract it when the feature is ported, not ahead of it.
 - **Features hand MapLibre GeoJSON.** `dataViewer` and `routePlanner` already hold it; drawing, objects, search and the rest get selectors that build a `FeatureCollection` from their state. Those selectors outlive Leaflet and can serve export and the agent tools too.
 - **One small seam where code outside the map touches it**: about 13 places, mostly processors, await `mapPromise` (`leafletElementHolder.ts`) for `fitBounds`, `getBounds`, `getZoom`, `setView`. They go behind a map controller with an implementation per engine; the seam stays after Leaflet goes.
-- **`@vis.gl/react-maplibre`** for the React side: `<Source>`/`<Layer>` for what is drawn from state, `<Marker>` for what is dragged, `<Popup>` for tooltips, `useMap()` for anything imperative (terrain, `addProtocol`, custom layers). The map owns its view (`initialViewState`); the store learns it on `moveend` and the map follows the store only when the store asks for a different view.
+- **The maps are one style object** (`buildMapStyle` in `maplibre/mapStyle.ts`), passed as `mapStyle`: react-maplibre has MapLibre diff it against the live style on each change. Order is the layers' order, with no `beforeId`; a memoized object, as a new one is diffed even when equal.
+- **`@vis.gl/react-maplibre`** for the React side: `<Source>`/`<Layer>` for features drawn from state, `<Marker>` for what is dragged, `<Popup>` for tooltips, `useMap()` for anything imperative (terrain, `addProtocol`, custom layers). The map owns its view (`initialViewState`); the store learns it on `moveend` and the map follows the store only when the store asks for a different view.
 - **Developed on branch `maplibre`, behind a flag**: `localStorage.setItem('fm.mapEngine', 'maplibre')` and reload (`src/features/map/mapEngine.ts`). A feature not yet ported is simply absent there. The branch takes `main` in regularly.
 
 ## Traps
 
 - **Zoom is one level lower in MapLibre** (512 px world). The store, links and every `minZoom`/`maxZoom` in layer definitions keep Leaflet's numbers; convert only at the map (`maplibre/zoom.ts`). A raster source of `tileSize: 256` fetches tiles at the store's zoom, so tile zooms need no conversion.
 - **One canvas.** Base maps and features share it, so a CSS filter or opacity on a pane has no equivalent: brightness becomes `raster-brightness-*` on raster layers, feature opacity a paint property per layer. The halo pane's group opacity (halos fading as one picture) has no direct equivalent: per layer, overlapping halos darken each other.
-- **Layer order is `beforeId`.** `MaplibreMap.tsx` renders layers top first, so each `beforeId` already exists when it is added; react-maplibre defers a layer whose `beforeId` is missing.
-- **A vector map is a whole style**, not a layer. Showing one under raster overlays and features means merging its sources and layers into the map's style under prefixed ids, plus its sprite and glyphs.
+- **Features over the maps go by `beforeId`** once they are `<Layer>`s: react-maplibre defers a layer whose `beforeId` is missing, so add them top first.
+- **A vector map is a whole style**, merged under its map's id (`<id>/<source>`, `<id>/<layer>`). A style holds one glyphs URL, the lowest vector map's, so another map's fonts may be missing; each map's sprite loads under its own id, but icons are found by plain name in the lowest map's only. A vector style's opacities given by expressions aren't faded, and brightness and feature size don't reach vector maps yet.
+- **A min zoom of 0 is negative in MapLibre**, which refuses the whole layer: clamp it.
 - **Rotation, pitch and fractional zoom** break pixel-exact raster: tiles are resampled. Pixel-exact can only hold at bearing 0, pitch 0, on its zoom grid.
 - **Render-time reads of the map** freeze under the React Compiler, as with Leaflet (`doc/react-compiler.md`): read the map in effects and handlers only.
 
@@ -48,7 +50,8 @@ The map moves from Leaflet (react-leaflet) to MapLibre GL, for 3D terrain, rotat
 
 ## Open questions
 
-- Does the terrain service serve DEM tiles MapLibre can use for 3D (`raster-dem`, Terrarium or Mapbox encoding)?
+- 3D terrain: which `raster-dem` source. Candidates: our terrain service's Terrarium tiles (the national DEMs, where finer), Mapterhorn's open Terrarium tiles (no key), MapTiler's `terrain-rgb-v2` (Mapbox encoding, our key and its quota). Parametric shading reads Terrarium tiles too, so one source can serve both.
+- More vector maps in the library from free services without a key (OpenFreeMap's OpenMapTiles styles, others): their terms, attribution and request limits, each as a library entry (`doc/map-library.md`, `llms-layers.md`).
 - Gallery MVT: which attributes the tiles carry, and whether filtering is done by the API or by expressions.
 - WebGL on low-end phones: frame rate and memory with several raster layers.
 
@@ -57,10 +60,10 @@ The map moves from Leaflet (react-leaflet) to MapLibre GL, for 3D terrain, rotat
 1. [x] Engine flag, MapLibre map with plain tile layers (library and custom, not in presets, not offline), stacked as in Leaflet, the view synced both ways, and the map preferences: max zoom, zoom step, resolution scale, pixel-exact, feature size, brightness, background. The map toolbar no longer waits for a Leaflet map.
 2. [ ] Map controller over `mapPromise`; the processors use it, so refocus, fit-to-bbox and following work in both engines. Until then everything awaiting `mapPromise` hangs in MapLibre mode, search included. Port `mapStateHandler`'s following rules too: a zoom toward a point and a two-finger touch end following; MapLibre's sync keeps only the zoom.
 3. [ ] The rest of `Layers.tsx`: its engine-neutral decisions extracted (scale, premium, cached maps, presets), then WMS, color, premium tiles, offline maps, presets, detail over coverage.
-4. [ ] Vector maps merged into the style, with the language switch.
+4. [x] Vector maps merged into the style, with the language switch (`localizedTextField`, shared with the Leaflet bridge). Left: other maps' icons and fonts, faded expression opacities, brightness and feature size for vector maps.
 5. [ ] Read-only overlays from GeoJSON selectors: search results, objects, data viewer tracks (line gradient for colorize), changesets, wiki, events, location.
 6. [ ] Tiles drawn in the browser: shading by custom protocol; gallery as MVT once the API serves it.
 7. [ ] Interactive tools: drawing, route planner, measuring, picking modes, context menu.
 8. [ ] Attribution, offline export, map-to-document export, radar, viewshed.
-9. [ ] 3D terrain and rotation in the UI: a north-reset control, pitch, terrain toggle, bearing and pitch in the store and links. Rotation is left on until then, to try it; a reload is the only way back to north-up. Pitch is off (`maxPitch={0}`): a tilted view's bounds reach the horizon, and every bbox query (objects, gallery, coverage) takes `state.map.bounds`, so pitch needs bounds clamped to what is near.
+9. [ ] 3D terrain and rotation in the UI, right after step 2 so everything ported later is built for a tilted, rotated map: a north-reset control, pitch, terrain toggle, bearing and pitch in the store and links. Rotation is left on until then, to try it; a reload is the only way back to north-up. Pitch is off (`maxPitch={0}`): a tilted view's bounds reach the horizon, and every bbox query (objects, gallery, coverage) takes `state.map.bounds`, so pitch needs bounds clamped to what is near.
 10. [ ] MapLibre the default; Leaflet, react-leaflet, react-leaflet-hotline and maplibre-gl-leaflet removed.

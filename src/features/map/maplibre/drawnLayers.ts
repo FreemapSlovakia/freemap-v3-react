@@ -9,6 +9,7 @@ import {
 } from '@shared/tileUrl.js';
 
 export type RasterLayerSpec = {
+  kind: 'raster';
   id: string;
   tiles: string[];
   scheme: 'xyz' | 'tms';
@@ -20,6 +21,19 @@ export type RasterLayerSpec = {
   maxzoom: number;
   opacity: number;
 };
+
+/** A MapLibre style, its sources and layers drawn among the others. */
+export type VectorLayerSpec = {
+  kind: 'vector';
+  id: string;
+  /** The style JSON's URL. */
+  url: string;
+  /** The store's zoom the layer shows from. */
+  minZoom: number | undefined;
+  opacity: number;
+};
+
+export type DrawnLayer = RasterLayerSpec | VectorLayerSpec;
 
 /** The drawing preferences tile layers follow. */
 export type RasterOptions = {
@@ -62,30 +76,53 @@ export function toMaplibreTiles(
 }
 
 /**
- * The plain tile layers of what is drawn, bottom first. Premium tiles and a
- * layer's detail over coverage are left out for now, and presets, offline maps,
- * servers without CORS and every other technology wholly.
+ * The tile and vector maps of what is drawn, bottom first, stacked as Leaflet
+ * stacks them: bases under every overlay. Premium tiles and a layer's detail
+ * over coverage are left out for now, and presets, offline maps, servers
+ * without CORS and every other technology wholly.
  */
-export function rasterLayers(
+export function drawnLayers(
   instances: LayerInstance[],
   mapById: Readonly<Record<string, MapRef>>,
   options: RasterOptions,
-): RasterLayerSpec[] {
+): DrawnLayer[] {
   const { dpr, effectiveDpr, featureScale, canPreview, overlayZIndex } =
     options;
 
-  const layers = instances.flatMap((inst): [number, RasterLayerSpec][] => {
+  const layers = instances.flatMap((inst): [number, DrawnLayer][] => {
     const ref = mapById[inst.type];
 
-    if (inst.preset || !ref || ref.origin === 'cached') {
+    if (inst.preset || !ref || ref.origin === 'cached' || !ref.def) {
       return [];
     }
 
     const { def } = ref;
 
+    if ('layerPreview' in def && def.layerPreview && !canPreview) {
+      return [];
+    }
+
+    const zIndex = def.layer === 'base' ? 0 : (overlayZIndex[inst.key] ?? 1);
+
+    const opacity = resolveLayerOpacity(def, inst.setup.opacity);
+
+    if (def.technology === 'maplibre') {
+      return [
+        [
+          zIndex,
+          {
+            kind: 'vector',
+            id: inst.key,
+            url: def.url,
+            minZoom: def.minZoom,
+            opacity,
+          },
+        ],
+      ];
+    }
+
     if (
-      def?.technology !== 'tile' ||
-      ('layerPreview' in def && def.layerPreview && !canPreview) ||
+      def.technology !== 'tile' ||
       // WebGL takes no tile without CORS; Leaflet falls back to a plain <img>.
       def.cors === false
     ) {
@@ -120,9 +157,9 @@ export function rasterLayers(
 
     return [
       [
-        // Stacked as Leaflet stacks them: bases under every overlay.
-        def.layer === 'base' ? 0 : (overlayZIndex[inst.key] ?? 1),
+        zIndex,
         {
+          kind: 'raster',
           id: inst.key,
           tiles,
           scheme: def.tms || tms ? 'tms' : 'xyz',
@@ -132,7 +169,7 @@ export function rasterLayers(
             def.maxNativeZoom ?? 22,
             premiumFromZoom === undefined ? Infinity : premiumFromZoom - 1,
           ),
-          opacity: resolveLayerOpacity(def, inst.setup.opacity),
+          opacity,
         },
       ],
     ];

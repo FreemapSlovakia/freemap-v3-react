@@ -1,0 +1,260 @@
+import { localizedTextField } from '@shared/localizedLabels.js';
+import type { StyleSpecification } from 'maplibre-gl';
+import { describe, expect, it } from 'vitest';
+import type { DrawnLayer, VectorLayerSpec } from './drawnLayers.js';
+import { buildMapStyle } from './mapStyle.js';
+
+const options = {
+  offset: 0,
+  brightness: [0, 1] as [number, number],
+  resampling: 'linear' as const,
+  language: null,
+};
+
+const raster = (id: string): DrawnLayer => ({
+  kind: 'raster',
+  id,
+  tiles: [`https://${id}/{z}/{x}/{y}`],
+  scheme: 'xyz',
+  tileSize: 256,
+  minZoom: undefined,
+  maxzoom: 19,
+  opacity: 1,
+});
+
+const vector = (
+  id: string,
+  url: string,
+  extra: Partial<VectorLayerSpec> = {},
+): DrawnLayer => ({
+  kind: 'vector',
+  id,
+  url,
+  minZoom: undefined,
+  opacity: 1,
+  ...extra,
+});
+
+const style: StyleSpecification = {
+  version: 8,
+  glyphs: 'fonts/{fontstack}/{range}.pbf',
+  sprite: 'https://s/sprite',
+  sources: { omt: { type: 'vector', url: 'tiles.json' } },
+  layers: [
+    { id: 'bg', type: 'background' },
+    {
+      id: 'roads',
+      type: 'line',
+      source: 'omt',
+      'source-layer': 'transportation',
+      minzoom: 10,
+      paint: { 'line-opacity': 0.5 },
+    },
+    {
+      id: 'names',
+      type: 'symbol',
+      source: 'omt',
+      'source-layer': 'place',
+      layout: { 'text-field': '{name}' },
+    },
+    {
+      id: 'refs',
+      type: 'symbol',
+      source: 'omt',
+      'source-layer': 'transportation_name',
+      layout: { 'text-field': '{ref}' },
+    },
+  ],
+};
+
+const styles = { 'https://v/style.json': style };
+
+describe('buildMapStyle', () => {
+  it("puts a vector map's sources and layers under its own id, in order", () => {
+    const out = buildMapStyle(
+      [raster('X'), vector('VO', 'https://v/style.json'), raster('xh')],
+      styles,
+      options,
+    );
+
+    expect(out.layers.map((l) => l.id)).toEqual([
+      'X',
+      'VO/bg',
+      'VO/roads',
+      'VO/names',
+      'VO/refs',
+      'xh',
+    ]);
+
+    expect(Object.keys(out.sources)).toEqual(['X', 'VO/omt', 'xh']);
+
+    expect(out.layers[2]).toMatchObject({ source: 'VO/omt' });
+  });
+
+  it('resolves relative URLs against the style, templates intact', () => {
+    const out = buildMapStyle(
+      [vector('VO', 'https://v/style.json')],
+      styles,
+      options,
+    );
+
+    expect(out.glyphs).toBe('https://v/fonts/{fontstack}/{range}.pbf');
+
+    expect(out.sources['VO/omt']).toMatchObject({
+      url: 'https://v/tiles.json',
+    });
+  });
+
+  it("takes the lowest map's glyphs and finds its icons by plain name", () => {
+    const out = buildMapStyle(
+      [
+        vector('A', 'https://v/style.json'),
+        vector('B', 'https://v/style.json'),
+      ],
+      styles,
+      options,
+    );
+
+    expect(out.sprite).toEqual([
+      { id: 'default', url: 'https://s/sprite' },
+      { id: 'B/default', url: 'https://s/sprite' },
+    ]);
+  });
+
+  it('leaves out a vector map whose style has not arrived', () => {
+    const out = buildMapStyle(
+      [raster('X'), vector('VO', 'https://v/other.json')],
+      styles,
+      options,
+    );
+
+    expect(out.layers.map((l) => l.id)).toEqual(['X']);
+    expect(out.glyphs).toBeUndefined();
+  });
+
+  it("raises a layer's min zoom to the map's, in MapLibre's zoom", () => {
+    const out = buildMapStyle(
+      [vector('VO', 'https://v/style.json', { minZoom: 13 })],
+      styles,
+      options,
+    );
+
+    expect(out.layers.find((l) => l.id === 'VO/bg')?.minzoom).toBe(12);
+    expect(out.layers.find((l) => l.id === 'VO/roads')?.minzoom).toBe(12);
+  });
+
+  it('fades numeric opacities by the map opacity', () => {
+    const out = buildMapStyle(
+      [vector('VO', 'https://v/style.json', { opacity: 0.5 })],
+      styles,
+      options,
+    );
+
+    expect(out.layers.find((l) => l.id === 'VO/roads')).toMatchObject({
+      paint: { 'line-opacity': 0.25 },
+    });
+
+    expect(out.layers.find((l) => l.id === 'VO/bg')).toMatchObject({
+      paint: { 'background-opacity': 0.5 },
+    });
+  });
+
+  it('labels names in the language, refs left alone', () => {
+    const out = buildMapStyle([vector('VO', 'https://v/style.json')], styles, {
+      ...options,
+      language: 'sk',
+    });
+
+    expect(out.layers.find((l) => l.id === 'VO/names')).toMatchObject({
+      layout: {
+        'text-field': [
+          'case',
+          ['has', 'name:sk'],
+          ['get', 'name:sk'],
+          ['get', 'name'],
+        ],
+      },
+    });
+
+    expect(out.layers.find((l) => l.id === 'VO/refs')).toMatchObject({
+      layout: { 'text-field': '{ref}' },
+    });
+
+    // The fetched style is shared and must stay as it came.
+    expect(style.layers[2]).toMatchObject({
+      layout: { 'text-field': '{name}' },
+    });
+  });
+
+  it('gives a raster layer brightness, and no min zoom at or below 0', () => {
+    const out = buildMapStyle([{ ...raster('O'), minZoom: 1 }], styles, {
+      ...options,
+      brightness: [0.2, 1],
+    });
+
+    expect(out.layers[0]).toMatchObject({
+      paint: { 'raster-brightness-min': 0.2 },
+    });
+
+    expect(out.layers[0]?.minzoom).toBeUndefined();
+  });
+
+  it("takes a style's sprite array, prefixed past the lowest map", () => {
+    const arrayStyle: StyleSpecification = {
+      ...style,
+      sprite: [{ id: 'poi', url: 'sprites/poi' }],
+    };
+
+    const out = buildMapStyle(
+      [
+        vector('A', 'https://v/style.json'),
+        vector('B', 'https://w/style.json'),
+      ],
+      { ...styles, 'https://w/style.json': arrayStyle },
+      options,
+    );
+
+    expect(out.sprite).toEqual([
+      { id: 'default', url: 'https://s/sprite' },
+      { id: 'B/poi', url: 'https://w/sprites/poi' },
+    ]);
+  });
+
+  it("resolves a source's own tile templates", () => {
+    const tiled: StyleSpecification = {
+      ...style,
+      sources: {
+        omt: { type: 'vector', tiles: ['tiles/{z}/{x}/{y}.pbf'] },
+      },
+    };
+
+    const out = buildMapStyle(
+      [vector('VO', 'https://v/a/style.json')],
+      { 'https://v/a/style.json': tiled },
+      options,
+    );
+
+    expect(out.sources['VO/omt']).toMatchObject({
+      tiles: ['https://v/a/tiles/{z}/{x}/{y}.pbf'],
+    });
+  });
+});
+
+describe('localizedTextField', () => {
+  it('localizes a name, by token or expression', () => {
+    expect(localizedTextField('{name}', 'sk')).toBeDefined();
+
+    expect(
+      localizedTextField(['coalesce', ['get', 'name:latin']], 'sk'),
+    ).toBeDefined();
+  });
+
+  it('keeps refs, house numbers and labels without a name', () => {
+    expect(localizedTextField(['get', 'ref'], 'sk')).toBeUndefined();
+    expect(localizedTextField('{housenumber}', 'sk')).toBeUndefined();
+
+    expect(
+      localizedTextField(['concat', ['get', 'ele'], ' m'], 'sk'),
+    ).toBeUndefined();
+  });
+});

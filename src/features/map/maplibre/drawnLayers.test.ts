@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toMaplibreTiles } from './rasterLayers.js';
+import { toMaplibreTiles } from './drawnLayers.js';
 
 describe('toMaplibreTiles', () => {
   it('expands `{s}` into one URL per host', () => {
