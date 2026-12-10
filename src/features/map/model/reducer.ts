@@ -75,6 +75,7 @@ import {
   presetKind,
 } from './mapPreset.js';
 import { allLayerEntries } from './selectors.js';
+import { effectiveZoomSnap } from './zoomSnap.js';
 
 export interface MapState extends MapStateBase {
   removeGalleryOverlayOnGalleryToolQuit: boolean;
@@ -176,7 +177,7 @@ export const mapInitialState: MapState = {
  * off what is on screen until the next time the user touched the map.
  */
 function acceptZoom(state: MapState, zoom: number): number {
-  const { zoomSnap } = state;
+  const zoomSnap = effectiveZoomSnap(state);
 
   return zoomSnap ? Math.round(zoom / zoomSnap) * zoomSnap : zoom;
 }
@@ -908,14 +909,6 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
           state.linkPresets = linkPresets;
         }
 
-        // Zoom 0 is a zoom like any other — the world layers go down to it, so
-        // the `-` button, the `-` key and a fit to a world-spanning extent all
-        // ask for it. Finite, because one caller reads its zoom off a DOM
-        // dataset attribute.
-        if (zoom !== undefined && Number.isFinite(zoom)) {
-          state.zoom = acceptZoom(state, zoom);
-        }
-
         if (lat !== undefined) {
           state.lat = lat;
         }
@@ -930,6 +923,13 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
 
         if (layers) {
           state.layers = withoutFeaturesLayer(layers);
+        }
+
+        // After the layers, which decide the step. Zoom 0 is a zoom like any
+        // other: the world layers go down to it. Finite, because one caller
+        // reads its zoom off a DOM dataset attribute.
+        if (zoom !== undefined && Number.isFinite(zoom)) {
+          state.zoom = acceptZoom(state, zoom);
         }
 
         if (
@@ -979,10 +979,6 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
 
       state.lon = map.lon ?? state.lon;
 
-      if (map.zoom !== undefined) {
-        state.zoom = acceptZoom(state, map.zoom);
-      }
-
       // Added to the account's own, never replacing them: they are the
       // account's settings, saved with it.
       for (const def of map.customLayers ?? []) {
@@ -1027,6 +1023,11 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
           state.layers.includes(EVENTS_LAYER) && !layers.includes(EVENTS_LAYER)
             ? [...layers, EVENTS_LAYER]
             : layers;
+      }
+
+      // After the layers, which decide the step.
+      if (map.zoom !== undefined) {
+        state.zoom = acceptZoom(state, map.zoom);
       }
     })
     .addCase(mapSetCustomLayers, (state, action) => {

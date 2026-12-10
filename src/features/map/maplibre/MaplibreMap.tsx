@@ -5,12 +5,17 @@ import { brightnessRange } from '@features/map/brightness.js';
 import { mapBackgroundStyle } from '@features/map/mapBackground.js';
 import { mapRefocus, mapSetBounds } from '@features/map/model/actions.js';
 import { layerInstancesSelector } from '@features/map/model/selectors.js';
+import { effectiveZoomSnap } from '@features/map/model/zoomSnap.js';
 import {
   duringMapSync,
   duringProgrammaticMove,
   isProgrammaticMove,
 } from '@features/map/moveOrigin.js';
-import { tileDensity, zoomGridOffset } from '@features/map/zoomGrid.js';
+import {
+  snapZoom,
+  tileDensity,
+  zoomGridOffset,
+} from '@features/map/zoomGrid.js';
 import {
   mapByIdSelector,
   overlayZIndexSelector,
@@ -200,7 +205,8 @@ export default function MaplibreMap(): ReactElement {
     [layers, vectorStyles, offset, brightness, pixelExact, northUp, language],
   );
 
-  const zoomSnap = useAppSelector((state) => state.map.zoomSnap);
+  // None over vector maps alone; see `effectiveZoomSnap`.
+  const zoomSnap = useAppSelector((state) => effectiveZoomSnap(state.map));
 
   // The store's grid is MapLibre's too, the two zooms being a whole level
   // apart; a shifted grid MapLibre can't snap to, so `handleMoveEnd` does.
@@ -209,6 +215,19 @@ export default function MaplibreMap(): ReactElement {
   useEffect(() => {
     ref.current?.getMap().setZoomSnap(maplibreZoomSnap);
   }, [maplibreZoomSnap]);
+
+  // A raster map added over a free zoom: the store rounds the zoom it is sent,
+  // and the map follows.
+  useEffect(() => {
+    const current = store.getState().map.zoom;
+
+    if (
+      zoomSnap &&
+      Math.abs(snapZoom(current, zoomSnap, 0) - current) > EPSILON
+    ) {
+      dispatch(mapRefocus({ zoom: current }));
+    }
+  }, [zoomSnap, store, dispatch]);
 
   useEffect(() => {
     const map = ref.current?.getMap();
@@ -291,7 +310,7 @@ export default function MaplibreMap(): ReactElement {
 
     // Clamped as MapLibre clamps it, or an off-grid max zoom eases forever.
     const snapped = Math.min(
-      snapGestureZoom(newZoom, state.zoom, state.zoomSnap),
+      snapGestureZoom(newZoom, state.zoom, effectiveZoomSnap(state)),
       state.maxZoom,
     );
 
@@ -331,7 +350,9 @@ export default function MaplibreMap(): ReactElement {
 
     const loadOffset = currentOffset();
 
-    e.target.setZoomSnap(loadOffset ? 0 : store.getState().map.zoomSnap);
+    e.target.setZoomSnap(
+      loadOffset ? 0 : effectiveZoomSnap(store.getState().map),
+    );
 
     // Created asynchronously, the map may have missed view changes.
     showView(e.target, store.getState().map, loadOffset, dispatch);

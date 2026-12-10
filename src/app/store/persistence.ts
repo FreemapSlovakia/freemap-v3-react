@@ -64,6 +64,7 @@ import {
   withoutFeaturesLayer,
   withoutFeaturesLayerKey,
 } from '@features/map/model/reducer.js';
+import { effectiveZoomSnap } from '@features/map/model/zoomSnap.js';
 import { mapDetailsInitialState } from '@features/mapDetails/model/reducer.js';
 import {
   MyMapsOwnerFilterSchema,
@@ -657,16 +658,21 @@ const PERSIST: PersistEntry[] = [
         [...merged.presets, ...merged.linkPresets].map((p) => p.id),
       );
 
+      const layers = withoutFeaturesLayer(
+        resolveLayerAliases(merged.layers).filter((item) => {
+          const id = presetIdOf(item);
+
+          // `_<id>`: a legacy map-combination marker.
+          return id === undefined ? !item.startsWith('_') : presetIds.has(id);
+        }),
+      );
+
+      // The step in force, which vector maps alone may lift.
+      const zoomSnap = effectiveZoomSnap({ ...merged, layers });
+
       return {
         ...merged,
-        layers: withoutFeaturesLayer(
-          resolveLayerAliases(merged.layers).filter((item) => {
-            const id = presetIdOf(item);
-
-            // `_<id>`: a legacy map-combination marker.
-            return id === undefined ? !item.startsWith('_') : presetIds.has(id);
-          }),
-        ),
+        layers,
         layersSettings: withoutFeaturesLayerKey(
           resolveLayersSettingsAliases(merged.layersSettings),
         ),
@@ -679,8 +685,8 @@ const PERSIST: PersistEntry[] = [
             builtInDefOf(type) ??
             merged.customLayers.find((def) => def.type === type),
         ),
-        zoom: merged.zoomSnap
-          ? Math.round(merged.zoom / merged.zoomSnap) * merged.zoomSnap
+        zoom: zoomSnap
+          ? Math.round(merged.zoom / zoomSnap) * zoomSnap
           : merged.zoom,
       };
     },

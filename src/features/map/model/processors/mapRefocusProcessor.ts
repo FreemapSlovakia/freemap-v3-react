@@ -1,5 +1,6 @@
 import type { Processor } from '@app/store/middleware/processorMiddleware.js';
 import { mapPromise } from '../../hooks/leafletElementHolder.js';
+import { mapEngine } from '../../mapEngine.js';
 import { duringProgrammaticMove, isMapSync } from '../../moveOrigin.js';
 import { mapZoomOf } from '../../shiftZoomGrid.js';
 import { mapRefocus } from '../actions.js';
@@ -9,6 +10,12 @@ export const mapRefocusProcessor: Processor = {
   stateChangePredicate: ({ map: { lat, lon, zoom } }) =>
     `${lat},${lon},${zoom}`,
   handle: async ({ dispatch, getState }) => {
+    // MapLibre's map follows the store itself (`MaplibreMap`), and awaiting
+    // the Leaflet map there would never end, holding the progress indicator.
+    if (mapEngine === 'maplibre') {
+      return;
+    }
+
     // Read before the await, while the dispatch that raised this is on the stack.
     const fromMap = isMapSync();
 
