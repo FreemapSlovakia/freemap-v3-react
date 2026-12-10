@@ -1,0 +1,131 @@
+import { fetchOrNetworkError } from '@app/httpRequest.js';
+import { isAbortError } from '@shared/isAbortError.js';
+import {
+  noteTileKeyCodes,
+  noteTileKeyNoCodes,
+} from '@shared/tileAttribution.js';
+import {
+  coverageFailing,
+  loadTileCoverage,
+  unknownCoverage,
+} from '@shared/tileCoverage.js';
+import { tileBbox } from '@shared/tileUrl.js';
+import { requestWms } from '@shared/wms.js';
+import { addProtocol } from 'maplibre-gl';
+import { TILE_PROTOCOL } from './protocolTiles.js';
+
+// A transparent 1×1 PNG, what a skipped tile is drawn as.
+const EMPTY_TILE = Uint8Array.from(
+  atob(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  ),
+  (c) => c.charCodeAt(0),
+).buffer;
+
+// How often a coverage that failed is asked for again, as `CoveragePane` does;
+// meanwhile tiles don't wait for it, and both layers are fetched.
+const RETRY_MS = 60_000;
+
+const lastTry = new Map<string, number>();
+
+function coverageOf(url: string) {
+  if (coverageFailing(url) && Date.now() - (lastTry.get(url) ?? 0) < RETRY_MS) {
+    return unknownCoverage;
+  }
+
+  lastTry.set(url, Date.now());
+
+  return loadTileCoverage(url);
+}
+
+async function fetchTile(url: string, signal: AbortSignal) {
+  // A transport failure as `NetworkError`, which `requestWms` tells apart.
+  const res = await fetchOrNetworkError(new Request(url, { signal }));
+
+  if (!res.ok) {
+    throw new Error(`tile ${res.status}`);
+  }
+
+  return { data: await res.arrayBuffer(), headers: res.headers };
+}
+
+// Answers `protocolTiles`' URLs: an empty tile where the coverage says to skip
+// it, else the tile itself, its datasets noted for the credit.
+addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
+  const parsed = new URL(url.replace(`${TILE_PROTOCOL}://`, 'http://x/'));
+
+  const [z = '', x = '', y = ''] = parsed.pathname.slice(1).split('/');
+
+  const params = parsed.searchParams;
+
+  const fill = (template: string) =>
+    template
+      .replaceAll('{z}', z)
+      .replaceAll('{x}', x)
+      .replaceAll('{y}', y)
+      .replaceAll('{bbox-epsg-3857}', () =>
+        tileBbox({ x: Number(x), y: Number(y), z: Number(z) }),
+      );
+
+  const proxyType = params.get('p');
+
+  // A catalog WMS through the API where the page can't reach the service
+  // itself, as `requestWms` decides it for the whole page.
+  const fetchMaybeProxied = (target: string) =>
+    requestWms(
+      target,
+      proxyType
+        ? { type: proxyType, always: Boolean(params.get('pa')) }
+        : undefined,
+      (url) => fetchTile(url, abortController.signal),
+    );
+
+  const coverageUrl = params.get('c');
+
+  const cover = coverageUrl
+    ? (await coverageOf(coverageUrl))(Number(z), Number(x), Number(y))
+    : undefined;
+
+  if (cover !== undefined && cover === params.get('s')) {
+    return { data: EMPTY_TILE.slice(0) };
+  }
+
+  const attribution = params.get('a');
+
+  const key = `${attribution}/${z}/${x}/${y}`;
+
+  let tile: Awaited<ReturnType<typeof fetchTile>>;
+
+  try {
+    tile = await fetchMaybeProxied(fill(params.get('t') ?? ''));
+  } catch (err) {
+    // Drawn as nothing, so crediting nothing, as Leaflet leaves an errored
+    // tile out; else the layer's credit would stay unknown while in view.
+    if (attribution && !isAbortError(err)) {
+      noteTileKeyNoCodes(key);
+    }
+
+    const fallback = params.get('f');
+
+    // The layer under it was skipped for this tile, so it has to come from
+    // there, or a hole is left; as Leaflet's `fallbackUrl`.
+    if (
+      fallback &&
+      cover === 'full' &&
+      Number(z) <= Number(params.get('fz')) &&
+      !isAbortError(err)
+    ) {
+      return {
+        data: (await fetchTile(fill(fallback), abortController.signal)).data,
+      };
+    }
+
+    throw err;
+  }
+
+  if (attribution) {
+    noteTileKeyCodes(key, tile.headers);
+  }
+
+  return { data: tile.data };
+});

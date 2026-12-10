@@ -77,13 +77,13 @@ describe('drawnLayers', () => {
     // Each through the coverage: the own tiles skipped where the detail has
     // them whole, the detail's where it has nothing.
     expect(layers[0]?.kind === 'raster' && layers[0].tiles[0]).toMatch(
-      /^fmcov:\/\/full\/\{z\}\/\{x\}\/\{y\}\?c=.+&t=https%3A%2F%2Fesri/,
+      /^fmtile:\/\/\{z\}\/\{x\}\/\{y\}\?t=https%3A%2F%2Fesri.+&s=full/,
     );
 
     expect(layers[1]).toMatchObject({ maxzoom: 19 });
 
     expect(layers[1]?.kind === 'raster' && layers[1].tiles[0]).toMatch(
-      /^fmcov:\/\/none\/\{z\}\/\{x\}\/\{y\}\?c=.+&t=https%3A%2F%2Fortho/,
+      /^fmtile:\/\/\{z\}\/\{x\}\/\{y\}\?t=https%3A%2F%2Fortho.+&s=none/,
     );
   });
 });

@@ -115,6 +115,23 @@ Three things that are not what they look like:
 - **A premium placeholder is a `div`**, not an `<img>`, and paints nothing to
   credit.
 
+## The MapLibre map
+
+MapLibre draws on a canvas, with no element per tile to watch or measure, so
+both halves come from elsewhere (see `doc/maplibre-plan.md`):
+
+- **The response:** a renderer layer's tiles go through the `fmtile://`
+  protocol (`maplibre/tileProtocol.ts`), which fetches each one and notes its
+  `X-Attribution` by `<type>/<z>/<x>/<y>` (`noteTileKeyCodes`) — keyed by the
+  tile, as MapLibre picks the `{s}` host itself.
+- **On screen is calculated:** on each move the map names the tiles over its
+  bounds (`maplibre/viewTiles.ts`, at the tile zoom MapLibre picks for the
+  layer's tile size) to `setViewTiles`. A view too wide to name tile by tile is
+  passed as `null`, unknown. Tilted, the bounds are what is near the center.
+- **The same rule** decides: one tile on screen that hasn't reported, and the
+  layer's credit is unknown. The tiles of the previous zoom that MapLibre
+  keeps showing while the new ones load aren't counted.
+
 ## Resolving
 
 `/licenses` on the renderer is the authority for what a code means; the app

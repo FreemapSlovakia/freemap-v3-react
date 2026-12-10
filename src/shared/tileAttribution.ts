@@ -19,6 +19,14 @@ const painted = new Map<
   { url: string; type: string; container: Element | null }
 >();
 
+/**
+ * MapLibre's: the codes its tiles reported, by `<type>/<z>/<x>/<y>` (it picks
+ * the `{s}` host itself), and per layer type the keys of the tiles on screen.
+ */
+const codesByKey = new Map<string, string[]>();
+
+const viewTiles = new Map<string, string[] | null>();
+
 const listeners = new Set<() => void>();
 
 /**
@@ -103,6 +111,18 @@ function compute(): TileAttribution {
     byType.set(type, set);
   }
 
+  // MapLibre's, by the same rule: one tile not accounted for, the layer isn't.
+  for (const [type, keys] of viewTiles) {
+    const reported = keys?.map((key) => codesByKey.get(key));
+
+    byType.set(
+      type,
+      reported?.every((codes) => codes !== undefined)
+        ? new Set(reported.flat())
+        : null,
+    );
+  }
+
   const next: TileAttribution = {};
 
   for (const [type, set] of byType) {
@@ -181,6 +201,54 @@ export function noteTileCodes(url: string, headers: Headers): void {
   if (codes) {
     remember(url, codes);
   }
+}
+
+/** `noteTileCodes` for a MapLibre tile, by its `<type>/<z>/<x>/<y>`. */
+export function noteTileKeyCodes(key: string, headers: Headers): void {
+  const codes = readTileCodes(headers);
+
+  if (codes) {
+    rememberKey(key, codes);
+  }
+}
+
+/** A MapLibre tile that failed: it draws nothing, so credits nothing. */
+export function noteTileKeyNoCodes(key: string): void {
+  rememberKey(key, []);
+}
+
+function rememberKey(key: string, codes: string[]): void {
+  codesByKey.delete(key);
+
+  codesByKey.set(key, codes);
+
+  if (codesByKey.size > MAX_REMEMBERED) {
+    const oldest = codesByKey.keys().next();
+
+    if (!oldest.done) {
+      codesByKey.delete(oldest.value);
+    }
+  }
+
+  schedule();
+}
+
+/**
+ * The tiles a MapLibre layer has on screen, by `<type>/<z>/<x>/<y>`; `null`
+ * when they can't be named (unknown, as a tile that hasn't reported), and
+ * `undefined` once the layer is gone.
+ */
+export function setViewTiles(
+  type: string,
+  keys: string[] | null | undefined,
+): void {
+  if (keys === undefined) {
+    viewTiles.delete(type);
+  } else {
+    viewTiles.set(type, keys);
+  }
+
+  schedule();
 }
 
 /**

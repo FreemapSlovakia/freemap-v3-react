@@ -150,6 +150,22 @@ export function buildMapStyle(
       continue;
     }
 
+    if (layer.kind === 'color') {
+      const minzoom = minZoomOf(layer.minZoom);
+
+      out.push({
+        id: layer.id,
+        type: 'background',
+        ...(minzoom !== undefined && { minzoom }),
+        paint: {
+          'background-color': layer.color,
+          'background-opacity': layer.opacity,
+        },
+      });
+
+      continue;
+    }
+
     const style = styles[layer.url];
 
     if (!style) {

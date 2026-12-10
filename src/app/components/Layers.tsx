@@ -55,7 +55,7 @@ import {
   pickSubdomain,
   tileZoomOffset,
 } from '@shared/tileUrl.js';
-import { wmsBaseUrl, wmsProxyOf } from '@shared/wms.js';
+import { wmsBaseUrl, wmsCachedTileUrl, wmsProxyOf } from '@shared/wms.js';
 import { Fragment, type ReactNode, useEffect } from 'react';
 import { TileLayer, useMap } from 'react-leaflet';
 import { useDispatch } from 'react-redux';
@@ -68,10 +68,6 @@ import { PresetPane } from './PresetPane.js';
 import { ScaledTileLayer } from './ScaledTileLayer.js';
 import { WmsImageLayer } from './WmsImageLayer.js';
 import { WmsTileLayer } from './WmsTileLayer.js';
-
-// The API's tile drawing this app expects; a new number is a new tile URL, so
-// cached tiles of the old drawing aren't shown.
-const TILE_DRAWING = 3;
 
 const galleryLayerFactory = () =>
   import(
@@ -356,7 +352,7 @@ export function Layers(): ReactNode {
           <TileLayer
             // Leaflet reads tile size, offset and zooms once.
             key={[id, wmsHdpi ? 'hdpi' : 'ldpi', maxZoom].join('-')}
-            url={`${process.env['API_URL']}/wms-tile/${cached.type}/{z}/{x}/{y}?layers=${encodeURIComponent(wmsLayers.join(','))}&v=${TILE_DRAWING}.${(layerDef.tileClasses ?? []).map((c) => c.slice(1).toLowerCase()).join('-')}`}
+            url={wmsCachedTileUrl(cached.type, wmsLayers, layerDef.tileClasses)}
             // HiDPI takes the next zoom's tiles at half size; the API serves up
             // to zoom 14.
             tileSize={wmsHdpi ? 128 : 256}

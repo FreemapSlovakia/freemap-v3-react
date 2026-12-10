@@ -1,12 +1,15 @@
 import '@app/maplibreWorker.js';
-// Imported for its side effect: answers the `fmcov://` tiles of `coverageTiles`.
-import './coverageProtocol.js';
+// Imported for its side effect: answers the `fmtile://` tiles of `protocolTiles`.
+import './tileProtocol.js';
 import type { RootState } from '@app/store/store.js';
 import { hasRole } from '@features/auth/model/types.js';
 import { brightnessRange } from '@features/map/brightness.js';
 import { mapBackgroundStyle } from '@features/map/mapBackground.js';
 import { mapRefocus, mapSetBounds } from '@features/map/model/actions.js';
-import { layerInstancesSelector } from '@features/map/model/selectors.js';
+import {
+  layerInstancesSelector,
+  resolvedCustomLayersSelector,
+} from '@features/map/model/selectors.js';
 import { effectiveZoomSnap } from '@features/map/model/zoomSnap.js';
 import {
   duringMapSync,
@@ -19,13 +22,19 @@ import {
   zoomGridOffset,
 } from '@features/map/zoomGrid.js';
 import {
+  integratedLayerDefMapSelector,
   mapByIdSelector,
+  nativeKindsSelector,
   overlayZIndexSelector,
+  presetByIdSelector,
+  presetKindsSelector,
 } from '@features/mapLibrary/model/selectors.js';
 import { isPremium } from '@features/premium/premium.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useDevicePixelRatio } from '@shared/hooks/useDevicePixelRatio.js';
+import { useOnline } from '@shared/hooks/useOnline.js';
 import { TERRAIN_TILES_URL } from '@shared/mapDefinitions.js';
+import { setViewTiles } from '@shared/tileAttribution.js';
 import {
   type MapEvent,
   Map as MaplibreGlMap,
@@ -37,12 +46,13 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useStore } from 'react-redux';
 import type { Store } from 'redux';
-import { setMapController } from '../mapController.js';
-import { drawnLayers } from './drawnLayers.js';
+import { type Bbox, setMapController } from '../mapController.js';
+import { drawnLayers, type RasterLayerSpec } from './drawnLayers.js';
 import { maplibreController, viewBounds } from './maplibreController.js';
 import { buildMapStyle } from './mapStyle.js';
 import { attachSteppedWheelZoom } from './steppedWheelZoom.js';
 import { useVectorStyles } from './useVectorStyles.js';
+import { polygonsOverlap, tileKeysInView } from './viewTiles.js';
 import { snapGestureZoom, toMaplibreZoom, toStoreZoom } from './zoom.js';
 
 const EPSILON = 1e-9;
@@ -221,6 +231,18 @@ export default function MaplibreMap(): ReactElement {
 
   const overlayZIndex = useAppSelector(overlayZIndexSelector);
 
+  const presetById = useAppSelector(presetByIdSelector);
+
+  const presetKinds = useAppSelector(presetKindsSelector);
+
+  const nativeKinds = useAppSelector(nativeKindsSelector);
+
+  const customLayerDefs = useAppSelector(resolvedCustomLayersSelector);
+
+  const integratedLayerDefMap = useAppSelector(integratedLayerDefMapSelector);
+
+  const online = useOnline();
+
   const layers = useMemo(
     () =>
       drawnLayers(instances, mapById, {
@@ -231,6 +253,12 @@ export default function MaplibreMap(): ReactElement {
         pixelExact,
         canPreview,
         overlayZIndex,
+        presetById,
+        presetKinds,
+        nativeKinds,
+        online,
+        customLayerDefs,
+        integratedLayerDefMap,
       }),
     [
       instances,
@@ -241,6 +269,12 @@ export default function MaplibreMap(): ReactElement {
       featureScale,
       canPreview,
       overlayZIndex,
+      presetById,
+      presetKinds,
+      nativeKinds,
+      online,
+      customLayerDefs,
+      integratedLayerDefMap,
     ],
   );
 
@@ -341,6 +375,102 @@ export default function MaplibreMap(): ReactElement {
   // Set on load, as the effects below need the map itself.
   const [loadedMap, setLoadedMap] = useState<RawMap>();
 
+  // The layers whose tiles name their datasets, and the types credited last.
+  const creditedLayersRef = useRef<RasterLayerSpec[]>([]);
+
+  const creditedTypesRef = useRef(new Set<string>());
+
+  // The tiles on screen of each layer that credits by its tiles, for the
+  // credit to read their datasets off (`tileAttribution.ts`).
+  function updateCredits(map: RawMap) {
+    const bounds = viewBounds(map);
+
+    // The map's own: `handleMoveEnd` calls this before the store has it.
+    const storeZoom = toStoreZoom(map.getZoom(), currentOffset());
+
+    // Turned or tilted, the bounds take in tiles off screen, which MapLibre
+    // never loads and which would leave the credit unknown.
+    const container = map.getContainer();
+
+    const screen = [
+      { x: 0, y: 0 },
+      { x: container.clientWidth, y: 0 },
+      { x: container.clientWidth, y: container.clientHeight },
+      { x: 0, y: container.clientHeight },
+    ];
+
+    const reaches =
+      map.getBearing() || map.getPitch()
+        ? ([west, south, east, north]: Bbox) =>
+            polygonsOverlap(
+              screen,
+              [
+                [west, north],
+                [east, north],
+                [east, south],
+                [west, south],
+              ].map(([lon, lat]) => map.project([lon!, lat!])),
+            )
+        : undefined;
+
+    const types = new Set<string>();
+
+    for (const layer of creditedLayersRef.current) {
+      const type = layer.attribution;
+
+      // Not drawn below its min zoom.
+      if (!type || (layer.minZoom !== undefined && storeZoom < layer.minZoom)) {
+        continue;
+      }
+
+      types.add(type);
+
+      setViewTiles(
+        type,
+        tileKeysInView(
+          type,
+          bounds,
+          map.getZoom(),
+          layer.tileSize,
+          layer.maxzoom,
+          reaches,
+        ),
+      );
+    }
+
+    for (const type of creditedTypesRef.current) {
+      if (!types.has(type)) {
+        setViewTiles(type, undefined);
+      }
+    }
+
+    creditedTypesRef.current = types;
+  }
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `updateCredits` reads refs and the store only
+  useEffect(() => {
+    creditedLayersRef.current = layers.filter(
+      (layer): layer is RasterLayerSpec =>
+        layer.kind === 'raster' && layer.attribution !== undefined,
+    );
+
+    if (loadedMap) {
+      updateCredits(loadedMap);
+    }
+  }, [layers, loadedMap]);
+
+  // Gone with the map.
+  useEffect(
+    () => () => {
+      for (const type of creditedTypesRef.current) {
+        setViewTiles(type, undefined);
+      }
+
+      creditedTypesRef.current = new Set();
+    },
+    [],
+  );
+
   // `pixelRatio` is fixed at creation, so a change takes a new map.
   const mapKey = pixelExact
     ? `exact-${dpr}`
@@ -439,6 +569,8 @@ export default function MaplibreMap(): ReactElement {
     const map = e.target;
 
     setBounds(map, dispatch);
+
+    updateCredits(map);
 
     if (isProgrammaticMove()) {
       return;

@@ -120,8 +120,23 @@ export function wmsProxyOf(def: {
 const proxiedTypes = new Set<string>();
 
 /** The API builds the service URL from the catalog; only the query goes along. */
-const wmsProxyUrl = (type: string, url: string) =>
+export const wmsProxyUrl = (type: string, url: string) =>
   `${process.env['API_URL']}/wms-proxy/${type}${new URL(url).search}`;
+
+// The API's tile drawing this app expects; a new number is a new tile URL, so
+// cached tiles of the old drawing aren't shown.
+const TILE_DRAWING = 3;
+
+/**
+ * The API's cached tiles of a catalog WMS, for a server too slow to render per
+ * view; drawn in its classes' colours.
+ */
+export const wmsCachedTileUrl = (
+  type: string,
+  layers: string[],
+  tileClasses: string[] | undefined,
+) =>
+  `${process.env['API_URL']}/wms-tile/${type}/{z}/{x}/{y}?layers=${encodeURIComponent(layers.join(','))}&v=${TILE_DRAWING}.${(tileClasses ?? []).map((c) => c.slice(1).toLowerCase()).join('-')}`;
 
 /**
  * Requests what the page must read directly, then through the API's proxy on a

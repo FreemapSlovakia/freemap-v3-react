@@ -1,13 +1,33 @@
+import { getCachedTileScale } from '@features/cachedMaps/cachedTileMaps.js';
+import { toCachedLayerUrl } from '@features/cachedMaps/cachedTileUrl.js';
+import {
+  drawnEnvelope,
+  fetchesMissing,
+} from '@features/cachedMaps/sourceLayer.js';
+import { withMemberKind } from '@features/map/model/layerKind.js';
+import {
+  type LayerKinds,
+  type MapPreset,
+  presetItem,
+} from '@features/map/model/mapPreset.js';
 import type { LayerInstance } from '@features/map/model/selectors.js';
 import { forcedTileScale } from '@features/map/tileScale.js';
 import type { MapRef } from '@features/mapLibrary/model/selectors.js';
-import { resolveLayerOpacity } from '@shared/mapDefinitions.js';
+import { colorToHexa } from '@features/parameterizedShading/model/Shading.js';
+import {
+  type CustomLayerDef,
+  type IntegratedLayerDef,
+  type LayerDef,
+  reportsTileCodes,
+  resolveLayerOpacity,
+} from '@shared/mapDefinitions.js';
 import {
   pickTileScale,
   tileSubdomains,
   withTileScale,
 } from '@shared/tileUrl.js';
-import { coverageTiles } from './coverageTiles.js';
+import { wmsBaseUrl, wmsCachedTileUrl, wmsProxyOf } from '@shared/wms.js';
+import { protocolTiles } from './protocolTiles.js';
 
 export type RasterLayerSpec = {
   kind: 'raster';
@@ -21,6 +41,8 @@ export type RasterLayerSpec = {
   /** The deepest tile zoom, as the URL counts it. */
   maxzoom: number;
   opacity: number;
+  /** The map type its tiles name their datasets for, in the credit. */
+  attribution?: string;
 };
 
 /** A MapLibre style, its sources and layers drawn among the others. */
@@ -34,9 +56,20 @@ export type VectorLayerSpec = {
   opacity: number;
 };
 
-export type DrawnLayer = RasterLayerSpec | VectorLayerSpec;
+/** One colour over everything under it. */
+export type ColorLayerSpec = {
+  kind: 'color';
+  id: string;
+  /** `#rrggbbaa`. */
+  color: string;
+  /** The store's zoom the layer shows from. */
+  minZoom: number | undefined;
+  opacity: number;
+};
 
-/** The drawing preferences tile layers follow. */
+export type DrawnLayer = RasterLayerSpec | VectorLayerSpec | ColorLayerSpec;
+
+/** The drawing preferences and the state the maps are drawn by. */
 export type RasterOptions = {
   dpr: number;
   /** The density raster tiles are fetched for; see `tileDensity`. */
@@ -47,8 +80,16 @@ export type RasterOptions = {
   pixelExact: boolean;
   /** The user may see maps still in preview. */
   canPreview: boolean;
-  /** Where each overlay stacks, by its key; see `overlayZIndexSelector`. */
+  /** Where each overlay stacks, by its item; see `overlayZIndexSelector`. */
   overlayZIndex: Readonly<Record<string, number>>;
+  presetById?: Readonly<Record<string, MapPreset>>;
+  /** A preset's kind, by its id; see `presetKindsSelector`. */
+  presetKinds?: Readonly<Record<string, 'base' | 'overlay'>>;
+  nativeKinds?: LayerKinds;
+  /** For an offline map, whether its source may fill in what wasn't downloaded. */
+  online?: boolean;
+  customLayerDefs?: CustomLayerDef[];
+  integratedLayerDefMap?: Readonly<Record<string, IntegratedLayerDef>>;
 };
 
 /**
@@ -76,41 +117,291 @@ export function toMaplibreTiles(
   };
 }
 
+// The deepest zoom fetched: free tiles only, until premium ones carry the token.
+const maxzoomOf = (maxNativeZoom: number | undefined, fromZoom?: number) =>
+  Math.min(
+    maxNativeZoom ?? 22,
+    fromZoom === undefined ? Infinity : fromZoom - 1,
+  );
+
+/** A tile map's layers: its own tiles, and its detail over them. */
+function tileLayers(
+  def: LayerDef & { technology: 'tile' },
+  inst: LayerInstance,
+  opacity: number,
+  options: RasterOptions,
+  fixedScale: number | undefined,
+): DrawnLayer[] {
+  const { dpr, effectiveDpr, featureScale } = options;
+
+  const premiumFromZoom =
+    'premiumFromZoom' in def ? def.premiumFromZoom : undefined;
+
+  // A dense screen gets the next zoom's tiles at half size, the URL's zoom
+  // following on its own as MapLibre counts it by tile size.
+  const isHdpi = Boolean(def.scaleWithDpi) && effectiveDpr > 1.4;
+
+  const layerFeatureScale = isHdpi ? 1 : featureScale;
+
+  const scale =
+    forcedTileScale({
+      ...options,
+      extraScales: def.extraScales,
+      fixedScale,
+      featureScale: layerFeatureScale,
+    }) ?? pickTileScale(def.extraScales, dpr);
+
+  const { tiles, tms } = toMaplibreTiles(
+    def.url,
+    def.subdomains,
+    scale,
+    effectiveDpr,
+  );
+
+  const tileSize = isHdpi ? 128 : 256 * layerFeatureScale;
+
+  const scheme = def.tms || tms ? 'tms' : 'xyz';
+
+  // A TMS layer counts rows from the south, the coverage and the tile keys of
+  // the credit from the north, so it goes to the network directly.
+  const viaProtocol = scheme === 'xyz';
+
+  // The renderer names the datasets each tile drew, which the credit lists.
+  const attribution =
+    viaProtocol && reportsTileCodes(def) ? inst.type : undefined;
+
+  const detail = 'detail' in def ? def.detail : undefined;
+
+  const own: RasterLayerSpec = {
+    kind: 'raster',
+    id: inst.key,
+    tiles:
+      viaProtocol && (attribution || detail)
+        ? protocolTiles(tiles, {
+            attribution,
+            // Skipped where the detail covers the tile whole.
+            ...(detail && {
+              coverage: { url: detail.coverageUrl, skip: 'full' },
+            }),
+          })
+        : tiles,
+    scheme,
+    tileSize,
+    minZoom: def.minZoom,
+    maxzoom: maxzoomOf(def.maxNativeZoom, premiumFromZoom),
+    opacity,
+    attribution,
+  };
+
+  if (!detail) {
+    return [own];
+  }
+
+  // Sharper tiles over the layer's own, transparent where they have no data,
+  // skipped where they have nothing; where a detail tile fails over a skipped
+  // own one, the own one is fetched instead.
+  return [
+    own,
+    {
+      ...own,
+      id: `${inst.key}/detail`,
+      tiles: protocolTiles(
+        toMaplibreTiles(detail.url, undefined, 1, effectiveDpr).tiles,
+        {
+          coverage: {
+            url: detail.coverageUrl,
+            skip: 'none',
+            ...(viaProtocol &&
+              tiles[0] !== undefined && {
+                fallback: { template: tiles[0], maxZoom: own.maxzoom },
+              }),
+          },
+        },
+      ),
+      scheme: 'xyz',
+      maxzoom: maxzoomOf(detail.maxNativeZoom, detail.premiumFromZoom),
+      attribution: undefined,
+    },
+  ];
+}
+
 /**
- * The tile and vector maps of what is drawn, bottom first, stacked as Leaflet
- * stacks them: bases under every overlay, a layer's detail over its own tiles.
- * Premium tiles are left out for now, and presets, offline maps, servers
- * without CORS and every other technology wholly.
+ * A WMS map's layer: the API's cached tiles where it keeps them, else the
+ * service's own GetMap per tile, through the API's proxy where the page can't
+ * reach it. One image per view, as Leaflet draws a map that isn't `tiled`, is
+ * tiles here too.
+ */
+function wmsLayer(
+  def: LayerDef & { technology: 'wms' },
+  inst: LayerInstance,
+  opacity: number,
+  { effectiveDpr, featureScale }: RasterOptions,
+): RasterLayerSpec | undefined {
+  // As ticked in its setup, else the map's own; nothing ticked draws nothing.
+  // A map naming none of its own goes by its URL's `LAYERS`.
+  const picked = inst.setup.wmsLayers;
+
+  if (picked?.length === 0) {
+    return undefined;
+  }
+
+  const wmsLayers = picked ?? def.layers;
+
+  const hdpi = effectiveDpr / featureScale > 1.4;
+
+  const proxy = wmsProxyOf(def);
+
+  if (def.tileCache && proxy && wmsLayers.length) {
+    return {
+      kind: 'raster',
+      id: inst.key,
+      tiles: [wmsCachedTileUrl(proxy.type, wmsLayers, def.tileClasses)],
+      scheme: 'xyz',
+      tileSize: hdpi ? 128 : 256,
+      minZoom: def.minZoom,
+      // The API serves them up to zoom 14.
+      maxzoom: Math.min(def.maxNativeZoom ?? Infinity, 14),
+      opacity,
+    };
+  }
+
+  const overlay = def.layer === 'overlay';
+
+  const size = hdpi ? 512 : 256;
+
+  // Its `LAYERS` stays when none are picked, as nothing else names them.
+  const base = wmsBaseUrl(def.url, wmsLayers.length ? ['layers'] : []);
+
+  const query = new URLSearchParams({
+    SERVICE: 'WMS',
+    REQUEST: 'GetMap',
+    VERSION: '1.3.0',
+    ...(wmsLayers.length && { LAYERS: wmsLayers.join(',') }),
+    STYLES: '',
+    FORMAT: overlay ? 'image/png' : 'image/jpeg',
+    TRANSPARENT: String(overlay),
+    CRS: 'EPSG:3857',
+    WIDTH: String(size),
+    HEIGHT: String(size),
+  });
+
+  const template = `${base}${base.includes('?') ? '&' : '?'}${query}&BBOX={bbox-epsg-3857}`;
+
+  return {
+    kind: 'raster',
+    id: inst.key,
+    // WebGL takes no image without CORS, which a catalog map gets by the
+    // proxy; another one is asked directly.
+    tiles: proxy ? protocolTiles([template], { proxy }) : [template],
+    scheme: 'xyz',
+    tileSize: 256,
+    minZoom: def.minZoom,
+    maxzoom: def.maxNativeZoom ?? 22,
+    opacity,
+  };
+}
+
+/**
+ * The maps drawn, bottom first, stacked as Leaflet stacks them: bases under
+ * every overlay, a preset's layers in its place, a layer's detail over its own
+ * tiles. Premium tiles past the free zooms, servers without CORS (but catalog
+ * WMS) and the gallery, shading, radar, viewshed and data layers are left out
+ * for now.
  */
 export function drawnLayers(
   instances: LayerInstance[],
   mapById: Readonly<Record<string, MapRef>>,
   options: RasterOptions,
 ): DrawnLayer[] {
-  const { dpr, effectiveDpr, featureScale, canPreview, overlayZIndex } =
-    options;
+  const {
+    canPreview,
+    overlayZIndex,
+    presetById = {},
+    presetKinds = {},
+    nativeKinds,
+    online = true,
+    customLayerDefs = [],
+    integratedLayerDefMap = {},
+  } = options;
 
   const layers = instances.flatMap((inst): [number, DrawnLayer][] => {
     const ref = mapById[inst.type];
 
-    if (inst.preset || !ref || ref.origin === 'cached' || !ref.def) {
+    if (!ref) {
       return [];
     }
 
-    const { def } = ref;
+    let def: LayerDef;
 
-    if ('layerPreview' in def && def.layerPreview && !canPreview) {
+    let fixedScale: number | undefined;
+
+    if (ref.origin === 'library') {
+      // A body still loading is drawn once it arrives.
+      if (!ref.def || (ref.def.layerPreview && !canPreview)) {
+        return [];
+      }
+
+      def = ref.def;
+    } else if (ref.origin === 'custom') {
+      def = ref.def;
+    } else {
+      // An offline map, as `Layers.tsx` draws it: online it wears its source
+      // layer's zoom range and premium gate, the service worker fetching what
+      // wasn't downloaded; offline only what was.
+      const cm = ref.def;
+
+      const source = mapById[cm.sourceType];
+
+      // Without its source's envelope the network fallback would skip the
+      // premium gate, so wait for a library source still loading.
+      if (
+        fetchesMissing(cm, online) &&
+        source?.origin === 'library' &&
+        !source.def
+      ) {
+        return [];
+      }
+
+      def = {
+        ...cm,
+        url: toCachedLayerUrl(cm.url, cm.type),
+        ...drawnEnvelope(cm, online, customLayerDefs, integratedLayerDefMap),
+        // Same-origin, so readable whatever its source sends.
+        cors: true,
+      } as LayerDef;
+
+      fixedScale = getCachedTileScale(cm);
+    }
+
+    // A preset's layer is of the kind its own setup says, not the map's.
+    def = withMemberKind(def, inst.kind, nativeKinds?.get(def.type));
+
+    const preset =
+      inst.preset === undefined ? undefined : presetById[inst.preset];
+
+    if (inst.preset !== undefined && !preset) {
       return [];
     }
 
-    const zIndex = def.layer === 'base' ? 0 : (overlayZIndex[inst.key] ?? 1);
+    // A preset's layers stack in its place, in their order (the sort is
+    // stable); its opacity fades each, where Leaflet fades its pane as one.
+    const zIndex = preset
+      ? presetKinds[preset.id] === 'overlay'
+        ? (overlayZIndex[presetItem(preset.id)] ?? 1)
+        : 0
+      : def.layer === 'base'
+        ? 0
+        : (overlayZIndex[inst.key] ?? 1);
 
-    const opacity = resolveLayerOpacity(def, inst.setup.opacity);
+    const opacity =
+      resolveLayerOpacity(def, inst.setup.opacity) * (preset?.opacity ?? 1);
 
-    if (def.technology === 'maplibre') {
-      return [
-        [
-          zIndex,
+    const at = (drawn: DrawnLayer[]) =>
+      drawn.map((layer): [number, DrawnLayer] => [zIndex, layer]);
+
+    switch (def.technology) {
+      case 'maplibre':
+        return at([
           {
             kind: 'vector',
             id: inst.key,
@@ -118,105 +409,34 @@ export function drawnLayers(
             minZoom: def.minZoom,
             opacity,
           },
-        ],
-      ];
+        ]);
+
+      case 'color':
+        return at([
+          {
+            kind: 'color',
+            id: inst.key,
+            color: colorToHexa(inst.setup.color ?? def.color),
+            minZoom: def.minZoom,
+            opacity,
+          },
+        ]);
+
+      case 'wms': {
+        const layer = wmsLayer(def, inst, opacity, options);
+
+        return layer ? at([layer]) : [];
+      }
+
+      case 'tile':
+        // WebGL takes no tile without CORS; Leaflet falls back to a plain <img>.
+        return def.cors === false
+          ? []
+          : at(tileLayers(def, inst, opacity, options, fixedScale));
+
+      default:
+        return [];
     }
-
-    if (
-      def.technology !== 'tile' ||
-      // WebGL takes no tile without CORS; Leaflet falls back to a plain <img>.
-      def.cors === false
-    ) {
-      return [];
-    }
-
-    // Until premium tiles carry the token, only the free ones are fetched; the
-    // deepest is drawn enlarged past them.
-    const premiumFromZoom =
-      'premiumFromZoom' in def ? def.premiumFromZoom : undefined;
-
-    // A dense screen gets the next zoom's tiles at half size, the URL's zoom
-    // following on its own as MapLibre counts it by tile size.
-    const isHdpi = Boolean(def.scaleWithDpi) && effectiveDpr > 1.4;
-
-    const layerFeatureScale = isHdpi ? 1 : featureScale;
-
-    const scale =
-      forcedTileScale({
-        ...options,
-        extraScales: def.extraScales,
-        fixedScale: undefined,
-        featureScale: layerFeatureScale,
-      }) ?? pickTileScale(def.extraScales, dpr);
-
-    const { tiles, tms } = toMaplibreTiles(
-      def.url,
-      def.subdomains,
-      scale,
-      effectiveDpr,
-    );
-
-    const tileSize = isHdpi ? 128 : 256 * layerFeatureScale;
-
-    // The deepest zoom fetched: free tiles only, until premium ones carry the
-    // token.
-    const maxzoomOf = (maxNativeZoom: number | undefined, fromZoom?: number) =>
-      Math.min(
-        maxNativeZoom ?? 22,
-        fromZoom === undefined ? Infinity : fromZoom - 1,
-      );
-
-    const own: RasterLayerSpec = {
-      kind: 'raster',
-      id: inst.key,
-      tiles,
-      scheme: def.tms || tms ? 'tms' : 'xyz',
-      tileSize,
-      minZoom: def.minZoom,
-      maxzoom: maxzoomOf(def.maxNativeZoom, premiumFromZoom),
-      opacity,
-    };
-
-    const detail = 'detail' in def ? def.detail : undefined;
-
-    if (!detail) {
-      return [[zIndex, own]];
-    }
-
-    // A TMS layer counts rows from the south, the coverage from the north, so
-    // it is fetched whole.
-    const skipsOwn = own.scheme === 'xyz';
-
-    // Sharper tiles over the layer's own, transparent where they have no data;
-    // each is skipped where the coverage says the other has the tile.
-    return [
-      [
-        zIndex,
-        skipsOwn
-          ? {
-              ...own,
-              tiles: coverageTiles(own.tiles, detail.coverageUrl, 'full'),
-            }
-          : own,
-      ],
-      [
-        zIndex,
-        {
-          ...own,
-          id: `${inst.key}/detail`,
-          tiles: coverageTiles(
-            toMaplibreTiles(detail.url, undefined, 1, effectiveDpr).tiles,
-            detail.coverageUrl,
-            'none',
-            skipsOwn && own.tiles[0] !== undefined
-              ? { template: own.tiles[0], maxZoom: own.maxzoom }
-              : undefined,
-          ),
-          scheme: 'xyz',
-          maxzoom: maxzoomOf(detail.maxNativeZoom, detail.premiumFromZoom),
-        },
-      ],
-    ];
   });
 
   return layers.toSorted(([a], [b]) => a - b).map(([, layer]) => layer);
