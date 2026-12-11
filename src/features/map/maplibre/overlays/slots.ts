@@ -8,6 +8,10 @@ import type { LayerSpecification } from 'maplibre-gl';
 export const SLOTS = {
   halo: 'fm-slot-halo',
   lines: 'fm-slot-lines',
+  /** Labels shown always, under every marker so none hides one, as in Leaflet. */
+  permanentLabels: 'fm-slot-permanent-labels',
+  /** Markers under the others', as Leaflet's events pane. */
+  lowPoints: 'fm-slot-low-points',
   points: 'fm-slot-points',
   labels: 'fm-slot-labels',
 } as const;

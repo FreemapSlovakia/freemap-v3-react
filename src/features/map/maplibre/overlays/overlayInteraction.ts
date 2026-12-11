@@ -46,6 +46,8 @@ type Options = {
   /** Its click taken, which a map-click tool takes otherwise. */
   clickable: boolean;
   onClick: (id: string) => void;
+  /** Told the hovered feature's `id`, or null as the pointer leaves it. */
+  onHover?: (id: string | null) => void;
 };
 
 /**
@@ -58,6 +60,7 @@ export function useOverlayInteraction({
   hoverable,
   clickable,
   onClick,
+  onHover,
 }: Options): void {
   const map = useMap().current?.getMap();
 
@@ -67,8 +70,12 @@ export function useOverlayInteraction({
   // the hover the pointer still rests on.
   const onClickRef = useRef(onClick);
 
+  const onHoverRef = useRef(onHover);
+
   useEffect(() => {
     onClickRef.current = onClick;
+
+    onHoverRef.current = onHover;
   });
 
   useEffect(() => {
@@ -90,6 +97,8 @@ export function useOverlayInteraction({
       if (id !== undefined) {
         map.setFeatureState({ source, id }, { hover: true });
       }
+
+      onHoverRef.current?.(id === undefined ? null : String(id));
     };
 
     // A click passes a hover-only overlay lying over a clickable one.

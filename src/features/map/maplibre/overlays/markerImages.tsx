@@ -15,9 +15,15 @@ const PAD = 4;
 
 /**
  * The marker shapes a symbol layer offsets its images for; `none` for a label
- * on its point alone, as a line's or an area's.
+ * on its point alone, as a line's or an area's; `badge` for a `BADGE_SIZE`
+ * image of a feature's own, centred, such as wiki's.
  */
-export type MarkerShapeName = 'pin' | 'round' | 'handle' | 'none';
+export type MarkerShapeName = 'pin' | 'round' | 'handle' | 'none' | 'badge';
+
+/** A `badge` image's side, its round mark `BADGE_MARK` across in the middle. */
+export const BADGE_SIZE = 24;
+
+export const BADGE_MARK = 18;
 
 export const shapeNameOf = (
   markerType: MarkerIconProps['markerType'],
@@ -67,6 +73,8 @@ export const byShape = (
   ['literal', value('handle')],
   'none',
   ['literal', value('none')],
+  'badge',
+  ['literal', value('badge')],
   ['literal', value('pin')],
 ];
 
@@ -79,6 +87,10 @@ export const markerIconOffset = byShape((name) => {
     return [0, 0];
   }
 
+  if (name === 'badge') {
+    return [-BADGE_SIZE / 2, -BADGE_SIZE / 2];
+  }
+
   const [x, y] = SHAPE_OF[name].anchor;
 
   return [-(x + PAD), -(y + PAD)];
@@ -86,7 +98,11 @@ export const markerIconOffset = byShape((name) => {
 
 /** Where a label hangs from the point, in pixels, by the feature's `shape`. */
 export function labelAnchorOf(name: MarkerShapeName): [number, number] {
-  return name === 'none' ? [0, 0] : SHAPE_OF[name].labelAnchor;
+  return name === 'none'
+    ? [0, 0]
+    : name === 'badge'
+      ? [0, -BADGE_MARK / 2]
+      : SHAPE_OF[name].labelAnchor;
 }
 
 const rasters = new Map<string, Promise<Raster>>();

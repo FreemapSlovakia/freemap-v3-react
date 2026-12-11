@@ -41,8 +41,12 @@ export type PointProps = {
   /** `markerImageId`; unset for a label alone or a line or an area. */
   icon?: string;
   shape: MarkerShapeName;
-  /** Its label placed before the others where they collide. */
+  /** Drawn over the other markers, its label placed first where they collide. */
   selected?: boolean;
+  /** Higher drawn over lower, where the overlay is `ordered`. */
+  order?: number;
+  /** The marker's and its label's, under the features opacity. */
+  opacity?: number;
   /** Unset for no label. */
   labelMode?: LabelTooltipMode;
   /** Higher placed first where labels collide; the selected one goes before all. */
@@ -69,9 +73,26 @@ type Props = {
   children?: ReactNode;
   /** Those of them hovered and clicked as the markers are. */
   hitLayers?: string[];
+  onHover?: (id: string | null) => void;
+  /** Markers stacked by their `order`, not with the lower one in front. */
+  ordered?: boolean;
+  /** Under the other overlays' markers. */
+  low?: boolean;
 };
 
 const isPoint: ExpressionSpecification = ['==', ['geometry-type'], 'Point'];
+
+const isMarker: ExpressionSpecification = [
+  'all',
+  isPoint,
+  ['to-boolean', ['get', 'icon']],
+];
+
+const isSelected: ExpressionSpecification = [
+  'boolean',
+  ['get', 'selected'],
+  false,
+];
 
 /** A label boxed like Leaflet's tooltip above its marker. */
 const labelLayout = (labelBox: string): SymbolLayerSpecification['layout'] => ({
@@ -98,8 +119,8 @@ const labelLayout = (labelBox: string): SymbolLayerSpecification['layout'] => ({
 
 /**
  * Markers with their labels, as `RichMarker` and its tooltip draw them: the
- * marker under the points slot, its label boxed under the labels slot, shown
- * always or while hovered as `labelMode` says.
+ * marker under the points slot, its label boxed, shown always (under every
+ * marker) or while hovered (over them) as `labelMode` says.
  */
 export function PointsOverlay({
   id,
@@ -108,6 +129,9 @@ export function PointsOverlay({
   onClick,
   children,
   hitLayers = [],
+  onHover,
+  ordered,
+  low,
 }: Props): ReactElement {
   const map = useMap().current?.getMap();
 
@@ -148,24 +172,56 @@ export function PointsOverlay({
 
   const markersId = `${id}/markers`;
 
+  const selectedMarkersId = `${id}/selected-markers`;
+
   // Labels on hover with a map-click tool open too, whose click it stays.
   const hoverable = useAppSelector(
     (state) => !window.fmEmbedded && !inPickingModeSelector(state),
   );
 
   useOverlayInteraction({
-    layers: [markersId, ...hitLayers],
+    layers: [markersId, selectedMarkersId, ...hitLayers],
     source: id,
     hoverable,
     clickable: interactive,
     onClick,
+    onHover,
   });
 
-  const hoverOpacity: ExpressionSpecification = [
-    'case',
-    ['boolean', ['feature-state', 'hover'], false],
+  const pointsSlot = low ? SLOTS.lowPoints : SLOTS.points;
+
+  const markerLayout: SymbolLayerSpecification['layout'] = {
+    'icon-image': ['get', 'icon'],
+    'icon-anchor': 'top-left',
+    'icon-offset': markerIconOffset,
+    // Every marker shows, as in Leaflet.
+    'icon-allow-overlap': true,
+    'icon-ignore-placement': true,
+    ...(ordered && {
+      'symbol-sort-key': ['coalesce', ['get', 'order'], 0],
+    }),
+  };
+
+  const opacity: ExpressionSpecification = [
+    '*',
     featuresOpacity,
+    ['coalesce', ['get', 'opacity'], 1],
+  ];
+
+  const hovered: ExpressionSpecification = [
+    'boolean',
+    ['feature-state', 'hover'],
+    false,
+  ];
+
+  const hoverOpacity: ExpressionSpecification = ['case', hovered, opacity, 0];
+
+  // Shown by the hover layer then, or two boxes would darken the shadow.
+  const permanentOpacity: ExpressionSpecification = [
+    'case',
+    hovered,
     0,
+    opacity,
   ];
 
   return (
@@ -173,17 +229,20 @@ export function PointsOverlay({
       <Layer
         id={markersId}
         type="symbol"
-        beforeId={SLOTS.points}
-        filter={['all', isPoint, ['to-boolean', ['get', 'icon']]]}
-        layout={{
-          'icon-image': ['get', 'icon'],
-          'icon-anchor': 'top-left',
-          'icon-offset': markerIconOffset,
-          // Every marker shows, as in Leaflet.
-          'icon-allow-overlap': true,
-          'icon-ignore-placement': true,
-        }}
-        paint={{ 'icon-opacity': featuresOpacity }}
+        beforeId={pointsSlot}
+        filter={['all', isMarker, ['!', isSelected]]}
+        layout={markerLayout}
+        paint={{ 'icon-opacity': opacity }}
+      />
+
+      {/* Its own layer, as a sort key would end the lower-in-front stacking. */}
+      <Layer
+        id={selectedMarkersId}
+        type="symbol"
+        beforeId={pointsSlot}
+        filter={['all', isMarker, isSelected]}
+        layout={markerLayout}
+        paint={{ 'icon-opacity': opacity }}
       />
 
       {/* A layer draws all its boxes before all its texts, so overlapping
@@ -193,7 +252,7 @@ export function PointsOverlay({
         <Layer
           id={`${id}/labels`}
           type="symbol"
-          beforeId={SLOTS.labels}
+          beforeId={SLOTS.permanentLabels}
           filter={['all', isPoint, ['==', ['get', 'labelMode'], 'permanent']]}
           layout={{
             ...labelLayout(labelBox),
@@ -209,8 +268,8 @@ export function PointsOverlay({
           }}
           paint={{
             'text-color': colors.text,
-            'text-opacity': featuresOpacity,
-            'icon-opacity': featuresOpacity,
+            'text-opacity': permanentOpacity,
+            'icon-opacity': permanentOpacity,
           }}
         />
       )}

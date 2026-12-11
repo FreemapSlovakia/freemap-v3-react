@@ -1,8 +1,12 @@
 import { selectFeature } from '@app/store/actions.js';
 import { selectingModeSelector } from '@app/store/selectors.js';
+import { MaplibreChangesetsResult } from '@features/changesets/components/MaplibreChangesetsResult.js';
+import { MaplibreEventsLayer } from '@features/events/components/MaplibreEventsLayer.js';
 import { MaplibreLocationResult } from '@features/location/components/MaplibreLocationResult.js';
 import { MaplibreObjectsResult } from '@features/objects/components/MaplibreObjectsResult.js';
+import { MaplibreOsmNotesLayer } from '@features/osmNotes/components/MaplibreOsmNotesLayer.js';
 import { MaplibreSearchResults } from '@features/search/components/MaplibreSearchResults.js';
+import { MaplibreWikiLayer } from '@features/wiki/components/MaplibreWikiLayer.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useMap } from '@vis.gl/react-maplibre';
 import type { MapMouseEvent } from 'maplibre-gl';
@@ -25,6 +29,9 @@ export function MaplibreOverlays(): ReactElement {
   const hasObjects = useAppSelector(
     (state) => state.objects.objects.length > 0,
   );
+
+  // A layer of its own (`n`), drawn while on, as Leaflet's `Layers` mounts it.
+  const notesOn = useAppSelector((state) => state.map.layers.includes('n'));
 
   // As Leaflet mounts `SelectionTool`: not in a picking mode, a map-click tool
   // or embedded; and transforming a feature ends by its toolbar alone.
@@ -78,6 +85,14 @@ export function MaplibreOverlays(): ReactElement {
       {showResults && hasObjects && <MaplibreObjectsResult />}
 
       {showResults && <MaplibreSearchResults />}
+
+      {showResults && <MaplibreChangesetsResult />}
+
+      {showResults && notesOn && <MaplibreOsmNotesLayer />}
+
+      {showResults && <MaplibreWikiLayer />}
+
+      {showResults && <MaplibreEventsLayer />}
 
       {/* Outside the results, as in Leaflet: the features opacity fades it. */}
       <MaplibreLocationResult />

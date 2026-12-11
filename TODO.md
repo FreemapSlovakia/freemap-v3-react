@@ -562,6 +562,13 @@ Remaining work is issues under `area: gallery`, plus a backend-repo item:
 
 Bugs and feature requests are issues under `area: maps-layers`.
 
+- [ ] **MapLibre: permanent labels hiding other markers.** A label collides only
+  with labels, so it may cover a marker (hover and click still reach it). An
+  `avoidMarkers` option on `PointsOverlay`: an invisible copy of each marker on
+  a layer above the labels claims its space first. For wiki, notes, changesets
+  and events; for objects it would drop most labels in a busy town, so there
+  only with the planned label density preference.
+
 - [ ] **Stored setups at their defaults.** `withoutDefaults` cleans a map's own
   setup on change, sign-in and reload, but a stored preset's copies, and
   catalog/offline maps' setups on reload (no defs yet), keep a default

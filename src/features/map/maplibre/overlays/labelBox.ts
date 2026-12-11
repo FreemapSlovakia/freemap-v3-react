@@ -9,9 +9,15 @@ export const LABEL_FONT_BOLD = ['Noto Sans Bold'];
 /** As Leaflet's tooltip, in CSS pixels. */
 export const LABEL_SIZE = 12;
 
-const PADDING = 6;
+// About Leaflet's compact tooltip. Less above than below, as the line box has
+// room above the capitals: `Í` and `y` sit as far from the edges.
+const PADDING_X = 3;
 
-const RADIUS = 3;
+const PADDING_TOP = 1;
+
+const PADDING_BOTTOM = 3;
+
+const RADIUS = 2;
 
 const ARROW = 6;
 
@@ -20,7 +26,7 @@ const MARGIN = 4;
 
 const BODY_WIDTH = 30;
 
-const BODY_HEIGHT = 2 * PADDING + 12;
+const BODY_HEIGHT = PADDING_TOP + PADDING_BOTTOM + 12;
 
 const WIDTH = BODY_WIDTH + 2 * MARGIN;
 
@@ -73,7 +79,19 @@ export function ensureLabelBox(map: RawMap, colors: LabelColors): string {
 
   ctx.scale(ratio, ratio);
 
-  const cx = MARGIN + BODY_WIDTH / 2;
+  const px = (value: number) => Math.round(value * ratio);
+
+  // In device pixels, mirrored around a whole one: stretch zones of unequal
+  // width would shift the arrow off the marker as a long label widens the box.
+  const center = px(MARGIN + BODY_WIDTH / 2);
+
+  const left = px(MARGIN + PADDING_X);
+
+  const right = 2 * center - left;
+
+  const arrow = px(ARROW + 1);
+
+  const cx = center / ratio;
 
   const bottom = MARGIN + BODY_HEIGHT;
 
@@ -99,22 +117,26 @@ export function ensureLabelBox(map: RawMap, colors: LabelColors): string {
 
   ctx.fill();
 
-  const px = (value: number) => Math.round(value * ratio);
-
   map.addImage(id, ctx.getImageData(0, 0, canvas.width, canvas.height), {
     pixelRatio: ratio,
     // Within `content`: a zone reaching past it stretches there too, and the
     // box outgrows its text.
     stretchX: [
-      [px(MARGIN + PADDING), px(cx - ARROW - 1)],
-      [px(cx + ARROW + 1), px(MARGIN + BODY_WIDTH - PADDING)],
+      [left, center - arrow],
+      [center + arrow, right],
     ],
-    stretchY: [[px(MARGIN + PADDING), px(bottom - PADDING)]],
+    // Clear of the rounded corners, which would stretch out of shape.
+    stretchY: [
+      [
+        px(MARGIN + Math.max(PADDING_TOP, RADIUS)),
+        px(bottom - Math.max(PADDING_BOTTOM, RADIUS)),
+      ],
+    ],
     content: [
-      px(MARGIN + PADDING),
-      px(MARGIN + PADDING),
-      px(MARGIN + BODY_WIDTH - PADDING),
-      px(bottom - PADDING),
+      left,
+      px(MARGIN + PADDING_TOP),
+      right,
+      px(bottom - PADDING_BOTTOM),
     ],
   });
 
@@ -145,5 +167,15 @@ export function restoreLabelBoxes(map: RawMap): () => void {
 export const labelTextOffset = byShape((name) => {
   const [x, y] = labelAnchorOf(name);
 
-  return [x / LABEL_SIZE, (y - ARROW - PADDING) / LABEL_SIZE];
+  return [x / LABEL_SIZE, (y - ARROW - PADDING_BOTTOM) / LABEL_SIZE];
 });
+
+/**
+ * A label's text on one line, cut to `max` characters, as Leaflet's tooltips
+ * cut theirs to a width with an ellipsis: map text can't be cut to a width.
+ */
+export function truncateLabel(text: string, max: number): string {
+  const line = text.replace(/\s+/g, ' ').trim();
+
+  return line.length > max ? `${line.slice(0, max - 1).trimEnd()}…` : line;
+}

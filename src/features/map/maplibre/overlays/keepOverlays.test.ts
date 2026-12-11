@@ -30,6 +30,10 @@ const style = (layers: LayerSpecification[]): StyleSpecification => ({
 
 const ids = (s: StyleSpecification) => s.layers.map((layer) => layer.id);
 
+const slot = (id: string) => ({
+  ...slotLayers.find((layer) => layer.id === id)!,
+});
+
 describe('keepOverlays', () => {
   const previous: StyleSpecification = {
     ...style([raster('X')]),
@@ -42,12 +46,14 @@ describe('keepOverlays', () => {
     },
     layers: [
       raster('X'),
-      { ...slotLayers[0]! },
-      { ...slotLayers[1]! },
+      slot(SLOTS.halo),
+      slot(SLOTS.lines),
+      slot(SLOTS.permanentLabels),
+      slot(SLOTS.lowPoints),
       symbol('fm-objects/markers'),
-      { ...slotLayers[2]! },
+      slot(SLOTS.points),
       symbol('fm-objects/labels'),
-      { ...slotLayers[3]! },
+      slot(SLOTS.labels),
     ],
   };
 
@@ -58,6 +64,8 @@ describe('keepOverlays', () => {
       'O',
       SLOTS.halo,
       SLOTS.lines,
+      SLOTS.permanentLabels,
+      SLOTS.lowPoints,
       'fm-objects/markers',
       SLOTS.points,
       'fm-objects/labels',
