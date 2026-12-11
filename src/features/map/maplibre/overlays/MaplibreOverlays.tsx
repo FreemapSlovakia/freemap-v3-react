@@ -1,5 +1,6 @@
 import { selectFeature } from '@app/store/actions.js';
 import { selectingModeSelector } from '@app/store/selectors.js';
+import MaplibreChangesetDiffResult from '@features/changesets/components/MaplibreChangesetDiffResult.js';
 import { MaplibreChangesetsResult } from '@features/changesets/components/MaplibreChangesetsResult.js';
 import { MaplibreEventsLayer } from '@features/events/components/MaplibreEventsLayer.js';
 import { MaplibreLocationResult } from '@features/location/components/MaplibreLocationResult.js';
@@ -28,6 +29,10 @@ export function MaplibreOverlays(): ReactElement {
 
   const hasObjects = useAppSelector(
     (state) => state.objects.objects.length > 0,
+  );
+
+  const hasChangesetDiff = useAppSelector((state) =>
+    Boolean(state.changesetInspector.inspected?.diff),
   );
 
   // A layer of its own (`n`), drawn while on, as Leaflet's `Layers` mounts it.
@@ -87,6 +92,8 @@ export function MaplibreOverlays(): ReactElement {
       {showResults && <MaplibreSearchResults />}
 
       {showResults && <MaplibreChangesetsResult />}
+
+      {showResults && hasChangesetDiff && <MaplibreChangesetDiffResult />}
 
       {showResults && notesOn && <MaplibreOsmNotesLayer />}
 
