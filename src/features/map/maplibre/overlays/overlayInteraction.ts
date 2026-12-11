@@ -1,0 +1,137 @@
+import { useMap } from '@vis.gl/react-maplibre';
+import type { MapLayerMouseEvent, PointLike, Map as RawMap } from 'maplibre-gl';
+import { useEffect, useRef } from 'react';
+
+/** The overlay layers that take clicks now. */
+const interactiveLayers = new Set<string>();
+
+/**
+ * Whether a click here lands on a feature that takes it, which a click on the
+ * map itself (deselecting, a tool's point) must then leave alone: Leaflet stops
+ * a marker's click from reaching the map, MapLibre fires both.
+ */
+export function hitsInteractiveOverlay(map: RawMap, point: PointLike): boolean {
+  const layers = [...interactiveLayers].filter((id) => map.getLayer(id));
+
+  return (
+    layers.length > 0 && map.queryRenderedFeatures(point, { layers }).length > 0
+  );
+}
+
+type Options = {
+  /** Layers of one source whose features carry an `id` (its `promoteId`). */
+  layers: string[];
+  source: string;
+  /** The `hover` feature state kept, for what shows only then. */
+  hoverable: boolean;
+  /** Its click taken, which a map-click tool takes otherwise. */
+  clickable: boolean;
+  onClick: (id: string) => void;
+};
+
+/**
+ * A pointer over a feature, its click handed on by the feature's `id`, and
+ * its `hover` feature state for what shows only then.
+ */
+export function useOverlayInteraction({
+  layers,
+  source,
+  hoverable,
+  clickable,
+  onClick,
+}: Options): void {
+  const map = useMap().current?.getMap();
+
+  const layersKey = layers.join('\n');
+
+  // Read at the click, so a new handler doesn't rebind the layers and drop
+  // the hover the pointer still rests on.
+  const onClickRef = useRef(onClick);
+
+  useEffect(() => {
+    onClickRef.current = onClick;
+  });
+
+  useEffect(() => {
+    if (!map || !(hoverable || clickable)) {
+      return;
+    }
+
+    const ids = layersKey.split('\n');
+
+    let hovered: string | number | undefined;
+
+    const setHovered = (id: string | number | undefined) => {
+      if (hovered !== undefined && map.getSource(source)) {
+        map.setFeatureState({ source, id: hovered }, { hover: false });
+      }
+
+      hovered = id;
+
+      if (id !== undefined) {
+        map.setFeatureState({ source, id }, { hover: true });
+      }
+    };
+
+    const onMove = (e: MapLayerMouseEvent) => {
+      const id = e.features?.[0]?.id;
+
+      if (id !== hovered) {
+        setHovered(id);
+      }
+
+      // The hand only where the click is the feature's, not a tool's.
+      if (clickable) {
+        map.getCanvas().style.cursor = 'pointer';
+      }
+    };
+
+    const onLeave = () => {
+      setHovered(undefined);
+
+      if (clickable) {
+        map.getCanvas().style.cursor = '';
+      }
+    };
+
+    // Hovered by the tap too, so a touch screen shows its label, as Leaflet
+    // opens a tooltip on click.
+    const onLayerClick = (e: MapLayerMouseEvent) => {
+      const feature = e.features?.[0];
+
+      setHovered(feature?.id);
+
+      const id = feature?.properties?.['id'];
+
+      if (clickable && typeof id === 'string') {
+        onClickRef.current(id);
+      }
+    };
+
+    if (clickable) {
+      for (const id of ids) {
+        interactiveLayers.add(id);
+      }
+    }
+
+    map.on('mousemove', ids, onMove);
+
+    map.on('mouseleave', ids, onLeave);
+
+    map.on('click', ids, onLayerClick);
+
+    return () => {
+      for (const id of ids) {
+        interactiveLayers.delete(id);
+      }
+
+      map.off('mousemove', ids, onMove);
+
+      map.off('mouseleave', ids, onLeave);
+
+      map.off('click', ids, onLayerClick);
+
+      onLeave();
+    };
+  }, [map, hoverable, clickable, layersKey, source]);
+}

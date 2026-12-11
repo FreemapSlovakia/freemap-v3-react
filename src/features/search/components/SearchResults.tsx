@@ -8,10 +8,10 @@ import {
 import { osmTagToIconMapping } from '@osm/osmTagToIconMapping.js';
 import {
   MarkerIcon,
-  MarkerLeafletIcon,
   markerIconKey,
   markerIconOptions,
-} from '@shared/components/RichMarker.js';
+} from '@shared/components/MarkerIcon.js';
+import { MarkerLeafletIcon } from '@shared/components/RichMarker.js';
 import { HALO_PANE, HALO_WIDTH, SELECTION_COLOR } from '@shared/halo.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useLabelsZoomedIn } from '@shared/hooks/useLabelsZoomedIn.js';

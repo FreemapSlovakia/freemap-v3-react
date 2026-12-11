@@ -5,6 +5,7 @@ import type {
   StyleSpecification,
 } from 'maplibre-gl';
 import type { DrawnLayer } from './drawnLayers.js';
+import { slotLayers } from './overlays/slots.js';
 import { toMaplibreZoom } from './zoom.js';
 
 export type StyleOptions = {
@@ -15,8 +16,12 @@ export type StyleOptions = {
   resampling: 'linear' | 'nearest';
   /** The labels' language, or `null` for the style's own. */
   language: string | null;
-  /** 3D terrain from Terrarium tiles, up to their deepest zoom. */
-  terrain?: { tiles: string[]; maxzoom: number };
+  /**
+   * The Terrarium tiles 3D terrain is drawn from, up to their deepest zoom,
+   * and whether it is; the source stays when it isn't, fetching nothing, as
+   * removing a source terrain uses fails the diff and rebuilds the style.
+   */
+  terrain?: { tiles: string[]; maxzoom: number; on: boolean };
 };
 
 /** The terrain's source; no map's id can take it, as those have no `#`. */
@@ -249,7 +254,7 @@ export function buildMapStyle(
     ...(glyphs && { glyphs }),
     ...(sprites.length && { sprite: sprites }),
     sources,
-    layers: out,
-    ...(terrain && { terrain: { source: TERRAIN_SOURCE } }),
+    layers: [...out, ...slotLayers],
+    ...(terrain?.on && { terrain: { source: TERRAIN_SOURCE } }),
   };
 }

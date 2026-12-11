@@ -1,6 +1,7 @@
 import {
   getGenericNameFromOsmElementSync,
   resolveGenericName,
+  resolveGenericNameParts,
 } from './osmNameResolver.js';
 import { osmTagToIconMapping } from './osmTagToIconMapping.js';
 import type { OsmMapping } from './types.js';
@@ -26,4 +27,18 @@ export function osmPoiKind(
           )
         : '',
   };
+}
+
+/**
+ * How specific the element's kind is: the tags its names are made of, so a
+ * drinking water spring (`natural`, `drinking_water`) outranks a plain spring.
+ */
+export function osmKindSpecificity(
+  tags: Record<string, string>,
+  mapping: OsmMapping,
+): number {
+  return resolveGenericNameParts(mapping.osmTagToNameMapping, tags).reduce(
+    (sum, part) => sum + Object.keys(part.tags).length,
+    0,
+  );
 }

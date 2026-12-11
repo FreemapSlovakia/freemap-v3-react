@@ -2,7 +2,7 @@ import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
 import { resolveGenericName } from '@osm/osmNameResolver.js';
 import { osmTagToIconMapping } from '@osm/osmTagToIconMapping.js';
 import { poiIcons } from '@osm/poiIcons.js';
-import type { IconSvg } from '@shared/components/RichMarker.js';
+import type { IconSvg } from '@shared/components/MarkerIcon.js';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
 // The `icon` field on a drawing point is one of these forms.

@@ -1,6 +1,11 @@
 import type { LatLon } from '@shared/types/common.js';
-import { MercatorCoordinate, type Map as RawMap } from 'maplibre-gl';
+import {
+  type MapMouseEvent,
+  MercatorCoordinate,
+  type Map as RawMap,
+} from 'maplibre-gl';
 import type { Bbox, MapController } from '../mapController.js';
+import { hitsInteractiveOverlay } from './overlays/overlayInteraction.js';
 import { toMaplibreZoom, toStoreZoom } from './zoom.js';
 
 // How far a tilted view's bounds reach, in screen sizes around the center.
@@ -233,10 +238,17 @@ export function maplibreController(
     },
 
     onClick: (fn) => {
-      map.on('click', fn);
+      // On the map itself: not on a feature taking the click.
+      const onMapClick = (e: MapMouseEvent) => {
+        if (!hitsInteractiveOverlay(map, e.point)) {
+          fn();
+        }
+      };
+
+      map.on('click', onMapClick);
 
       return () => {
-        map.off('click', fn);
+        map.off('click', onMapClick);
       };
     },
 

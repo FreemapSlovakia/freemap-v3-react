@@ -50,6 +50,8 @@ import { type Bbox, setMapController } from '../mapController.js';
 import { drawnLayers, type RasterLayerSpec } from './drawnLayers.js';
 import { maplibreController, viewBounds } from './maplibreController.js';
 import { buildMapStyle } from './mapStyle.js';
+import { keepOverlays } from './overlays/keepOverlays.js';
+import { MaplibreOverlays } from './overlays/MaplibreOverlays.js';
 import { attachSteppedWheelZoom } from './steppedWheelZoom.js';
 import { useVectorStyles } from './useVectorStyles.js';
 import { polygonsOverlap, tileKeysInView } from './viewTiles.js';
@@ -307,9 +309,11 @@ export default function MaplibreMap(): ReactElement {
         // Tilted, no pixel meets one of the screen's.
         resampling: pixelExact && northUp && !terrain3d ? 'nearest' : 'linear',
         language,
-        ...(terrain3d && {
-          terrain: { tiles: [TERRAIN_URL], maxzoom: terrainMaxZoom },
-        }),
+        terrain: {
+          tiles: [TERRAIN_URL],
+          maxzoom: terrainMaxZoom,
+          on: terrain3d,
+        },
       }),
     [
       layers,
@@ -655,6 +659,13 @@ export default function MaplibreMap(): ReactElement {
   function handleLoad(e: MapEvent) {
     setLoadedMap(e.target);
 
+    // react-maplibre hands every new style to `setStyle` with no say in it;
+    // the overlays it adds at runtime would be diffed away and blink back.
+    const setStyle = e.target.setStyle.bind(e.target);
+
+    e.target.setStyle = (style, options) =>
+      setStyle(style, { ...options, transformStyle: keepOverlays });
+
     const loadOffset = currentOffset();
 
     e.target.setZoomSnap(
@@ -723,6 +734,8 @@ export default function MaplibreMap(): ReactElement {
       }}
       onLoad={handleLoad}
       onResize={handleViewport}
-    />
+    >
+      <MaplibreOverlays />
+    </MaplibreGlMap>
   );
 }

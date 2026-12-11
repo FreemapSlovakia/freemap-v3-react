@@ -3,6 +3,13 @@ import type { StyleSpecification } from 'maplibre-gl';
 import { describe, expect, it } from 'vitest';
 import type { DrawnLayer, VectorLayerSpec } from './drawnLayers.js';
 import { buildMapStyle } from './mapStyle.js';
+import { SLOTS, slotLayers } from './overlays/slots.js';
+
+const slotIds = new Set(slotLayers.map((layer) => layer.id));
+
+/** The maps' own layers, without the slots every style ends with. */
+const mapLayerIds = (style: StyleSpecification) =>
+  style.layers.map((l) => l.id).filter((id) => !slotIds.has(id));
 
 const options = {
   offset: 0,
@@ -70,6 +77,17 @@ const style: StyleSpecification = {
 const styles = { 'https://v/style.json': style };
 
 describe('buildMapStyle', () => {
+  it('ends with the slots features are drawn under, halo lowest', () => {
+    const out = buildMapStyle([raster('X')], {}, options);
+
+    expect(out.layers.slice(-4).map((l) => l.id)).toEqual([
+      SLOTS.halo,
+      SLOTS.lines,
+      SLOTS.points,
+      SLOTS.labels,
+    ]);
+  });
+
   it("puts a vector map's sources and layers under its own id, in order", () => {
     const out = buildMapStyle(
       [raster('X'), vector('VO', 'https://v/style.json'), raster('xh')],
@@ -77,7 +95,7 @@ describe('buildMapStyle', () => {
       options,
     );
 
-    expect(out.layers.map((l) => l.id)).toEqual([
+    expect(mapLayerIds(out)).toEqual([
       'X',
       'VO/bg',
       'VO/roads',
@@ -128,7 +146,7 @@ describe('buildMapStyle', () => {
       options,
     );
 
-    expect(out.layers.map((l) => l.id)).toEqual(['X']);
+    expect(mapLayerIds(out)).toEqual(['X']);
     expect(out.glyphs).toBeUndefined();
   });
 
@@ -229,7 +247,7 @@ describe('buildMapStyle', () => {
       options,
     );
 
-    expect(out.layers.map((l) => l.id)).toEqual(['X']);
+    expect(mapLayerIds(out)).toEqual(['X']);
   });
 
   it("resolves a source's own tile templates", () => {

@@ -2,6 +2,7 @@ import { clearMapFeatures, selectFeature } from '@app/store/actions.js';
 import type { Processor } from '@app/store/middleware/processorMiddleware.js';
 import type { RootState } from '@app/store/store.js';
 import { mapControllerPromise } from '@features/map/mapController.js';
+import { mapEngine } from '@features/map/mapEngine.js';
 import { mapRefocus } from '@features/map/model/actions.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
@@ -15,19 +16,26 @@ import {
   objectsSetResult,
 } from './actions.js';
 
+// CSS pixels² per object, and the most. MapLibre draws markers on its canvas,
+// up to what the objects API takes (`freemap-osm-api`, `features.ts`); each
+// Leaflet marker is a React root of its own, paid for on every pan.
+const { area, most } =
+  mapEngine === 'maplibre'
+    ? { area: 800, most: 2000 }
+    : { area: 2500, most: 1200 };
+
 /**
  * As many as the viewport can hold without turning into a wall of markers.
- * Read per fetch, since the window can be resized; capped because each marker
- * is its own React root, so a huge display would pay for it on every pan.
+ * Read per fetch, since the window can be resized.
  */
 function objectLimit() {
   return Math.min(
     Math.max(
-      Math.round((window.innerHeight * window.innerWidth) / 2500 / 10) * 10,
+      Math.round((window.innerHeight * window.innerWidth) / area / 10) * 10,
       // A viewport small enough to round to zero is still a viewport.
       10,
     ),
-    1200,
+    most,
   );
 }
 
