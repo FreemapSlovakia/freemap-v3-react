@@ -1,0 +1,26 @@
+/* As Leaflet's compact tooltip above its marker, arrow down. */
+.tooltip {
+  position: relative;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 40%);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.tooltip::after {
+  content: "";
+  position: absolute;
+  bottom: -11px;
+  left: 50%;
+  margin-left: -6px;
+  border: 6px solid transparent;
+  border-top-color: var(--bs-body-bg);
+}
+
+.interactive {
+  cursor: pointer;
+}

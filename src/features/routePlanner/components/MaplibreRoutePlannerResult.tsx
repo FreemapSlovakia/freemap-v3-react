@@ -1,0 +1,532 @@
+import { selectFeature } from '@app/store/actions.js';
+import {
+  activeMapToolSelector,
+  selectingModeSelector,
+} from '@app/store/selectors.js';
+import { Text } from '@features/l10n/Text.js';
+import { lineDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
+import { MapTooltip } from '@features/map/maplibre/overlays/MapTooltip.js';
+import { markerImageId } from '@features/map/maplibre/overlays/markerImages.js';
+import { hitsInteractiveOverlay } from '@features/map/maplibre/overlays/overlayInteraction.js';
+import {
+  type PointCollection,
+  PointsOverlay,
+} from '@features/map/maplibre/overlays/PointsOverlay.js';
+import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
+import { markerShape } from '@shared/components/MarkerIcon.js';
+import {
+  HALO_COLOR,
+  HALO_OPACITY,
+  HALO_WIDTH,
+  SELECTION_COLOR,
+} from '@shared/halo.js';
+import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { trackMatomo } from '@shared/trackMatomo.js';
+import { transportTypeDefs } from '@shared/transportTypeDefs.js';
+import { Layer, useMap } from '@vis.gl/react-maplibre';
+import type { ExpressionSpecification, MapMouseEvent } from 'maplibre-gl';
+import { type ReactElement, useEffect, useMemo, useState } from 'react';
+import { FaCloudSun, FaPlay, FaStop } from 'react-icons/fa';
+import { useDispatch } from 'react-redux';
+import { useOpenRoutePanel } from '../hooks/useRoutePanel.js';
+import { useRouteSchedule } from '../hooks/useRouteSchedule.js';
+import { useTurnBacks } from '../hooks/useTurnBacks.js';
+import { useHoverSpot } from '../hoverSpot.js';
+import {
+  routePlannerSetActiveAlternativeIndex,
+  routePlannerSetFinish,
+  routePlannerSetStart,
+} from '../model/actions.js';
+import { directLegsSelector } from '../model/reducer.js';
+import { stopNumber } from '../model/routeColors.js';
+import { pointFigures, summaryFigures } from '../model/routeFigures.js';
+import { routeLines } from '../model/routeMapFeatures.js';
+import { isShaping, stretchBounds } from '../model/shaping.js';
+import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
+import { maneuverIcon } from './maneuverIcon.js';
+import { RouteLabel, RouteSummary } from './RouteSummary.js';
+
+const LINES = 'fm-route';
+
+const POINTS = 'fm-route-points';
+
+const START_COLOR = '#409a40';
+
+const FINISH_COLOR = '#d9534f';
+
+const WAYPOINT_COLOR = '#3e64d5';
+
+// The glyph of a shaping point the route turns back at, as Leaflet's.
+const TURN_BACK_COLOR = '#f0ad4e';
+
+const START_ICON = <FaPlay color={START_COLOR} />;
+
+const FINISH_ICON = <FaStop color={FINISH_COLOR} />;
+
+// How far above its point a tooltip's arrow sits: a pin's head, a handle's.
+const PIN_ABOVE = -markerShape('pin').labelAnchor[1];
+
+const HANDLE_ABOVE = -markerShape('handle').labelAnchor[1];
+
+const isSelected: ExpressionSpecification = ['get', 'selected'];
+
+const ignoreClick = () => {};
+
+/** Where the row hovered in the route panel is, as `RouteHoverMarker`. */
+function HoverSpot(): ReactElement | null {
+  const hovered = useHoverSpot();
+
+  const data = useMemo((): PointCollection | null => {
+    const icon =
+      hovered &&
+      markerImageId({
+        faIcon:
+          hovered.kind === 'maneuver' ? (
+            maneuverIcon(hovered.maneuver, hovered.left)
+          ) : (
+            <FaCloudSun />
+          ),
+        color: 'grey',
+      });
+
+    return hovered && icon
+      ? {
+          type: 'FeatureCollection',
+          features: [
+            {
+              type: 'Feature',
+              geometry: {
+                type: 'Point',
+                coordinates: [hovered.lon, hovered.lat],
+              },
+              properties: { id: 'spot', icon, shape: 'pin', selected: true },
+            },
+          ],
+        }
+      : null;
+  }, [hovered]);
+
+  return (
+    data && (
+      <PointsOverlay
+        id="fm-route-hover"
+        data={data}
+        interactive={false}
+        onClick={ignoreClick}
+      />
+    )
+  );
+}
+
+/** `RoutePlannerResult` on the MapLibre map: the route as drawn and its points. */
+export function MaplibreRoutePlannerResult(): ReactElement {
+  const rpm = useRoutePlannerMessages();
+
+  const dispatch = useDispatch();
+
+  const map = useMap().current?.getMap();
+
+  const points = useAppSelector((state) => state.routePlanner.points);
+
+  const finishOnly = useAppSelector((state) => state.routePlanner.finishOnly);
+
+  const alternatives = useAppSelector(
+    (state) => state.routePlanner.alternatives,
+  );
+
+  const waypoints = useAppSelector((state) => state.routePlanner.waypoints);
+
+  const activeAlternativeIndex = useAppSelector(
+    (state) => state.routePlanner.activeAlternativeIndex,
+  );
+
+  const transportType = useAppSelector(
+    (state) => state.routePlanner.transportType,
+  );
+
+  const mode = useAppSelector((state) => state.routePlanner.mode);
+
+  const pickMode = useAppSelector((state) => state.routePlanner.pickMode);
+
+  const { lineWidth, lineOpacity, markerOpacity } = useAppSelector(
+    (state) => state.routePlannerSettings,
+  );
+
+  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
+
+  const tool = useAppSelector(activeMapToolSelector);
+
+  const selectedPoint = useAppSelector((state) =>
+    state.main.selection?.type === 'route-point'
+      ? state.main.selection.id
+      : undefined,
+  );
+
+  const selectedSegment = useAppSelector((state) =>
+    state.main.selection?.type === 'route-leg'
+      ? state.main.selection.id
+      : undefined,
+  );
+
+  const selecting = useAppSelector(selectingModeSelector);
+
+  const directLegs = useAppSelector(directLegsSelector);
+
+  const schedule = useRouteSchedule();
+
+  const turnBacks = useTurnBacks();
+
+  const openRoutePanel = useOpenRoutePanel();
+
+  const routePlannerToolActive =
+    tool === 'route-planner' ||
+    selectedPoint !== undefined ||
+    selectedSegment !== undefined;
+
+  const interactive = selecting || routePlannerToolActive;
+
+  const onlyStart =
+    transportTypeDefs[transportType]?.api === 'gh' && mode !== 'route';
+
+  const alternative = alternatives[activeAlternativeIndex];
+
+  // A map click sets the point being picked, as in Leaflet.
+  useEffect(() => {
+    if (!map || window.fmEmbedded || tool !== 'route-planner') {
+      return;
+    }
+
+    const onClick = ({ lngLat, point, originalEvent }: MapMouseEvent) => {
+      if (window.preventMapClick || hitsInteractiveOverlay(map, point)) {
+        return;
+      }
+
+      // In route mode a new start or finish joins the route with a new leg.
+      const direct =
+        directLegs &&
+        originalEvent.shiftKey &&
+        points.length > 0 &&
+        pickMode !== null;
+
+      if (direct) {
+        trackMatomo(['trackEvent', 'RoutePlanner', 'directLeg']);
+      }
+
+      if (pickMode === 'start' || (onlyStart && pickMode !== null)) {
+        dispatch(
+          routePlannerSetStart({
+            lat: lngLat.lat,
+            lon: lngLat.lng,
+            ...(direct ? { transport: 'manual' } : {}),
+          }),
+        );
+      } else if (pickMode === 'finish') {
+        dispatch(
+          routePlannerSetFinish({
+            lat: lngLat.lat,
+            lon: lngLat.lng,
+            legTransport: direct ? 'manual' : undefined,
+          }),
+        );
+      }
+    };
+
+    map.on('click', onClick);
+
+    return () => {
+      map.off('click', onClick);
+    };
+  }, [map, tool, pickMode, onlyStart, directLegs, points.length, dispatch]);
+
+  const lines = useMemo((): PointCollection => {
+    // A leg is selected with the legs it shares a stretch with.
+    const stretch =
+      selectedSegment === undefined
+        ? undefined
+        : stretchBounds(points, mode, selectedSegment);
+
+    return {
+      type: 'FeatureCollection',
+      features: routeLines(alternatives, activeAlternativeIndex, stretch),
+    };
+  }, [alternatives, activeAlternativeIndex, selectedSegment, points, mode]);
+
+  const pointData = useMemo((): PointCollection => {
+    const features = points.flatMap((point, i) => {
+      const isStart = i === 0 && !finishOnly;
+
+      const isEnd = mode !== 'roundtrip' && i === points.length - 1;
+
+      const shaping = isShaping(points, i, mode);
+
+      const icon = markerImageId({
+        ...(isStart
+          ? { faIcon: START_ICON }
+          : isEnd
+            ? { faIcon: FINISH_ICON }
+            : i === 0 || shaping
+              ? {}
+              : { label: String(stopNumber(i, mode, waypoints, points)) }),
+        markerType: shaping ? 'handle' : 'pin',
+        color: isStart ? START_COLOR : isEnd ? FINISH_COLOR : WAYPOINT_COLOR,
+        glyphColor: turnBacks.has(i) ? TURN_BACK_COLOR : undefined,
+        halo: selectedPoint === i ? SELECTION_COLOR : undefined,
+      });
+
+      return icon
+        ? [
+            {
+              type: 'Feature' as const,
+              geometry: {
+                type: 'Point' as const,
+                coordinates: [point.lon, point.lat],
+              },
+              properties: {
+                id: String(i),
+                icon,
+                shape: shaping ? ('handle' as const) : ('pin' as const),
+                selected: selectedPoint === i,
+                opacity: markerOpacity,
+                // The ends over the points between, the shaping ones lowest.
+                order: isStart || isEnd ? 10 : shaping ? 0 : 1,
+              },
+            },
+          ]
+        : [];
+    });
+
+    return { type: 'FeatureCollection', features };
+  }, [
+    points,
+    finishOnly,
+    mode,
+    waypoints,
+    turnBacks,
+    selectedPoint,
+    markerOpacity,
+  ]);
+
+  const [hoveredPoint, setHoveredPoint] = useState<number>();
+
+  const [labelHovered, setLabelHovered] = useState(false);
+
+  useTerrainRestyle(
+    LINES,
+    JSON.stringify([lineWidth, lineOpacity, featuresOpacity]),
+  );
+
+  const handleLineClick = (id: string) => {
+    const [alt = 0, leg = 0] = id.split('/').map(Number);
+
+    if (alt !== activeAlternativeIndex) {
+      dispatch(routePlannerSetActiveAlternativeIndex(alt));
+    }
+
+    // A stretch is named by its first leg.
+    dispatch(
+      selectFeature({
+        type: 'route-leg',
+        id: stretchBounds(points, mode, leg)[0],
+      }),
+    );
+  };
+
+  // Embedded, a point shows its tooltip and selects nothing, as in Leaflet.
+  const handlePointClick = (id: string) => {
+    if (window.fmEmbedded) {
+      return;
+    }
+
+    const position = Number(id);
+
+    if (selectedPoint !== position) {
+      dispatch(selectFeature({ type: 'route-point', id: position }));
+    }
+  };
+
+  const summary = summaryFigures({ alternative, points, mode });
+
+  // The finish's label opens the itinerary of a route in order, unless another
+  // tool owns map clicks.
+  const opens =
+    mode === 'route' &&
+    !window.fmEmbedded &&
+    (tool === null || tool === 'route-planner');
+
+  // Where the route's own label sits: the finish, or a round trip's start.
+  const labelAt = mode === 'roundtrip' ? 0 : points.length - 1;
+
+  const labelPoint = points[labelAt];
+
+  const showsSummary = labelHovered || hoveredPoint === labelAt;
+
+  const hovered = hoveredPoint === undefined ? undefined : points[hoveredPoint];
+
+  const hoverTooltip = (() => {
+    if (hoveredPoint === undefined || !hovered || hoveredPoint === labelAt) {
+      return null;
+    }
+
+    const i = hoveredPoint;
+
+    if (mode === 'roundtrip' && i === points.length - 1) {
+      return <RouteSummary {...pointFigures(points.length - 2, route())} />;
+    }
+
+    if (i === 0 && !finishOnly) {
+      return null;
+    }
+
+    if (isShaping(points, i, mode)) {
+      return turnBacks.has(i) ? <Text m={rpm} k="shaping.turnsBack" /> : null;
+    }
+
+    const times = schedule?.times?.[i];
+
+    return (
+      <RouteSummary
+        {...pointFigures(i - 1, route())}
+        // Not on a finish-only route's start, which is reached by no leg.
+        arrival={i > 0 ? times?.arrival : undefined}
+        // Only where a stop holds the route there.
+        leave={times?.leave !== times?.arrival ? times?.leave : undefined}
+      />
+    );
+  })();
+
+  function route() {
+    return { alternative, points, mode, waypoints };
+  }
+
+  const opacity = lineOpacity * featuresOpacity;
+
+  const layer = (suffix: string) => `${LINES}/${suffix}`;
+
+  const isLine: ExpressionSpecification = [
+    '==',
+    ['geometry-type'],
+    'LineString',
+  ];
+
+  return (
+    <>
+      <HoverSpot />
+
+      <PointsOverlay
+        id={LINES}
+        data={lines}
+        interactive={interactive}
+        onClick={handleLineClick}
+        hitLayers={[layer('hit')]}
+      >
+        {/* The casing, and a selected stretch's in the selection's color. */}
+        <Layer
+          id={layer('casing')}
+          source={LINES}
+          type="line"
+          beforeId={SLOTS.halo}
+          filter={isLine}
+          layout={{
+            'line-cap': 'round',
+            'line-join': 'round',
+            'line-sort-key': ['get', 'order'],
+          }}
+          paint={{
+            'line-color': ['case', isSelected, SELECTION_COLOR, HALO_COLOR],
+            'line-width': lineWidth + HALO_WIDTH,
+            'line-opacity': [
+              'case',
+              isSelected,
+              HALO_OPACITY * featuresOpacity,
+              opacity,
+            ],
+          }}
+        />
+
+        <Layer
+          id={layer('lines')}
+          source={LINES}
+          type="line"
+          beforeId={SLOTS.lines}
+          filter={isLine}
+          layout={{
+            'line-cap': 'round',
+            'line-join': 'round',
+            'line-sort-key': ['get', 'order'],
+          }}
+          paint={{
+            'line-color': ['get', 'color'],
+            'line-width': lineWidth,
+            'line-opacity': opacity,
+            'line-dasharray': [
+              'case',
+              ['get', 'dotted'],
+              ['literal', lineDashArray([0, 10], lineWidth, 'round') ?? [1, 0]],
+              ['literal', [1, 0]],
+            ],
+          }}
+        />
+
+        {/* Clicks within the casing; connectors take none. */}
+        <Layer
+          id={layer('hit')}
+          source={LINES}
+          type="line"
+          beforeId={SLOTS.lines}
+          filter={['all', isLine, ['!', ['get', 'connector']]]}
+          paint={{
+            'line-color': '#000',
+            'line-opacity': 0,
+            'line-width': lineWidth + HALO_WIDTH,
+          }}
+        />
+      </PointsOverlay>
+
+      <PointsOverlay
+        id={POINTS}
+        data={pointData}
+        interactive={window.fmEmbedded || interactive}
+        onClick={handlePointClick}
+        onHover={(id) => setHoveredPoint(id === null ? undefined : Number(id))}
+        ordered
+      />
+
+      {hovered && hoverTooltip && hoveredPoint !== undefined && (
+        <MapTooltip
+          lat={hovered.lat}
+          lon={hovered.lon}
+          above={
+            isShaping(points, hoveredPoint, mode) ? HANDLE_ABOVE : PIN_ABOVE
+          }
+        >
+          {hoverTooltip}
+        </MapTooltip>
+      )}
+
+      {summary && labelPoint && (
+        <MapTooltip
+          lat={labelPoint.lat}
+          lon={labelPoint.lon}
+          above={PIN_ABOVE}
+          onClick={opens ? () => openRoutePanel('itinerary') : undefined}
+          onHover={setLabelHovered}
+        >
+          {showsSummary ? (
+            <RouteSummary
+              {...summary}
+              withStops={schedule?.withStops}
+              arrival={schedule?.end}
+            />
+          ) : (
+            <RouteLabel
+              distance={summary.distance}
+              duration={schedule?.withStops ?? summary.duration}
+              arrival={schedule?.end}
+            />
+          )}
+        </MapTooltip>
+      )}
+    </>
+  );
+}

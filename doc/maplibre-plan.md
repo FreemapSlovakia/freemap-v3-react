@@ -87,7 +87,8 @@ The map moves from Leaflet (react-leaflet) to MapLibre GL, for 3D terrain, rotat
    - [ ] **5f. The rest drawn from state:**
      - [x] **5f-1.** The elevation chart's active point (an HTML marker with Leaflet's tooltip, as a symbol whose data changes on every pointer move fades until the pointer rests; the hit test on the map's pointer events) and range band (in the halo slot, under the line), the GPS recorder's track and head (it also runs the recorder's location feed and wake lock), the terrain overlay's marks and route, the weather point. `useCssColor` reads a `--bs-*` color per theme, as MapLibre paint can't resolve `var()`.
      - [ ] **5f-2.** Tracking.
-     - [ ] **5f-3.** The route planner's route as drawn (dragging is step 7).
+     - [x] **5f-3a.** The route planner's route as drawn: every alternative's steps (the active one's in their mode's colour and dots, the others grey, on top), its casing and a selected stretch's selection casing, clicks selecting a stretch and its alternative; the points (start, finish, numbered stops, shaping handles, the turn-back glyph, the selection halo); their hover tooltips and the route's own label (expanding on hover, opening the itinerary) as HTML markers (`MapTooltip`); a map click setting the point being picked; the itinerary row's spot. The figures are shared with Leaflet (`routeFigures.ts`). Lines are one layer at `lineOpacity`, so below 1 their round ends double where steps meet, which Leaflet's pane opacity avoids.
+     - [ ] **5f-3b.** Its colouring (`colorizedRuns`), isochrones and milestones. Dragging points and the line is step 7.
      - [ ] **5f-4.** Panorama and viewpoints, the map area selection.
 6. [ ] Tiles drawn in the browser: shading by custom protocol; gallery as MVT once the API serves it.
 7. [ ] Interactive tools: drawing, route planner, measuring, picking modes, context menu.

@@ -1,5 +1,8 @@
 import { selectFeature } from '@app/store/actions.js';
-import { selectingModeSelector } from '@app/store/selectors.js';
+import {
+  activeMapToolSelector,
+  selectingModeSelector,
+} from '@app/store/selectors.js';
 import MaplibreChangesetDiffResult from '@features/changesets/components/MaplibreChangesetDiffResult.js';
 import { MaplibreChangesetsResult } from '@features/changesets/components/MaplibreChangesetsResult.js';
 import MaplibreDataViewerResult from '@features/dataViewer/components/MaplibreDataViewerResult.js';
@@ -10,6 +13,7 @@ import { MaplibreLocationResult } from '@features/location/components/MaplibreLo
 import { MaplibreObjectsResult } from '@features/objects/components/MaplibreObjectsResult.js';
 import { MaplibreTerrainOverlayResult } from '@features/objects/components/MaplibreTerrainOverlayResult.js';
 import { MaplibreOsmNotesLayer } from '@features/osmNotes/components/MaplibreOsmNotesLayer.js';
+import { MaplibreRoutePlannerResult } from '@features/routePlanner/components/MaplibreRoutePlannerResult.js';
 import { MaplibreSearchResults } from '@features/search/components/MaplibreSearchResults.js';
 import { MaplibreWeatherResult } from '@features/weatherForecast/components/MaplibreWeatherResult.js';
 import { MaplibreWikiLayer } from '@features/wiki/components/MaplibreWikiLayer.js';
@@ -51,6 +55,13 @@ export function MaplibreOverlays(): ReactElement {
     (state) =>
       state.gpsRecorder.points.length > 0 ||
       (state.gpsRecorder.status?.recording ?? false),
+  );
+
+  // As `Results`: a route, or its tool open (map clicks add points).
+  const showRoutePlanner = useAppSelector(
+    (state) =>
+      state.routePlanner.points.length > 0 ||
+      activeMapToolSelector(state) === 'route-planner',
   );
 
   const hasWeather = useAppSelector(
@@ -114,6 +125,8 @@ export function MaplibreOverlays(): ReactElement {
       {showResults && <MaplibreElevationChartActivePoint />}
 
       {showResults && <MaplibreTerrainOverlayResult />}
+
+      {showResults && showRoutePlanner && <MaplibreRoutePlannerResult />}
 
       {showResults && hasRecording && <MaplibreGpsRecorderResult />}
 

@@ -81,16 +81,13 @@ import {
   stepModeDashArray,
   stopNumber,
 } from '../model/routeColors.js';
+import { pointFigures, summaryFigures } from '../model/routeFigures.js';
 import { alternativeCoordinates } from '../model/routeGeometry.js';
-import { isShaping, joinStretch, stretchBounds } from '../model/shaping.js';
+import { isShaping, stretchBounds } from '../model/shaping.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
 import { RouteHoverMarker } from './RouteHoverMarker.js';
 import classes from './RoutePlannerResult.module.css';
-import {
-  type RouteFigures,
-  RouteLabelTooltip,
-  RouteSummary,
-} from './RouteSummary.js';
+import { RouteLabelTooltip, RouteSummary } from './RouteSummary.js';
 
 const pointDraggingClassName = classes.dragging;
 
@@ -335,42 +332,13 @@ export function RoutePlannerResult(): ReactElement {
   }, [activeAlternativeIndex, alternatives, zoom, milestonesMode]);
 
   const getPointDetails = useCallback(
-    (i: number) => {
-      let distanceSum = 0;
-
-      let durationSum = 0;
-
-      const ii =
-        mode === 'route' ? i : (waypoints[i + 1]?.waypoint_index ?? -10) - 1;
-
-      for (let j = 0; j <= ii; j++) {
-        const leg = alternatives[activeAlternativeIndex]?.legs[j];
-
-        if (leg) {
-          distanceSum += leg.distance;
-
-          durationSum += leg.duration;
-        }
-      }
-
-      // From the previous real waypoint, over any shaping points between.
-      const stretch =
-        ii > 0
-          ? joinStretch(
-              points,
-              mode,
-              alternatives[activeAlternativeIndex]?.legs ?? [],
-              ii,
-            )
-          : undefined;
-
-      return {
-        distance: distanceSum,
-        duration: durationSum,
-        distanceDiff: stretch?.metres,
-        durationDiff: stretch?.seconds,
-      } satisfies RouteFigures;
-    },
+    (i: number) =>
+      pointFigures(i, {
+        alternative: alternatives[activeAlternativeIndex],
+        points,
+        mode,
+        waypoints,
+      }),
     [alternatives, activeAlternativeIndex, mode, waypoints, points],
   );
 
@@ -382,27 +350,15 @@ export function RoutePlannerResult(): ReactElement {
     (tool === null || tool === 'route-planner');
 
   const getSummary = useCallback(() => {
-    const alternative = alternatives[activeAlternativeIndex];
+    const figures = summaryFigures({
+      alternative: alternatives[activeAlternativeIndex],
+      points,
+      mode,
+    });
 
-    const last =
-      alternative && alternative.legs.length > 1
-        ? joinStretch(
-            points,
-            mode,
-            alternative.legs,
-            alternative.legs.length - 1,
-          )
-        : undefined;
-
-    return alternative?.distance ? (
+    return figures ? (
       <RouteLabelTooltip
-        figures={{
-          distance: alternative.distance,
-          duration: alternative.duration,
-          // The last stretch's share, as a waypoint's tooltip gives its own.
-          distanceDiff: last?.metres,
-          durationDiff: last?.seconds,
-        }}
+        figures={figures}
         withStops={schedule?.withStops}
         arrival={schedule?.end}
         onOpen={opens ? () => openRoutePanel('itinerary') : undefined}
