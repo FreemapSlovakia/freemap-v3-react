@@ -673,6 +673,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     pixelExact: 'Dlaždice přesně na pixely',
     pixelExactHelp:
       'Každý pixel dlaždice připadne právě na jeden pixel obrazovky, takže dlaždice zůstanou ostré i na displeji s neceločíselným poměrem pixelů, např. 1,25 nebo 1,75. Mapa pak vypadá o něco větší nebo menší. Nahrazuje škálu rozlišení a přesná je na úrovních přiblížení, na kterých končí krok přiblížení.',
+    terrain3dModel: '3D terén',
+    terrain3dModelTerrain: 'Terén',
+    terrain3dModelTerrainHint: 'Holý terén, všude.',
+    terrain3dModelSurface: 'Povrch',
+    terrain3dModelSurfaceHint:
+      'Povrch s lesem a budovami na Slovensku, jinde holý terén.',
     featureScale: 'Velikost prvků',
     featureScaleHelp:
       'Zvětšuje vykreslené popisky a čáry. Nemá vliv na satelitní, stínované, WMS ani vektorové (MapLibre) vrstvy.',

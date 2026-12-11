@@ -668,6 +668,12 @@ const messages: Messages = {
     pixelExact: 'Pixel-exact tiles',
     pixelExactHelp:
       'Puts each tile pixel on exactly one screen pixel, so tiles stay sharp on a display with a fractional pixel ratio such as 1.25 or 1.75. The map then looks slightly larger or smaller. Replaces the resolution scale, and is exact on the zoom levels the zoom step lands on.',
+    terrain3dModel: '3D terrain',
+    terrain3dModelTerrain: 'Terrain',
+    terrain3dModelTerrainHint: 'The bare ground, everywhere.',
+    terrain3dModelSurface: 'Surface',
+    terrain3dModelSurfaceHint:
+      'The surface with forest and buildings in Slovakia, the bare ground elsewhere.',
     featureScale: 'Feature size',
     featureScaleHelp:
       'Enlarges rendered labels and lines. Has no effect on satellite, shading, WMS, or vector (MapLibre) layers.',

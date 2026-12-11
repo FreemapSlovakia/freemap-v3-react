@@ -59,7 +59,11 @@ import { snapGestureZoom, toMaplibreZoom, toStoreZoom } from './zoom.js';
 
 const EPSILON = 1e-9;
 
-const TERRAIN_URL = `${TERRAIN_TILES_URL}/terrarium/{z}/{x}/{y}`;
+// Each 3D terrain model's tiles.
+const TERRAIN_TILES = {
+  dtm: [`${TERRAIN_TILES_URL}/terrarium/{z}/{x}/{y}`],
+  'dsm-dtm': [`${TERRAIN_TILES_URL}/dsm-dtm/terrarium/{z}/{x}/{y}`],
+};
 
 // The terrain's deepest tiles (the finest source, Slovakia's DMR), and the
 // deepest a request without a premium token gets real data for.
@@ -67,9 +71,9 @@ const TERRAIN_MAX_ZOOM = 18;
 
 const TERRAIN_FREE_MAX_ZOOM = 15;
 
-// A terrain tile's zoom, from its URL.
+// A terrain tile's zoom, from its URL, whichever model's.
 const TERRAIN_ZOOM = new RegExp(
-  `^${TERRAIN_TILES_URL?.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/terrarium/(\\d+)/`,
+  `^${TERRAIN_TILES_URL?.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/(?:[a-z-]+/)?terrarium/(\\d+)/`,
 );
 
 function setBounds(map: RawMap, dispatch: ReturnType<typeof useDispatch>) {
@@ -292,6 +296,8 @@ export default function MaplibreMap(): ReactElement {
 
   const terrain3d = useAppSelector((state) => state.map.terrain3d);
 
+  const terrain3dModel = useAppSelector((state) => state.map.terrain3dModel);
+
   // Past the free zooms a token is sent (`transformRequest`); without one the
   // server answers with the "premium only" picture, which as elevation would
   // be spikes, so the free deepest zoom is drawn enlarged instead.
@@ -310,7 +316,8 @@ export default function MaplibreMap(): ReactElement {
         resampling: pixelExact && northUp && !terrain3d ? 'nearest' : 'linear',
         language,
         terrain: {
-          tiles: [TERRAIN_URL],
+          tiles: TERRAIN_TILES,
+          model: terrain3dModel,
           maxzoom: terrainMaxZoom,
           on: terrain3d,
         },
@@ -324,6 +331,7 @@ export default function MaplibreMap(): ReactElement {
       northUp,
       language,
       terrain3d,
+      terrain3dModel,
       terrainMaxZoom,
     ],
   );

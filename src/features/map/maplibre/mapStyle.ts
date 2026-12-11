@@ -17,15 +17,21 @@ export type StyleOptions = {
   /** The labels' language, or `null` for the style's own. */
   language: string | null;
   /**
-   * The Terrarium tiles 3D terrain is drawn from, up to their deepest zoom,
-   * and whether it is; the source stays when it isn't, fetching nothing, as
-   * removing a source terrain uses fails the diff and rebuilds the style.
+   * The Terrarium tiles of each elevation model, up to their deepest zoom, the
+   * one 3D terrain is drawn from, and whether it is. Every model's source
+   * stays, fetching nothing unused, as removing a source terrain uses fails the
+   * diff and rebuilds the style; a switch only points the terrain elsewhere.
    */
-  terrain?: { tiles: string[]; maxzoom: number; on: boolean };
+  terrain?: {
+    tiles: Record<string, string[]>;
+    maxzoom: number;
+    model: string;
+    on: boolean;
+  };
 };
 
-/** The terrain's source; no map's id can take it, as those have no `#`. */
-export const TERRAIN_SOURCE = '#terrain';
+/** A terrain model's source; no map's id can take it, as those have no `#`. */
+export const terrainSource = (model: string) => `#terrain/${model}`;
 
 const OPACITY_PROPS: Partial<Record<LayerSpecification['type'], string[]>> = {
   background: ['background-opacity'],
@@ -253,13 +259,13 @@ export function buildMapStyle(
     out.push(...merged.layers);
   }
 
-  if (terrain) {
-    sources[TERRAIN_SOURCE] = {
+  for (const [model, tiles] of Object.entries(terrain?.tiles ?? {})) {
+    sources[terrainSource(model)] = {
       type: 'raster-dem',
       encoding: 'terrarium',
-      tiles: terrain.tiles,
+      tiles,
       tileSize: 256,
-      maxzoom: terrain.maxzoom,
+      maxzoom: terrain!.maxzoom,
     };
   }
 
@@ -269,6 +275,6 @@ export function buildMapStyle(
     ...(sprites.length && { sprite: sprites }),
     sources,
     layers: [...out, ...slotLayers],
-    ...(terrain?.on && { terrain: { source: TERRAIN_SOURCE } }),
+    ...(terrain?.on && { terrain: { source: terrainSource(terrain.model) } }),
   };
 }

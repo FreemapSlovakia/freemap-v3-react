@@ -12,15 +12,20 @@ import { Text } from '@features/l10n/Text.js';
 import { isCompassSupported } from '@features/location/compass.js';
 import { ensureCompassPermission } from '@features/location/ensureCompassPermission.js';
 import { locationSettingsInitialState } from '@features/location/model/settingsReducer.js';
+import { mapEngine } from '@features/map/mapEngine.js';
 import { mapSetLocalPrefs } from '@features/map/model/actions.js';
 import { mapInitialState } from '@features/map/model/reducer.js';
-import { FitToggleButtonGroup } from '@shared/components/FitButtonGroup.js';
+import {
+  FitButtonGroup,
+  FitToggleButtonGroup,
+} from '@shared/components/FitButtonGroup.js';
 import {
   FmDismissButton,
   FmFooterButton,
   FmModalFooter,
 } from '@shared/components/FmModalFooter.js';
 import { HintMark } from '@shared/components/HintMark.js';
+import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
 import { Modal } from '@shared/components/Modal.js';
 import { OfflineBadge } from '@shared/components/OfflineBadge.js';
 import { ResetToDefaultsButton } from '@shared/components/ResetToDefaultsButton.js';
@@ -39,6 +44,7 @@ import {
 } from 'react';
 import { Form, ToggleButton } from 'react-bootstrap';
 import { FaCheck, FaSlidersH } from 'react-icons/fa';
+import { GoArrowDownRight } from 'react-icons/go';
 import { useDispatch } from 'react-redux';
 
 // The zoom grid a gesture can settle on, as Leaflet's `zoomSnap`. Finer than a
@@ -86,6 +92,22 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
   const initialPixelExact = useAppSelector((state) => state.map.pixelExact);
 
   const [pixelExact, setPixelExact] = useState(initialPixelExact);
+
+  const initialTerrainModel = useAppSelector(
+    (state) => state.map.terrain3dModel,
+  );
+
+  const [terrainModel, setTerrainModel] = useState(initialTerrainModel);
+
+  // Only MapLibre draws 3D; the surface is offered where Slovakia is in view
+  // (or the view isn't known), and kept while chosen.
+  const showsTerrainModel = useAppSelector(
+    (state) =>
+      mapEngine === 'maplibre' &&
+      (initialTerrainModel !== 'dtm' ||
+        !state.map.countries ||
+        state.map.countries.includes('sk')),
+  );
 
   const initialBackground = useAppSelector(
     (state) => state.map.backgroundColor,
@@ -142,6 +164,8 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
 
     setPixelExact(mapInitialState.pixelExact);
 
+    setTerrainModel(mapInitialState.terrain3dModel);
+
     setBackground(mapInitialState.backgroundColor);
 
     setCheckerboard(mapInitialState.backgroundCheckerboard);
@@ -167,6 +191,7 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
       featureScale !== initialFeatureScale ||
       zoomSnap !== initialZoomSnap ||
       pixelExact !== initialPixelExact ||
+      terrainModel !== initialTerrainModel ||
       background !== initialBackground ||
       checkerboard !== initialCheckerboard
     ) {
@@ -177,10 +202,20 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
           featureScale: Number(featureScale),
           zoomSnap: Number(zoomSnap),
           pixelExact,
+          terrain3dModel: terrainModel,
           backgroundColor: background,
           backgroundCheckerboard: checkerboard,
         }),
       );
+    }
+
+    if (terrainModel !== initialTerrainModel) {
+      trackMatomo([
+        'trackEvent',
+        'MapSettings',
+        'terrain3dModel',
+        terrainModel,
+      ]);
     }
 
     if (pixelExact && !initialPixelExact) {
@@ -230,6 +265,7 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
     featureScale !== initialFeatureScale ||
     zoomSnap !== initialZoomSnap ||
     pixelExact !== initialPixelExact ||
+    terrainModel !== initialTerrainModel ||
     background !== initialBackground ||
     checkerboard !== initialCheckerboard ||
     headingSource !== initialHeadingSource ||
@@ -248,6 +284,7 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
     featureScale === String(mapInitialState.featureScale) &&
     zoomSnap === String(mapInitialState.zoomSnap) &&
     pixelExact === mapInitialState.pixelExact &&
+    terrainModel === mapInitialState.terrain3dModel &&
     background === mapInitialState.backgroundColor &&
     checkerboard === mapInitialState.backgroundCheckerboard &&
     headingSource === locationSettingsInitialState.headingSource &&
@@ -358,6 +395,49 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
               <HintMark hint={m?.mapLayers.pixelExactHelp} />
             </div>
           </Form.Group>
+
+          {showsTerrainModel && (
+            <Form.Group className="mt-3">
+              <Form.Label className="d-block">
+                <Text k="mapLayers.terrain3dModel" />
+              </Form.Label>
+
+              <FitButtonGroup className="d-flex">
+                {(['dtm', 'dsm-dtm'] as const).map((value) => (
+                  <LongPressTooltip
+                    key={value}
+                    label={
+                      value === 'dtm'
+                        ? m?.mapLayers.terrain3dModelTerrainHint
+                        : m?.mapLayers.terrain3dModelSurfaceHint
+                    }
+                  >
+                    {({ props }) => (
+                      <ToggleButton
+                        id={`terrain3dModel-${value}`}
+                        type="radio"
+                        name="terrain3dModel"
+                        variant="outline-primary"
+                        className="flex-grow-1 text-nowrap"
+                        value={value}
+                        checked={terrainModel === value}
+                        onChange={() => setTerrainModel(value)}
+                        {...props}
+                      >
+                        {value === 'dsm-dtm' && (
+                          <>
+                            <Text k="mapLayers.terrain3dModelSurface" />{' '}
+                            <GoArrowDownRight />{' '}
+                          </>
+                        )}
+                        <Text k="mapLayers.terrain3dModelTerrain" />
+                      </ToggleButton>
+                    )}
+                  </LongPressTooltip>
+                ))}
+              </FitButtonGroup>
+            </Form.Group>
+          )}
 
           <Form.Group className="mt-3">
             <Form.Label className="d-block">

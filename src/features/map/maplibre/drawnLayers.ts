@@ -6,6 +6,10 @@ import {
 } from '@features/cachedMaps/sourceLayer.js';
 import { withMemberKind } from '@features/map/model/layerKind.js';
 import {
+  DEFAULT_SHADING,
+  elevationModelPrefix,
+} from '@features/map/model/layerSetup.js';
+import {
   type LayerKinds,
   type MapPreset,
   presetItem,
@@ -20,6 +24,7 @@ import {
   type LayerDef,
   reportsTileCodes,
   resolveLayerOpacity,
+  serverShadingUrl,
 } from '@shared/mapDefinitions.js';
 import {
   pickTileScale,
@@ -124,13 +129,18 @@ const maxzoomOf = (maxNativeZoom: number | undefined, fromZoom?: number) =>
     fromZoom === undefined ? Infinity : fromZoom - 1,
   );
 
-/** A tile map's layers: its own tiles, and its detail over them. */
+/**
+ * A tile map's layers: its own tiles, and its detail over them.
+ * `serverShading`: the terrain service's shading, which follows the display's
+ * density alone and names its datasets by that service's dictionary.
+ */
 function tileLayers(
   def: LayerDef & { technology: 'tile' },
   inst: LayerInstance,
   opacity: number,
   options: RasterOptions,
   fixedScale: number | undefined,
+  serverShading = false,
 ): DrawnLayer[] {
   const { dpr, effectiveDpr, featureScale } = options;
 
@@ -141,7 +151,7 @@ function tileLayers(
   // following on its own as MapLibre counts it by tile size.
   const isHdpi = Boolean(def.scaleWithDpi) && effectiveDpr > 1.4;
 
-  const layerFeatureScale = isHdpi ? 1 : featureScale;
+  const layerFeatureScale = isHdpi || serverShading ? 1 : featureScale;
 
   const scale =
     forcedTileScale({
@@ -166,9 +176,12 @@ function tileLayers(
   // the credit from the north, so it goes to the network directly.
   const viaProtocol = scheme === 'xyz';
 
-  // The renderer names the datasets each tile drew, which the credit lists.
+  // The renderer and the terrain service name the datasets each tile drew,
+  // which the credit lists.
   const attribution =
-    viaProtocol && reportsTileCodes(def) ? inst.type : undefined;
+    viaProtocol && (serverShading || reportsTileCodes(def))
+      ? inst.type
+      : undefined;
 
   const detail = 'detail' in def ? def.detail : undefined;
 
@@ -305,8 +318,8 @@ function wmsLayer(
  * The maps drawn, bottom first, stacked as Leaflet stacks them: bases under
  * every overlay, a preset's layers in its place, a layer's detail over its own
  * tiles. Premium tiles past the free zooms, servers without CORS (but catalog
- * WMS) and the gallery, shading, radar, viewshed and data layers are left out
- * for now.
+ * WMS) and the gallery, radar, viewshed and data layers are left out for now;
+ * shading is the server's.
  */
 export function drawnLayers(
   instances: LayerInstance[],
@@ -427,6 +440,27 @@ export function drawnLayers(
 
         return layer ? at([layer]) : [];
       }
+
+      case 'parametricShading':
+        // Rendered on the server: tiles of the applied shading, drafts unseen.
+        return at(
+          tileLayers(
+            {
+              ...def,
+              technology: 'tile',
+              url: serverShadingUrl(
+                inst.setup.shading ?? DEFAULT_SHADING,
+                undefined,
+                elevationModelPrefix(inst.setup.elevationModel),
+              ),
+            },
+            inst,
+            opacity,
+            options,
+            undefined,
+            true,
+          ),
+        );
 
       case 'tile':
         // WebGL takes no tile without CORS; Leaflet falls back to a plain <img>.

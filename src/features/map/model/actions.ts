@@ -247,6 +247,7 @@ export const mapSetLocalPrefs = createAction<{
   backgroundCheckerboard?: boolean;
   brightness?: number;
   terrain3d?: boolean;
+  terrain3dModel?: 'dtm' | 'dsm-dtm';
 }>('MAP_SET_LOCAL_PREFS');
 
 export const mapSetBounds =

@@ -425,6 +425,11 @@ export type Messages = {
     resolutionScaleHelp: string;
     pixelExact: string;
     pixelExactHelp: string;
+    terrain3dModel: string;
+    terrain3dModelTerrain: string;
+    terrain3dModelTerrainHint: string;
+    terrain3dModelSurface: string;
+    terrain3dModelSurfaceHint: string;
     featureScale: string;
     featureScaleHelp: string;
     background: string;

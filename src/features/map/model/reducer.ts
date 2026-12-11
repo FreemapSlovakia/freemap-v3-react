@@ -98,6 +98,8 @@ export interface MapState extends MapStateBase {
   backgroundCheckerboard: boolean;
   /** MapLibre's 3D terrain, with tilt; its zoom is free. */
   terrain3d: boolean;
+  /** What the 3D terrain is raised from: the terrain, or the surface over it. */
+  terrain3dModel: 'dtm' | 'dsm-dtm';
   /**
    * The map layers darkened (below 0) or lightened (above) by steps, up to
    * `BRIGHTNESS_STEPS`, so the features on them stand out.
@@ -156,6 +158,7 @@ export const mapInitialState: MapState = {
   backgroundColor: '#dddddd',
   backgroundCheckerboard: true,
   terrain3d: false,
+  terrain3dModel: 'dtm',
   brightness: 0,
   shadingDrafts: {},
   shadingOnServer: true,
@@ -1104,6 +1107,10 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
 
       if (payload.brightness !== undefined) {
         state.brightness = payload.brightness;
+      }
+
+      if (payload.terrain3dModel !== undefined) {
+        state.terrain3dModel = payload.terrain3dModel;
       }
 
       if (payload.terrain3d !== undefined) {

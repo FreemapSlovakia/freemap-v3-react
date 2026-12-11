@@ -95,6 +95,28 @@ describe('buildMapStyle', () => {
     ).toEqual(['step', ['zoom'], 'nearest', 18.69, 'linear']);
   });
 
+  it("keeps every terrain model's source, the terrain on the chosen one", () => {
+    const style = buildMapStyle(
+      [raster('X')],
+      {},
+      {
+        ...options,
+        terrain: {
+          tiles: { dtm: ['t/{z}/{x}/{y}'], 'dsm-dtm': ['s/{z}/{x}/{y}'] },
+          maxzoom: 15,
+          model: 'dsm-dtm',
+          on: true,
+        },
+      },
+    );
+
+    expect(Object.keys(style.sources)).toEqual(
+      expect.arrayContaining(['#terrain/dtm', '#terrain/dsm-dtm']),
+    );
+
+    expect(style.terrain).toEqual({ source: '#terrain/dsm-dtm' });
+  });
+
   it('ends with the slots features are drawn under, halo lowest', () => {
     const out = buildMapStyle([raster('X')], {}, options);
 
