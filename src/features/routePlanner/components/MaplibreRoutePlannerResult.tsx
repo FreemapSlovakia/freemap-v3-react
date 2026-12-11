@@ -4,6 +4,7 @@ import {
   selectingModeSelector,
 } from '@app/store/selectors.js';
 import { Text } from '@features/l10n/Text.js';
+import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
 import { lineDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
 import { MapTooltip } from '@features/map/maplibre/overlays/MapTooltip.js';
 import { markerImageId } from '@features/map/maplibre/overlays/markerImages.js';
@@ -14,6 +15,14 @@ import {
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
+import {
+  colorizeGeometrySource,
+  NO_DATA_COLOR,
+  NO_DATA_OPACITY,
+} from '@shared/colorizers/colorize.js';
+import { colorizedRuns } from '@shared/colorizers/colorizedRuns.js';
+import { colorizers } from '@shared/colorizers/index.js';
+import { useZoomColorize } from '@shared/colorizers/useZoomColorize.js';
 import { markerShape } from '@shared/components/MarkerIcon.js';
 import {
   HALO_COLOR,
@@ -24,11 +33,13 @@ import {
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import { transportTypeDefs } from '@shared/transportTypeDefs.js';
-import { Layer, useMap } from '@vis.gl/react-maplibre';
+import { Layer, Source, useMap } from '@vis.gl/react-maplibre';
+import type { FeatureCollection } from 'geojson';
 import type { ExpressionSpecification, MapMouseEvent } from 'maplibre-gl';
 import { type ReactElement, useEffect, useMemo, useState } from 'react';
 import { FaCloudSun, FaPlay, FaStop } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
+import { useRouteColorizeMode } from '../hooks/useRouteColorizeMode.js';
 import { useOpenRoutePanel } from '../hooks/useRoutePanel.js';
 import { useRouteSchedule } from '../hooks/useRouteSchedule.js';
 import { useTurnBacks } from '../hooks/useTurnBacks.js';
@@ -38,6 +49,9 @@ import {
   routePlannerSetFinish,
   routePlannerSetStart,
 } from '../model/actions.js';
+import { ISOCHRONE_FILL_OPACITY, isochroneColor } from '../model/isochrones.js';
+import { routeMilestones } from '../model/milestones.js';
+import { routeColorizeFeatures } from '../model/pathDetails.js';
 import { directLegsSelector } from '../model/reducer.js';
 import { stopNumber } from '../model/routeColors.js';
 import { pointFigures, summaryFigures } from '../model/routeFigures.js';
@@ -50,6 +64,12 @@ import { RouteLabel, RouteSummary } from './RouteSummary.js';
 const LINES = 'fm-route';
 
 const POINTS = 'fm-route-points';
+
+const COLORIZE = 'fm-route-colorize';
+
+const ISOCHRONES = 'fm-route-isochrones';
+
+const MILESTONES = 'fm-route-milestones';
 
 const START_COLOR = '#409a40';
 
@@ -191,6 +211,94 @@ export function MaplibreRoutePlannerResult(): ReactElement {
 
   const alternative = alternatives[activeAlternativeIndex];
 
+  const zoom = useAppSelector((state) => state.map.zoom);
+
+  const colorizeBy = useRouteColorizeMode();
+
+  const renderGeojson = useAppSelector(
+    (state) => state.routePlanner.renderGeojson,
+  );
+
+  const isochrones = useAppSelector((state) => state.routePlanner.isochrones);
+
+  const milestonesMode = useAppSelector(
+    (state) => state.routePlanner.milestones,
+  );
+
+  const activeColorizer = colorizeBy ? colorizers[colorizeBy] : null;
+
+  // Only the active alternative, from the densified line once an elevation
+  // mode has it; the casing shows as its edges.
+  const colorizeFeatures = useMemo(
+    () =>
+      activeColorizer
+        ? routeColorizeFeatures(
+            alternative,
+            colorizeGeometrySource(activeColorizer, renderGeojson),
+          )
+        : [],
+    [activeColorizer, renderGeojson, alternative],
+  );
+
+  const colorizedPositions = useZoomColorize(
+    activeColorizer,
+    colorizeFeatures,
+    zoom,
+  );
+
+  const colorized = useMemo(
+    () =>
+      activeColorizer
+        ? colorizedRuns(colorizedPositions, activeColorizer.palette)
+        : null,
+    [activeColorizer, colorizedPositions],
+  );
+
+  // Until there is something colored (elevation still loading), the plain line
+  // stays rather than flashing blank.
+  const showColorized = Boolean(
+    colorized && (colorized.runs.length || colorized.noData.features.length),
+  );
+
+  const isochroneData = useMemo(
+    (): FeatureCollection | null =>
+      isochrones && {
+        type: 'FeatureCollection',
+        features: isochrones.map((isochrone) => {
+          const bucket = Number(isochrone.properties?.['bucket']);
+
+          return {
+            ...isochrone,
+            properties: {
+              color: isochroneColor(bucket, isochrones.length),
+              // Only the outermost ring is filled; the inner ones would stack
+              // their fills into an opaque blob.
+              filled: bucket === isochrones.length - 1,
+            },
+          };
+        }),
+      },
+    [isochrones],
+  );
+
+  const milestones = useMemo(
+    (): PointCollection => ({
+      type: 'FeatureCollection',
+      features: routeMilestones(alternative, milestonesMode, zoom).map(
+        (milestone, i) => ({
+          ...milestone,
+          properties: {
+            id: String(i),
+            shape: 'none',
+            labelMode: 'permanent',
+            labelText: String(milestone.properties.label),
+          },
+        }),
+      ),
+    }),
+    [alternative, milestonesMode, zoom],
+  );
+
   // A map click sets the point being picked, as in Leaflet.
   useEffect(() => {
     if (!map || window.fmEmbedded || tool !== 'route-planner') {
@@ -311,10 +419,13 @@ export function MaplibreRoutePlannerResult(): ReactElement {
 
   const [labelHovered, setLabelHovered] = useState(false);
 
-  useTerrainRestyle(
-    LINES,
-    JSON.stringify([lineWidth, lineOpacity, featuresOpacity]),
-  );
+  const restyleKey = JSON.stringify([lineWidth, lineOpacity, featuresOpacity]);
+
+  useTerrainRestyle(LINES, restyleKey);
+
+  useTerrainRestyle(ISOCHRONES, restyleKey);
+
+  useTerrainRestyle(`${COLORIZE}/no-data`, restyleKey);
 
   const handleLineClick = (id: string) => {
     const [alt = 0, leg = 0] = id.split('/').map(Number);
@@ -449,7 +560,17 @@ export function MaplibreRoutePlannerResult(): ReactElement {
           source={LINES}
           type="line"
           beforeId={SLOTS.lines}
-          filter={isLine}
+          // The colorized line stands for the active one's, but where routing
+          // failed: those metres it leaves unpainted.
+          filter={
+            showColorized
+              ? [
+                  'all',
+                  isLine,
+                  ['any', ['!', ['get', 'active']], ['get', 'error']],
+                ]
+              : isLine
+          }
           layout={{
             'line-cap': 'round',
             'line-join': 'round',
@@ -482,6 +603,71 @@ export function MaplibreRoutePlannerResult(): ReactElement {
           }}
         />
       </PointsOverlay>
+
+      {isochroneData && (
+        <Source id={ISOCHRONES} type="geojson" data={isochroneData}>
+          <Layer
+            id={`${ISOCHRONES}/fill`}
+            type="fill"
+            beforeId={SLOTS.lines}
+            filter={['get', 'filled']}
+            paint={{
+              'fill-color': ['get', 'color'],
+              'fill-opacity': ISOCHRONE_FILL_OPACITY * opacity,
+            }}
+          />
+
+          <Layer
+            id={`${ISOCHRONES}/line`}
+            type="line"
+            beforeId={SLOTS.lines}
+            paint={{
+              'line-color': ['get', 'color'],
+              'line-width': lineWidth,
+              'line-opacity': opacity,
+            }}
+          />
+        </Source>
+      )}
+
+      {colorized && showColorized && (
+        <Source
+          id={`${COLORIZE}/no-data`}
+          type="geojson"
+          data={colorized.noData}
+        >
+          <Layer
+            id={`${COLORIZE}/no-data`}
+            type="line"
+            beforeId={SLOTS.lines}
+            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{
+              'line-color': NO_DATA_COLOR,
+              'line-width': Math.max(1, lineWidth - 2),
+              'line-opacity': NO_DATA_OPACITY * opacity,
+            }}
+          />
+        </Source>
+      )}
+
+      {colorized?.runs.map((run) => (
+        <ColorizedRunLayer
+          key={run.index}
+          id={`${COLORIZE}/${run.index}`}
+          run={run}
+          width={lineWidth}
+          opacity={opacity}
+        />
+      ))}
+
+      {milestones.features.length > 0 && (
+        <PointsOverlay
+          id={MILESTONES}
+          data={milestones}
+          interactive={false}
+          onClick={ignoreClick}
+        />
+      )}
 
       <PointsOverlay
         id={POINTS}

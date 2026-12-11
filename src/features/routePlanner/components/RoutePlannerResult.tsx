@@ -30,10 +30,7 @@ import {
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import { transportTypeDefs } from '@shared/transportTypeDefs.js';
-import { along } from '@turf/along';
-import { lineString } from '@turf/helpers';
-import { length } from '@turf/length';
-import type { Feature, LineString, Point } from 'geojson';
+import type { Feature, LineString } from 'geojson';
 import type {
   DragEndEvent,
   LatLng,
@@ -73,6 +70,7 @@ import {
   type StepCoordinate,
 } from '../model/actions.js';
 import { ISOCHRONE_FILL_OPACITY, isochroneColor } from '../model/isochrones.js';
+import { routeMilestones } from '../model/milestones.js';
 import { routeColorizeFeatures } from '../model/pathDetails.js';
 import { directLegsSelector } from '../model/reducer.js';
 import {
@@ -82,7 +80,6 @@ import {
   stopNumber,
 } from '../model/routeColors.js';
 import { pointFigures, summaryFigures } from '../model/routeFigures.js';
-import { alternativeCoordinates } from '../model/routeGeometry.js';
 import { isShaping, stretchBounds } from '../model/shaping.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
 import { RouteHoverMarker } from './RouteHoverMarker.js';
@@ -254,82 +251,15 @@ export function RoutePlannerResult(): ReactElement {
     ),
   );
 
-  const milestones = useMemo(() => {
-    if (!milestonesMode || !alternatives[activeAlternativeIndex]) {
-      return [];
-    }
-
-    const coordinates = alternativeCoordinates(
-      alternatives[activeAlternativeIndex],
-    );
-
-    // a route between identical points has no line to mark
-    if (coordinates.length < 2) {
-      return [];
-    }
-
-    const line = lineString(coordinates);
-
-    const len = length(line);
-
-    if (len <= 0) {
-      return [];
-    }
-
-    const milestones: Feature<Point>[] = [];
-
-    if (milestonesMode === 'abs') {
-      const step =
-        zoom > 13
-          ? 1
-          : zoom > 12
-            ? 2
-            : zoom > 10
-              ? 5
-              : zoom > 9
-                ? 10
-                : zoom > 8
-                  ? 20
-                  : zoom > 7
-                    ? 25
-                    : 50;
-
-      for (let d = step; d < len; d += step) {
-        const milestone = along(line, d);
-
-        milestone.properties = { label: d };
-
-        milestones.push(milestone);
-      }
-    } else {
-      const pxLen = (len * 2 ** zoom) / 1000;
-
-      const q = 50;
-
-      const steps =
-        pxLen < q
-          ? pctSeq(50)
-          : pxLen < q * 2
-            ? pctSeq(25)
-            : pxLen < q * 5
-              ? pctSeq(10)
-              : pxLen < q * 10
-                ? pctSeq(5)
-                : pxLen < q * 25
-                  ? pctSeq(2)
-                  : pctSeq(1);
-
-      for (const pct of steps) {
-        const milestone = along(line, (len / 100) * pct);
-
-        milestone.properties = { label: pct };
-
-        milestones.push(milestone);
-      }
-    }
-
-    return milestones;
-  }, [activeAlternativeIndex, alternatives, zoom, milestonesMode]);
+  const milestones = useMemo(
+    () =>
+      routeMilestones(
+        alternatives[activeAlternativeIndex],
+        milestonesMode,
+        zoom,
+      ),
+    [activeAlternativeIndex, alternatives, zoom, milestonesMode],
+  );
 
   const getPointDetails = useCallback(
     (i: number) =>
@@ -1013,16 +943,6 @@ export function RoutePlannerResult(): ReactElement {
 
 function reverse(c: StepCoordinate) {
   return [c[1], c[0]] as [number, number];
-}
-
-function pctSeq(step: number) {
-  const arr: number[] = [];
-
-  for (let n = step; n < 100; n += step) {
-    arr.push(n);
-  }
-
-  return arr;
 }
 
 function bringToFront(ele: LPolyline) {

@@ -1,6 +1,7 @@
 import { selectFeature } from '@app/store/actions.js';
 import { selectingModeSelector } from '@app/store/selectors.js';
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
+import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
 import { markerImageId } from '@features/map/maplibre/overlays/markerImages.js';
 import {
   type PointCollection,
@@ -13,10 +14,7 @@ import {
   NO_DATA_COLOR,
   NO_DATA_OPACITY,
 } from '@shared/colorizers/colorize.js';
-import {
-  type ColorizedRun,
-  colorizedRuns,
-} from '@shared/colorizers/colorizedRuns.js';
+import { colorizedRuns } from '@shared/colorizers/colorizedRuns.js';
 import { colorizers } from '@shared/colorizers/index.js';
 import { useUnlockedColorizingMode } from '@shared/colorizers/premiumColorize.js';
 import { useZoomColorize } from '@shared/colorizers/useZoomColorize.js';
@@ -471,42 +469,11 @@ export default function MaplibreDataViewerResult({
           key={run.index}
           id={`${COLORIZE_SOURCE}/${run.index}`}
           run={run}
+          // The hotline's weight.
+          width={6}
           opacity={featuresOpacity}
         />
       ))}
     </>
-  );
-}
-
-/**
- * A colorized run, a source and layer of its own: `line-gradient` is one per
- * layer, measured along each line by `line-progress`.
- */
-function ColorizedRunLayer({
-  id,
-  run,
-  opacity,
-}: {
-  id: string;
-  run: ColorizedRun;
-  opacity: number;
-}): ReactElement {
-  useTerrainRestyle(id, String(opacity));
-
-  return (
-    <Source id={id} type="geojson" data={run.line} lineMetrics>
-      <Layer
-        id={id}
-        type="line"
-        beforeId={SLOTS.lines}
-        layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-        paint={{
-          'line-gradient': run.gradient,
-          // The hotline's weight.
-          'line-width': 6,
-          'line-opacity': opacity,
-        }}
-      />
-    </Source>
   );
 }
