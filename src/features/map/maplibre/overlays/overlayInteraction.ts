@@ -5,6 +5,25 @@ import { useEffect, useRef } from 'react';
 /** The overlay layers that take clicks now. */
 const interactiveLayers = new Set<string>();
 
+/** The overlay layers hovered or clicked now, of every overlay. */
+const pointerLayers = new Set<string>();
+
+/**
+ * The topmost of the layers under the point: MapLibre fires each overlay's
+ * listener where layers overlap, Leaflet only the top one's.
+ */
+function topmostLayer(
+  map: RawMap,
+  point: PointLike,
+  among: Set<string>,
+): string | undefined {
+  const layers = [...among].filter((id) => map.getLayer(id));
+
+  return layers.length
+    ? map.queryRenderedFeatures(point, { layers })[0]?.layer.id
+    : undefined;
+}
+
 /**
  * Whether a click here lands on a feature that takes it, which a click on the
  * map itself (deselecting, a tool's point) must then leave alone: Leaflet stops
@@ -73,15 +92,23 @@ export function useOverlayInteraction({
       }
     };
 
-    const onMove = (e: MapLayerMouseEvent) => {
-      const id = e.features?.[0]?.id;
+    // A click passes a hover-only overlay lying over a clickable one.
+    const topFeature = (e: MapLayerMouseEvent, among: Set<string>) => {
+      const top = topmostLayer(map, e.point, among);
 
-      if (id !== hovered) {
-        setHovered(id);
+      return e.features?.find((feature) => feature.layer.id === top);
+    };
+
+    const onMove = (e: MapLayerMouseEvent) => {
+      const feature = topFeature(e, pointerLayers);
+
+      if (feature?.id !== hovered) {
+        setHovered(feature?.id);
       }
 
-      // The hand only where the click is the feature's, not a tool's.
-      if (clickable) {
+      // The hand only where the click is the feature's, not a tool's; left to
+      // the overlay on top where another lies over this one.
+      if (clickable && feature) {
         map.getCanvas().style.cursor = 'pointer';
       }
     };
@@ -97,19 +124,28 @@ export function useOverlayInteraction({
     // Hovered by the tap too, so a touch screen shows its label, as Leaflet
     // opens a tooltip on click.
     const onLayerClick = (e: MapLayerMouseEvent) => {
-      const feature = e.features?.[0];
+      const feature = topFeature(
+        e,
+        clickable ? interactiveLayers : pointerLayers,
+      );
 
-      setHovered(feature?.id);
+      if (!feature) {
+        return;
+      }
 
-      const id = feature?.properties?.['id'];
+      setHovered(feature.id);
+
+      const id = feature.properties?.['id'];
 
       if (clickable && typeof id === 'string') {
         onClickRef.current(id);
       }
     };
 
-    if (clickable) {
-      for (const id of ids) {
+    for (const id of ids) {
+      pointerLayers.add(id);
+
+      if (clickable) {
         interactiveLayers.add(id);
       }
     }
@@ -123,6 +159,8 @@ export function useOverlayInteraction({
     return () => {
       for (const id of ids) {
         interactiveLayers.delete(id);
+
+        pointerLayers.delete(id);
       }
 
       map.off('mousemove', ids, onMove);

@@ -32,7 +32,10 @@ describe('objectFeatures', () => {
   it('places each object with its id, image and label', () => {
     const [feature] = objectFeatures([peak], options).features;
 
-    expect(feature?.geometry.coordinates).toEqual([19.6, 48.9]);
+    expect(feature?.geometry).toEqual({
+      type: 'Point',
+      coordinates: [19.6, 48.9],
+    });
 
     expect(feature?.properties).toMatchObject({
       id: 'osm:node:1',

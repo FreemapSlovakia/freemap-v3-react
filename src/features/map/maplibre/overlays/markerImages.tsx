@@ -13,8 +13,11 @@ const PREFIX = 'fm-marker:';
 // Room around the marker's box for the halo ring stroked outside its shape.
 const PAD = 4;
 
-/** The marker shapes a symbol layer offsets its images for. */
-export type MarkerShapeName = 'pin' | 'round' | 'handle';
+/**
+ * The marker shapes a symbol layer offsets its images for; `none` for a label
+ * on its point alone, as a line's or an area's.
+ */
+export type MarkerShapeName = 'pin' | 'round' | 'handle' | 'none';
 
 export const shapeNameOf = (
   markerType: MarkerIconProps['markerType'],
@@ -62,6 +65,8 @@ export const byShape = (
   ['literal', value('round')],
   'handle',
   ['literal', value('handle')],
+  'none',
+  ['literal', value('none')],
   ['literal', value('pin')],
 ];
 
@@ -70,6 +75,10 @@ export const byShape = (
  * the point.
  */
 export const markerIconOffset = byShape((name) => {
+  if (name === 'none') {
+    return [0, 0];
+  }
+
   const [x, y] = SHAPE_OF[name].anchor;
 
   return [-(x + PAD), -(y + PAD)];
@@ -77,7 +86,7 @@ export const markerIconOffset = byShape((name) => {
 
 /** Where a label hangs from the point, in pixels, by the feature's `shape`. */
 export function labelAnchorOf(name: MarkerShapeName): [number, number] {
-  return SHAPE_OF[name].labelAnchor;
+  return name === 'none' ? [0, 0] : SHAPE_OF[name].labelAnchor;
 }
 
 const rasters = new Map<string, Promise<Raster>>();

@@ -1,5 +1,6 @@
 import { ensureSvgImage } from '@features/map/maplibre/overlays/rasterizeSvg.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
 import { beamSvg } from '@shared/beamIcon.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { Layer, Source, useMap } from '@vis.gl/react-maplibre';
@@ -30,6 +31,8 @@ export function MaplibreLocationResult(): ReactElement | null {
   const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
 
   const opacity = useFixOpacity(gpsLocation?.at ?? null) * featuresOpacity;
+
+  useTerrainRestyle('fm-location', String(opacity));
 
   // 5° steps bound the number of beam images the map ever holds.
   const spread =

@@ -3,12 +3,18 @@ import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useBsTheme } from '@shared/hooks/useBsTheme.js';
 import type { LabelTooltipMode } from '@shared/labelVisibility.js';
 import { Layer, Source, useMap } from '@vis.gl/react-maplibre';
-import type { FeatureCollection, Point } from 'geojson';
+import type { FeatureCollection, Geometry } from 'geojson';
 import type {
   ExpressionSpecification,
   SymbolLayerSpecification,
 } from 'maplibre-gl';
-import { type ReactElement, useEffect, useMemo, useState } from 'react';
+import {
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import {
   ensureLabelBox,
   LABEL_FONT,
@@ -27,10 +33,13 @@ import { useOverlayInteraction } from './overlayInteraction.js';
 import { SLOTS } from './slots.js';
 
 export type PointProps = {
-  /** Unique in the collection: hover state and clicks go by it. */
+  /**
+   * Hover state and clicks go by it; the features of one thing (a line and its
+   * label) share it, and so their hover.
+   */
   id: string;
-  /** `markerImageId`. */
-  icon: string;
+  /** `markerImageId`; unset for a label alone or a line or an area. */
+  icon?: string;
   shape: MarkerShapeName;
   /** Its label placed before the others where they collide. */
   selected?: boolean;
@@ -44,7 +53,8 @@ export type PointProps = {
   labelText?: string;
 };
 
-export type PointCollection = FeatureCollection<Point, PointProps>;
+/** Points with markers or labels; lines and areas for the `children` to draw. */
+export type PointCollection = FeatureCollection<Geometry, PointProps>;
 
 const EMPTY: PointCollection = { type: 'FeatureCollection', features: [] };
 
@@ -55,7 +65,13 @@ type Props = {
   /** Clicks taken (`selectingModeSelector`); hover labels show regardless. */
   interactive: boolean;
   onClick: (id: string) => void;
+  /** More layers of this source, as the lines and areas'. */
+  children?: ReactNode;
+  /** Those of them hovered and clicked as the markers are. */
+  hitLayers?: string[];
 };
+
+const isPoint: ExpressionSpecification = ['==', ['geometry-type'], 'Point'];
 
 /** A label boxed like Leaflet's tooltip above its marker. */
 const labelLayout = (labelBox: string): SymbolLayerSpecification['layout'] => ({
@@ -90,6 +106,8 @@ export function PointsOverlay({
   data,
   interactive,
   onClick,
+  children,
+  hitLayers = [],
 }: Props): ReactElement {
   const map = useMap().current?.getMap();
 
@@ -116,7 +134,7 @@ export function PointsOverlay({
 
     void ensureMarkerImages(
       map,
-      data.features.map((feature) => feature.properties.icon),
+      data.features.flatMap((feature) => feature.properties.icon ?? []),
     ).then(() => {
       if (current) {
         setShown(data);
@@ -136,7 +154,7 @@ export function PointsOverlay({
   );
 
   useOverlayInteraction({
-    layers: [markersId],
+    layers: [markersId, ...hitLayers],
     source: id,
     hoverable,
     clickable: interactive,
@@ -156,6 +174,7 @@ export function PointsOverlay({
         id={markersId}
         type="symbol"
         beforeId={SLOTS.points}
+        filter={['all', isPoint, ['to-boolean', ['get', 'icon']]]}
         layout={{
           'icon-image': ['get', 'icon'],
           'icon-anchor': 'top-left',
@@ -175,7 +194,7 @@ export function PointsOverlay({
           id={`${id}/labels`}
           type="symbol"
           beforeId={SLOTS.labels}
-          filter={['==', ['get', 'labelMode'], 'permanent']}
+          filter={['all', isPoint, ['==', ['get', 'labelMode'], 'permanent']]}
           layout={{
             ...labelLayout(labelBox),
             'icon-padding': LABEL_ICON_PADDING,
@@ -201,7 +220,7 @@ export function PointsOverlay({
           id={`${id}/hover-labels`}
           type="symbol"
           beforeId={SLOTS.labels}
-          filter={['has', 'labelMode']}
+          filter={['all', isPoint, ['to-boolean', ['get', 'labelMode']]]}
           layout={{
             ...labelLayout(labelBox),
             'text-allow-overlap': true,
@@ -216,6 +235,8 @@ export function PointsOverlay({
           }}
         />
       )}
+
+      {children}
     </Source>
   );
 }

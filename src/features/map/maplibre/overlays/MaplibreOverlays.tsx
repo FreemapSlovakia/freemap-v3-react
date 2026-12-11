@@ -2,6 +2,7 @@ import { selectFeature } from '@app/store/actions.js';
 import { selectingModeSelector } from '@app/store/selectors.js';
 import { MaplibreLocationResult } from '@features/location/components/MaplibreLocationResult.js';
 import { MaplibreObjectsResult } from '@features/objects/components/MaplibreObjectsResult.js';
+import { MaplibreSearchResults } from '@features/search/components/MaplibreSearchResults.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useMap } from '@vis.gl/react-maplibre';
 import type { MapMouseEvent } from 'maplibre-gl';
@@ -75,6 +76,8 @@ export function MaplibreOverlays(): ReactElement {
   return (
     <>
       {showResults && hasObjects && <MaplibreObjectsResult />}
+
+      {showResults && <MaplibreSearchResults />}
 
       {/* Outside the results, as in Leaflet: the features opacity fades it. */}
       <MaplibreLocationResult />

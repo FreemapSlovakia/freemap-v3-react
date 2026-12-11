@@ -1,0 +1,45 @@
+import { useMap } from '@vis.gl/react-maplibre';
+import { useEffect } from 'react';
+
+const RESTYLE_ID = '__fm_restyle';
+
+/** MapLibre's default paint transition, and a frame to spare. */
+const EASED = 350;
+
+let restyles = 0;
+
+/**
+ * Redraws a source's lines and areas draped over terrain when their style
+ * changes: MapLibre redraws those textures on a change of the source's data or
+ * feature state alone, not of a layer's paint, so a dummy feature state is
+ * touched — again once the paint has eased to its new value, the first redraw
+ * catching its start. `styleKey` is anything that changes with the style.
+ *
+ * TODO: drop once https://github.com/maplibre/maplibre-gl-js/issues/3001 is fixed.
+ */
+export function useTerrainRestyle(source: string, styleKey: string): void {
+  const map = useMap().current?.getMap();
+
+  useEffect(() => {
+    if (!map) {
+      return;
+    }
+
+    const restyle = () => {
+      if (map.getTerrain() && map.getSource(source)) {
+        map.setFeatureState(
+          { source, id: RESTYLE_ID },
+          { restyle: ++restyles },
+        );
+      }
+    };
+
+    restyle();
+
+    const timer = window.setTimeout(restyle, EASED);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [map, source, styleKey]);
+}
