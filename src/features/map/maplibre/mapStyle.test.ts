@@ -77,6 +77,24 @@ const style: StyleSpecification = {
 const styles = { 'https://v/style.json': style };
 
 describe('buildMapStyle', () => {
+  it('samples a pixel-exact raster smoothly where its last tiles are enlarged', () => {
+    const style = buildMapStyle(
+      [raster('O')],
+      {},
+      {
+        ...options,
+        offset: 0.19,
+        resampling: 'nearest',
+      },
+    );
+
+    expect(
+      style.layers.find((l) => l.id === 'O')?.paint?.[
+        'raster-resampling' as never
+      ],
+    ).toEqual(['step', ['zoom'], 'nearest', 18.69, 'linear']);
+  });
+
   it('ends with the slots features are drawn under, halo lowest', () => {
     const out = buildMapStyle([raster('X')], {}, options);
 

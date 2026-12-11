@@ -148,7 +148,21 @@ export function buildMapStyle(
           'raster-opacity': layer.opacity,
           'raster-brightness-min': brightness[0],
           'raster-brightness-max': brightness[1],
-          'raster-resampling': resampling,
+          'raster-resampling':
+            resampling === 'nearest'
+              ? // Smooth where the last level's tiles are enlarged, which
+                // nearest would draw as blocks.
+                [
+                  'step',
+                  ['zoom'],
+                  'nearest',
+                  toMaplibreZoom(
+                    layer.maxzoom - Math.log2(256 / layer.tileSize) + 0.5,
+                    offset,
+                  ),
+                  'linear',
+                ]
+              : resampling,
         },
       });
 
