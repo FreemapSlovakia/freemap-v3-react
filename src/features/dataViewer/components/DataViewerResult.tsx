@@ -2,7 +2,6 @@ import { selectFeature } from '@app/store/actions.js';
 import { selectingModeSelector } from '@app/store/selectors.js';
 import { setUrlUpdatingEnabled } from '@app/url/urlUpdating.js';
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
-import type { DrawingStyle } from '@features/drawing/model/reducers/drawingSettingsReducer.js';
 import { FEATURES_PANE_CLASS } from '@features/map/hooks/featuresPane.js';
 import { splitColorAlpha } from '@shared/colorAlpha.js';
 import {
@@ -20,7 +19,6 @@ import { RichMarker } from '@shared/components/RichMarker.js';
 import { formatDistance } from '@shared/distanceFormatter.js';
 import { useIconContentProps } from '@shared/drawingIcons.js';
 import { featureLabel } from '@shared/featureProperties.js';
-import { cumulativeDistances } from '@shared/geoutils.js';
 import {
   HALO_COLOR,
   HALO_PANE,
@@ -39,14 +37,7 @@ import {
   lineStyleFromProperties,
   pointStyleFromProperties,
 } from '@shared/styleFromProperties.js';
-import { flatten } from '@turf/flatten';
-import type {
-  Feature,
-  FeatureCollection,
-  GeoJsonProperties,
-  Geometry,
-  Position,
-} from 'geojson';
+import type { FeatureCollection, Position } from 'geojson';
 import {
   type DragEndEvent,
   type LatLngLiteral,
@@ -69,6 +60,7 @@ import { useStartFinishPoints } from '../hooks/useStartFinishPoints.js';
 import { useTrackJoin } from '../hooks/useTrackJoin.js';
 import { useTrackSplit } from '../hooks/useTrackSplit.js';
 import { dataViewerMoveVertex } from '../model/actions.js';
+import { lineEntries, polygonAndPointEntries } from '../model/renderEntries.js';
 import { featureCategoryColors } from '../propertyColorize.js';
 import { trackLineParts } from '../trackLineParts.js';
 import { editableParts } from '../vertexEditing.js';
@@ -92,12 +84,6 @@ const TAIL_HALO = { ...HALO_OPTIONS, color: SECOND_SELECTION_COLOR };
 // so it needs an outline of its own to stay legible over the map.
 const CASING = { ...HALO_OPTIONS, color: HALO_COLOR };
 
-// Fallback fill opacity, used only when no fill color is resolvable at all
-// (e.g. the user cleared drawingFillColor). Passing an explicit number is
-// required: Leaflet's `setOptions` copies `fillOpacity: undefined` over its own
-// 0.2 default, which renders the fill fully opaque.
-const defaultFillOpacity = 0.2;
-
 const revisions = new WeakMap<object, number>();
 
 let lastRevision = 0;
@@ -113,42 +99,6 @@ function revisionOf(object: object): number {
   }
 
   return revision;
-}
-
-/** One drawn ring set of a polygon feature, in the style it is drawn with. */
-function polygonEntry(
-  feature: Feature,
-  // [outerRing, ...holes], which Leaflet's Polygon renders as positions.
-  coordinates: Position[][],
-  featureIndex: number,
-  defaultStyle: DrawingStyle,
-) {
-  const style = lineStyleFromProperties(feature.properties, true);
-
-  const stroke = splitColorAlpha(style.color ?? defaultStyle.color);
-
-  // With no explicit fill, fall back to the default fill so an unstyled
-  // imported polygon looks semitransparent rather than a solid blob.
-  const fillSpec = style.fillColor ?? defaultStyle.fillColor;
-
-  const fill = splitColorAlpha(fillSpec ?? style.color ?? defaultStyle.color);
-
-  return {
-    featureIndex,
-    positions: coordinates.map((ring) =>
-      ring.map(([lng, lat]) => ({ lat: lat!, lng: lng! })),
-    ),
-    style: {
-      strokeColor: stroke.color,
-      strokeOpacity: stroke.opacity,
-      fillColor: fill.color,
-      fillOpacity: fillSpec ? fill.opacity : defaultFillOpacity,
-      width: style.width ?? defaultStyle.width,
-      dashArray: style.dashArray ?? defaultStyle.dashArray,
-      lineCap: style.lineCap ?? defaultStyle.lineCap,
-      lineJoin: style.lineJoin ?? defaultStyle.lineJoin,
-    },
-  };
 }
 
 export default function DataViewerResult({
@@ -297,131 +247,33 @@ export default function DataViewerResult({
     return feature ? revisionOf(feature) : 0;
   };
 
-  // Flatten line-like features into per-segment render entries, keeping each
-  // segment's source feature index so a click selects that whole track and the
-  // selected one is highlighted (a `MultiLineString` is one track over several
-  // segments). Memoized so it doesn't re-traverse every coordinate on unrelated
+  // Memoized so it doesn't re-traverse every coordinate on unrelated
   // re-renders (zoom, selection, …).
   const features = useMemo(
     () =>
-      trackGeojson.features.flatMap((feature, featureIndex) => {
-        // A collection's lines too, as the polygons and points below open it.
-        const segments = lineCoordinates(feature.geometry);
-
-        if (segments.length === 0) {
-          return [];
-        }
-
-        // A permanent label goes on the longest segment only, not a stray
-        // fragment; a hover label stays on every segment.
-        const lengths =
-          segments.length > 1
-            ? segments.map((s) => cumulativeDistances(s).at(-1) ?? 0)
-            : [0];
-
-        const labelledIndex = lengths.indexOf(Math.max(...lengths));
-
-        return segments.map((coords, segmentIndex) => {
-          const closed =
-            coords.length > 2 &&
-            coords[0]![0] === coords.at(-1)![0] &&
-            coords[0]![1] === coords.at(-1)![1];
-
-          const style = lineStyleFromProperties(feature.properties, closed);
-
-          const stroke = splitColorAlpha(style.color ?? defaultStyle.color);
-
-          // Same default-fill treatment as native polygons below (ignored for
-          // lines, which render as unfilled Polylines).
-          const fillSpec = style.fillColor ?? defaultStyle.fillColor;
-
-          const fill = splitColorAlpha(
-            fillSpec ?? style.color ?? defaultStyle.color,
-          );
-
-          const category = featureColors?.[featureIndex];
-
-          return {
-            featureIndex,
-            labelled: segmentIndex === labelledIndex,
-            lineData: coords.map(([lng, lat]) => ({ lat: lat!, lng: lng! })),
-            style: {
-              type: style.type === 'polygon' ? 'polygon' : 'line',
-              strokeColor: category ?? stroke.color,
-              strokeOpacity: stroke.opacity,
-              fillColor: category ?? fill.color,
-              fillOpacity: fillSpec ? fill.opacity : defaultFillOpacity,
-              width: style.width ?? defaultStyle.width,
-              dashArray: style.dashArray ?? defaultStyle.dashArray,
-              lineCap: style.lineCap ?? defaultStyle.lineCap,
-              lineJoin: style.lineJoin ?? defaultStyle.lineJoin,
-            },
-          };
-        });
-      }),
+      lineEntries(trackGeojson, defaultStyle, featureColors).map((entry) => ({
+        ...entry,
+        lineData: entry.coords.map(([lng, lat]) => ({ lat: lat!, lng: lng! })),
+      })),
     [trackGeojson, defaultStyle, featureColors],
   );
 
-  // Native GeoJSON Polygon geometry (e.g. an imported .geojson) and standalone
-  // points (GPX `<wpt>`), in one pass: `flatten` splits Multi* and opens a
-  // GeometryCollection, and the source feature index rides along so a click
-  // selects the whole feature a part came from.
   const [polygons, points] = useMemo(() => {
-    const polygons: (ReturnType<typeof polygonEntry> & {
-      editable: boolean;
-    })[] = [];
+    const [polygons, points] = polygonAndPointEntries(
+      trackGeojson,
+      defaultStyle,
+      featureColors,
+    );
 
-    const points: {
-      lat: number;
-      lon: number;
-      featureIndex: number;
-      properties: GeoJsonProperties;
-      /** A point of its own rather than one of a multi-point. */
-      movable: boolean;
-    }[] = [];
-
-    for (const [featureIndex, feature] of trackGeojson.features.entries()) {
-      for (const part of flatten(feature).features) {
-        const geom = part.geometry;
-
-        if (geom.type === 'Point') {
-          points.push({
-            lat: geom.coordinates[1]!,
-            lon: geom.coordinates[0]!,
-            featureIndex,
-            properties: feature.properties,
-            movable: feature.geometry.type === 'Point',
-          });
-
-          continue;
-        }
-
-        if (geom.type === 'Polygon') {
-          const entry = polygonEntry(
-            feature,
-            geom.coordinates,
-            featureIndex,
-            defaultStyle,
-          );
-
-          const category = featureColors?.[featureIndex];
-
-          polygons.push({
-            ...entry,
-            ...(category && {
-              style: {
-                ...entry.style,
-                strokeColor: category,
-                fillColor: category,
-              },
-            }),
-            editable: feature.geometry.type === 'Polygon',
-          });
-        }
-      }
-    }
-
-    return [polygons, points] as const;
+    return [
+      polygons.map((entry) => ({
+        ...entry,
+        positions: entry.rings.map((ring) =>
+          ring.map(([lng, lat]) => ({ lat: lat!, lng: lng! })),
+        ),
+      })),
+      points,
+    ] as const;
   }, [trackGeojson, defaultStyle, featureColors]);
 
   // Width comes from the feature properties alone, so every segment of the
@@ -953,23 +805,6 @@ export default function DataViewerResult({
       ))}
     </>
   );
-}
-
-/** The line segments a geometry draws, a collection's members' included. */
-function lineCoordinates(geometry: Geometry | null): Position[][] {
-  switch (geometry?.type) {
-    case 'LineString':
-      return [geometry.coordinates];
-
-    case 'MultiLineString':
-      return geometry.coordinates;
-
-    case 'GeometryCollection':
-      return geometry.geometries.flatMap(lineCoordinates);
-
-    default:
-      return [];
-  }
 }
 
 function WaypointMarker({

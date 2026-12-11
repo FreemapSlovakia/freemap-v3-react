@@ -742,6 +742,46 @@ export function useIconContentProps(icon: string | undefined) {
   // the marker icon on unrelated re-renders / mid-drag.
   const iconSvg = useMemo(() => faDef && faIconToSvg(faDef), [faDef]);
 
+  return contentPropsOf(spec, iconSvg);
+}
+
+/**
+ * `useIconContentProps` for many icons at once, outside a component: a Font
+ * Awesome one only once `useFaIconsLoaded` says the set has `loaded`, which a
+ * memo calling this must depend on.
+ */
+export function iconContentProps(icon: string | undefined, loaded: boolean) {
+  const spec = parseIconSpec(icon);
+
+  const faDef =
+    loaded && spec?.kind === 'fa' ? iconCache.get(spec.name) : undefined;
+
+  return contentPropsOf(spec, faDef && faIconToSvg(faDef));
+}
+
+/** Whether the Font Awesome set has loaded, loading it once `needed`. */
+export function useFaIconsLoaded(needed: boolean): boolean {
+  const loaded = useSyncExternalStore(
+    subscribeIconsLoaded,
+    () => iconsLoaded,
+    () => iconsLoaded,
+  );
+
+  useEffect(() => {
+    if (needed && !loaded) {
+      loadAllIcons().catch((err) => {
+        console.warn('Error loading icons:', err);
+      });
+    }
+  }, [needed, loaded]);
+
+  return loaded;
+}
+
+function contentPropsOf(
+  spec: ReturnType<typeof parseIconSpec>,
+  iconSvg: IconSvg | undefined,
+) {
   return spec?.kind === 'poi'
     ? // An icon that isn't there resolves to nothing, so a caller that falls
       // back on empty content still gets its fallback rather than a bare marker.

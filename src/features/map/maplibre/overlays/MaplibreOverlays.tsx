@@ -2,6 +2,7 @@ import { selectFeature } from '@app/store/actions.js';
 import { selectingModeSelector } from '@app/store/selectors.js';
 import MaplibreChangesetDiffResult from '@features/changesets/components/MaplibreChangesetDiffResult.js';
 import { MaplibreChangesetsResult } from '@features/changesets/components/MaplibreChangesetsResult.js';
+import MaplibreDataViewerResult from '@features/dataViewer/components/MaplibreDataViewerResult.js';
 import { MaplibreEventsLayer } from '@features/events/components/MaplibreEventsLayer.js';
 import { MaplibreLocationResult } from '@features/location/components/MaplibreLocationResult.js';
 import { MaplibreObjectsResult } from '@features/objects/components/MaplibreObjectsResult.js';
@@ -33,6 +34,12 @@ export function MaplibreOverlays(): ReactElement {
 
   const hasChangesetDiff = useAppSelector((state) =>
     Boolean(state.changesetInspector.inspected?.diff),
+  );
+
+  // The densified copy, as Leaflet's `Results` draws it.
+  const trackGeojson = useAppSelector(
+    (state) =>
+      state.trackViewer.renderTrackGeojson ?? state.trackViewer.trackGeojson,
   );
 
   // A layer of its own (`n`), drawn while on, as Leaflet's `Layers` mounts it.
@@ -88,6 +95,10 @@ export function MaplibreOverlays(): ReactElement {
   return (
     <>
       {showResults && hasObjects && <MaplibreObjectsResult />}
+
+      {showResults && trackGeojson && (
+        <MaplibreDataViewerResult trackGeojson={trackGeojson} />
+      )}
 
       {showResults && <MaplibreSearchResults />}
 
