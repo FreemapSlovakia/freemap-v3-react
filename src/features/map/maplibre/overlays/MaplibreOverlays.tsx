@@ -1,5 +1,6 @@
 import { selectFeature } from '@app/store/actions.js';
 import { selectingModeSelector } from '@app/store/selectors.js';
+import { MaplibreLocationResult } from '@features/location/components/MaplibreLocationResult.js';
 import { MaplibreObjectsResult } from '@features/objects/components/MaplibreObjectsResult.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useMap } from '@vis.gl/react-maplibre';
@@ -9,6 +10,7 @@ import { useDispatch } from 'react-redux';
 import { restoreLabelBoxes } from './labelBox.js';
 import { restoreMarkerImages } from './markerImages.js';
 import { hitsInteractiveOverlay } from './overlayInteraction.js';
+import { restoreSvgImages } from './rasterizeSvg.js';
 
 /** The features drawn over the maps, as Leaflet's `Results` and `SelectionTool`. */
 export function MaplibreOverlays(): ReactElement {
@@ -41,10 +43,14 @@ export function MaplibreOverlays(): ReactElement {
 
     const offLabels = restoreLabelBoxes(map);
 
+    const offSvgs = restoreSvgImages(map);
+
     return () => {
       offMarkers();
 
       offLabels();
+
+      offSvgs();
     };
   }, [map]);
 
@@ -66,5 +72,12 @@ export function MaplibreOverlays(): ReactElement {
     };
   }, [map, selectionActive, dispatch]);
 
-  return <>{showResults && hasObjects && <MaplibreObjectsResult />}</>;
+  return (
+    <>
+      {showResults && hasObjects && <MaplibreObjectsResult />}
+
+      {/* Outside the results, as in Leaflet: the features opacity fades it. */}
+      <MaplibreLocationResult />
+    </>
+  );
 }

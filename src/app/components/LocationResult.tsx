@@ -1,6 +1,12 @@
 import { BearingLine } from '@features/location/components/BearingLine.js';
 import { useFixOpacity } from '@features/location/hooks/useFixOpacity.js';
 import { useHeading } from '@features/location/hooks/useHeading.js';
+import {
+  CIRCLE_FILL_OPACITY,
+  clampSpread,
+  headingBeamOptions,
+  LOCATION_COLOR,
+} from '@features/location/locationLook.js';
 import { makeBeamIcon } from '@shared/beamIcon.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { divIcon, type Marker as LeafletMarker } from 'leaflet';
@@ -19,38 +25,12 @@ const dotIcon = divIcon({
   iconAnchor: [DOT_SIZE / 2, DOT_SIZE / 2],
   html: `<svg xmlns="http://www.w3.org/2000/svg" width="${DOT_SIZE}" height="${DOT_SIZE}" viewBox="-13 -13 26 26">
   <circle r="8" fill="#fff"/>
-  <circle r="5.5" fill="#3388ff"/>
+  <circle r="5.5" fill="${LOCATION_COLOR}"/>
 </svg>`,
 });
 
-/** Leaflet's own default; restated because the fade scales it. */
-const CIRCLE_FILL_OPACITY = 0.2;
-
-const BEAM_SIZE = 120;
-
-const BEAM_RADIUS = 52;
-
-const MIN_SPREAD = 12;
-
-const MAX_SPREAD = 60;
-
-const clampSpread = (spread: number) =>
-  Math.min(Math.max(spread, MIN_SPREAD), MAX_SPREAD);
-
-/**
- * The heading wedge. Its width doubles as the uncertainty readout — narrow for
- * a well-calibrated compass, wide when falling back to the GPS course.
- */
 const headingBeamIcon = (spread: number) =>
-  makeBeamIcon({
-    halfAngle: spread,
-    size: BEAM_SIZE,
-    radius: BEAM_RADIUS,
-    color: '#3388ff',
-    innerStop: 0.2,
-    innerOpacity: 0.75,
-    gradientId: 'fm-heading-beam',
-  });
+  makeBeamIcon(headingBeamOptions(spread));
 
 export function LocationResult(): ReactElement | null {
   const gpsLocation = useAppSelector((state) => state.location.location);

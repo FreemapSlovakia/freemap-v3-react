@@ -6,6 +6,7 @@ import {
 } from '@shared/components/MarkerIcon.js';
 import { markerIconMarkup } from '@shared/markerIconMarkup.js';
 import type { ExpressionSpecification, Map as RawMap } from 'maplibre-gl';
+import { type Raster, rasterizeSvg } from './rasterizeSvg.js';
 
 const PREFIX = 'fm-marker:';
 
@@ -79,8 +80,6 @@ export function labelAnchorOf(name: MarkerShapeName): [number, number] {
   return SHAPE_OF[name].labelAnchor;
 }
 
-type Raster = { width: number; height: number; data: Uint8ClampedArray };
-
 const rasters = new Map<string, Promise<Raster>>();
 
 // Under `RichMarker`'s own key, so both engines share a look's markup.
@@ -134,29 +133,12 @@ async function rasterize(
 
   const outerHeight = height + 2 * PAD;
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${outerWidth}" height="${outerHeight}">${new XMLSerializer().serializeToString(inner)}</svg>`;
-
-  const image = new Image();
-
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-
-  await image.decode();
-
-  const canvas = document.createElement('canvas');
-
-  canvas.width = Math.round(outerWidth * pixelRatio);
-
-  canvas.height = Math.round(outerHeight * pixelRatio);
-
-  const ctx = canvas.getContext('2d')!;
-
-  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-  return {
-    width: canvas.width,
-    height: canvas.height,
-    data: ctx.getImageData(0, 0, canvas.width, canvas.height).data,
-  };
+  return rasterizeSvg(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${outerWidth}" height="${outerHeight}">${new XMLSerializer().serializeToString(inner)}</svg>`,
+    outerWidth,
+    outerHeight,
+    pixelRatio,
+  );
 }
 
 function rasterOf(id: string, pixelRatio: number): Promise<Raster> | undefined {
