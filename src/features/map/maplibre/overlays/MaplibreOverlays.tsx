@@ -3,11 +3,15 @@ import { selectingModeSelector } from '@app/store/selectors.js';
 import MaplibreChangesetDiffResult from '@features/changesets/components/MaplibreChangesetDiffResult.js';
 import { MaplibreChangesetsResult } from '@features/changesets/components/MaplibreChangesetsResult.js';
 import MaplibreDataViewerResult from '@features/dataViewer/components/MaplibreDataViewerResult.js';
+import { MaplibreElevationChartActivePoint } from '@features/elevationChart/components/MaplibreElevationChartActivePoint.js';
 import { MaplibreEventsLayer } from '@features/events/components/MaplibreEventsLayer.js';
+import MaplibreGpsRecorderResult from '@features/gpsRecorder/components/MaplibreGpsRecorderResult.js';
 import { MaplibreLocationResult } from '@features/location/components/MaplibreLocationResult.js';
 import { MaplibreObjectsResult } from '@features/objects/components/MaplibreObjectsResult.js';
+import { MaplibreTerrainOverlayResult } from '@features/objects/components/MaplibreTerrainOverlayResult.js';
 import { MaplibreOsmNotesLayer } from '@features/osmNotes/components/MaplibreOsmNotesLayer.js';
 import { MaplibreSearchResults } from '@features/search/components/MaplibreSearchResults.js';
+import { MaplibreWeatherResult } from '@features/weatherForecast/components/MaplibreWeatherResult.js';
 import { MaplibreWikiLayer } from '@features/wiki/components/MaplibreWikiLayer.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useMap } from '@vis.gl/react-maplibre';
@@ -40,6 +44,17 @@ export function MaplibreOverlays(): ReactElement {
   const trackGeojson = useAppSelector(
     (state) =>
       state.trackViewer.renderTrackGeojson ?? state.trackViewer.trackGeojson,
+  );
+
+  // As Leaflet's `Results` mounts these.
+  const hasRecording = useAppSelector(
+    (state) =>
+      state.gpsRecorder.points.length > 0 ||
+      (state.gpsRecorder.status?.recording ?? false),
+  );
+
+  const hasWeather = useAppSelector(
+    (state) => state.main.selection?.type === 'weather',
   );
 
   // A layer of its own (`n`), drawn while on, as Leaflet's `Layers` mounts it.
@@ -95,6 +110,14 @@ export function MaplibreOverlays(): ReactElement {
   return (
     <>
       {showResults && hasObjects && <MaplibreObjectsResult />}
+
+      {showResults && <MaplibreElevationChartActivePoint />}
+
+      {showResults && <MaplibreTerrainOverlayResult />}
+
+      {showResults && hasRecording && <MaplibreGpsRecorderResult />}
+
+      {showResults && hasWeather && <MaplibreWeatherResult />}
 
       {showResults && trackGeojson && (
         <MaplibreDataViewerResult trackGeojson={trackGeojson} />

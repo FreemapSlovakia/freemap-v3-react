@@ -1,0 +1,30 @@
+.icon {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+/* As Leaflet's compact tooltip, to the right of the marker. */
+.readout {
+  position: absolute;
+  transform: translateY(-50%);
+  padding: 0 3px;
+  border-radius: 3px;
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 40%);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* Leaflet's `right` tooltip arrow, 1px into the box as in leaflet.css. */
+.readout::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -11px;
+  margin-top: -6px;
+  border: 6px solid transparent;
+  border-right-color: var(--bs-body-bg);
+}
