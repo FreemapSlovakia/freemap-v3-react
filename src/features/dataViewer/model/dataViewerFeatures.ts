@@ -35,6 +35,8 @@ type ShapeProps = {
 export type DataViewerProps = PointProps &
   Partial<ShapeProps> & {
     kind: 'line' | 'area' | 'halo' | 'hole' | 'point';
+    /** Drawn by the colorize layers instead, cased when not selected. */
+    colorized?: boolean;
   };
 
 /** `featureIndex`, or `featureIndex:part` for a hole picked by its outline. */
@@ -78,6 +80,8 @@ type Options = {
   selectedIndex: number | undefined;
   /** A selected hole, which wears the halo instead of its polygon. */
   selectedHole: number | undefined;
+  /** The features whose lines are drawn colorized, which the lines' own layers leave out. */
+  colorized: ReadonlySet<number>;
   waypointLook: (point: PointEntry) => MarkerIconProps;
 };
 
@@ -95,6 +99,7 @@ export function dataViewerFeatures({
   labelModeOf,
   selectedIndex,
   selectedHole,
+  colorized,
   waypointLook,
 }: Options): PointCollection {
   const features: Feature<Geometry, DataViewerProps>[] = [];
@@ -126,6 +131,7 @@ export function dataViewerFeatures({
         kind: area ? 'area' : 'line',
         ...shapeProps(style),
         ...(selected && { selected }),
+        ...(colorized.has(featureIndex) && { colorized: true }),
       },
     });
 

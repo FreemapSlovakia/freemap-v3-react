@@ -8,17 +8,34 @@ import {
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
+import {
+  availableColorizer,
+  NO_DATA_COLOR,
+  NO_DATA_OPACITY,
+} from '@shared/colorizers/colorize.js';
+import {
+  type ColorizedRun,
+  colorizedRuns,
+} from '@shared/colorizers/colorizedRuns.js';
+import { colorizers } from '@shared/colorizers/index.js';
+import { useUnlockedColorizingMode } from '@shared/colorizers/premiumColorize.js';
+import { useZoomColorize } from '@shared/colorizers/useZoomColorize.js';
 import type { MarkerIconProps } from '@shared/components/MarkerIcon.js';
 import { formatDistance } from '@shared/distanceFormatter.js';
 import { iconContentProps, useFaIconsLoaded } from '@shared/drawingIcons.js';
 import { featureLabel } from '@shared/featureProperties.js';
-import { HALO_OPACITY, HALO_WIDTH, SELECTION_COLOR } from '@shared/halo.js';
+import {
+  HALO_COLOR,
+  HALO_OPACITY,
+  HALO_WIDTH,
+  SELECTION_COLOR,
+} from '@shared/halo.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useDateTimeFormat } from '@shared/hooks/useDateTimeFormat.js';
 import { useLabelsZoomedIn } from '@shared/hooks/useLabelsZoomedIn.js';
 import { labelTooltipMode } from '@shared/labelVisibility.js';
 import { pointStyleFromProperties } from '@shared/styleFromProperties.js';
-import { Layer } from '@vis.gl/react-maplibre';
+import { Layer, Source } from '@vis.gl/react-maplibre';
 import type { FeatureCollection } from 'geojson';
 import type { ExpressionSpecification } from 'maplibre-gl';
 import { type ReactElement, useCallback, useMemo } from 'react';
@@ -36,8 +53,12 @@ import {
   polygonAndPointEntries,
 } from '../model/renderEntries.js';
 import { featureCategoryColors } from '../propertyColorize.js';
+import { lineParts } from '../trackLineParts.js';
+import { trackLineFeatures } from '../trackSelection.js';
 
 const SOURCE = 'fm-data-viewer';
+
+const COLORIZE_SOURCE = 'fm-data-viewer-colorize';
 
 const START_COLOR = '#409a40';
 
@@ -56,6 +77,12 @@ const kindIs = (...kinds: string[]): ExpressionSpecification => [
 const isSelected: ExpressionSpecification = [
   'boolean',
   ['get', 'selected'],
+  false,
+];
+
+const isColorized: ExpressionSpecification = [
+  'boolean',
+  ['get', 'colorized'],
   false,
 ];
 
@@ -81,6 +108,66 @@ export default function MaplibreDataViewerResult({
       featureCategoryColors(trackGeojson.features, colorizeByProperty),
     [trackGeojson, colorizeByProperty],
   );
+
+  const colorizeTrackBy = useUnlockedColorizingMode(
+    useAppSelector((state) => state.trackViewer.colorizeTrackBy),
+  );
+
+  const zoom = useAppSelector((state) => state.map.zoom);
+
+  // Memoized so the per-zoom colorize cache survives across renders; with the
+  // feature each part is of.
+  const [lineFeatures, lineFeatureIndices] = useMemo(() => {
+    const parts = trackLineFeatures(trackGeojson).flatMap(
+      ({ feature, index }) =>
+        lineParts(feature).map((part) => ({ part, index })),
+    );
+
+    return [parts.map(({ part }) => part), parts.map(({ index }) => index)];
+  }, [trackGeojson]);
+
+  // A mode with nothing to say about these lines leaves the plain styled line,
+  // as in Leaflet.
+  const activeColorizer = availableColorizer(
+    colorizeTrackBy ? colorizers[colorizeTrackBy] : null,
+    lineFeatures,
+  );
+
+  const colorizedPositions = useZoomColorize(
+    activeColorizer,
+    lineFeatures,
+    zoom,
+  );
+
+  // A feature counts as colorized by the runs drawn for it; one the mode has
+  // nothing to say about keeps its own style, its no-data stretches undrawn.
+  const [colorized, colorizedFeatures] = useMemo(() => {
+    if (!activeColorizer) {
+      return [null, new Set<number>()];
+    }
+
+    const { runs, noData } = colorizedRuns(
+      colorizedPositions,
+      activeColorizer.palette,
+    );
+
+    const features = new Set(
+      runs.map(({ index }) => lineFeatureIndices[index]!),
+    );
+
+    return [
+      {
+        runs,
+        noData: {
+          ...noData,
+          features: noData.features.filter(({ properties }) =>
+            features.has(lineFeatureIndices[properties.index]!),
+          ),
+        },
+      },
+      features,
+    ];
+  }, [activeColorizer, colorizedPositions, lineFeatureIndices]);
 
   const interactive = useAppSelector(selectingModeSelector);
 
@@ -171,6 +258,7 @@ export default function MaplibreDataViewerResult({
         ),
       selectedIndex,
       selectedHole,
+      colorized: colorizedFeatures,
       waypointLook,
     });
 
@@ -241,6 +329,7 @@ export default function MaplibreDataViewerResult({
     timeFormat,
     language,
     iconsLoaded,
+    colorizedFeatures,
   ]);
 
   const dispatch = useDispatch();
@@ -262,6 +351,8 @@ export default function MaplibreDataViewerResult({
 
   useTerrainRestyle(SOURCE, String(featuresOpacity));
 
+  useTerrainRestyle(`${COLORIZE_SOURCE}/no-data`, String(featuresOpacity));
+
   const layer = (suffix: string) => `${SOURCE}/${suffix}`;
 
   const strokeOpacity: ExpressionSpecification = [
@@ -271,74 +362,151 @@ export default function MaplibreDataViewerResult({
   ];
 
   return (
-    <PointsOverlay
-      id={SOURCE}
-      data={data}
-      interactive={interactive}
-      onClick={handleClick}
-      hitLayers={[layer('fill'), layer('hit')]}
-    >
+    <>
+      <PointsOverlay
+        id={SOURCE}
+        data={data}
+        interactive={interactive}
+        onClick={handleClick}
+        hitLayers={[layer('fill'), layer('hit')]}
+      >
+        <Layer
+          id={layer('halo')}
+          source={SOURCE}
+          type="line"
+          beforeId={SLOTS.halo}
+          // A colorized line's colors are the mode's: unselected, it wears a
+          // white casing to stay legible over the map.
+          filter={[
+            'any',
+            ['all', kindIs('line', 'area'), ['any', isSelected, isColorized]],
+            kindIs('halo'),
+          ]}
+          layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+          paint={{
+            'line-color': [
+              'case',
+              ['any', isSelected, kindIs('halo')],
+              SELECTION_COLOR,
+              HALO_COLOR,
+            ],
+            'line-width': ['+', ['get', 'width'], HALO_WIDTH],
+            'line-opacity': HALO_OPACITY * featuresOpacity,
+          }}
+        />
+
+        <Layer
+          id={layer('fill')}
+          source={SOURCE}
+          type="fill"
+          beforeId={SLOTS.lines}
+          filter={['all', kindIs('area'), ['!', isColorized]]}
+          paint={{
+            'fill-color': ['get', 'fill'],
+            'fill-opacity': ['*', featuresOpacity, ['get', 'fillOpacity']],
+          }}
+        />
+
+        <Layer
+          id={layer('lines')}
+          source={SOURCE}
+          type="line"
+          beforeId={SLOTS.lines}
+          filter={['all', kindIs('line', 'area'), ['!', isColorized]]}
+          layout={{ 'line-cap': ['get', 'cap'], 'line-join': ['get', 'join'] }}
+          paint={{
+            'line-color': ['get', 'color'],
+            'line-width': ['get', 'width'],
+            'line-opacity': strokeOpacity,
+            'line-dasharray': [
+              'coalesce',
+              ['get', 'dash'],
+              ['literal', [1, 0]],
+            ],
+          }}
+        />
+
+        {/* A thin line, or a hole's outline, takes a click within 4 px of it. */}
+        <Layer
+          id={layer('hit')}
+          source={SOURCE}
+          type="line"
+          beforeId={SLOTS.lines}
+          filter={[
+            'all',
+            ['==', ['geometry-type'], 'LineString'],
+            kindIs('line', 'hole', 'halo'),
+          ]}
+          paint={{
+            'line-width': ['+', ['coalesce', ['get', 'width'], 4], 8],
+            'line-opacity': 0,
+          }}
+        />
+      </PointsOverlay>
+
+      {colorized && (
+        <Source
+          id={`${COLORIZE_SOURCE}/no-data`}
+          type="geojson"
+          data={colorized.noData}
+        >
+          <Layer
+            id={`${COLORIZE_SOURCE}/no-data`}
+            type="line"
+            beforeId={SLOTS.lines}
+            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{
+              'line-color': NO_DATA_COLOR,
+              'line-width': 4,
+              'line-opacity': NO_DATA_OPACITY * featuresOpacity,
+            }}
+          />
+        </Source>
+      )}
+
+      {/* A layer per line, as a gradient is one per layer. TODO hundreds of
+          colorized lines make hundreds of layers, each rebuilt per zoom. */}
+      {colorized?.runs.map((run) => (
+        <ColorizedRunLayer
+          key={run.index}
+          id={`${COLORIZE_SOURCE}/${run.index}`}
+          run={run}
+          opacity={featuresOpacity}
+        />
+      ))}
+    </>
+  );
+}
+
+/**
+ * A colorized run, a source and layer of its own: `line-gradient` is one per
+ * layer, measured along each line by `line-progress`.
+ */
+function ColorizedRunLayer({
+  id,
+  run,
+  opacity,
+}: {
+  id: string;
+  run: ColorizedRun;
+  opacity: number;
+}): ReactElement {
+  useTerrainRestyle(id, String(opacity));
+
+  return (
+    <Source id={id} type="geojson" data={run.line} lineMetrics>
       <Layer
-        id={layer('halo')}
-        source={SOURCE}
+        id={id}
         type="line"
-        beforeId={SLOTS.halo}
-        filter={[
-          'any',
-          ['all', kindIs('line', 'area'), isSelected],
-          kindIs('halo'),
-        ]}
+        beforeId={SLOTS.lines}
         layout={{ 'line-cap': 'round', 'line-join': 'round' }}
         paint={{
-          'line-color': SELECTION_COLOR,
-          'line-width': ['+', ['get', 'width'], HALO_WIDTH],
-          'line-opacity': HALO_OPACITY * featuresOpacity,
+          'line-gradient': run.gradient,
+          // The hotline's weight.
+          'line-width': 6,
+          'line-opacity': opacity,
         }}
       />
-
-      <Layer
-        id={layer('fill')}
-        source={SOURCE}
-        type="fill"
-        beforeId={SLOTS.lines}
-        filter={kindIs('area')}
-        paint={{
-          'fill-color': ['get', 'fill'],
-          'fill-opacity': ['*', featuresOpacity, ['get', 'fillOpacity']],
-        }}
-      />
-
-      <Layer
-        id={layer('lines')}
-        source={SOURCE}
-        type="line"
-        beforeId={SLOTS.lines}
-        filter={kindIs('line', 'area')}
-        layout={{ 'line-cap': ['get', 'cap'], 'line-join': ['get', 'join'] }}
-        paint={{
-          'line-color': ['get', 'color'],
-          'line-width': ['get', 'width'],
-          'line-opacity': strokeOpacity,
-          'line-dasharray': ['coalesce', ['get', 'dash'], ['literal', [1, 0]]],
-        }}
-      />
-
-      {/* A thin line, or a hole's outline, takes a click within 4 px of it. */}
-      <Layer
-        id={layer('hit')}
-        source={SOURCE}
-        type="line"
-        beforeId={SLOTS.lines}
-        filter={[
-          'all',
-          ['==', ['geometry-type'], 'LineString'],
-          kindIs('line', 'hole', 'halo'),
-        ]}
-        paint={{
-          'line-width': ['+', ['coalesce', ['get', 'width'], 4], 8],
-          'line-opacity': 0,
-        }}
-      />
-    </PointsOverlay>
+    </Source>
   );
 }

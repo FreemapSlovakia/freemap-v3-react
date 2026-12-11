@@ -51,6 +51,7 @@ const options = {
   labelModeOf: () => 'hover' as const,
   selectedIndex: undefined,
   selectedHole: undefined,
+  colorized: new Set<number>(),
   waypointLook: () => ({}),
 };
 
