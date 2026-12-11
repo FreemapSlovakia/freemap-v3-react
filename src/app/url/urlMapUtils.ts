@@ -49,8 +49,42 @@ export function getMapStateFromUrl(
 
   const zoom = undefineNaN(parseFloat(zoomFrag ?? ''));
 
-  const layersStr = query.get('layers');
+  let layers = linkLayerIds(query.get('layers'));
 
+  layers = layers && resolveLayerAliases(layers);
+
+  // A catalog id is kept unchecked: the catalog loads after the link is read.
+  // `@<n>` is a preset the link carries in `p.<n>` params.
+  layers = layers?.filter(
+    (layer) =>
+      layer in mapIndexById ||
+      isCatalogId(layer) ||
+      isCustomType(layer) ||
+      /^@\d+$/.test(layer),
+  );
+
+  // Nothing it names is known here: rather the map as it is than an empty one.
+  if (layers?.length === 0) {
+    layers = undefined;
+  }
+
+  // Left out, they are 0: a link without them is north-up and flat.
+  const hasView = lat !== undefined && lon !== undefined;
+
+  return {
+    lat,
+    lon,
+    zoom,
+    ...(hasView && {
+      bearing: undefineNaN(parseFloat(bearingFrag ?? '0')) ?? 0,
+      pitch: undefineNaN(parseFloat(pitchFrag ?? '0')) ?? 0,
+    }),
+    layers,
+  };
+}
+
+/** The ids `layers=` names, removed ones as they are written. */
+export function linkLayerIds(layersStr: string | null): string[] | undefined {
   let layers: string[] | undefined;
 
   if (!layersStr) {
@@ -84,36 +118,7 @@ export function getMapStateFromUrl(
     }
   }
 
-  layers = layers && resolveLayerAliases(layers);
-
-  // A catalog id is kept unchecked: the catalog loads after the link is read.
-  // `@<n>` is a preset the link carries in `p.<n>` params.
-  layers = layers?.filter(
-    (layer) =>
-      layer in mapIndexById ||
-      isCatalogId(layer) ||
-      isCustomType(layer) ||
-      /^@\d+$/.test(layer),
-  );
-
-  // Nothing it names is known here: rather the map as it is than an empty one.
-  if (layers?.length === 0) {
-    layers = undefined;
-  }
-
-  // Left out, they are 0: a link without them is north-up and flat.
-  const hasView = lat !== undefined && lon !== undefined;
-
-  return {
-    lat,
-    lon,
-    zoom,
-    ...(hasView && {
-      bearing: undefineNaN(parseFloat(bearingFrag ?? '0')) ?? 0,
-      pitch: undefineNaN(parseFloat(pitchFrag ?? '0')) ?? 0,
-    }),
-    layers,
-  };
+  return layers;
 }
 
 // How precisely `map=` carries the bearing and the pitch, in degrees.

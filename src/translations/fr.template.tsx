@@ -463,7 +463,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'layer-R': 'météo, pluie, précipitations, orage, prévisions',
         'layer-v':
           'bassin de visibilité, ligne de vue, champ de vision, relief',
-        'layer-6': 'ombrage, relief, surface, altitude',
         'layer-7': 'ombrage, relief, terrain, altitude, lidar',
         'layer-h':
           'ombrage, relief, terrain, altitude, pente, exposition, inversion',
@@ -583,7 +582,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       R: 'Radar météo',
       v: 'Visibilité',
       M: 'Photos de Wikimedia Commons',
-      '6': 'Ombrage de la surface',
       '7': 'Ombrage détaillé du terrain',
       VO: 'OpenStreetMap vectorielle',
       VS: 'Streets vectorielle',

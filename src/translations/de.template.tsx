@@ -480,7 +480,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'layer-R': 'wetter, regen, niederschlag, gewitter, vorhersage',
         'layer-v':
           'sichtbarkeitsanalyse, sichtfeld, sichtlinie, aussicht, gelände',
-        'layer-6': 'schummerung, relief, oberfläche, höhe',
         'layer-7': 'schummerung, relief, gelände, höhe, lidar',
         'layer-h':
           'schummerung, relief, gelände, höhe, hangneigung, exposition, inversion',
@@ -593,7 +592,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       n: 'OSM-Hinweise',
       R: 'Wetterradar',
       v: 'Sichtbarkeit',
-      '6': 'Oberflächenschattierung',
       '7': 'Detaillierte Geländeschattierung',
       VO: 'OpenStreetMap Vektor',
       VS: 'Straßen Vektor',

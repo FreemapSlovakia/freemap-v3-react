@@ -6,6 +6,13 @@ const sk: DeepPartialWithRequiredObjects<ShadingMessages> = {
   apply: 'Použiť',
   inBrowser: 'V prehliadači',
   onServer: 'Na serveri',
+  model: 'Výškový model',
+  modelTerrain: 'Terén',
+  modelSurface: 'Povrch',
+  modelTerrainHint: 'Holý terén, všade.',
+  modelSurfaceHint: 'Povrch s lesom a budovami; len Slovensko, inde nič.',
+  modelSurfaceTerrainHint:
+    'Povrch s lesom a budovami na Slovensku, inde holý terén.',
   revert: 'Vrátiť zmeny',
   background: 'Pozadie',
   elevation: 'Nadmorská výška',

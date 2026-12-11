@@ -30,6 +30,14 @@ describe('layer setups in links', () => {
     expect(parseSetup(serializeSetup(setup))).toEqual(setup);
   });
 
+  it('carries the elevation model, and drops one it does not know', () => {
+    expect(parseSetup(serializeSetup({ elevationModel: 'dsm-dtm' }))).toEqual({
+      elevationModel: 'dsm-dtm',
+    });
+
+    expect(parseSetup('mlidar')).toEqual({});
+  });
+
   it('carries a preset whole', () => {
     const query = Object.fromEntries(presetUrlParts(preset, '1'));
 

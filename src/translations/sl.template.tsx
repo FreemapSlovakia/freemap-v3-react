@@ -473,7 +473,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'layer-n': 'openstreetmap, notes, napake, prijave, kartiranje, opomba',
         'layer-R': 'vreme, dež, padavine, nevihta, napoved',
         'layer-v': 'analiza vidnosti, razgled, vidno polje, teren',
-        'layer-6': 'senčenje, relief, površje, višina',
         'layer-7': 'senčenje, relief, teren, višina, lidar',
         'layer-h':
           'senčenje, relief, teren, višina, naklon, ekspozicija, inverzija',
@@ -594,7 +593,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       R: 'Vremenski radar',
       v: 'Vidnost',
       M: 'Fotografije iz Wikimedia Commons',
-      '6': 'Senčenje površja',
       '7': 'Podrobno senčenje terena',
       VO: 'OpenStreetMap vektorska',
       VS: 'Streets vektorska',

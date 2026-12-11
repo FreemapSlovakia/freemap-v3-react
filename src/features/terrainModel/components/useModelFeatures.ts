@@ -174,11 +174,7 @@ export function useModelFeatures(sources: FeatureSource[]): {
           getState: store.getState,
           include: { [source]: true },
           pointMode: { props: true },
-          options: {
-            route: 'active',
-            trackingPoints: false,
-            lineColorFallback: COLORS.normal,
-          },
+          options: { route: 'active', trackingPoints: false },
         });
 
         const features = fc.features.map((f) => modelFeature(source, f));

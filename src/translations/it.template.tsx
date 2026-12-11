@@ -482,7 +482,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'layer-R': 'meteo, pioggia, precipitazioni, temporale, previsioni',
         'layer-v':
           'analisi di visibilità, bacino visivo, linea di vista, terreno',
-        'layer-6': 'ombreggiatura, rilievo, superficie, quota',
         'layer-7': 'ombreggiatura, rilievo, terreno, quota, lidar',
         'layer-h':
           'ombreggiatura, rilievo, terreno, quota, pendenza, esposizione, inversione',
@@ -607,7 +606,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       n: 'Note OSM',
       R: 'Radar meteo',
       v: 'Visibilità',
-      '6': 'Ombreggiatura della superficie',
       '7': 'Ombreggiatura dettagliata della terreno',
 
       VO: 'OpenStreetMap Vettoriale',

@@ -479,7 +479,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'openstreetmap, notes, hibák, bejelentések, térképezés, jegyzet',
         'layer-R': 'időjárás, eső, csapadék, vihar, előrejelzés',
         'layer-v': 'kilátás, láthatósági elemzés, rálátás, terep',
-        'layer-6': 'domborzatárnyékolás, relief, felszín, magasság',
         'layer-7': 'domborzatárnyékolás, relief, terep, magasság, lidar',
         'layer-h':
           'domborzatárnyékolás, relief, terep, magasság, lejtő, kitettség, inverzió',
@@ -598,7 +597,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       n: 'OSM-jegyzetek',
       R: 'Csapadékradar',
       v: 'Láthatóság',
-      '6': 'Felszínárnyékolás',
       '7': 'Részletes terepárnyékolás',
 
       VO: 'OpenStreetMap vektoros',

@@ -5,7 +5,10 @@ import { CreditsAlert } from '@features/credits/components/CredistAlert.js';
 import { ManualHeaderButton } from '@features/documents/components/ManualHeaderButton.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
-import { DEFAULT_SHADING } from '@features/map/model/layerSetup.js';
+import {
+  DEFAULT_SHADING,
+  elevationModelPrefix,
+} from '@features/map/model/layerSetup.js';
 import { drawnSetupsSelector } from '@features/map/model/selectors.js';
 import { MapAreaToggle } from '@features/mapArea/components/MapAreaToggle.js';
 import { useMapAreaSelection } from '@features/mapArea/useMapAreaSelection.js';
@@ -176,6 +179,9 @@ export default function OfflineMapExportModal({
           layerSetups[def.type]?.shading ??
           DEFAULT_SHADING;
 
+        const model = (drawnSetups[def.type] ?? layerSetups[def.type])
+          ?.elevationModel;
+
         const opaque = isOpaqueShading(shading);
 
         return [
@@ -183,8 +189,16 @@ export default function OfflineMapExportModal({
             ...def,
             creditsPerMTile: shadingPrice,
             exportType: SHADING_SOURCE,
-            url: serverShadingUrl(shading, opaque ? 'jpeg' : 'png'),
-            shading: { spec: serializeShading(shading), opaque },
+            url: serverShadingUrl(
+              shading,
+              opaque ? 'jpeg' : 'png',
+              elevationModelPrefix(model),
+            ),
+            shading: {
+              spec: serializeShading(shading),
+              opaque,
+              ...(model && { model }),
+            },
           },
         ];
       },

@@ -27,10 +27,11 @@ import type { RoutePlannerMessages } from '@features/routePlanner/translations/R
 import { hasGeometry } from '@features/search/model/resultUtils.js';
 import type { TrackingState } from '@features/tracking/model/reducer.js';
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
+import { getNameFromOsmElement } from '@osm/osmNameResolver.js';
 import { poiIcons } from '@osm/poiIcons.js';
 import { joinColorAlpha, splitColorAlpha } from '@shared/colorAlpha.js';
 import { COLORS } from '@shared/colors.js';
-import { tagsToPoiIconName } from '@shared/drawingIcons.js';
+import { tagsToPoiIconName, tagsToPoiIconSpec } from '@shared/drawingIcons.js';
 import { featureLabel, withRenderedLabel } from '@shared/featureProperties.js';
 import {
   buildMarkerSvg,
@@ -107,10 +108,6 @@ export interface BuildExportOptions {
    * raster map wants the line only. Defaults to `true`.
    */
   trackingPoints?: boolean;
-  /** Fallback stroke for drawing lines with no color of their own. */
-  lineColorFallback?: string;
-  /** Fallback width for drawing lines with no width of their own. */
-  lineWidthFallback?: number;
 }
 
 interface Caches {
@@ -642,9 +639,16 @@ export async function buildExportFeatureCollection({
       continue;
     }
 
-    const colorSrc = line.color ?? options.lineColorFallback;
-    const stroke = colorSrc ? splitColorAlpha(colorSrc) : undefined;
-    const fill = line.fillColor ? splitColorAlpha(line.fillColor) : undefined;
+    // Unstyled lines and areas as the map draws them. TODO: an area while the
+    // default fill is cleared, which the map fills in its own color at 20 %.
+    const defaults = trackViewerSettings.style;
+
+    const stroke = splitColorAlpha(line.color ?? defaults.color);
+    const fillSrc =
+      line.fillColor ??
+      (line.type === 'polygon' ? defaults.fillColor || undefined : undefined);
+
+    const fill = fillSrc ? splitColorAlpha(fillSrc) : undefined;
 
     const props = {
       // The feature's own data first, so a style key can't be shadowed by a
@@ -657,12 +661,11 @@ export async function buildExportFeatureCollection({
       // but is indistinguishable from the style keys, so our importer takes
       // this copy instead and no key of the user's is lost.
       ...(line.props && { 'freemap:props': line.props }),
-      stroke: stroke?.color,
-      'stroke-opacity':
-        stroke && stroke.opacity < 1 ? stroke.opacity : undefined,
+      stroke: stroke.color,
+      'stroke-opacity': stroke.opacity < 1 ? stroke.opacity : undefined,
       fill: fill?.color,
       'fill-opacity': fill && fill.opacity < 1 ? fill.opacity : undefined,
-      'stroke-width': line.width ?? options.lineWidthFallback,
+      'stroke-width': line.width ?? defaults.width,
       'stroke-linecap': line.lineCap,
       'stroke-linejoin': line.lineJoin,
       'stroke-dasharray': line.dashArray,
@@ -750,6 +753,20 @@ export async function buildExportFeatureCollection({
         ? { ...tags }
         : { title: tags['name'] };
 
+      if (pointMode.props) {
+        // The name and color the map shows the POI with, as drawn points carry.
+        const marker = splitColorAlpha(objectsSettings.color);
+
+        props['title'] =
+          getNameFromOsmElement(tags, getState().l10n.language) || undefined;
+        props['marker-color'] = marker.color;
+        props['marker-color-opacity'] =
+          marker.opacity < 1 ? marker.opacity : undefined;
+        props['markerType'] = objectsSettings.selectedIcon;
+        props['icon'] = tagsToPoiIconSpec(tags);
+        props['marker-symbol'] = iconSpecToGarminSym(tagsToPoiIconSpec(tags));
+      }
+
       Object.assign(
         props,
         await bakeMarkerProps(
@@ -823,6 +840,7 @@ export async function buildExportFeatureCollection({
         )),
       );
     } else {
+      // TODO: unstyled ones go out without the map's default style.
       features.push(...imported);
     }
   }

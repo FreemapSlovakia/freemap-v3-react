@@ -78,6 +78,8 @@ export const canJoinPreset = (
   cachedMaps: readonly { type: string }[],
 ): boolean => isPresettable(type) && !cachedMaps.some((cm) => cm.type === type);
 
+// TODO a preset's retired `6` comes back as plain `h`: its surface model is a
+// config, which is the map's own, not the preset's (`withAliasSetups`).
 /** The preset's layers with removed ones mapped to their successors, deduplicated. */
 export function presetLayers(preset: {
   layers: readonly PresetLayer[];

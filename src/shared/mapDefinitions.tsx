@@ -1,3 +1,4 @@
+import type { LayerSetup } from '@features/map/model/layerSetup.js';
 import {
   type Shading,
   type Color as ShadingColor,
@@ -136,12 +137,16 @@ export const OFM_ATTR: AttributionDef = {
 
 export const TERRAIN_TILES_URL = process.env['FM_TERRAIN_TILES_URL'];
 
-/** Tiles of `shading` rendered on the server. */
+/**
+ * Tiles of `shading` rendered on the server; `modelPrefix` is
+ * `elevationModelPrefix`'s.
+ */
 export const serverShadingUrl = (
   shading: Shading,
   format: 'webp' | 'png' | 'jpeg' = 'webp',
+  modelPrefix = '',
 ) =>
-  `${TERRAIN_TILES_URL}/hillshade/{z}/{x}/{y}?format=${format}&shading=${encodeURIComponent(
+  `${TERRAIN_TILES_URL}/${modelPrefix}hillshade/{z}/{x}/{y}?format=${format}&shading=${encodeURIComponent(
     serializeShading(shading),
   )}`;
 
@@ -780,6 +785,8 @@ export const LAYER_ALIASES: Readonly<Record<string, readonly string[]>> = {
   // `S` draws the same orthophoto where it has data.
   Z: ['S'],
   '5': ['h'],
+  // Over the surface model, by `ALIAS_SETUPS`.
+  '6': ['h'],
   '8': ['h'],
 };
 
@@ -806,7 +813,46 @@ export const RETIRED_SOURCE_LAYERS: Readonly<
     scaleWithDpi: true,
     attribution: [OFM_ATTR, CUZK_ATTR],
   },
+  '6': {
+    minZoom: 0,
+    maxNativeZoom: 18,
+    scaleWithDpi: true,
+    attribution: [
+      FM_ATTR,
+      { type: 'data', name: 'DMP 1.0: ©\xa0ÚGKK SR', url: LLS_URL },
+    ],
+  },
 };
+
+/** What a removed layer's replacement is set up with, to draw what it drew. */
+const ALIAS_SETUPS: Readonly<Record<string, LayerSetup>> = {
+  '6': { elevationModel: 'dsm' },
+};
+
+/**
+ * `setups` with each removed layer `layers` names setting up its replacement,
+ * unless `layers` names that one too, whose own setup then stands; `setups`
+ * itself when none does.
+ */
+export function withAliasSetups<
+  T extends Readonly<Record<string, LayerSetup>> | undefined,
+>(layers: readonly string[], setups: T): T | Record<string, LayerSetup> {
+  let out: Record<string, LayerSetup> | undefined;
+
+  for (const layer of layers) {
+    const setup = ALIAS_SETUPS[layer];
+
+    const target = LAYER_ALIASES[layer]?.at(-1);
+
+    if (setup && target && !layers.includes(target)) {
+      out ??= { ...setups };
+
+      out[target] = { ...out[target], ...setup };
+    }
+  }
+
+  return out ?? setups;
+}
 
 /** A layer id, or the ids of the layers that replaced a removed one. */
 export const resolveLayerAlias = (layer: string): readonly string[] =>

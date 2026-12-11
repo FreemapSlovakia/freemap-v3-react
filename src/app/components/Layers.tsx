@@ -9,7 +9,9 @@ import { useMessages } from '@features/l10n/l10nInjector.js';
 import { withMemberKind } from '@features/map/model/layerKind.js';
 import {
   DEFAULT_SHADING,
+  elevationModelPrefix,
   type LayerSetup,
+  withElevationModel,
 } from '@features/map/model/layerSetup.js';
 import { presetIdOf } from '@features/map/model/mapPreset.js';
 import {
@@ -207,7 +209,11 @@ export function Layers(): ReactNode {
         {
           ...layerDef,
           technology: 'tile',
-          url: serverShadingUrl(setup.shading ?? DEFAULT_SHADING),
+          url: serverShadingUrl(
+            setup.shading ?? DEFAULT_SHADING,
+            undefined,
+            elevationModelPrefix(setup.elevationModel),
+          ),
           errorTileUrl: transparent1x1,
         } as LayerDef,
         instance,
@@ -446,8 +452,9 @@ export function Layers(): ReactNode {
             effPremiumFromZoom ?? 99,
             effPremiumFromZoom ? prm?.premiumOnly : '',
             tileAuth?.token ?? '',
+            setup?.elevationModel ?? '',
           ].join('-')}
-          url={layerDef.url}
+          url={withElevationModel(layerDef.url, setup?.elevationModel)}
           factory={shadingLayerFactory}
           tileAuth={tileAuth}
           opacity={opacity}

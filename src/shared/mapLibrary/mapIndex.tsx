@@ -171,15 +171,6 @@ export const mapIndex: MapIndexEntry[] = [
   }),
   entry({
     layer: 'base',
-    type: '6',
-    technology: 'tile',
-    category: 'elevation',
-    icon: <GiHills />,
-    countries: ['sk'],
-    load: () => import('./defs/surfaceShading.js').then((m) => m.default),
-  }),
-  entry({
-    layer: 'base',
     type: 'VO',
     technology: 'maplibre',
     category: 'map',

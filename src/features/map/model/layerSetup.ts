@@ -3,9 +3,36 @@ import {
   type Shading,
   ShadingSchema,
 } from '@features/parameterizedShading/model/Shading.js';
-import { resolveLayerOpacity } from '@shared/mapDefinitions.js';
+import {
+  resolveLayerOpacity,
+  TERRAIN_TILES_URL,
+} from '@shared/mapDefinitions.js';
 import z from 'zod';
 import { canSwitchKind } from './layerKind.js';
+
+/**
+ * The surface model, Slovakia only: `dsm` alone, or `dsm-dtm` with the terrain
+ * model elsewhere. Each is the terrain service's path prefix.
+ */
+export const ELEVATION_MODELS = ['dsm', 'dsm-dtm'] as const;
+
+export type ElevationModel = (typeof ELEVATION_MODELS)[number];
+
+/** The terrain service's path prefix for a model; none for the terrain model. */
+export const elevationModelPrefix = (model: ElevationModel | undefined) =>
+  model ? `${model}/` : '';
+
+/** A terrain service URL switched to the model; any other URL as it is. */
+export const withElevationModel = (
+  url: string,
+  model: ElevationModel | undefined,
+): string => {
+  const base = `${TERRAIN_TILES_URL}/`;
+
+  return model && url.startsWith(base)
+    ? base + elevationModelPrefix(model) + url.slice(base.length)
+    : url;
+};
 
 /**
  * How a map is drawn: one per map, remembered for the account whether the map
@@ -21,6 +48,8 @@ export const LayerSetupSchema = z.object({
   wmsLayers: z.array(z.string()).optional(),
   /** The parametric shading map's. */
   shading: ShadingSchema.optional(),
+  /** What the shading is computed from; absent, the terrain model (DTM). */
+  elevationModel: z.enum(ELEVATION_MODELS).optional(),
   /** The solid colour map's. */
   color: ColorSchema.optional(),
 });
@@ -89,6 +118,7 @@ export const hasOwnConfig = (technology: string | undefined): boolean =>
 export const configOf = (setup: LayerSetup | undefined): LayerSetup => ({
   wmsLayers: setup?.wmsLayers,
   shading: setup?.shading,
+  elevationModel: setup?.elevationModel,
   color: setup?.color,
 });
 
