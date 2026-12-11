@@ -557,7 +557,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'layer-n': 'openstreetmap, chyby, hlásenia, mapovanie, poznámka',
         'layer-R': 'počasie, dážď, zrážky, búrka, predpoveď',
         'layer-v': 'rozhľad, výhľad, dohľad, priama viditeľnosť, terén',
-        'layer-6': 'tieňovanie, reliéf, povrch, výškopis',
         'layer-7': 'tieňovanie, reliéf, terén, výškopis, lidar',
         'layer-h':
           'tieňovanie, reliéf, terén, výškopis, sklon, orientácia, inverzia',
@@ -621,7 +620,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       R: 'Meteoradar',
       v: 'Viditeľnosť',
       M: 'Fotografie z Wikimedia Commons',
-      '6': 'Tieňovanie povrchu',
       '7': 'Detailné tieňovanie terénu',
       VO: 'OpenStreetMap Vektorová',
       VS: 'Streets Vektorová',

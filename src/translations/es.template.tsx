@@ -546,7 +546,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'layer-R': 'tiempo, meteo, lluvia, precipitación, tormenta, pronóstico',
         'layer-v':
           'visibilidad, línea de visión, visto desde, panorama, terreno',
-        'layer-6': 'sombreado, relieve, superficie, altitud',
         'layer-7': 'sombreado, relieve, terreno, altitud, lidar',
         'layer-h':
           'sombreado, relieve, terreno, altitud, pendiente, orientación, sombreado personalizado',
@@ -615,7 +614,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       R: 'Radar meteorológico',
       v: 'Cuenca visual',
       M: 'Fotos de Wikimedia Commons',
-      '6': 'Sombreado de la superficie',
       '7': 'Sombreado detallado del terreno',
       VO: 'OpenStreetMap vectorial',
       VS: 'Streets vectorial',

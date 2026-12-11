@@ -5,13 +5,21 @@ import {
   mapSetShadingOnServer,
   type SetupTarget,
 } from '@features/map/model/actions.js';
-import { DEFAULT_SHADING, setupKey } from '@features/map/model/layerSetup.js';
+import {
+  DEFAULT_SHADING,
+  type ElevationModel,
+  setupKey,
+} from '@features/map/model/layerSetup.js';
 import {
   useTargetDef,
   useTargetSetup,
 } from '@features/mapSettings/layerTarget.js';
 import { ExperimentalFunction } from '@shared/components/ExperimentalFunction.js';
-import { FitToggleButtonGroup } from '@shared/components/FitButtonGroup.js';
+import {
+  FitButtonGroup,
+  FitToggleButtonGroup,
+} from '@shared/components/FitButtonGroup.js';
+import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { SHADING_SOURCE } from '@shared/mapDefinitions.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
@@ -19,6 +27,7 @@ import { produce } from 'immer';
 import { type ReactElement, useState } from 'react';
 import { ToggleButton } from 'react-bootstrap';
 import { FaCloud, FaDesktop } from 'react-icons/fa';
+import { GoArrowDownRight } from 'react-icons/go';
 import { useDispatch } from 'react-redux';
 import { colorReliefMaxElevation } from '../model/colorReliefMaxElevation.js';
 import { createDefaultShadingComponent } from '../model/createShadingComponent.js';
@@ -60,7 +69,20 @@ type Props = {
 export default function ShadingSection({ target }: Props): ReactElement {
   const sm = useShadingMessages();
 
-  const applied = useTargetSetup(target)?.shading ?? DEFAULT_SHADING;
+  const targetSetup = useTargetSetup(target);
+
+  const applied = targetSetup?.shading ?? DEFAULT_SHADING;
+
+  const elevationModel = targetSetup?.elevationModel;
+
+  // Offered where the view has Slovakia (or isn't known), and kept while a
+  // surface model is chosen, which then shows where it applies.
+  const showsModels = useAppSelector(
+    (state) =>
+      elevationModel !== undefined ||
+      !state.map.countries ||
+      state.map.countries.includes('sk'),
+  );
 
   // The map's own, whichever drawing of it is edited.
   const draft = useAppSelector((state) => state.map.shadingDrafts[target.type]);
@@ -94,6 +116,17 @@ export default function ShadingSection({ target }: Props): ReactElement {
   const colorReliefMax = colorReliefMaxElevation([SHADING_SOURCE]);
 
   const dispatch = useDispatch();
+
+  function setElevationModel(value: ElevationModel | 'dtm') {
+    trackMatomo(['trackEvent', 'MapShading', 'elevationModel', value]);
+
+    dispatch(
+      mapLayerSetupChange({
+        ...target,
+        setup: { elevationModel: value === 'dtm' ? undefined : value },
+      }),
+    );
+  }
 
   const apply = (next: Shading) =>
     dispatch(mapLayerSetupChange({ ...target, setup: { shading: next } }));
@@ -234,6 +267,52 @@ export default function ShadingSection({ target }: Props): ReactElement {
           <FaDesktop /> <Text m={sm} k="inBrowser" /> <ExperimentalFunction />
         </ToggleButton>
       </FitToggleButtonGroup>
+
+      {showsModels && (
+        <>
+          <div className="mt-2 mb-1">
+            <Text m={sm} k="model" />
+          </div>
+
+          <FitButtonGroup className="d-flex">
+            {(
+              [
+                ['dtm', 'modelTerrainHint'],
+                ['dsm', 'modelSurfaceHint'],
+                ['dsm-dtm', 'modelSurfaceTerrainHint'],
+              ] as const
+            ).map(([value, hint]) => (
+              <LongPressTooltip key={value} label={sm?.[hint]}>
+                {({ props }) => (
+                  <ToggleButton
+                    id={`shading-model-${value}-${type}`}
+                    type="radio"
+                    name={`shading-model-${type}`}
+                    variant="outline-primary"
+                    className="flex-grow-1 text-nowrap"
+                    value={value}
+                    checked={(elevationModel ?? 'dtm') === value}
+                    onChange={() => setElevationModel(value)}
+                    {...props}
+                  >
+                    {value === 'dtm' ? (
+                      <Text m={sm} k="modelTerrain" />
+                    ) : (
+                      <Text m={sm} k="modelSurface" />
+                    )}
+                    {value === 'dsm-dtm' && (
+                      <>
+                        {' '}
+                        <GoArrowDownRight /> <Text m={sm} k="modelTerrain" />
+                      </>
+                    )}
+                  </ToggleButton>
+                )}
+              </LongPressTooltip>
+            ))}
+          </FitButtonGroup>
+        </>
+      )}
 
       <hr />
 

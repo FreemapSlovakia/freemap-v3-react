@@ -516,7 +516,6 @@ const messages: Messages = {
         'layer-n': 'openstreetmap, bugs, errors, issues, reports, mapping',
         'layer-R': 'weather, rain, precipitation, storm, forecast',
         'layer-v': 'visibility, line of sight, seen from, panorama, terrain',
-        'layer-6': 'hillshade, relief, surface, elevation',
         'layer-7': 'hillshade, relief, terrain, elevation, lidar',
         'layer-h':
           'hillshade, relief, terrain, elevation, slope, aspect, custom shading',
@@ -578,7 +577,6 @@ const messages: Messages = {
       R: 'Weather radar',
       v: 'Viewshed',
       M: 'Wikimedia Commons photos',
-      '6': 'Surface shading',
       '7': 'Detailed terrain shading',
       VO: 'OpenStreetMap Vector',
       VS: 'Streets Vector',

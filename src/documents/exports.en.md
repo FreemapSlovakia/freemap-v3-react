@@ -123,7 +123,6 @@ In an app that lets you add your own online map (XYZ tiles), enter one of these 
 | Road smoothness <sup>1, 2</sup>          | <code>https://<wbr>outdoor<wbr>.tiles<wbr>.freemap<wbr>.sk/<wbr>o/<wbr>smoothness/<wbr>{z}/<wbr>{x}/<wbr>{y}</code> | 12–20 | 19           |
 | Contour lines <sup>1, 2</sup>            | <code>https://<wbr>outdoor<wbr>.tiles<wbr>.freemap<wbr>.sk/<wbr>o/<wbr>contours/<wbr>{z}/<wbr>{x}/<wbr>{y}</code>   | 12–20 | 19           |
 | Detailed hillshading (SK)                | <code>https://<wbr>sk-hires-shading<wbr>.tiles<wbr>.freemap<wbr>.sk/<wbr>{z}/<wbr>{x}/<wbr>{y}.jpg</code>           | 0–20  | 16           |
-| DMP1 hillshading (SK)                    | <code>https://<wbr>dmp1-shading<wbr>.tiles<wbr>.freemap<wbr>.sk/<wbr>{z}/<wbr>{x}/<wbr>{y}.jpg</code>               | 0–18  |              |
 | Orthophoto SK and CZ                     | <code>https://<wbr>ortofoto<wbr>.tiles<wbr>.freemap<wbr>.sk/<wbr>{z}/<wbr>{x}/<wbr>{y}.jpg</code>                   | 0–20  | 20           |
 | Orthophoto SK 2017–2019                  | <code>https://<wbr>ofmozaika1c<wbr>.tiles<wbr>.freemap<wbr>.sk/<wbr>{z}/<wbr>{x}/<wbr>{y}.jpg</code>                | 0–19  |              |
 | Orthophoto SK 2020–2022                  | <code>https://<wbr>ofmozaika2c<wbr>.tiles<wbr>.freemap<wbr>.sk/<wbr>{z}/<wbr>{x}/<wbr>{y}.jpg</code>                | 0–19  |              |

@@ -121,7 +121,6 @@ Do aplikácie, ktorá vie pridať vlastnú online mapu (dlaždice XYZ), zadajte 
 | Zjazdnosť ciest <sup>1, 2</sup>              | <code>https://<wbr>outdoor<wbr>.tiles<wbr>.freemap<wbr>.sk/<wbr>o/<wbr>smoothness/<wbr>{z}/<wbr>{x}/<wbr>{y}</code> | 12–20 | 19         |
 | Vrstevnice <sup>1, 2</sup>                   | <code>https://<wbr>outdoor<wbr>.tiles<wbr>.freemap<wbr>.sk/<wbr>o/<wbr>contours/<wbr>{z}/<wbr>{x}/<wbr>{y}</code>   | 12–20 | 19         |
 | Detailné tieňovanie (SR)                     | <code>https://<wbr>sk-hires-shading<wbr>.tiles<wbr>.freemap<wbr>.sk/<wbr>{z}/<wbr>{x}/<wbr>{y}.jpg</code>           | 0–20  | 16         |
-| Tieňovanie DMP1 (SR)                         | <code>https://<wbr>dmp1-shading<wbr>.tiles<wbr>.freemap<wbr>.sk/<wbr>{z}/<wbr>{x}/<wbr>{y}.jpg</code>               | 0–18  |            |
 | Ortofotomozaika SR a ČR                      | <code>https://<wbr>ortofoto<wbr>.tiles<wbr>.freemap<wbr>.sk/<wbr>{z}/<wbr>{x}/<wbr>{y}.jpg</code>                   | 0–20  | 20         |
 | Ortofotomozaika SR 2017–2019                 | <code>https://<wbr>ofmozaika1c<wbr>.tiles<wbr>.freemap<wbr>.sk/<wbr>{z}/<wbr>{x}/<wbr>{y}.jpg</code>                | 0–19  |            |
 | Ortofotomozaika SR 2020–2022                 | <code>https://<wbr>ofmozaika2c<wbr>.tiles<wbr>.freemap<wbr>.sk/<wbr>{z}/<wbr>{x}/<wbr>{y}.jpg</code>                | 0–19  |            |

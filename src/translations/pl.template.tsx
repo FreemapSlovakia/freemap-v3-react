@@ -459,7 +459,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'layer-n': 'openstreetmap, notes, błędy, zgłoszenia, mapowanie, uwaga',
         'layer-R': 'pogoda, deszcz, opady, burza, prognoza',
         'layer-v': 'analiza widoczności, zasięg widoku, pole widzenia, teren',
-        'layer-6': 'cieniowanie, rzeźba, powierzchnia, wysokość',
         'layer-7': 'cieniowanie, rzeźba terenu, teren, wysokość, lidar',
         'layer-h':
           'cieniowanie, rzeźba terenu, teren, wysokość, nachylenie, ekspozycja, inwersja',
@@ -573,7 +572,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       n: 'Uwagi OSM',
       R: 'Radar opadów',
       v: 'Widoczność',
-      '6': 'Cieniowanie powierzchni',
       '7': 'Szczegółowe cieniowanie terenu',
       VO: 'OpenStreetMap Wektorowa',
       VS: 'Ulice Wektorowa',

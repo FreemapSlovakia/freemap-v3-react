@@ -470,7 +470,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'layer-n': 'openstreetmap, chyby, hlášení, mapování, poznámka',
         'layer-R': 'počasí, déšť, srážky, bouřka, předpověď',
         'layer-v': 'rozhled, výhled, přímá viditelnost, terén',
-        'layer-6': 'stínování, reliéf, povrch, výškopis',
         'layer-7': 'stínování, reliéf, terén, výškopis, lidar',
         'layer-h':
           'stínování, reliéf, terén, výškopis, sklon, orientace, inverze',
@@ -594,7 +593,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       n: 'Poznámky OSM',
       R: 'Meteoradar',
       v: 'Viditelnost',
-      '6': 'Stínování povrchu',
       '7': 'Detailní stínování terénu',
       VO: 'OpenStreetMap Vektorová',
       VS: 'Streets Vektorová',

@@ -132,6 +132,7 @@ import {
   resolveLayerAliases,
   resolveLayersSettingsAliases,
   SHADING_SOURCE,
+  withAliasSetups,
 } from '@shared/mapDefinitions.js';
 import { builtInDefOf } from '@shared/mapLibrary/mapIndex.js';
 import { nearestStep } from '@shared/mathUtils.js';
@@ -673,7 +674,10 @@ const PERSIST: PersistEntry[] = [
         // A field at the map's default would otherwise ride in every link.
         layerSetups: withoutDefaultSetups(
           withoutFeaturesLayerKey(
-            resolveLayersSettingsAliases(merged.layerSetups),
+            withAliasSetups(
+              merged.layers,
+              resolveLayersSettingsAliases(merged.layerSetups),
+            ),
           ),
           (type) =>
             builtInDefOf(type) ??

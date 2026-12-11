@@ -5,6 +5,14 @@ const en: ShadingMessages = {
   apply: 'Apply',
   inBrowser: 'In browser',
   onServer: 'On server',
+  model: 'Elevation model',
+  modelTerrain: 'Terrain',
+  modelSurface: 'Surface',
+  modelTerrainHint: 'The bare ground, everywhere.',
+  modelSurfaceHint:
+    'The surface with forest and buildings; Slovakia only, nothing elsewhere.',
+  modelSurfaceTerrainHint:
+    'The surface with forest and buildings in Slovakia, the bare ground elsewhere.',
   revert: 'Revert',
   background: 'Background',
   elevation: 'Elevation',

@@ -3,6 +3,12 @@ export type ShadingMessages = {
   apply: string;
   inBrowser: string;
   onServer: string;
+  model: string;
+  modelTerrain: string;
+  modelSurface: string;
+  modelTerrainHint: string;
+  modelSurfaceHint: string;
+  modelSurfaceTerrainHint: string;
   revert: string;
   background: string;
   elevation: string;

@@ -169,6 +169,7 @@ import {
   CustomLayerDefArrayCompatSchema,
   isNamedMapDef,
   SHADING_SOURCE,
+  withAliasSetups,
 } from '@shared/mapDefinitions.js';
 import {
   isMapClickTool,
@@ -210,7 +211,11 @@ import {
 } from './mapContentParts.js';
 import { type PanelParam, panelFromQuery } from './panelParam.js';
 import { holdChartRequest, takeChartRequest } from './pendingChartRequest.js';
-import { getMapStateDiffFromUrl, getMapStateFromUrl } from './urlMapUtils.js';
+import {
+  getMapStateDiffFromUrl,
+  getMapStateFromUrl,
+  linkLayerIds,
+} from './urlMapUtils.js';
 import { setUrlUpdatingEnabled } from './urlUpdating.js';
 
 // As `CustomMapEditor` makes them, or the legacy `.<n>` / `:<n>`.
@@ -719,6 +724,13 @@ export function handleLocationChange(store: MyStore): void {
 
     const legacyShading = query['shading'];
 
+    // What a removed map the link names sets its replacement up with.
+    const aliasSetups = withAliasSetups(
+      (typeof query['layers'] === 'string' && linkLayerIds(query['layers'])) ||
+        [],
+      undefined,
+    );
+
     for (const type of mapStateFromUrl.layers) {
       if (presetIdOf(type) !== undefined) {
         continue;
@@ -731,7 +743,7 @@ export function handleLocationChange(store: MyStore): void {
           ? parseSetup(value)
           : type === SHADING_SOURCE && typeof legacyShading === 'string'
             ? { shading: parseShading(legacyShading) }
-            : {};
+            : (aliasSetups?.[type] ?? {});
     }
 
     // A map only in the link's presets: its shading and layers from the link,

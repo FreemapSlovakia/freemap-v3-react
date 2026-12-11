@@ -18,6 +18,7 @@ import {
   CustomLayerDefArrayCompatSchema,
   resolveLayerAliases,
   SHADING_SOURCE,
+  withAliasSetups,
 } from '@shared/mapDefinitions.js';
 import { TransportTypeCompatSchema } from '@shared/transportTypeDefs.js';
 import z from 'zod';
@@ -108,7 +109,7 @@ const MapMapDataCompatSchema = z.preprocess(
       lat: z.number().optional(),
       lon: z.number().optional(),
       zoom: z.number().optional(),
-      layers: z.array(z.string()).transform(resolveLayerAliases).optional(),
+      layers: z.array(z.string()).optional(),
       customLayers: CustomLayerDefArrayCompatSchema.optional(),
       layerSetups: LayerSetupsCompatSchema.optional(),
       // Copies of the presets on the map, each `@<id>` in `layers`.
@@ -116,12 +117,19 @@ const MapMapDataCompatSchema = z.preprocess(
       // A document from before setups: the shared shading, the shading map's.
       shading: ShadingSchema.optional(),
     })
-    .transform(({ shading, ...rest }) => ({
-      ...rest,
-      layerSetups:
+    .transform(({ shading, layers, ...rest }) => {
+      const layerSetups =
         rest.layerSetups ??
-        (shading ? { [SHADING_SOURCE]: { shading } } : undefined),
-    })),
+        (shading ? { [SHADING_SOURCE]: { shading } } : undefined);
+
+      return {
+        ...rest,
+        layers: layers && resolveLayerAliases(layers),
+        layerSetups: layers
+          ? withAliasSetups(layers, layerSetups)
+          : layerSetups,
+      };
+    }),
 );
 
 const DataViewerMapDataSchema = z.object({

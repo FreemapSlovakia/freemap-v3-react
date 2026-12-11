@@ -3,14 +3,19 @@ import {
   serializeShading,
 } from '@features/parameterizedShading/model/Shading.js';
 import Color from 'color';
-import { isEmptySetup, type LayerSetup } from './layerSetup.js';
+import {
+  ELEVATION_MODELS,
+  type ElevationModel,
+  isEmptySetup,
+  type LayerSetup,
+} from './layerSetup.js';
 import { type MapPreset, presetLayers } from './mapPreset.js';
 
 /**
  * A layer's setup in a link, under `l.<type>`: fields separated by `;`, each a
  * one-letter key and its value — `k` kind (`b`/`o`), `o` opacity in %, `w` WMS
  * layers (each URI-encoded, `,`-separated), `s` shading (its own encoding,
- * free of `;`), `c` colour (`rrggbbaa`).
+ * free of `;`), `m` its elevation model, `c` colour (`rrggbbaa`).
  */
 export const SETUP_PARAM_PREFIX = 'l.';
 
@@ -31,6 +36,10 @@ export function serializeSetup(setup: LayerSetup): string {
 
   if (setup.shading) {
     parts.push(`s${serializeShading(setup.shading)}`);
+  }
+
+  if (setup.elevationModel) {
+    parts.push(`m${setup.elevationModel}`);
   }
 
   if (setup.color) {
@@ -74,6 +83,12 @@ export function parseSetup(value: string): LayerSetup {
           break;
         case 's':
           setup.shading = parseShading(rest);
+
+          break;
+        case 'm':
+          if ((ELEVATION_MODELS as readonly string[]).includes(rest)) {
+            setup.elevationModel = rest as ElevationModel;
+          }
 
           break;
         case 'c': {
