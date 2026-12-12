@@ -39,6 +39,9 @@ export type DataViewerProps = PointProps &
     colorized?: boolean;
   };
 
+/** The data viewer's source on the MapLibre map, its layers' prefix. */
+export const DATA_VIEWER_SOURCE = 'fm-data-viewer';
+
 /** `featureIndex`, or `featureIndex:part` for a hole picked by its outline. */
 export const featureId = (featureIndex: number, part?: number) =>
   part === undefined ? String(featureIndex) : `${featureIndex}:${part}`;

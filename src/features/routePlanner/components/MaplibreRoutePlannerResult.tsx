@@ -3,6 +3,7 @@ import {
   activeMapToolSelector,
   selectingModeSelector,
 } from '@app/store/selectors.js';
+import { DATA_VIEWER_SOURCE } from '@features/dataViewer/model/dataViewerFeatures.js';
 import { Text } from '@features/l10n/Text.js';
 import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
 import { isMapDragging } from '@features/map/maplibre/overlays/dragState.js';
@@ -481,7 +482,8 @@ export function MaplibreRoutePlannerResult(): ReactElement {
 
   useFeatureDrag({
     layers: [layer('hit')],
-    yieldTo: POINT_LAYERS,
+    // To the points over it, the data viewer's selected one dragged too.
+    yieldTo: [...POINT_LAYERS, `${DATA_VIEWER_SOURCE}/selected-markers`],
     enabled: lineDraggable,
     onStart: () => {
       lineDraggingRef.current = true;

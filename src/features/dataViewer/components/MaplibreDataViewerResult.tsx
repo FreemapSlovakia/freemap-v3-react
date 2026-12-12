@@ -2,8 +2,15 @@ import { selectFeature } from '@app/store/actions.js';
 import { selectingModeSelector } from '@app/store/selectors.js';
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
 import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
+import {
+  type DragAt,
+  useFeatureDrag,
+} from '@features/map/maplibre/overlays/featureDrag.js';
 import { type LonLat, MapPin } from '@features/map/maplibre/overlays/MapPin.js';
-import { markerImageId } from '@features/map/maplibre/overlays/markerImages.js';
+import {
+  markerIconOffset,
+  markerImageId,
+} from '@features/map/maplibre/overlays/markerImages.js';
 import type { LatLng } from '@features/map/maplibre/overlays/overlayInteraction.js';
 import {
   type PointCollection,
@@ -42,7 +49,7 @@ import {
 import { Layer, Source } from '@vis.gl/react-maplibre';
 import type { FeatureCollection, LineString, Position } from 'geojson';
 import type { ExpressionSpecification } from 'maplibre-gl';
-import { type ReactElement, useMemo, useRef } from 'react';
+import { type ReactElement, useMemo, useRef, useState } from 'react';
 import { FaFlag, FaPlay, FaStop } from 'react-icons/fa';
 import { RiScissorsFill } from 'react-icons/ri';
 import { useDispatch } from 'react-redux';
@@ -50,7 +57,9 @@ import { useEditedParts } from '../hooks/useEditedParts.js';
 import { useStartFinishPoints } from '../hooks/useStartFinishPoints.js';
 import { useTrackJoin } from '../hooks/useTrackJoin.js';
 import { useTrackSplit } from '../hooks/useTrackSplit.js';
+import { dataViewerMoveVertex } from '../model/actions.js';
 import {
+  DATA_VIEWER_SOURCE,
   dataViewerFeatures,
   featureId,
   parseFeatureId,
@@ -67,11 +76,13 @@ import { MaplibreFeatureMover } from './MaplibreFeatureMover.js';
 import { MaplibreJoinEnds } from './MaplibreJoinEnds.js';
 import { MaplibreVertexHandles } from './MaplibreVertexHandles.js';
 
-const SOURCE = 'fm-data-viewer';
+const SOURCE = DATA_VIEWER_SOURCE;
 
 const COLORIZE_SOURCE = 'fm-data-viewer-colorize';
 
 const MODE_HALO_SOURCE = 'fm-data-viewer-mode-halos';
+
+const DRAG_SOURCE = 'fm-data-viewer-drag';
 
 /** Ends a start or finish pin's id: it selects its track, but no mode takes it. */
 const PIN = ':pin';
@@ -238,6 +249,29 @@ export default function MaplibreDataViewerResult({
     [trackGeojson, defaultStyle, featureColors],
   );
 
+  // A selected point being dragged leaves the data while the drag lasts, drawn
+  // from a source of its own, so a move doesn't rebuild all of it; the store
+  // hears the drop.
+  const [dragged, setDragged] = useState<{
+    featureIndex: number;
+    icon: string;
+    shape: string;
+  } | null>(null);
+
+  const [dragAt, setDragAt] = useState<DragAt | null>(null);
+
+  const draggedIndex = dragged?.featureIndex;
+
+  const shownPoints = useMemo(
+    () =>
+      draggedIndex === undefined
+        ? points
+        : points.filter(
+            (point) => !point.movable || point.featureIndex !== draggedIndex,
+          ),
+    [points, draggedIndex],
+  );
+
   // Font Awesome icons resolve once their set has loaded.
   const iconsLoaded = useFaIconsLoaded(
     points.some(({ properties }) =>
@@ -277,7 +311,7 @@ export default function MaplibreDataViewerResult({
     const collection = dataViewerFeatures({
       lines,
       polygons,
-      points,
+      points: shownPoints,
       labels,
       labelModeOf: (featureIndex) =>
         labelTooltipMode(
@@ -345,7 +379,7 @@ export default function MaplibreDataViewerResult({
   }, [
     lines,
     polygons,
-    points,
+    shownPoints,
     labels,
     labelVisibility,
     labelsZoomedIn,
@@ -362,6 +396,77 @@ export default function MaplibreDataViewerResult({
   ]);
 
   const dispatch = useDispatch();
+
+  // As Leaflet's `WaypointMarker`: the selected point of its own, unembedded.
+  useFeatureDrag({
+    layers: [`${SOURCE}/selected-markers`],
+    enabled: !window.fmEmbedded,
+    canDrag: (id) => {
+      const { featureIndex } = parseFeatureId(id);
+
+      return (
+        featureIndex === selectedIndex &&
+        points.some((p) => p.movable && p.featureIndex === featureIndex)
+      );
+    },
+    onStart: (id, from) => {
+      const marker = data.features.find(
+        ({ properties }) => properties.id === id && properties.icon,
+      )?.properties;
+
+      if (marker?.icon) {
+        setDragged({
+          featureIndex: parseFeatureId(id).featureIndex,
+          icon: marker.icon,
+          shape: marker.shape,
+        });
+
+        setDragAt(from);
+      }
+    },
+    onMove: (_id, at) => setDragAt(at),
+    onDrop: (id, at) => {
+      setDragged(null);
+
+      setDragAt(null);
+
+      dispatch(
+        dataViewerMoveVertex({
+          index: parseFeatureId(id).featureIndex,
+          part: 0,
+          vertex: 0,
+          position: [at.lon, at.lat],
+        }),
+      );
+
+      dispatch(drawingMeasure({ elevation: true }));
+    },
+    onCancel: () => {
+      setDragged(null);
+
+      setDragAt(null);
+    },
+  });
+
+  const dragData = useMemo(
+    (): FeatureCollection | null =>
+      dragged && dragAt
+        ? {
+            type: 'FeatureCollection',
+            features: [
+              {
+                type: 'Feature',
+                geometry: {
+                  type: 'Point',
+                  coordinates: [dragAt.lon, dragAt.lat],
+                },
+                properties: { icon: dragged.icon, shape: dragged.shape },
+              },
+            ],
+          }
+        : null,
+    [dragged, dragAt],
+  );
 
   const split = useTrackSplit(selectedIndex);
 
@@ -572,6 +677,24 @@ export default function MaplibreDataViewerResult({
       </Source>
 
       <MaplibreVertexHandles parts={editedParts} />
+
+      {dragData && (
+        <Source id={DRAG_SOURCE} type="geojson" data={dragData}>
+          <Layer
+            id={DRAG_SOURCE}
+            type="symbol"
+            beforeId={SLOTS.points}
+            layout={{
+              'icon-image': ['get', 'icon'],
+              'icon-anchor': 'top-left',
+              'icon-offset': markerIconOffset,
+              'icon-allow-overlap': true,
+              'icon-ignore-placement': true,
+            }}
+            paint={{ 'icon-opacity': featuresOpacity }}
+          />
+        </Source>
+      )}
 
       {split.cursor && (
         <MapPin
