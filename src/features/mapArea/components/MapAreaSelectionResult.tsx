@@ -41,7 +41,7 @@ const moveIcon = divIcon({
   iconSize: [20, 20],
   iconAnchor: [10, 10],
   className: '',
-  html: `<div class="${classes.moveHandle}">${'<span></span>'.repeat(9)}</div>`,
+  html: `<div class="${classes.moveHandle}"></div>`,
 });
 
 // see https://github.com/FreemapSlovakia/freemap-v3-react/issues/168

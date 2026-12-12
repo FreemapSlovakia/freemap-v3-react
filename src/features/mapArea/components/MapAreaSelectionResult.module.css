@@ -1,4 +1,4 @@
-:global(.leaflet-container) .corner-handle {
+.corner-handle {
   height: 14px;
   width: 14px;
   background-color: #fff;
@@ -6,48 +6,46 @@
   box-shadow: var(--fm-shadow-1);
 }
 
-:global(.leaflet-container) .side-handle-h,
-:global(.leaflet-container) .side-handle-v {
-  height: 100%;
-  width: 100%;
+.side-handle-h,
+.side-handle-v {
   background-color: #fff;
   border: 2px solid #3388ff;
   border-radius: 2px;
   box-shadow: var(--fm-shadow-1);
 }
 
-:global(.leaflet-container) .side-handle-h {
+.side-handle-h {
+  width: 22px;
+  height: 10px;
   cursor: ns-resize;
 }
 
-:global(.leaflet-container) .side-handle-v {
+.side-handle-v {
+  width: 10px;
+  height: 22px;
   cursor: ew-resize;
 }
 
-:global(.leaflet-container) .cursor-nwse {
+.cursor-nwse {
   cursor: nwse-resize;
 }
 
-:global(.leaflet-container) .cursor-nesw {
+.cursor-nesw {
   cursor: nesw-resize;
 }
 
-:global(.leaflet-container) .move-handle {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-  gap: 2px;
+.move-handle {
   height: 20px;
   width: 20px;
-  padding: 3px;
   background-color: #fff;
+  /* A drawing, not nine boxes: 2 px squares round unevenly at a fractional
+     pixel ratio, a vector scales as a whole. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='%233388ff'%3E%3Crect width='2' height='2'/%3E%3Crect x='4' width='2' height='2'/%3E%3Crect x='8' width='2' height='2'/%3E%3Crect y='4' width='2' height='2'/%3E%3Crect x='4' y='4' width='2' height='2'/%3E%3Crect x='8' y='4' width='2' height='2'/%3E%3Crect y='8' width='2' height='2'/%3E%3Crect x='4' y='8' width='2' height='2'/%3E%3Crect x='8' y='8' width='2' height='2'/%3E%3C/svg%3E");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 10px 10px;
   border: 2px solid #3388ff;
   border-radius: 3px;
   box-shadow: var(--fm-shadow-1);
   cursor: move;
-}
-
-:global(.leaflet-container) .move-handle > span {
-  background-color: #3388ff;
-  border-radius: 1px;
 }

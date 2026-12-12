@@ -1,6 +1,7 @@
 import { selectFeature } from '@app/store/actions.js';
 import {
   activeMapToolSelector,
+  pickingModeSelector,
   selectingModeSelector,
 } from '@app/store/selectors.js';
 import MaplibreChangesetDiffResult from '@features/changesets/components/MaplibreChangesetDiffResult.js';
@@ -11,6 +12,7 @@ import { MaplibreEventsLayer } from '@features/events/components/MaplibreEventsL
 import { MaplibreGalleryLayer } from '@features/gallery/components/MaplibreGalleryLayer.js';
 import MaplibreGpsRecorderResult from '@features/gpsRecorder/components/MaplibreGpsRecorderResult.js';
 import { MaplibreLocationResult } from '@features/location/components/MaplibreLocationResult.js';
+import { MaplibreMapAreaSelectionResult } from '@features/mapArea/components/MaplibreMapAreaSelectionResult.js';
 import { MaplibreObjectsResult } from '@features/objects/components/MaplibreObjectsResult.js';
 import { MaplibreTerrainOverlayResult } from '@features/objects/components/MaplibreTerrainOverlayResult.js';
 import { MaplibreOsmNotesLayer } from '@features/osmNotes/components/MaplibreOsmNotesLayer.js';
@@ -72,6 +74,10 @@ export function MaplibreOverlays(): ReactElement {
 
   // A layer of its own (`n`), drawn while on, as Leaflet's `Layers` mounts it.
   const notesOn = useAppSelector((state) => state.map.layers.includes('n'));
+
+  const selectingArea = useAppSelector(
+    (state) => pickingModeSelector(state) === 'map-area',
+  );
 
   // The photos layer, faded as its setup says.
   const galleryOpacity = useAppSelector((state) =>
@@ -138,6 +144,8 @@ export function MaplibreOverlays(): ReactElement {
       {showResults && showRoutePlanner && <MaplibreRoutePlannerResult />}
 
       {showResults && <MaplibreTrackingResult />}
+
+      {selectingArea && <MaplibreMapAreaSelectionResult />}
 
       {showResults && hasRecording && <MaplibreGpsRecorderResult />}
 
