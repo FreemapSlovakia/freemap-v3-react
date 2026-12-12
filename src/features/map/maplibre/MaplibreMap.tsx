@@ -1,3 +1,4 @@
+import { GALLERY_TILES_URL } from '@features/gallery/components/MaplibreGalleryLayer.js';
 import '@app/maplibreWorker.js';
 // Imported for its side effect: answers the `fmtile://` tiles of `protocolTiles`.
 import './tileProtocol.js';
@@ -341,6 +342,11 @@ export default function MaplibreMap(): ReactElement {
   // as MapLibre takes this once, at creation.
   function transformRequest(url: string) {
     const user = store.getState().auth.user;
+
+    // A signed-in user's own private photos are in theirs.
+    if (user && url.startsWith(GALLERY_TILES_URL)) {
+      return { url, headers: { Authorization: `Bearer ${user.authToken}` } };
+    }
 
     const z = TERRAIN_ZOOM.exec(url)?.[1];
 

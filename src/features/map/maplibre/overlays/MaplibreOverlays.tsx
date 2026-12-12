@@ -8,6 +8,7 @@ import { MaplibreChangesetsResult } from '@features/changesets/components/Maplib
 import MaplibreDataViewerResult from '@features/dataViewer/components/MaplibreDataViewerResult.js';
 import { MaplibreElevationChartActivePoint } from '@features/elevationChart/components/MaplibreElevationChartActivePoint.js';
 import { MaplibreEventsLayer } from '@features/events/components/MaplibreEventsLayer.js';
+import { MaplibreGalleryLayer } from '@features/gallery/components/MaplibreGalleryLayer.js';
 import MaplibreGpsRecorderResult from '@features/gpsRecorder/components/MaplibreGpsRecorderResult.js';
 import { MaplibreLocationResult } from '@features/location/components/MaplibreLocationResult.js';
 import { MaplibreObjectsResult } from '@features/objects/components/MaplibreObjectsResult.js';
@@ -70,6 +71,13 @@ export function MaplibreOverlays(): ReactElement {
 
   // A layer of its own (`n`), drawn while on, as Leaflet's `Layers` mounts it.
   const notesOn = useAppSelector((state) => state.map.layers.includes('n'));
+
+  // The photos layer, faded as its setup says.
+  const galleryOpacity = useAppSelector((state) =>
+    state.map.layers.includes('I')
+      ? (state.map.layerSetups['I']?.opacity ?? 1)
+      : null,
+  );
 
   // As Leaflet mounts `SelectionTool`: not in a picking mode, a map-click tool
   // or embedded; and transforming a feature ends by its toolbar alone.
@@ -141,6 +149,10 @@ export function MaplibreOverlays(): ReactElement {
       {showResults && <MaplibreChangesetsResult />}
 
       {showResults && hasChangesetDiff && <MaplibreChangesetDiffResult />}
+
+      {galleryOpacity !== null && (
+        <MaplibreGalleryLayer opacity={galleryOpacity} />
+      )}
 
       {showResults && notesOn && <MaplibreOsmNotesLayer />}
 
