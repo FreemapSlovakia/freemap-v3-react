@@ -45,7 +45,8 @@ type Options = {
   hoverable: boolean;
   /** Its click taken, which a map-click tool takes otherwise. */
   clickable: boolean;
-  onClick: (id: string) => void;
+  /** With the click, for its modifier keys. */
+  onClick: (id: string, event: MouseEvent) => void;
   /** Told the hovered feature's `id`, or null as the pointer leaves it. */
   onHover?: (id: string | null) => void;
 };
@@ -147,7 +148,7 @@ export function useOverlayInteraction({
       const id = feature.properties?.['id'];
 
       if (clickable && typeof id === 'string') {
-        onClickRef.current(id);
+        onClickRef.current(id, e.originalEvent);
       }
     };
 

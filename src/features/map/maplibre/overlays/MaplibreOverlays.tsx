@@ -16,6 +16,7 @@ import { MaplibreTerrainOverlayResult } from '@features/objects/components/Mapli
 import { MaplibreOsmNotesLayer } from '@features/osmNotes/components/MaplibreOsmNotesLayer.js';
 import { MaplibreRoutePlannerResult } from '@features/routePlanner/components/MaplibreRoutePlannerResult.js';
 import { MaplibreSearchResults } from '@features/search/components/MaplibreSearchResults.js';
+import { MaplibreTrackingResult } from '@features/tracking/components/MaplibreTrackingResult.js';
 import { MaplibreWeatherResult } from '@features/weatherForecast/components/MaplibreWeatherResult.js';
 import { MaplibreWikiLayer } from '@features/wiki/components/MaplibreWikiLayer.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
@@ -135,6 +136,8 @@ export function MaplibreOverlays(): ReactElement {
       {showResults && <MaplibreTerrainOverlayResult />}
 
       {showResults && showRoutePlanner && <MaplibreRoutePlannerResult />}
+
+      {showResults && <MaplibreTrackingResult />}
 
       {showResults && hasRecording && <MaplibreGpsRecorderResult />}
 

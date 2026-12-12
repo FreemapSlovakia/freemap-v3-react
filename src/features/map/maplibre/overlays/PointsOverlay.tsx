@@ -68,7 +68,7 @@ type Props = {
   data: PointCollection;
   /** Clicks taken (`selectingModeSelector`); hover labels show regardless. */
   interactive: boolean;
-  onClick: (id: string) => void;
+  onClick: (id: string, event: MouseEvent) => void;
   /** More layers of this source, as the lines and areas'. */
   children?: ReactNode;
   /** Those of them hovered and clicked as the markers are. */
