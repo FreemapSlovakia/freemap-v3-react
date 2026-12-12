@@ -28,8 +28,9 @@ type Props = {
   opacity?: number;
   /** Over the other pins, or under them. */
   zIndex?: number;
-  /** Shown while hovered. */
+  /** Shown while hovered, or always where `permanentTooltip`. */
   tooltip?: ReactNode;
+  permanentTooltip?: boolean;
   /** The tooltip stays through a drag, following it: what it says is live. */
   dragTooltip?: boolean;
   onDragStart?: () => void;
@@ -60,6 +61,7 @@ export function MapPin({
   opacity,
   zIndex,
   tooltip,
+  permanentTooltip,
   dragTooltip,
   onDragStart,
   onDrag,
@@ -75,7 +77,8 @@ export function MapPin({
     (owned || !pointerOwned) && Boolean(onDragStart || onDrag || onDragEnd);
 
   const interactive =
-    draggable || ((owned || !pointerOwned) && Boolean(tooltip));
+    draggable ||
+    ((owned || !pointerOwned) && Boolean(tooltip) && !permanentTooltip);
 
   const [hovered, setHovered] = useState(false);
 
@@ -195,7 +198,7 @@ export function MapPin({
         </div>
       </Marker>
 
-      {tooltip && (dragging ? dragTooltip : hovered) && (
+      {tooltip && (dragging ? dragTooltip : permanentTooltip || hovered) && (
         <MapTooltip lat={at.lat} lon={at.lon} above={-PIN.labelAnchor[1]}>
           {tooltip}
         </MapTooltip>

@@ -29,7 +29,7 @@ import {
   type MarkerShapeName,
   markerIconOffset,
 } from './markerImages.js';
-import { useOverlayInteraction } from './overlayInteraction.js';
+import { type LatLng, useOverlayInteraction } from './overlayInteraction.js';
 import { SLOTS } from './slots.js';
 
 export type PointProps = {
@@ -68,12 +68,13 @@ type Props = {
   data: PointCollection;
   /** Clicks taken (`selectingModeSelector`); hover labels show regardless. */
   interactive: boolean;
-  onClick: (id: string, event: MouseEvent) => void;
+  onClick: (id: string, event: MouseEvent, at: LatLng) => void;
   /** More layers of this source, as the lines and areas'. */
   children?: ReactNode;
   /** Those of them hovered and clicked as the markers are. */
   hitLayers?: string[];
   onHover?: (id: string | null) => void;
+  onPointerMove?: (id: string | null, at: LatLng) => void;
   /** Markers stacked by their `order`, not with the lower one in front. */
   ordered?: boolean;
   /** Under the other overlays' markers. */
@@ -130,6 +131,7 @@ export function PointsOverlay({
   children,
   hitLayers = [],
   onHover,
+  onPointerMove,
   ordered,
   low,
 }: Props): ReactElement {
@@ -186,6 +188,7 @@ export function PointsOverlay({
     clickable: interactive,
     onClick,
     onHover,
+    onPointerMove,
   });
 
   const pointsSlot = low ? SLOTS.lowPoints : SLOTS.points;

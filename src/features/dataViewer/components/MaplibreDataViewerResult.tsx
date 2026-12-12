@@ -2,7 +2,9 @@ import { selectFeature } from '@app/store/actions.js';
 import { selectingModeSelector } from '@app/store/selectors.js';
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
 import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
+import { type LonLat, MapPin } from '@features/map/maplibre/overlays/MapPin.js';
 import { markerImageId } from '@features/map/maplibre/overlays/markerImages.js';
+import type { LatLng } from '@features/map/maplibre/overlays/overlayInteraction.js';
 import {
   type PointCollection,
   PointsOverlay,
@@ -26,6 +28,7 @@ import {
   HALO_COLOR,
   HALO_OPACITY,
   HALO_WIDTH,
+  SECOND_SELECTION_COLOR,
   SELECTION_COLOR,
 } from '@shared/halo.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
@@ -37,13 +40,16 @@ import {
   pointStyleFromProperties,
 } from '@shared/styleFromProperties.js';
 import { Layer, Source } from '@vis.gl/react-maplibre';
-import type { FeatureCollection } from 'geojson';
+import type { FeatureCollection, LineString, Position } from 'geojson';
 import type { ExpressionSpecification } from 'maplibre-gl';
-import { type ReactElement, useCallback, useMemo } from 'react';
+import { type ReactElement, useMemo, useRef } from 'react';
 import { FaFlag, FaPlay, FaStop } from 'react-icons/fa';
+import { RiScissorsFill } from 'react-icons/ri';
 import { useDispatch } from 'react-redux';
 import { useEditedParts } from '../hooks/useEditedParts.js';
 import { useStartFinishPoints } from '../hooks/useStartFinishPoints.js';
+import { useTrackJoin } from '../hooks/useTrackJoin.js';
+import { useTrackSplit } from '../hooks/useTrackSplit.js';
 import {
   dataViewerFeatures,
   featureId,
@@ -58,11 +64,17 @@ import { featureCategoryColors } from '../propertyColorize.js';
 import { lineParts } from '../trackLineParts.js';
 import { trackLineFeatures } from '../trackSelection.js';
 import { MaplibreFeatureMover } from './MaplibreFeatureMover.js';
+import { MaplibreJoinEnds } from './MaplibreJoinEnds.js';
 import { MaplibreVertexHandles } from './MaplibreVertexHandles.js';
 
 const SOURCE = 'fm-data-viewer';
 
 const COLORIZE_SOURCE = 'fm-data-viewer-colorize';
+
+const MODE_HALO_SOURCE = 'fm-data-viewer-mode-halos';
+
+/** Ends a start or finish pin's id: it selects its track, but no mode takes it. */
+const PIN = ':pin';
 
 const START_COLOR = '#409a40';
 
@@ -90,7 +102,7 @@ const isColorized: ExpressionSpecification = [
   false,
 ];
 
-/** `DataViewerResult` on the MapLibre map: drawing and selecting; editing is step 7. */
+/** `DataViewerResult` on the MapLibre map. */
 export default function MaplibreDataViewerResult({
   trackGeojson,
 }: {
@@ -298,7 +310,7 @@ export default function MaplibreDataViewerResult({
               type: 'Feature' as const,
               geometry: { type: 'Point' as const, coordinates: [p.lon, p.lat] },
               properties: {
-                id: featureId(p.featureIndex),
+                id: `${featureId(p.featureIndex)}${PIN}`,
                 icon,
                 shape: 'pin' as const,
                 ...(text && {
@@ -351,18 +363,95 @@ export default function MaplibreDataViewerResult({
 
   const dispatch = useDispatch();
 
+  const split = useTrackSplit(selectedIndex);
+
+  const join = useTrackJoin();
+
   // Clicking a feature gives it its own toolbar; a line also becomes the one
-  // the chart acts on (`dataViewerSelectProcessor`).
-  const handleClick = useCallback(
-    (id: string) => {
-      const { featureIndex, part } = parseFeatureId(id);
+  // the chart acts on (`dataViewerSelectProcessor`). With a split or a join
+  // armed, the click is the edit where that mode takes it.
+  const handleClick = (id: string, _event: MouseEvent, at: LatLng) => {
+    const pin = id.endsWith(PIN);
 
-      dispatch(selectFeature({ type: 'feature', id: featureIndex, part }));
+    const { featureIndex, part } = parseFeatureId(
+      pin ? id.slice(0, -PIN.length) : id,
+    );
 
-      dispatch(drawingMeasure({}));
-    },
-    [dispatch],
-  );
+    if (
+      !pin &&
+      (join.handleClick(featureIndex) || split.handleClick(featureIndex, at))
+    ) {
+      return;
+    }
+
+    dispatch(selectFeature({ type: 'feature', id: featureIndex, part }));
+
+    dispatch(drawingMeasure({}));
+  };
+
+  const pointedRef = useRef<number | null>(null);
+
+  const handlePointerMove = (id: string | null, at: LatLng) => {
+    if (!split.armed && !join.armed) {
+      return;
+    }
+
+    const featureIndex =
+      id === null || id.endsWith(PIN) ? null : parseFeatureId(id).featureIndex;
+
+    // The hooks hear the pointer leave a feature, as Leaflet's `mouseout`.
+    if (featureIndex !== pointedRef.current) {
+      pointedRef.current = featureIndex;
+
+      split.handleOut();
+
+      join.handleOut();
+    }
+
+    if (featureIndex !== null) {
+      split.handleMove(featureIndex, at);
+
+      join.handleMove(featureIndex);
+    }
+  };
+
+  const haloWidth =
+    lines.find(({ featureIndex }) => featureIndex === selectedIndex)?.style
+      .width ?? defaultStyle.width;
+
+  // With a cut aimed, the two halves it would give, each in its own colour,
+  // in place of the selected halo; with a join armed, the candidate hovered.
+  const modeHalos = useMemo((): FeatureCollection<
+    LineString,
+    { color: string; width: number }
+  > => {
+    const halo = (coordinates: Position[], color: string, width: number) => ({
+      type: 'Feature' as const,
+      geometry: { type: 'LineString' as const, coordinates },
+      properties: { color, width },
+    });
+
+    const toPositions = (part: { lat: number; lng: number }[]) =>
+      part.map(({ lat, lng }) => [lng, lat]);
+
+    return {
+      type: 'FeatureCollection',
+      features: split.preview
+        ? [
+            ...split.preview.head.map((part) =>
+              halo(toPositions(part), SELECTION_COLOR, haloWidth),
+            ),
+            ...split.preview.tail.map((part) =>
+              halo(toPositions(part), SECOND_SELECTION_COLOR, haloWidth),
+            ),
+          ]
+        : lines
+            .filter(({ featureIndex }) => featureIndex === join.hovered)
+            .map(({ coords, style }) =>
+              halo(coords, SECOND_SELECTION_COLOR, style.width),
+            ),
+    };
+  }, [split.preview, join.hovered, lines, haloWidth]);
 
   const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
 
@@ -385,6 +474,7 @@ export default function MaplibreDataViewerResult({
         data={data}
         interactive={interactive && !transforming}
         onClick={handleClick}
+        onPointerMove={handlePointerMove}
         hitLayers={[layer('fill'), layer('hit')]}
       >
         <Layer
@@ -396,7 +486,13 @@ export default function MaplibreDataViewerResult({
           // white casing to stay legible over the map.
           filter={[
             'any',
-            ['all', kindIs('line', 'area'), ['any', isSelected, isColorized]],
+            [
+              'all',
+              kindIs('line', 'area'),
+              ['any', isSelected, isColorized],
+              // An aimed cut's halves take the selected one's place.
+              split.preview ? ['!', isSelected] : true,
+            ],
             kindIs('halo'),
           ]}
           layout={{ 'line-cap': 'round', 'line-join': 'round' }}
@@ -461,7 +557,53 @@ export default function MaplibreDataViewerResult({
         />
       </PointsOverlay>
 
+      <Source id={MODE_HALO_SOURCE} type="geojson" data={modeHalos}>
+        <Layer
+          id={MODE_HALO_SOURCE}
+          type="line"
+          beforeId={SLOTS.halo}
+          layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+          paint={{
+            'line-color': ['get', 'color'],
+            'line-width': ['+', ['get', 'width'], HALO_WIDTH],
+            'line-opacity': HALO_OPACITY * featuresOpacity,
+          }}
+        />
+      </Source>
+
       <MaplibreVertexHandles parts={editedParts} />
+
+      {split.cursor && (
+        <MapPin
+          lat={split.cursor.lat}
+          lon={split.cursor.lon}
+          icon={{
+            color: split.cursor.frozen ? SELECTION_COLOR : 'grey',
+            faIcon: (
+              <RiScissorsFill
+                color={split.cursor.frozen ? SELECTION_COLOR : 'grey'}
+              />
+            ),
+          }}
+          tooltip={
+            <span>
+              ← {formatDistance(split.cursor.distance, language)}
+              <br />→ {formatDistance(split.cursor.remaining, language)}
+            </span>
+          }
+          permanentTooltip
+          // A frozen cut is dragged along the track to adjust it, the only
+          // way to aim one with a finger; the pin then takes its props again.
+          {...(split.cursor.frozen && {
+            onDragEnd: ({ lat, lon }: LonLat) =>
+              split.handleDragEnd({ lat, lng: lon }),
+          })}
+        />
+      )}
+
+      {join.ends.length > 0 && (
+        <MaplibreJoinEnds ends={join.ends} onEnd={join.handleEnd} />
+      )}
 
       {transforming &&
         transformed &&

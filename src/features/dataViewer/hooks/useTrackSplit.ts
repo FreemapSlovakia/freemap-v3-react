@@ -1,8 +1,6 @@
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import type { Position } from 'geojson';
-import type { LatLng } from 'leaflet';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useMap } from 'react-leaflet';
 import { useDispatch } from 'react-redux';
 import {
   dataViewerSetSplitPoint,
@@ -20,14 +18,14 @@ import { isTrackLine } from '../trackSelection.js';
 
 const POINTER_EVENTS = ['pointerdown', 'pointermove'] as const;
 
+type LatLng = { lat: number; lng: number };
+
 /**
- * What is pointing at the map. Read off the pointer events because a `click` is
- * a plain `MouseEvent` in some browsers, and off moves as well as presses, or a
- * mouse would count as coarse until it clicked.
+ * What is pointing at the page. Read off the pointer events because a `click`
+ * is a plain `MouseEvent` in some browsers, and off moves as well as presses,
+ * or a mouse would count as coarse until it clicked.
  */
 function usePointerType(armed: boolean) {
-  const map = useMap();
-
   // Coarse until something says otherwise: an unknown pointer gets the step
   // that cannot cut by accident.
   const type = useRef('touch');
@@ -37,22 +35,20 @@ function usePointerType(armed: boolean) {
       return;
     }
 
-    const container = map.getContainer();
-
     const onPointer = (e: PointerEvent) => {
       type.current = e.pointerType;
     };
 
     for (const name of POINTER_EVENTS) {
-      container.addEventListener(name, onPointer, true);
+      document.addEventListener(name, onPointer, true);
     }
 
     return () => {
       for (const name of POINTER_EVENTS) {
-        container.removeEventListener(name, onPointer, true);
+        document.removeEventListener(name, onPointer, true);
       }
     };
-  }, [map, armed]);
+  }, [armed]);
 
   return type;
 }
@@ -184,10 +180,9 @@ export function useTrackSplit(selectedIndex: number | undefined) {
       }
     },
 
+    // Unconditional: MapLibre may call it with a render-stale `hovered`.
     handleOut() {
-      if (hovered) {
-        setHovered(null);
-      }
+      setHovered(null);
     },
 
     /**

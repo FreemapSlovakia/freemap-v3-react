@@ -49,10 +49,9 @@ export function useTrackJoin() {
       }
     },
 
+    // Unconditional: MapLibre may call it with a render-stale `hovered`.
     handleOut() {
-      if (hovered !== null) {
-        setHovered(null);
-      }
+      setHovered(null);
     },
 
     /**

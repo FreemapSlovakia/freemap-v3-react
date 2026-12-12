@@ -1,5 +1,10 @@
 import { useMap } from '@vis.gl/react-maplibre';
-import type { MapLayerMouseEvent, PointLike, Map as RawMap } from 'maplibre-gl';
+import type {
+  MapGeoJSONFeature,
+  MapLayerMouseEvent,
+  PointLike,
+  Map as RawMap,
+} from 'maplibre-gl';
 import { useEffect, useRef } from 'react';
 import { isMapDragging } from './dragState.js';
 
@@ -46,10 +51,20 @@ type Options = {
   hoverable: boolean;
   /** Its click taken, which a map-click tool takes otherwise. */
   clickable: boolean;
-  /** With the click, for its modifier keys. */
-  onClick: (id: string, event: MouseEvent) => void;
+  /** With the click, for its modifier keys, and where it landed. */
+  onClick: (id: string, event: MouseEvent, at: LatLng) => void;
   /** Told the hovered feature's `id`, or null as the pointer leaves it. */
   onHover?: (id: string | null) => void;
+  /** Told every move over the layers, with the feature under it, if any. */
+  onPointerMove?: (id: string | null, at: LatLng) => void;
+};
+
+export type LatLng = { lat: number; lng: number };
+
+const featureIdOf = (feature: MapGeoJSONFeature | undefined) => {
+  const id = feature?.properties?.['id'];
+
+  return typeof id === 'string' ? id : null;
 };
 
 /**
@@ -63,6 +78,7 @@ export function useOverlayInteraction({
   clickable,
   onClick,
   onHover,
+  onPointerMove,
 }: Options): void {
   const map = useMap().current?.getMap();
 
@@ -74,10 +90,14 @@ export function useOverlayInteraction({
 
   const onHoverRef = useRef(onHover);
 
+  const onPointerMoveRef = useRef(onPointerMove);
+
   useEffect(() => {
     onClickRef.current = onClick;
 
     onHoverRef.current = onHover;
+
+    onPointerMoveRef.current = onPointerMove;
   });
 
   useEffect(() => {
@@ -119,6 +139,8 @@ export function useOverlayInteraction({
         setHovered(feature?.id);
       }
 
+      onPointerMoveRef.current?.(featureIdOf(feature), e.lngLat);
+
       // The hand only where the click is the feature's, not a tool's; left to
       // the overlay on top where another lies over this one.
       if (clickable && feature) {
@@ -126,8 +148,12 @@ export function useOverlayInteraction({
       }
     };
 
-    const onLeave = () => {
+    const onLeave = (e?: MapLayerMouseEvent) => {
       setHovered(undefined);
+
+      if (e) {
+        onPointerMoveRef.current?.(null, e.lngLat);
+      }
 
       if (clickable) {
         map.getCanvas().style.cursor = '';
@@ -148,10 +174,10 @@ export function useOverlayInteraction({
 
       setHovered(feature.id);
 
-      const id = feature.properties?.['id'];
+      const id = featureIdOf(feature);
 
-      if (clickable && typeof id === 'string') {
-        onClickRef.current(id, e.originalEvent);
+      if (clickable && id !== null) {
+        onClickRef.current(id, e.originalEvent, e.lngLat);
       }
     };
 
