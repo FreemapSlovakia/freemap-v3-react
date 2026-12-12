@@ -26,9 +26,10 @@ type Options = {
   yieldTo?: string[];
   /** Whether the feature with this `id` property may be dragged. */
   canDrag?: (id: string) => boolean;
-  /** Once the press has travelled far enough to be a drag. */
-  onStart?: (id: string) => void;
-  onMove: (id: string, at: DragAt) => void;
+  /** Once the press has travelled far enough to be a drag; `from` is where it began. */
+  onStart?: (id: string, from: DragAt) => void;
+  /** With the pointer's event, for its modifier keys. */
+  onMove: (id: string, at: DragAt, event: MouseEvent | TouchEvent) => void;
   onDrop: (id: string, at: DragAt) => void;
   /** The drag ends without a drop, as when the hook goes mid-drag. */
   onCancel?: () => void;
@@ -140,14 +141,17 @@ export function useFeatureDrag(options: Options): void {
         if (!last) {
           setMapDragging(true);
 
-          optionsRef.current.onStart?.(id);
+          optionsRef.current.onStart?.(
+            id,
+            toAt(map.unproject([from.x + offset.x, from.y + offset.y])),
+          );
         }
 
         last = toAt(
           map.unproject([e.point.x + offset.x, e.point.y + offset.y]),
         );
 
-        optionsRef.current.onMove(id, last);
+        optionsRef.current.onMove(id, last, e.originalEvent);
       };
 
       const end = (cancelled: boolean) => {

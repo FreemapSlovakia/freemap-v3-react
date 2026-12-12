@@ -32,7 +32,10 @@ import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useDateTimeFormat } from '@shared/hooks/useDateTimeFormat.js';
 import { useLabelsZoomedIn } from '@shared/hooks/useLabelsZoomedIn.js';
 import { labelTooltipMode } from '@shared/labelVisibility.js';
-import { pointStyleFromProperties } from '@shared/styleFromProperties.js';
+import {
+  lineStyleFromProperties,
+  pointStyleFromProperties,
+} from '@shared/styleFromProperties.js';
 import { Layer, Source } from '@vis.gl/react-maplibre';
 import type { FeatureCollection } from 'geojson';
 import type { ExpressionSpecification } from 'maplibre-gl';
@@ -54,6 +57,7 @@ import {
 import { featureCategoryColors } from '../propertyColorize.js';
 import { lineParts } from '../trackLineParts.js';
 import { trackLineFeatures } from '../trackSelection.js';
+import { MaplibreFeatureMover } from './MaplibreFeatureMover.js';
 import { MaplibreVertexHandles } from './MaplibreVertexHandles.js';
 
 const SOURCE = 'fm-data-viewer';
@@ -179,6 +183,17 @@ export default function MaplibreDataViewerResult({
     selection?.type === 'feature' || selection?.type === 'vertex'
       ? selection.id
       : undefined;
+
+  const transforming = useAppSelector(
+    (state) => state.trackViewer.transforming,
+  );
+
+  // The stored feature, not the densified render copy, as it is transformed.
+  const transformed = useAppSelector((state) =>
+    transforming && selectedIndex !== undefined
+      ? state.trackViewer.trackGeojson?.features[selectedIndex]
+      : undefined,
+  );
 
   const selectedHole =
     selection?.type === 'feature' && selection.part
@@ -368,7 +383,7 @@ export default function MaplibreDataViewerResult({
       <PointsOverlay
         id={SOURCE}
         data={data}
-        interactive={interactive}
+        interactive={interactive && !transforming}
         onClick={handleClick}
         hitLayers={[layer('fill'), layer('hit')]}
       >
@@ -447,6 +462,24 @@ export default function MaplibreDataViewerResult({
       </PointsOverlay>
 
       <MaplibreVertexHandles parts={editedParts} />
+
+      {transforming &&
+        transformed &&
+        selectedIndex !== undefined &&
+        !window.fmEmbedded && (
+          <MaplibreFeatureMover
+            index={selectedIndex}
+            feature={transformed}
+            weight={
+              lineStyleFromProperties(
+                transformed.properties,
+                transformed.geometry.type === 'Polygon' ||
+                  transformed.geometry.type === 'MultiPolygon',
+              ).width ?? defaultStyle.width
+            }
+            op={transforming}
+          />
+        )}
 
       {colorized && (
         <Source
