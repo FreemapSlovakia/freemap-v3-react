@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ageColor, ratingColor } from './colorScales.js';
-import { marbleColor, marbleSortKey } from './galleryStyle.js';
+import { marbleColor, marbleSortKey, thinOrder } from './galleryStyle.js';
 import { GALLERY_COLOR, MUTED_COLOR, NO_DATA_COLOR } from './marbleColors.js';
 
 const ctx = { now: 1_800_000_000, myUserId: 7 };
@@ -53,5 +53,20 @@ describe('marbleColor', () => {
       1,
       0,
     ]);
+  });
+});
+
+describe('thinOrder', () => {
+  it('names the order the dots are stacked in', () => {
+    expect(thinOrder('rating')).toBe('rating');
+
+    expect(thinOrder('mine')).toBe('mine');
+
+    expect(thinOrder('premium')).toBe('premium');
+
+    // Modes without an order of their own stack own photos on top.
+    expect(thinOrder('season')).toBe('own');
+
+    expect(thinOrder(null)).toBe('own');
   });
 });

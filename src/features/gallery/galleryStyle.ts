@@ -187,6 +187,23 @@ export function marbleSortKey(
   }
 }
 
+/**
+ * The API's name for `marbleSortKey`'s order, by which it keeps the topmost
+ * photo of every few pixels (`thin=`).
+ */
+export function thinOrder(colorizeBy: GalleryColorizeBy | null) {
+  switch (colorizeBy) {
+    case 'rating':
+    case 'createdAt':
+    case 'takenAt':
+    case 'mine':
+    case 'premium':
+      return colorizeBy;
+    default:
+      return 'own';
+  }
+}
+
 /** The fields a mode needs in the tile, as `GalleryLayer` asks for them. */
 export function colorizeField(colorizeBy: GalleryColorizeBy | null) {
   return colorizeBy === 'mine'

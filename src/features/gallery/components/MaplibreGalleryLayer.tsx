@@ -6,7 +6,12 @@ import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { Layer, Source, useMap } from '@vis.gl/react-maplibre';
 import { type ReactElement, useEffect, useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { colorizeField, marbleColor, marbleSortKey } from '../galleryStyle.js';
+import {
+  colorizeField,
+  marbleColor,
+  marbleSortKey,
+  thinOrder,
+} from '../galleryStyle.js';
 import { createFilter, GALLERY_SOURCES } from '../galleryUtils.js';
 import { galleryRequestImages } from '../model/actions.js';
 import {
@@ -79,6 +84,10 @@ export function MaplibreGalleryLayer({
     if (field) {
       sp.append('fields', field);
     }
+
+    // A dense tile would pass MapLibre's 32767 icons a layer and tile, and
+    // most of its photos are hidden under others anyway.
+    sp.set('thin', thinOrder(colorizeBy));
 
     // The page's own, as the counter restarts on every load while a changed
     // tile may still be cached under the same number.
