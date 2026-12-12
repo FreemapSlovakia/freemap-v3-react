@@ -12,6 +12,7 @@ import {
 import { tileBbox } from '@shared/tileUrl.js';
 import { requestWms } from '@shared/wms.js';
 import { addProtocol } from 'maplibre-gl';
+import { premiumPlaceholder } from './premiumPlaceholder.js';
 import { TILE_PROTOCOL } from './protocolTiles.js';
 import { noteTileOutcome } from './tileOutcomes.js';
 
@@ -39,14 +40,30 @@ function coverageOf(url: string) {
   return loadTileCoverage(url);
 }
 
+let premiumToken: string | null = null;
+
+/** The premium account's token, sent where `protocolTiles` asks for it. */
+export function setPremiumTileToken(token: string | null): void {
+  premiumToken = token;
+}
+
+type FetchOptions = {
+  signal: AbortSignal;
+  referrerPolicy?: ReferrerPolicy | undefined;
+  authorization?: string | undefined;
+};
+
 async function fetchTile(
   url: string,
-  signal: AbortSignal,
-  referrerPolicy?: ReferrerPolicy,
+  { signal, referrerPolicy, authorization }: FetchOptions,
 ) {
   // A transport failure as `NetworkError`, which `requestWms` tells apart.
   const res = await fetchOrNetworkError(
-    new Request(url, { signal, ...(referrerPolicy && { referrerPolicy }) }),
+    new Request(url, {
+      signal,
+      ...(referrerPolicy && { referrerPolicy }),
+      ...(authorization && { headers: { Authorization: authorization } }),
+    }),
   );
 
   if (!res.ok) {
@@ -82,6 +99,19 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
 
   const tag = params.get('k');
 
+  const premiumZoom = params.has('pz') && Number(z) >= Number(params.get('pz'));
+
+  const placeholderText = params.get('pt');
+
+  const fetchOptions: FetchOptions = {
+    signal: abortController.signal,
+    referrerPolicy,
+    authorization:
+      premiumZoom && params.has('pk') && premiumToken
+        ? `Bearer ${premiumToken}`
+        : undefined,
+  };
+
   // A catalog WMS through the API where the page can't reach the service
   // itself, as `requestWms` decides it for the whole page.
   const fetchMaybeProxied = (target: string) =>
@@ -90,7 +120,7 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
       proxyType
         ? { type: proxyType, always: Boolean(params.get('pa')) }
         : undefined,
-      (url) => fetchTile(url, abortController.signal, referrerPolicy),
+      (url) => fetchTile(url, fetchOptions),
     );
 
   const coverageUrl = params.get('c');
@@ -101,6 +131,17 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
 
   if (cover !== undefined && cover === params.get('s')) {
     return { data: EMPTY_TILE.slice(0) };
+  }
+
+  // The server passes the web app this quarter without a token.
+  if (
+    premiumZoom &&
+    placeholderText !== null &&
+    (Number(x) + Number(y) * 2) % 4
+  ) {
+    return {
+      data: await premiumPlaceholder(placeholderText, params.has('pd')),
+    };
   }
 
   const attribution = params.get('a');
@@ -133,7 +174,14 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
       !isAbortError(err)
     ) {
       return {
-        data: (await fetchTile(fill(fallback), abortController.signal)).data,
+        // The layer under's own host: the detail's token isn't its to send.
+        // TODO a gated layer under a detail gets no token here.
+        data: (
+          await fetchTile(fill(fallback), {
+            ...fetchOptions,
+            authorization: undefined,
+          })
+        ).data,
       };
     }
 

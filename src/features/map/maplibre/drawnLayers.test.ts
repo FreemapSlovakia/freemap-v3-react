@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { drawnLayers, toMaplibreTiles } from './drawnLayers.js';
+import {
+  drawnLayers,
+  type RasterOptions,
+  toMaplibreTiles,
+} from './drawnLayers.js';
 
 describe('toMaplibreTiles', () => {
   it('expands `{s}` into one URL per host', () => {
@@ -49,7 +53,7 @@ describe('drawnLayers', () => {
     overlayZIndex: {},
   };
 
-  it("draws a layer's detail right over its own tiles, free zooms only", () => {
+  it("draws a layer's detail right over its own tiles", () => {
     const def = {
       type: 'S',
       layer: 'base',
@@ -80,10 +84,66 @@ describe('drawnLayers', () => {
       /^fmtile:\/\/\{z\}\/\{x\}\/\{y\}\?t=https%3A%2F%2Fesri.+&s=full/,
     );
 
-    expect(layers[1]).toMatchObject({ maxzoom: 19 });
+    expect(layers[1]).toMatchObject({ maxzoom: 20 });
 
     expect(layers[1]?.kind === 'raster' && layers[1].tiles[0]).toMatch(
       /^fmtile:\/\/\{z\}\/\{x\}\/\{y\}\?t=https%3A%2F%2Fortho.+&s=none/,
     );
+  });
+
+  describe('premium zooms', () => {
+    const premiumDef = (url: string) => ({
+      type: 'O',
+      layer: 'base',
+      technology: 'tile',
+      url,
+      maxNativeZoom: 20,
+      premiumFromZoom: 19,
+    });
+
+    const draw = (url: string, extra: Partial<RasterOptions>) =>
+      drawnLayers(
+        [{ key: 'O', type: 'O', setup: {} }],
+        {
+          O: { origin: 'custom', def: premiumDef(url) },
+        } as unknown as Parameters<typeof drawnLayers>[1],
+        { ...options, ...extra },
+      )[0];
+
+    const params = (layer: ReturnType<typeof draw>) =>
+      new URLSearchParams(
+        layer?.kind === 'raster' ? layer.tiles[0]?.split('?')[1] : '',
+      );
+
+    it('are placeholders but for the teaser without premium', () => {
+      const layer = draw('https://ortofoto.tiles.freemap.sk/{z}/{x}/{y}', {
+        premiumOnlyText: 'Premium only',
+      });
+
+      expect(layer).toMatchObject({ maxzoom: 20 });
+
+      expect(Object.fromEntries(params(layer))).toMatchObject({
+        pz: '19',
+        pt: 'Premium only',
+      });
+    });
+
+    it('send the token with premium, to a server gating them only', () => {
+      const gated = params(
+        draw('https://ortofoto.tiles.freemap.sk/{z}/{x}/{y}', {
+          premium: true,
+        }),
+      );
+
+      expect(gated.get('pk')).toBe('1');
+
+      expect(gated.has('pt')).toBe(false);
+
+      const other = draw('https://elsewhere/{z}/{x}/{y}', { premium: true });
+
+      expect(other?.kind === 'raster' && other.tiles[0]).toBe(
+        'https://elsewhere/{z}/{x}/{y}',
+      );
+    });
   });
 });

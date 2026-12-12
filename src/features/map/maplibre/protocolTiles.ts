@@ -27,6 +27,16 @@ export type ProtocolTileOptions = {
   referrerPolicy?: ReferrerPolicy;
   /** Each tile's outcome reported under it (`onTileOutcome`). */
   tag?: string;
+  /**
+   * From this URL zoom up: with `token`, the premium account's sent
+   * (`setPremiumTileToken`); with `placeholder`, all but the teaser quarter
+   * drawn as that text, as Leaflet's `ScaledTileLayer` does.
+   */
+  premium?: {
+    fromZoom: number;
+    token?: boolean;
+    placeholder?: { text: string; opaque?: boolean };
+  };
 };
 
 /**
@@ -36,7 +46,14 @@ export type ProtocolTileOptions = {
  */
 export function protocolTiles(
   templates: string[],
-  { coverage, attribution, proxy, referrerPolicy, tag }: ProtocolTileOptions,
+  {
+    coverage,
+    attribution,
+    proxy,
+    referrerPolicy,
+    tag,
+    premium,
+  }: ProtocolTileOptions,
 ): string[] {
   return templates.map((template) => {
     const params = new URLSearchParams({ t: template });
@@ -71,6 +88,22 @@ export function protocolTiles(
 
     if (tag) {
       params.set('k', tag);
+    }
+
+    if (premium) {
+      params.set('pz', String(premium.fromZoom));
+
+      if (premium.token) {
+        params.set('pk', '1');
+      }
+
+      if (premium.placeholder) {
+        params.set('pt', premium.placeholder.text);
+
+        if (premium.placeholder.opaque) {
+          params.set('pd', '1');
+        }
+      }
     }
 
     // Encoded, so MapLibre fills only the leading `{z}/{x}/{y}`.

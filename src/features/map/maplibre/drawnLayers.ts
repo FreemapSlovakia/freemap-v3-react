@@ -21,6 +21,7 @@ import { colorToHexa } from '@features/parameterizedShading/model/Shading.js';
 import type { RadarPoolFrame } from '@features/weatherRadar/radarPool.js';
 import {
   type CustomLayerDef,
+  gatesPremiumTiles,
   type IntegratedLayerDef,
   type LayerDef,
   reportsTileCodes,
@@ -33,7 +34,7 @@ import {
   withTileScale,
 } from '@shared/tileUrl.js';
 import { wmsBaseUrl, wmsCachedTileUrl, wmsProxyOf } from '@shared/wms.js';
-import { protocolTiles } from './protocolTiles.js';
+import { type ProtocolTileOptions, protocolTiles } from './protocolTiles.js';
 
 export type RasterLayerSpec = {
   kind: 'raster';
@@ -112,6 +113,10 @@ export type RasterOptions = {
   integratedLayerDefMap?: Readonly<Record<string, IntegratedLayerDef>>;
   /** The finished viewshed render's image, if any. */
   viewshedImage?: Pick<ImageLayerSpec, 'url' | 'bounds'> | null;
+  /** The user may see premium zooms; see `premiumTiles`. */
+  premium?: boolean;
+  /** What a premium zoom's tile says to anyone else. */
+  premiumOnlyText?: string;
   /** The radar frames built, each its own source; see `MaplibreRadarLayer`. */
   radarFrames?: RadarPoolFrame[];
 };
@@ -141,12 +146,35 @@ export function toMaplibreTiles(
   };
 }
 
-// The deepest zoom fetched: free tiles only, until premium ones carry the token.
+// The deepest zoom fetched; one through the network directly, not the
+// protocol, stops at the free zooms, as nothing would send its token.
 const maxzoomOf = (maxNativeZoom: number | undefined, fromZoom?: number) =>
   Math.min(
     maxNativeZoom ?? 22,
     fromZoom === undefined ? Infinity : fromZoom - 1,
   );
+
+/**
+ * A layer's premium zooms through the protocol: a premium account's token sent
+ * to a server gating them, else all but the teaser quarter a placeholder, as
+ * Leaflet's `ScaledTileLayer`.
+ */
+function premiumTiles(
+  url: string,
+  fromZoom: number | undefined,
+  { premium, premiumOnlyText = '' }: RasterOptions,
+  opaque = false,
+): ProtocolTileOptions['premium'] {
+  if (fromZoom === undefined) {
+    return undefined;
+  }
+
+  return premium
+    ? gatesPremiumTiles(url)
+      ? { fromZoom, token: true }
+      : undefined
+    : { fromZoom, placeholder: { text: premiumOnlyText, opaque } };
+}
 
 /**
  * A tile map's layers: its own tiles, and its detail over them.
@@ -204,23 +232,30 @@ function tileLayers(
 
   const detail = 'detail' in def ? def.detail : undefined;
 
+  const premium = viaProtocol
+    ? premiumTiles(def.url, premiumFromZoom, options)
+    : undefined;
+
   const own: RasterLayerSpec = {
     kind: 'raster',
     id: inst.key,
     tiles:
-      viaProtocol && (attribution || detail)
+      viaProtocol && (attribution || detail || premium)
         ? protocolTiles(tiles, {
             attribution,
             // Skipped where the detail covers the tile whole.
             ...(detail && {
               coverage: { url: detail.coverageUrl, skip: 'full' },
             }),
+            premium,
           })
         : tiles,
     scheme,
     tileSize,
     minZoom: def.minZoom,
-    maxzoom: maxzoomOf(def.maxNativeZoom, premiumFromZoom),
+    maxzoom: viaProtocol
+      ? maxzoomOf(def.maxNativeZoom)
+      : maxzoomOf(def.maxNativeZoom, premiumFromZoom),
     opacity,
     attribution,
   };
@@ -248,10 +283,16 @@ function tileLayers(
                 fallback: { template: tiles[0], maxZoom: own.maxzoom },
               }),
           },
+          premium: premiumTiles(
+            detail.url,
+            detail.premiumFromZoom,
+            options,
+            true,
+          ),
         },
       ),
       scheme: 'xyz',
-      maxzoom: maxzoomOf(detail.maxNativeZoom, detail.premiumFromZoom),
+      maxzoom: maxzoomOf(detail.maxNativeZoom),
       attribution: undefined,
     },
   ];

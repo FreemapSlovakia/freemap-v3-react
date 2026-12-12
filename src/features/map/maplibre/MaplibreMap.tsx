@@ -1,8 +1,6 @@
 import { GALLERY_TILES_URL } from '@features/gallery/components/MaplibreGalleryLayer.js';
 import { isCompassTurning } from './overlays/dragState.js';
 import '@app/maplibreWorker.js';
-// Imported for its side effect: answers the `fmtile://` tiles of `protocolTiles`.
-import './tileProtocol.js';
 import type { RootState } from '@app/store/store.js';
 import { hasRole } from '@features/auth/model/types.js';
 import { brightnessRange } from '@features/map/brightness.js';
@@ -44,7 +42,10 @@ import {
   type ViewStateChangeEvent,
 } from '@vis.gl/react-maplibre';
 import type { Map as RawMap } from 'maplibre-gl';
+// Imported for its side effect: answers the `fmtile://` tiles of `protocolTiles`.
+import { setPremiumTileToken } from './tileProtocol.js';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { usePremiumMessages } from '@features/premium/translations/usePremiumMessages.js';
 import { getViewshedImageUrl } from '@features/viewshed/renderHolder.js';
 import { useRadarPool } from '@features/weatherRadar/radarPool.js';
 import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
@@ -253,6 +254,17 @@ export default function MaplibreMap(): ReactElement {
 
   const online = useOnline();
 
+  const premiumToken = useAppSelector((state) =>
+    isPremium(state.auth.user) ? (state.auth.user?.authToken ?? null) : null,
+  );
+
+  const premium = premiumToken !== null;
+
+  // Before the tiles that send it are asked for: those URLs change with it.
+  setPremiumTileToken(premiumToken);
+
+  const premiumOnlyText = usePremiumMessages()?.premiumOnly;
+
   const viewshedRender = useAppSelector((state) => state.viewshed.render);
 
   // The image is the holder's, swapped together with the render.
@@ -284,6 +296,8 @@ export default function MaplibreMap(): ReactElement {
         integratedLayerDefMap,
         viewshedImage,
         radarFrames,
+        premium,
+        premiumOnlyText,
       }),
     [
       instances,
@@ -302,6 +316,8 @@ export default function MaplibreMap(): ReactElement {
       integratedLayerDefMap,
       viewshedImage,
       radarFrames,
+      premium,
+      premiumOnlyText,
     ],
   );
 
@@ -334,8 +350,8 @@ export default function MaplibreMap(): ReactElement {
   const globe = useAppSelector((state) => state.map.globe);
 
   // Past the free zooms a token is sent (`transformRequest`); without one the
-  // server answers with the "premium only" picture, which as elevation would
-  // be spikes, so the free deepest zoom is drawn enlarged instead.
+  // server refuses all but the teaser quarter, and mixed tiles would show
+  // seams, so the free deepest zoom is drawn enlarged instead.
   const terrainMaxZoom = useAppSelector((state) =>
     isPremium(state.auth.user) ? TERRAIN_MAX_ZOOM : TERRAIN_FREE_MAX_ZOOM,
   );
