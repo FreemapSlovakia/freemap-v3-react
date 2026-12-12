@@ -193,6 +193,16 @@ work:
   it would strand the map on the previous frame (a pan or a zoom during the
   first load, or any `mapRefocus` while GPS following is on).
 
+On the MapLibre map `MaplibreRadarLayer` keeps the same pool under the same
+rules, but a frame is a raster source in the map style (`drawnLayers`, fed by
+`radarPool.ts`), hidden at opacity 0. Its tiles go through the tile protocol,
+which sets the `referrerPolicy` (MapLibre's own requests can't) and reports each
+tile's outcome; a frame settles when its source has loaded, told by `sourcedata`,
+or by `error` when the last tile failed (MapLibre fires no `sourcedata` then).
+Source ids must not start with `fm-`, which marks the overlays a rebuilt style
+keeps, or a dropped frame would stay. Below a feed's zoom band nothing is drawn,
+and the frame counts as settled at once, so playback doesn't stall on it.
+
 Each frame's layer takes its `minNativeZoom`/`maxNativeZoom` from **its own
 feed**, not from the layer registry: the two bands differ, and asking outside
 one is a 404 rather than an upscale. The registry's `maxNativeZoom: 9` is only

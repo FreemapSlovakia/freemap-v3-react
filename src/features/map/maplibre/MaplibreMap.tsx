@@ -46,6 +46,7 @@ import {
 import type { Map as RawMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { getViewshedImageUrl } from '@features/viewshed/renderHolder.js';
+import { useRadarPool } from '@features/weatherRadar/radarPool.js';
 import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useStore } from 'react-redux';
 import type { Store } from 'redux';
@@ -263,6 +264,8 @@ export default function MaplibreMap(): ReactElement {
       : null;
   }, [viewshedRender]);
 
+  const radarFrames = useRadarPool();
+
   const layers = useMemo(
     () =>
       drawnLayers(instances, mapById, {
@@ -280,6 +283,7 @@ export default function MaplibreMap(): ReactElement {
         customLayerDefs,
         integratedLayerDefMap,
         viewshedImage,
+        radarFrames,
       }),
     [
       instances,
@@ -297,6 +301,7 @@ export default function MaplibreMap(): ReactElement {
       customLayerDefs,
       integratedLayerDefMap,
       viewshedImage,
+      radarFrames,
     ],
   );
 

@@ -24,6 +24,8 @@ import { MaplibreSearchResults } from '@features/search/components/MaplibreSearc
 import { MaplibreTrackingResult } from '@features/tracking/components/MaplibreTrackingResult.js';
 import { MaplibreViewshedLayer } from '@features/viewshed/components/MaplibreViewshedLayer.js';
 import { MaplibreWeatherResult } from '@features/weatherForecast/components/MaplibreWeatherResult.js';
+import { RADAR_LAYER } from '@features/weatherRadar/api.js';
+import { MaplibreRadarLayer } from '@features/weatherRadar/components/MaplibreRadarLayer.js';
 import { MaplibreWikiLayer } from '@features/wiki/components/MaplibreWikiLayer.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useMap } from '@vis.gl/react-maplibre';
@@ -79,6 +81,11 @@ export function MaplibreOverlays(): ReactElement {
 
   // Its rings and eye go with the layer, not with the features' opacity.
   const viewshedOn = useAppSelector((state) => state.map.layers.includes('v'));
+
+  // Its frames are drawn among the maps; this keeps which.
+  const radarOn = useAppSelector((state) =>
+    state.map.layers.includes(RADAR_LAYER),
+  );
 
   // As `Results`: the marks belong to the open panel.
   const hasPanorama = useAppSelector(
@@ -158,6 +165,8 @@ export function MaplibreOverlays(): ReactElement {
       {showResults && <MaplibreEventsLayer />}
 
       {viewshedOn && <MaplibreViewshedLayer />}
+
+      {radarOn && <MaplibreRadarLayer />}
 
       <Tools />
 

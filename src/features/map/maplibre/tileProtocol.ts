@@ -13,6 +13,7 @@ import { tileBbox } from '@shared/tileUrl.js';
 import { requestWms } from '@shared/wms.js';
 import { addProtocol } from 'maplibre-gl';
 import { TILE_PROTOCOL } from './protocolTiles.js';
+import { noteTileOutcome } from './tileOutcomes.js';
 
 // A transparent 1×1 PNG, what a skipped tile is drawn as.
 const EMPTY_TILE = Uint8Array.from(
@@ -38,9 +39,15 @@ function coverageOf(url: string) {
   return loadTileCoverage(url);
 }
 
-async function fetchTile(url: string, signal: AbortSignal) {
+async function fetchTile(
+  url: string,
+  signal: AbortSignal,
+  referrerPolicy?: ReferrerPolicy,
+) {
   // A transport failure as `NetworkError`, which `requestWms` tells apart.
-  const res = await fetchOrNetworkError(new Request(url, { signal }));
+  const res = await fetchOrNetworkError(
+    new Request(url, { signal, ...(referrerPolicy && { referrerPolicy }) }),
+  );
 
   if (!res.ok) {
     throw new Error(`tile ${res.status}`);
@@ -69,6 +76,12 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
 
   const proxyType = params.get('p');
 
+  const referrerPolicy = (params.get('r') ?? undefined) as
+    | ReferrerPolicy
+    | undefined;
+
+  const tag = params.get('k');
+
   // A catalog WMS through the API where the page can't reach the service
   // itself, as `requestWms` decides it for the whole page.
   const fetchMaybeProxied = (target: string) =>
@@ -77,7 +90,7 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
       proxyType
         ? { type: proxyType, always: Boolean(params.get('pa')) }
         : undefined,
-      (url) => fetchTile(url, abortController.signal),
+      (url) => fetchTile(url, abortController.signal, referrerPolicy),
     );
 
   const coverageUrl = params.get('c');
@@ -105,6 +118,10 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
       noteTileKeyNoCodes(key);
     }
 
+    if (tag && !isAbortError(err)) {
+      noteTileOutcome(tag, false);
+    }
+
     const fallback = params.get('f');
 
     // The layer under it was skipped for this tile, so it has to come from
@@ -125,6 +142,10 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
 
   if (attribution) {
     noteTileKeyCodes(key, tile.headers);
+  }
+
+  if (tag) {
+    noteTileOutcome(tag, true);
   }
 
   return { data: tile.data };

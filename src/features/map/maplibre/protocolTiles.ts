@@ -23,6 +23,10 @@ export type ProtocolTileOptions = {
    * it (no CORS looks like an outage), or always.
    */
   proxy?: { type: string; always?: boolean };
+  /** The request's own, overriding the page's `no-referrer`. */
+  referrerPolicy?: ReferrerPolicy;
+  /** Each tile's outcome reported under it (`onTileOutcome`). */
+  tag?: string;
 };
 
 /**
@@ -32,7 +36,7 @@ export type ProtocolTileOptions = {
  */
 export function protocolTiles(
   templates: string[],
-  { coverage, attribution, proxy }: ProtocolTileOptions,
+  { coverage, attribution, proxy, referrerPolicy, tag }: ProtocolTileOptions,
 ): string[] {
   return templates.map((template) => {
     const params = new URLSearchParams({ t: template });
@@ -59,6 +63,14 @@ export function protocolTiles(
       if (proxy.always) {
         params.set('pa', '1');
       }
+    }
+
+    if (referrerPolicy) {
+      params.set('r', referrerPolicy);
+    }
+
+    if (tag) {
+      params.set('k', tag);
     }
 
     // Encoded, so MapLibre fills only the leading `{z}/{x}/{y}`.

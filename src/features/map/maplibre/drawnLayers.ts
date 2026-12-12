@@ -18,6 +18,7 @@ import type { LayerInstance } from '@features/map/model/selectors.js';
 import { forcedTileScale } from '@features/map/tileScale.js';
 import type { MapRef } from '@features/mapLibrary/model/selectors.js';
 import { colorToHexa } from '@features/parameterizedShading/model/Shading.js';
+import type { RadarPoolFrame } from '@features/weatherRadar/radarPool.js';
 import {
   type CustomLayerDef,
   type IntegratedLayerDef,
@@ -111,6 +112,8 @@ export type RasterOptions = {
   integratedLayerDefMap?: Readonly<Record<string, IntegratedLayerDef>>;
   /** The finished viewshed render's image, if any. */
   viewshedImage?: Pick<ImageLayerSpec, 'url' | 'bounds'> | null;
+  /** The radar frames built, each its own source; see `MaplibreRadarLayer`. */
+  radarFrames?: RadarPoolFrame[];
 };
 
 /**
@@ -334,7 +337,7 @@ function wmsLayer(
  * The maps drawn, bottom first, stacked as Leaflet stacks them: bases under
  * every overlay, a preset's layers in its place, a layer's detail over its own
  * tiles. Premium tiles past the free zooms, servers without CORS (but catalog
- * WMS) and the gallery, radar and data layers are left out for now;
+ * WMS) and the gallery and data layers are left out for now;
  * shading is the server's.
  */
 export function drawnLayers(
@@ -352,6 +355,7 @@ export function drawnLayers(
     customLayerDefs = [],
     integratedLayerDefMap = {},
     viewshedImage,
+    radarFrames = [],
   } = options;
 
   const layers = instances.flatMap((inst): [number, DrawnLayer][] => {
@@ -483,6 +487,27 @@ export function drawnLayers(
         return viewshedImage
           ? at([{ kind: 'image', id: inst.key, ...viewshedImage, opacity }])
           : [];
+
+      case 'radar':
+        // Only the radar on its own: its frames are polled for nothing else.
+        if (inst.preset !== undefined) {
+          return [];
+        }
+
+        // A frame's tiles keep loading while hidden, ready to be cross-faded to.
+        return at(
+          radarFrames.map((frame) => ({
+            kind: 'raster',
+            id: frame.id,
+            tiles: frame.tiles,
+            scheme: 'xyz',
+            // @2x renders shown at 256 CSS px, as in Leaflet.
+            tileSize: 256,
+            minZoom: frame.minZoom,
+            maxzoom: frame.maxZoom,
+            opacity: frame.shown ? opacity : 0,
+          })),
+        );
 
       case 'tile':
         // WebGL takes no tile without CORS; Leaflet falls back to a plain <img>.
