@@ -663,8 +663,16 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     maxZoom: 'Maximální přiblížení',
     zoomSnap: 'Krok přiblížení',
     zoomSnapFree: 'Volně',
+    prefSections: {
+      zoom: 'Přiblížení',
+      display: 'Zobrazení',
+      terrain: '3D a glóbus',
+      location: 'Poloha',
+    },
     zoomSnapHelp:
-      'Nejmenší změna přiblížení, na které může skončit přiblížení kolečkem, gestem a výběrem obdélníku. 1 drží mapu na celých úrovních, zlomek jí dovolí zastavit i mezi nimi a Volně kdekoli. Tlačítka a klávesy + a – jdou vždy na nejbližší celou úroveň.',
+      'Nejmenší změna přiblížení kolečkem, gestem a obdélníkem: 1 drží celé úrovně, Volně zastaví kdekoli. + a – jdou vždy na nejbližší celou úroveň.',
+    zoomSnapWhen:
+      'Jen pro rastrové mapy; vektorové mapy, 3D a glóbus se přibližují volně.',
     forcedScale: 'Vynucené rozlišení',
     resolutionScale: 'Škála rozlišení',
     resolutionScaleAuto: 'Automaticky (podle zařízení)',
@@ -673,12 +681,17 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     pixelExact: 'Dlaždice přesně na pixely',
     pixelExactHelp:
       'Každý pixel dlaždice připadne právě na jeden pixel obrazovky, takže dlaždice zůstanou ostré i na displeji s neceločíselným poměrem pixelů, např. 1,25 nebo 1,75. Mapa pak vypadá o něco větší nebo menší. Nahrazuje škálu rozlišení a přesná je na úrovních přiblížení, na kterých končí krok přiblížení.',
-    terrain3dModel: '3D terén',
+    terrain3dModel: '3D model',
+    terrain3dHelp: 'Použije se, když je v panelu s mapou zapnutý 3D terén.',
     terrain3dModelTerrain: 'Terén',
     terrain3dModelTerrainHint: 'Holý terén, všude.',
     terrain3dModelSurface: 'Povrch',
     terrain3dModelSurfaceHint:
       'Povrch s lesem a budovami na Slovensku, jinde holý terén.',
+    terrain3dExaggeration: 'Zvýraznění výšek',
+    globe: 'Glóbus',
+    globeHelp:
+      'Při malém přiblížení je svět vykreslen jako glóbus; při větším se mapa vyrovná.',
     featureScale: 'Velikost prvků',
     featureScaleHelp:
       'Zvětšuje vykreslené popisky a čáry. Nemá vliv na satelitní, stínované, WMS ani vektorové (MapLibre) vrstvy.',

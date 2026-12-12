@@ -418,7 +418,14 @@ export type Messages = {
     maxZoom: string;
     zoomSnap: string;
     zoomSnapFree: string;
+    prefSections: {
+      zoom: string;
+      display: string;
+      terrain: string;
+      location: string;
+    };
     zoomSnapHelp: string;
+    zoomSnapWhen: string;
     forcedScale: string;
     resolutionScale: string;
     resolutionScaleAuto: string;
@@ -426,10 +433,14 @@ export type Messages = {
     pixelExact: string;
     pixelExactHelp: string;
     terrain3dModel: string;
+    terrain3dHelp: string;
     terrain3dModelTerrain: string;
     terrain3dModelTerrainHint: string;
     terrain3dModelSurface: string;
     terrain3dModelSurfaceHint: string;
+    terrain3dExaggeration: string;
+    globe: string;
+    globeHelp: string;
     featureScale: string;
     featureScaleHelp: string;
     background: string;

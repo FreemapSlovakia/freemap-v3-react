@@ -35,6 +35,7 @@ The map moves from Leaflet (react-leaflet) to MapLibre GL, for 3D terrain, rotat
 - **Features opacity**: per feature layer, once there are any.
 - **Map background and checkerboard**: the container's CSS behind a transparent canvas (`mapBackground.ts`, shared). Done.
 - **Direction indicator, distance and bearing**: part of the location feature; ported with it.
+- **3D terrain model, exaggeration and globe** (MapLibre only, this browser's): the terrain's source per model, its `exaggeration` (1×–3×) and the style's `projection` (`globe` or `mercator`, always given so turning the globe off is a change the diff applies). Done.
 
 ## Leaflet-specific implementations
 

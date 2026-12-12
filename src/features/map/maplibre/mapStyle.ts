@@ -27,7 +27,10 @@ export type StyleOptions = {
     maxzoom: number;
     model: string;
     on: boolean;
+    exaggeration: number;
   };
+  /** The world as a globe at low zooms. */
+  globe?: boolean;
 };
 
 /** A terrain model's source; no map's id can take it, as those have no `#`. */
@@ -114,7 +117,7 @@ function vectorLayer(
 export function buildMapStyle(
   layers: DrawnLayer[],
   styles: Readonly<Record<string, StyleSpecification>>,
-  { offset, brightness, resampling, language, terrain }: StyleOptions,
+  { offset, brightness, resampling, language, terrain, globe }: StyleOptions,
 ): StyleSpecification {
   const sources: Record<string, SourceSpecification> = {};
 
@@ -275,6 +278,13 @@ export function buildMapStyle(
     ...(sprites.length && { sprite: sprites }),
     sources,
     layers: [...out, ...slotLayers],
-    ...(terrain?.on && { terrain: { source: terrainSource(terrain.model) } }),
+    ...(terrain?.on && {
+      terrain: {
+        source: terrainSource(terrain.model),
+        exaggeration: terrain.exaggeration,
+      },
+    }),
+    // Always given, so turning it off is a change the diff applies.
+    projection: { type: globe ? 'globe' : 'mercator' },
   };
 }

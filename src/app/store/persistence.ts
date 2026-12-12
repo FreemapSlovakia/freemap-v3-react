@@ -182,6 +182,8 @@ export const PersistedMapSchema = z
     backgroundCheckerboard: z.boolean(),
     terrain3d: z.boolean(),
     terrain3dModel: z.enum(['dtm', 'dsm-dtm']).optional().catch(undefined),
+    terrain3dExaggeration: z.number().min(0).max(5).optional().catch(undefined),
+    globe: z.boolean().optional().catch(undefined),
     // Out of range after a change of steps, it alone falls back.
     brightness: z
       .number()
@@ -724,6 +726,8 @@ const PERSIST: PersistEntry[] = [
       backgroundCheckerboard: m.backgroundCheckerboard,
       terrain3d: m.terrain3d,
       terrain3dModel: m.terrain3dModel,
+      terrain3dExaggeration: m.terrain3dExaggeration,
+      globe: m.globe,
       brightness: m.brightness,
       // A reload must not open on features nobody can see.
       featuresOpacity: areFeaturesHidden(m.featuresOpacity)

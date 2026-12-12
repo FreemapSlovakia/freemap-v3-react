@@ -106,6 +106,7 @@ describe('buildMapStyle', () => {
           maxzoom: 15,
           model: 'dsm-dtm',
           on: true,
+          exaggeration: 1.5,
         },
       },
     );
@@ -114,7 +115,20 @@ describe('buildMapStyle', () => {
       expect.arrayContaining(['#terrain/dtm', '#terrain/dsm-dtm']),
     );
 
-    expect(style.terrain).toEqual({ source: '#terrain/dsm-dtm' });
+    expect(style.terrain).toEqual({
+      source: '#terrain/dsm-dtm',
+      exaggeration: 1.5,
+    });
+  });
+
+  it('gives the projection either way, so turning the globe off is a change', () => {
+    expect(buildMapStyle([raster('X')], {}, options).projection).toEqual({
+      type: 'mercator',
+    });
+
+    expect(
+      buildMapStyle([raster('X')], {}, { ...options, globe: true }).projection,
+    ).toEqual({ type: 'globe' });
   });
 
   it('ends with the slots features are drawn under, halo lowest', () => {

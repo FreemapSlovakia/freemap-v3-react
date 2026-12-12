@@ -55,13 +55,16 @@ export function drawsRaster(map: DrawnState): boolean {
 /**
  * The zoom step in force: the preference while a raster map is drawn, which
  * looks right only at its steps; none in MapLibre over vector maps alone,
- * which draw crisp at any zoom, nor in 3D, where a tilted raster is resampled
- * anyway. Leaflet always steps, its vector maps being MapLibre maps inside it.
+ * which draw crisp at any zoom, nor in 3D or with the globe on, where a raster
+ * is resampled anyway (the globe at every zoom: a step that changed where it
+ * turns flat would flip mid-gesture). Leaflet always steps, its vector maps
+ * being MapLibre maps inside it.
  */
 export function effectiveZoomSnap(
-  map: DrawnState & Pick<MapState, 'zoomSnap' | 'terrain3d'>,
+  map: DrawnState & Pick<MapState, 'zoomSnap' | 'terrain3d' | 'globe'>,
 ): number {
-  return mapEngine === 'maplibre' && (map.terrain3d || !drawsRaster(map))
+  return mapEngine === 'maplibre' &&
+    (map.terrain3d || map.globe || !drawsRaster(map))
     ? 0
     : map.zoomSnap;
 }

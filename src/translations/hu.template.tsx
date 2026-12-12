@@ -669,6 +669,13 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     maxZoom: 'Maximális nagyítás',
     zoomSnap: 'Nagyítási lépték',
     zoomSnapFree: 'Szabad',
+    terrain3dExaggeration: 'Túlzás',
+    prefSections: {
+      zoom: 'Nagyítás',
+      display: 'Megjelenítés',
+      terrain: '3D és földgömb',
+      location: 'Helyzet',
+    },
     zoomSnapHelp:
       'A legkisebb nagyításváltozás, amelyen az egérgörgővel, csippentéssel és területkijelöléssel végzett nagyítás megállhat. Az 1 egész nagyítási szinteken tartja a térképet, a törtérték engedi köztük is megállni, a Szabad pedig bárhol. A + és – gombok és billentyűk mindig a következő egész szintre lépnek.',
     forcedScale: 'Kényszerített felbontás',

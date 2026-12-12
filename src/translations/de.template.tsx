@@ -670,6 +670,13 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     maxZoom: 'Maximale Zoomstufe',
     zoomSnap: 'Zoomschritt',
     zoomSnapFree: 'Stufenlos',
+    terrain3dExaggeration: 'Überhöhung',
+    prefSections: {
+      zoom: 'Zoom',
+      display: 'Darstellung',
+      terrain: '3D und Globus',
+      location: 'Standort',
+    },
     zoomSnapHelp:
       'Die kleinste Zoomänderung, auf der Mausrad-, Pinch- und Rahmenzoom stehen bleiben können. 1 hält die Karte auf ganzen Zoomstufen, ein Bruchteil lässt sie auch dazwischen halten, und Stufenlos überall. Die Tasten und Schaltflächen + und – gehen immer zur nächsten ganzen Stufe.',
     forcedScale: 'Erzwungene Auflösung',

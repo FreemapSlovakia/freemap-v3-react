@@ -100,6 +100,10 @@ export interface MapState extends MapStateBase {
   terrain3d: boolean;
   /** What the 3D terrain is raised from: the terrain, or the surface over it. */
   terrain3dModel: 'dtm' | 'dsm-dtm';
+  /** How many times the 3D terrain's heights are drawn. */
+  terrain3dExaggeration: number;
+  /** The world as a globe at low zooms, MapLibre turning flat as it zooms in. */
+  globe: boolean;
   /**
    * The map layers darkened (below 0) or lightened (above) by steps, up to
    * `BRIGHTNESS_STEPS`, so the features on them stand out.
@@ -159,6 +163,8 @@ export const mapInitialState: MapState = {
   backgroundCheckerboard: true,
   terrain3d: false,
   terrain3dModel: 'dtm',
+  terrain3dExaggeration: 1,
+  globe: false,
   brightness: 0,
   shadingDrafts: {},
   shadingOnServer: true,
@@ -1111,6 +1117,17 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
 
       if (payload.terrain3dModel !== undefined) {
         state.terrain3dModel = payload.terrain3dModel;
+      }
+
+      if (payload.terrain3dExaggeration !== undefined) {
+        state.terrain3dExaggeration = payload.terrain3dExaggeration;
+      }
+
+      if (payload.globe !== undefined) {
+        state.globe = payload.globe;
+
+        // The globe zooms freely; off, the zoom goes back onto the step.
+        state.zoom = acceptZoom(state, state.zoom);
       }
 
       if (payload.terrain3d !== undefined) {

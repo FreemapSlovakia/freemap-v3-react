@@ -658,8 +658,16 @@ const messages: Messages = {
     maxZoom: 'Max zoom',
     zoomSnap: 'Zoom step',
     zoomSnapFree: 'Free',
+    prefSections: {
+      zoom: 'Zoom',
+      display: 'Display',
+      terrain: '3D and globe',
+      location: 'Location',
+    },
     zoomSnapHelp:
-      'The smallest zoom change scroll-wheel, pinch and box zoom can settle on. 1 keeps the map on whole zoom levels; a fraction lets it stop between them, and Free lets it stop anywhere. The + and – buttons and keys always go to the next whole level.',
+      'The smallest zoom change scroll-wheel, pinch and box zoom can stop on: 1 keeps whole levels, Free stops anywhere. + and – always go to the next whole level.',
+    zoomSnapWhen:
+      'Only for raster maps; vector maps, 3D and the globe zoom freely.',
     forcedScale: 'Forced scale',
     resolutionScale: 'Resolution scale',
     resolutionScaleAuto: 'Auto (device default)',
@@ -668,12 +676,17 @@ const messages: Messages = {
     pixelExact: 'Pixel-exact tiles',
     pixelExactHelp:
       'Puts each tile pixel on exactly one screen pixel, so tiles stay sharp on a display with a fractional pixel ratio such as 1.25 or 1.75. The map then looks slightly larger or smaller. Replaces the resolution scale, and is exact on the zoom levels the zoom step lands on.',
-    terrain3dModel: '3D terrain',
+    terrain3dModel: '3D model',
+    terrain3dHelp: 'Used while 3D terrain is turned on in the map toolbar.',
     terrain3dModelTerrain: 'Terrain',
     terrain3dModelTerrainHint: 'The bare ground, everywhere.',
     terrain3dModelSurface: 'Surface',
     terrain3dModelSurfaceHint:
       'The surface with forest and buildings in Slovakia, the bare ground elsewhere.',
+    terrain3dExaggeration: 'Height exaggeration',
+    globe: 'Globe',
+    globeHelp:
+      'At low zooms the world is drawn as a globe; zoomed in, the map turns flat.',
     featureScale: 'Feature size',
     featureScaleHelp:
       'Enlarges rendered labels and lines. Has no effect on satellite, shading, WMS, or vector (MapLibre) layers.',

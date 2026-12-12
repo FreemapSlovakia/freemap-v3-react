@@ -696,8 +696,16 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     maxZoom: 'Maximálne priblíženie',
     zoomSnap: 'Krok priblíženia',
     zoomSnapFree: 'Voľne',
+    prefSections: {
+      zoom: 'Priblíženie',
+      display: 'Zobrazenie',
+      terrain: '3D a glóbus',
+      location: 'Poloha',
+    },
     zoomSnapHelp:
-      'Najmenšia zmena priblíženia, na ktorej môže skončiť priblíženie kolieskom, gestom a výberom obdĺžnika. 1 drží mapu na celých úrovniach, zlomok jej dovolí zastaviť aj medzi nimi a Voľne kdekoľvek. Tlačidlá a klávesy + a – idú vždy na najbližšiu celú úroveň.',
+      'Najmenšia zmena priblíženia kolieskom, gestom a obdĺžnikom: 1 drží celé úrovne, Voľne zastaví kdekoľvek. + a – idú vždy na najbližšiu celú úroveň.',
+    zoomSnapWhen:
+      'Len pre rastrové mapy; vektorové mapy, 3D a glóbus sa približujú voľne.',
     forcedScale: 'Vynútené rozlíšenie',
     resolutionScale: 'Škála rozlíšenia',
     resolutionScaleAuto: 'Automaticky (podľa zariadenia)',
@@ -706,12 +714,17 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     pixelExact: 'Dlaždice presne na pixely',
     pixelExactHelp:
       'Každý pixel dlaždice pripadne práve na jeden pixel obrazovky, takže dlaždice ostanú ostré aj na displeji s neceločíselným pomerom pixelov, napr. 1,25 alebo 1,75. Mapa potom vyzerá o niečo väčšia alebo menšia. Nahrádza škálu rozlíšenia a presná je na úrovniach priblíženia, na ktorých končí krok priblíženia.',
-    terrain3dModel: '3D terén',
+    terrain3dModel: '3D model',
+    terrain3dHelp: 'Použije sa, keď je v paneli s mapou zapnutý 3D terén.',
     terrain3dModelTerrain: 'Terén',
     terrain3dModelTerrainHint: 'Holý terén, všade.',
     terrain3dModelSurface: 'Povrch',
     terrain3dModelSurfaceHint:
       'Povrch s lesom a budovami na Slovensku, inde holý terén.',
+    terrain3dExaggeration: 'Zvýraznenie výšok',
+    globe: 'Glóbus',
+    globeHelp:
+      'Pri malom priblížení je svet vykreslený ako glóbus; pri väčšom sa mapa vyrovná.',
     featureScale: 'Veľkosť prvkov',
     featureScaleHelp:
       'Zväčšuje vykreslené popisy a čiary. Nemá vplyv na satelitné, tieňované, WMS ani vektorové (MapLibre) vrstvy.',

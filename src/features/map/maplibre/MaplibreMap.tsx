@@ -299,6 +299,12 @@ export default function MaplibreMap(): ReactElement {
 
   const terrain3dModel = useAppSelector((state) => state.map.terrain3dModel);
 
+  const terrain3dExaggeration = useAppSelector(
+    (state) => state.map.terrain3dExaggeration,
+  );
+
+  const globe = useAppSelector((state) => state.map.globe);
+
   // Past the free zooms a token is sent (`transformRequest`); without one the
   // server answers with the "premium only" picture, which as elevation would
   // be spikes, so the free deepest zoom is drawn enlarged instead.
@@ -314,14 +320,17 @@ export default function MaplibreMap(): ReactElement {
         offset,
         brightness: brightnessRange(brightness),
         // Tilted, no pixel meets one of the screen's.
-        resampling: pixelExact && northUp && !terrain3d ? 'nearest' : 'linear',
+        resampling:
+          pixelExact && northUp && !terrain3d && !globe ? 'nearest' : 'linear',
         language,
         terrain: {
           tiles: TERRAIN_TILES,
           model: terrain3dModel,
           maxzoom: terrainMaxZoom,
           on: terrain3d,
+          exaggeration: terrain3dExaggeration,
         },
+        globe,
       }),
     [
       layers,
@@ -333,6 +342,8 @@ export default function MaplibreMap(): ReactElement {
       language,
       terrain3d,
       terrain3dModel,
+      terrain3dExaggeration,
+      globe,
       terrainMaxZoom,
     ],
   );
@@ -417,8 +428,13 @@ export default function MaplibreMap(): ReactElement {
       { x: 0, y: container.clientHeight },
     ];
 
+    // So is the globe's face, which no mercator rectangle is. Corners behind
+    // it project onto the screen too, which may credit a hidden tile but never
+    // misses a drawn one.
+    // TODO on the globe MapLibre picks each tile's zoom by its distance, which
+    // `tileKeysInView`'s one zoom for the whole view doesn't follow.
     const reaches =
-      map.getBearing() || map.getPitch()
+      map.getBearing() || map.getPitch() || store.getState().map.globe
         ? ([west, south, east, north]: Bbox) =>
             polygonsOverlap(
               screen,

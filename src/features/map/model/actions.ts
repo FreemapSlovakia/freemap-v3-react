@@ -248,6 +248,8 @@ export const mapSetLocalPrefs = createAction<{
   brightness?: number;
   terrain3d?: boolean;
   terrain3dModel?: 'dtm' | 'dsm-dtm';
+  terrain3dExaggeration?: number;
+  globe?: boolean;
 }>('MAP_SET_LOCAL_PREFS');
 
 export const mapSetBounds =

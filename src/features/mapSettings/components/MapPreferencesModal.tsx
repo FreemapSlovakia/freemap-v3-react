@@ -33,6 +33,7 @@ import { RgbaColorPicker } from '@shared/components/RgbaColorPicker.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useCanSaveSettings } from '@shared/hooks/useCanSaveSettings.js';
 import { useDirtyForm } from '@shared/hooks/useDirtyForm.js';
+import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
 import { isInvalidInt } from '@shared/numberValidator.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import {
@@ -98,6 +99,21 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
   );
 
   const [terrainModel, setTerrainModel] = useState(initialTerrainModel);
+
+  const initialExaggeration = useAppSelector((state) =>
+    String(state.map.terrain3dExaggeration),
+  );
+
+  const [exaggeration, setExaggeration] = useState(initialExaggeration);
+
+  const nf = useNumberFormat({
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+
+  const initialGlobe = useAppSelector((state) => state.map.globe);
+
+  const [globe, setGlobe] = useState(initialGlobe);
 
   // Only MapLibre draws 3D; the surface is offered where Slovakia is in view
   // (or the view isn't known), and kept while chosen.
@@ -166,6 +182,10 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
 
     setTerrainModel(mapInitialState.terrain3dModel);
 
+    setExaggeration(String(mapInitialState.terrain3dExaggeration));
+
+    setGlobe(mapInitialState.globe);
+
     setBackground(mapInitialState.backgroundColor);
 
     setCheckerboard(mapInitialState.backgroundCheckerboard);
@@ -192,6 +212,8 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
       zoomSnap !== initialZoomSnap ||
       pixelExact !== initialPixelExact ||
       terrainModel !== initialTerrainModel ||
+      exaggeration !== initialExaggeration ||
+      globe !== initialGlobe ||
       background !== initialBackground ||
       checkerboard !== initialCheckerboard
     ) {
@@ -203,6 +225,8 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
           zoomSnap: Number(zoomSnap),
           pixelExact,
           terrain3dModel: terrainModel,
+          terrain3dExaggeration: Number(exaggeration),
+          globe,
           backgroundColor: background,
           backgroundCheckerboard: checkerboard,
         }),
@@ -216,6 +240,19 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
         'terrain3dModel',
         terrainModel,
       ]);
+    }
+
+    if (exaggeration !== initialExaggeration) {
+      trackMatomo([
+        'trackEvent',
+        'MapSettings',
+        'terrain3dExaggeration',
+        exaggeration,
+      ]);
+    }
+
+    if (globe && !initialGlobe) {
+      trackMatomo(['trackEvent', 'MapSettings', 'globe']);
     }
 
     if (pixelExact && !initialPixelExact) {
@@ -266,6 +303,8 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
     zoomSnap !== initialZoomSnap ||
     pixelExact !== initialPixelExact ||
     terrainModel !== initialTerrainModel ||
+    exaggeration !== initialExaggeration ||
+    globe !== initialGlobe ||
     background !== initialBackground ||
     checkerboard !== initialCheckerboard ||
     headingSource !== initialHeadingSource ||
@@ -285,6 +324,8 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
     zoomSnap === String(mapInitialState.zoomSnap) &&
     pixelExact === mapInitialState.pixelExact &&
     terrainModel === mapInitialState.terrain3dModel &&
+    exaggeration === String(mapInitialState.terrain3dExaggeration) &&
+    globe === mapInitialState.globe &&
     background === mapInitialState.backgroundColor &&
     checkerboard === mapInitialState.backgroundCheckerboard &&
     headingSource === locationSettingsInitialState.headingSource &&
@@ -306,232 +347,297 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
         </Modal.Header>
 
         <Modal.Body>
-          {/* The one preference here kept in the account's settings; the rest
-              are this browser's own and save with no connection. */}
-          <Form.Group controlId="maxZoom">
-            <Form.Label>
-              <Text k="mapLayers.maxZoom" />
-              <OfflineBadge offline={!canSaveSettings} />
-            </Form.Label>
+          <fieldset className="mb-3 border rounded p-3">
+            <legend>
+              <Text k="mapLayers.prefSections.zoom" />
+            </legend>
 
-            <Form.Control
-              type="number"
-              min={MIN_MAX_ZOOM}
-              max={99}
-              value={maxZoom}
-              disabled={!canSaveSettings}
-              isInvalid={invalidMaxZoom}
-              onChange={handleMaxZoomChange}
-            />
-          </Form.Group>
+            {/* The one preference here kept in the account's settings; the rest
+                are this browser's own and save with no connection. */}
+            <Form.Group controlId="maxZoom">
+              <Form.Label>
+                <Text k="mapLayers.maxZoom" />
+                <OfflineBadge offline={!canSaveSettings} />
+              </Form.Label>
 
-          <Form.Group className="mt-3">
-            <Form.Label className="d-block">
-              <Text k="mapLayers.zoomSnap" />
-              <HintMark hint={m?.mapLayers.zoomSnapHelp} />
-            </Form.Label>
+              <Form.Control
+                type="number"
+                min={MIN_MAX_ZOOM}
+                max={99}
+                value={maxZoom}
+                disabled={!canSaveSettings}
+                isInvalid={invalidMaxZoom}
+                onChange={handleMaxZoomChange}
+              />
+            </Form.Group>
 
-            <FitToggleButtonGroup
-              type="radio"
-              name="zoomSnap"
-              value={zoomSnap}
-              onChange={setZoomSnap}
-            >
-              {ZOOM_SNAPS.map(({ value, label }) => (
-                <ToggleButton
-                  key={value}
-                  id={`zs-${value}`}
-                  value={value}
-                  variant="outline-primary"
-                >
-                  {label ?? m?.mapLayers.zoomSnapFree}
-                </ToggleButton>
-              ))}
-            </FitToggleButtonGroup>
-          </Form.Group>
+            <Form.Group className="mt-3">
+              <Form.Label className="d-block">
+                <Text k="mapLayers.zoomSnap" />
+                <HintMark
+                  hint={
+                    // Leaflet steps always.
+                    mapEngine === 'maplibre' && m
+                      ? `${m.mapLayers.zoomSnapHelp} ${m.mapLayers.zoomSnapWhen}`
+                      : m?.mapLayers.zoomSnapHelp
+                  }
+                />
+              </Form.Label>
 
-          <Form.Group className="mt-3">
-            <Form.Label className="d-block">
-              <Text k="mapLayers.resolutionScale" />
-              <HintMark hint={m?.mapLayers.resolutionScaleHelp} />
-            </Form.Label>
-
-            <FitToggleButtonGroup
-              type="radio"
-              name="resolutionScale"
-              value={resolutionScale}
-              onChange={setResolutionScale}
-            >
-              <ToggleButton
-                id="rs-auto"
-                value=""
-                variant="outline-primary"
-                disabled={pixelExact}
+              <FitToggleButtonGroup
+                type="radio"
+                name="zoomSnap"
+                value={zoomSnap}
+                onChange={setZoomSnap}
               >
-                <Text k="mapLayers.resolutionScaleAuto" />
-              </ToggleButton>
+                {ZOOM_SNAPS.map(({ value, label }) => (
+                  <ToggleButton
+                    key={value}
+                    id={`zs-${value}`}
+                    value={value}
+                    variant="outline-primary"
+                    // The globe zooms freely; Leaflet has none and always steps.
+                    disabled={mapEngine === 'maplibre' && globe}
+                  >
+                    {label ?? m?.mapLayers.zoomSnapFree}
+                  </ToggleButton>
+                ))}
+              </FitToggleButtonGroup>
+            </Form.Group>
+          </fieldset>
 
-              {['1', '2', '3', '4'].map((scale) => (
+          <fieldset className="mb-3 border rounded p-3">
+            <legend>
+              <Text k="mapLayers.prefSections.display" />
+            </legend>
+
+            <Form.Group>
+              <Form.Label className="d-block">
+                <Text k="mapLayers.resolutionScale" />
+                <HintMark hint={m?.mapLayers.resolutionScaleHelp} />
+              </Form.Label>
+
+              <FitToggleButtonGroup
+                type="radio"
+                name="resolutionScale"
+                value={resolutionScale}
+                onChange={setResolutionScale}
+              >
                 <ToggleButton
-                  key={scale}
-                  id={`rs-${scale}`}
-                  value={scale}
+                  id="rs-auto"
+                  value=""
                   variant="outline-primary"
                   disabled={pixelExact}
                 >
-                  {scale}×
+                  <Text k="mapLayers.resolutionScaleAuto" />
                 </ToggleButton>
-              ))}
-            </FitToggleButtonGroup>
 
-            <div className="mt-2 d-flex">
-              <Form.Check
-                id="chk-pixel-exact"
-                label={m?.mapLayers.pixelExact}
-                checked={pixelExact}
-                onChange={(e) => setPixelExact(e.currentTarget.checked)}
-              />
-
-              <HintMark hint={m?.mapLayers.pixelExactHelp} />
-            </div>
-          </Form.Group>
-
-          {showsTerrainModel && (
-            <Form.Group className="mt-3">
-              <Form.Label className="d-block">
-                <Text k="mapLayers.terrain3dModel" />
-              </Form.Label>
-
-              <FitButtonGroup className="d-flex">
-                {(['dtm', 'dsm-dtm'] as const).map((value) => (
-                  <LongPressTooltip
-                    key={value}
-                    label={
-                      value === 'dtm'
-                        ? m?.mapLayers.terrain3dModelTerrainHint
-                        : m?.mapLayers.terrain3dModelSurfaceHint
-                    }
-                  >
-                    {({ props }) => (
-                      <ToggleButton
-                        id={`terrain3dModel-${value}`}
-                        type="radio"
-                        name="terrain3dModel"
-                        variant="outline-primary"
-                        className="flex-grow-1 text-nowrap"
-                        value={value}
-                        checked={terrainModel === value}
-                        onChange={() => setTerrainModel(value)}
-                        {...props}
-                      >
-                        {value === 'dsm-dtm' && (
-                          <>
-                            <Text k="mapLayers.terrain3dModelSurface" />{' '}
-                            <GoArrowDownRight />{' '}
-                          </>
-                        )}
-                        <Text k="mapLayers.terrain3dModelTerrain" />
-                      </ToggleButton>
-                    )}
-                  </LongPressTooltip>
-                ))}
-              </FitButtonGroup>
-            </Form.Group>
-          )}
-
-          <Form.Group className="mt-3">
-            <Form.Label className="d-block">
-              <Text k="mapLayers.featureScale" />
-              <HintMark hint={m?.mapLayers.featureScaleHelp} />
-            </Form.Label>
-
-            <FitToggleButtonGroup
-              type="radio"
-              name="featureScale"
-              value={featureScale}
-              onChange={setFeatureScale}
-            >
-              {['0.5', '1', '2', '4'].map((scale) => (
-                <ToggleButton
-                  key={scale}
-                  id={`fs-${scale}`}
-                  value={scale}
-                  variant="outline-primary"
-                >
-                  {scale}×
-                </ToggleButton>
-              ))}
-            </FitToggleButtonGroup>
-          </Form.Group>
-
-          <Form.Group className="mt-3">
-            <Form.Label className="d-block">
-              <Text k="mapLayers.background" />
-              <HintMark hint={m?.mapLayers.backgroundHelp} />
-            </Form.Label>
-
-            <RgbaColorPicker
-              alpha={false}
-              value={background}
-              onChange={setBackground}
-            />
-
-            <Form.Check
-              className="mt-2"
-              id="chk-background-checkerboard"
-              label={m?.mapLayers.backgroundCheckerboard}
-              checked={checkerboard}
-              onChange={(e) => setCheckerboard(e.currentTarget.checked)}
-            />
-          </Form.Group>
-
-          <Form.Group className="mt-3">
-            <Form.Label className="d-block">
-              <Text k="main.headingSource" />
-              <HintMark hint={m?.main.headingSourceHelp} />
-            </Form.Label>
-
-            <FitToggleButtonGroup
-              type="radio"
-              name="headingSource"
-              value={headingSource}
-              onChange={setHeadingSource}
-            >
-              {(['none', 'gps', 'compass'] as const)
-                // No point offering the magnetometer where there is none —
-                // unless it is the stored choice, since dropping the selected
-                // value would leave the group with nothing selected. Keyed on
-                // the stored value, not the live one, or picking another source
-                // would make the option vanish with no way back to it.
-                .filter(
-                  (source) =>
-                    source !== 'compass' ||
-                    isCompassSupported() ||
-                    initialHeadingSource === 'compass',
-                )
-                .map((source) => (
+                {['1', '2', '3', '4'].map((scale) => (
                   <ToggleButton
-                    key={source}
-                    id={`hs-${source}`}
-                    value={source}
+                    key={scale}
+                    id={`rs-${scale}`}
+                    value={scale}
                     variant="outline-primary"
+                    disabled={pixelExact}
                   >
-                    <Text k={`main.headingSources.${source}`} />
+                    {scale}×
                   </ToggleButton>
                 ))}
-            </FitToggleButtonGroup>
-          </Form.Group>
+              </FitToggleButtonGroup>
 
-          <Form.Group className="mt-3 d-flex">
-            <Form.Check
-              id="chk-bearing-line"
-              label={m?.main.bearingLine}
-              checked={showBearingLine}
-              onChange={handleShowBearingLineChange}
-            />
+              <div className="mt-2 d-flex">
+                <Form.Check
+                  id="chk-pixel-exact"
+                  label={m?.mapLayers.pixelExact}
+                  checked={pixelExact}
+                  onChange={(e) => setPixelExact(e.currentTarget.checked)}
+                />
 
-            <HintMark hint={m?.main.bearingLineHelp} />
-          </Form.Group>
+                <HintMark hint={m?.mapLayers.pixelExactHelp} />
+              </div>
+            </Form.Group>
+
+            <Form.Group className="mt-3">
+              <Form.Label className="d-block">
+                <Text k="mapLayers.featureScale" />
+                <HintMark hint={m?.mapLayers.featureScaleHelp} />
+              </Form.Label>
+
+              <FitToggleButtonGroup
+                type="radio"
+                name="featureScale"
+                value={featureScale}
+                onChange={setFeatureScale}
+              >
+                {['0.5', '1', '2', '4'].map((scale) => (
+                  <ToggleButton
+                    key={scale}
+                    id={`fs-${scale}`}
+                    value={scale}
+                    variant="outline-primary"
+                  >
+                    {scale}×
+                  </ToggleButton>
+                ))}
+              </FitToggleButtonGroup>
+            </Form.Group>
+
+            <Form.Group className="mt-3">
+              <Form.Label className="d-block">
+                <Text k="mapLayers.background" />
+                <HintMark hint={m?.mapLayers.backgroundHelp} />
+              </Form.Label>
+
+              <RgbaColorPicker
+                alpha={false}
+                value={background}
+                onChange={setBackground}
+              />
+
+              <Form.Check
+                className="mt-2"
+                id="chk-background-checkerboard"
+                label={m?.mapLayers.backgroundCheckerboard}
+                checked={checkerboard}
+                onChange={(e) => setCheckerboard(e.currentTarget.checked)}
+              />
+            </Form.Group>
+          </fieldset>
+
+          {mapEngine === 'maplibre' && (
+            <fieldset className="mb-3 border rounded p-3">
+              <legend>
+                <Text k="mapLayers.prefSections.terrain" />
+              </legend>
+
+              <div className="d-flex">
+                <Form.Check
+                  id="chk-globe"
+                  label={m?.mapLayers.globe}
+                  checked={globe}
+                  onChange={(e) => setGlobe(e.currentTarget.checked)}
+                />
+
+                <HintMark hint={m?.mapLayers.globeHelp} />
+              </div>
+
+              {showsTerrainModel && (
+                <Form.Group className="mt-3">
+                  <Form.Label className="d-block">
+                    <Text k="mapLayers.terrain3dModel" />
+                    <HintMark hint={m?.mapLayers.terrain3dHelp} />
+                  </Form.Label>
+
+                  <FitButtonGroup className="d-flex">
+                    {(['dtm', 'dsm-dtm'] as const).map((value) => (
+                      <LongPressTooltip
+                        key={value}
+                        label={
+                          value === 'dtm'
+                            ? m?.mapLayers.terrain3dModelTerrainHint
+                            : m?.mapLayers.terrain3dModelSurfaceHint
+                        }
+                      >
+                        {({ props }) => (
+                          <ToggleButton
+                            id={`terrain3dModel-${value}`}
+                            type="radio"
+                            name="terrain3dModel"
+                            variant="outline-primary"
+                            className="flex-grow-1 text-nowrap"
+                            value={value}
+                            checked={terrainModel === value}
+                            onChange={() => setTerrainModel(value)}
+                            {...props}
+                          >
+                            {value === 'dsm-dtm' && (
+                              <>
+                                <Text k="mapLayers.terrain3dModelSurface" />{' '}
+                                <GoArrowDownRight />{' '}
+                              </>
+                            )}
+                            <Text k="mapLayers.terrain3dModelTerrain" />
+                          </ToggleButton>
+                        )}
+                      </LongPressTooltip>
+                    ))}
+                  </FitButtonGroup>
+                </Form.Group>
+              )}
+
+              <Form.Group controlId="terrain3dExaggeration" className="mt-3">
+                <Form.Label>
+                  <Text k="mapLayers.terrain3dExaggeration" />{' '}
+                  <span className="text-body-secondary">
+                    {nf.format(Number(exaggeration))}×
+                  </span>
+                  <HintMark hint={m?.mapLayers.terrain3dHelp} />
+                </Form.Label>
+
+                <Form.Range
+                  min={0}
+                  max={5}
+                  step={0.1}
+                  value={exaggeration}
+                  onChange={(e) => setExaggeration(e.currentTarget.value)}
+                />
+              </Form.Group>
+            </fieldset>
+          )}
+
+          <fieldset className="mb-0 border rounded p-3">
+            <legend>
+              <Text k="mapLayers.prefSections.location" />
+            </legend>
+
+            <Form.Group>
+              <Form.Label className="d-block">
+                <Text k="main.headingSource" />
+                <HintMark hint={m?.main.headingSourceHelp} />
+              </Form.Label>
+
+              <FitToggleButtonGroup
+                type="radio"
+                name="headingSource"
+                value={headingSource}
+                onChange={setHeadingSource}
+              >
+                {(['none', 'gps', 'compass'] as const)
+                  // No point offering the magnetometer where there is none —
+                  // unless it is the stored choice, since dropping the selected
+                  // value would leave the group with nothing selected. Keyed on
+                  // the stored value, not the live one, or picking another source
+                  // would make the option vanish with no way back to it.
+                  .filter(
+                    (source) =>
+                      source !== 'compass' ||
+                      isCompassSupported() ||
+                      initialHeadingSource === 'compass',
+                  )
+                  .map((source) => (
+                    <ToggleButton
+                      key={source}
+                      id={`hs-${source}`}
+                      value={source}
+                      variant="outline-primary"
+                    >
+                      <Text k={`main.headingSources.${source}`} />
+                    </ToggleButton>
+                  ))}
+              </FitToggleButtonGroup>
+            </Form.Group>
+
+            <Form.Group className="mt-3 d-flex">
+              <Form.Check
+                id="chk-bearing-line"
+                label={m?.main.bearingLine}
+                checked={showBearingLine}
+                onChange={handleShowBearingLineChange}
+              />
+
+              <HintMark hint={m?.main.bearingLineHelp} />
+            </Form.Group>
+          </fieldset>
         </Modal.Body>
 
         <FmModalFooter>

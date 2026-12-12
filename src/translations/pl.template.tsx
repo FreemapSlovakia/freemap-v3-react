@@ -649,6 +649,13 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     maxZoom: 'Maksymalne powiększenie',
     zoomSnap: 'Krok powiększenia',
     zoomSnapFree: 'Swobodnie',
+    terrain3dExaggeration: 'Przewyższenie',
+    prefSections: {
+      zoom: 'Powiększenie',
+      display: 'Wyświetlanie',
+      terrain: '3D i globus',
+      location: 'Lokalizacja',
+    },
     zoomSnapHelp:
       'Najmniejsza zmiana powiększenia, na której może zatrzymać się powiększanie kółkiem, gestem i prostokątem. 1 utrzymuje mapę na pełnych poziomach, ułamek pozwala jej zatrzymać się także pomiędzy nimi, a Swobodnie w dowolnym miejscu. Przyciski i klawisze + oraz – zawsze przechodzą do następnego pełnego poziomu.',
     forcedScale: 'Wymuszona rozdzielczość',

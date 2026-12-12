@@ -6,6 +6,7 @@ import {
   type Map as RawMap,
 } from 'maplibre-gl';
 import type { Bbox, MapController } from '../mapController.js';
+import { onFrontOfGlobe } from './globe.js';
 import { hitsInteractiveOverlay } from './overlays/overlayInteraction.js';
 import { toMaplibreZoom, toStoreZoom } from './zoom.js';
 
@@ -126,16 +127,22 @@ export function maplibreController(
     },
 
     isVisible: (at) => {
-      const { x, y } = map.project(nearCopy(at));
+      const near = nearCopy(at);
+
+      const { x, y } = map.project(near);
 
       const container = map.getContainer();
 
-      return (
-        x >= 0 &&
-        y >= 0 &&
-        x <= container.clientWidth &&
-        y <= container.clientHeight
-      );
+      if (
+        x < 0 ||
+        y < 0 ||
+        x > container.clientWidth ||
+        y > container.clientHeight
+      ) {
+        return false;
+      }
+
+      return onFrontOfGlobe(map, near);
     },
 
     wholePixel: ({ lat, lon }, zoom) => {

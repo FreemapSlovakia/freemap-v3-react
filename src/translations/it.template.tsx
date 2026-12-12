@@ -670,6 +670,13 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     maxZoom: 'Zoom massimo',
     zoomSnap: 'Passo dello zoom',
     zoomSnapFree: 'Libero',
+    terrain3dExaggeration: 'Esagerazione',
+    prefSections: {
+      zoom: 'Zoom',
+      display: 'Visualizzazione',
+      terrain: '3D e globo',
+      location: 'Posizione',
+    },
     zoomSnapHelp:
       'La variazione di zoom più piccola su cui possono fermarsi lo zoom con rotellina, pizzico e rettangolo. 1 tiene la mappa sui livelli interi, una frazione le permette di fermarsi anche tra due di essi e Libero in qualsiasi punto. I pulsanti e i tasti + e – vanno sempre al livello intero successivo.',
     forcedScale: 'Risoluzione forzata',

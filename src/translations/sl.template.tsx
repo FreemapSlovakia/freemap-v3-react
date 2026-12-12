@@ -671,6 +671,13 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     maxZoom: 'Največja povečava',
     zoomSnap: 'Korak povečave',
     zoomSnapFree: 'Prosto',
+    terrain3dExaggeration: 'Povečanje višin',
+    prefSections: {
+      zoom: 'Povečava',
+      display: 'Prikaz',
+      terrain: '3D in globus',
+      location: 'Lokacija',
+    },
     zoomSnapHelp:
       'Najmanjša sprememba povečave, na kateri se lahko ustavi povečevanje s kolescem, ščipom in pravokotnikom. 1 ohranja zemljevid na celih stopnjah, ulomek mu dovoli, da se ustavi tudi med njima, Prosto pa kjer koli. Gumba in tipki + in – vedno preskočita na naslednjo celo stopnjo.',
     forcedScale: 'Vsiljena ločljivost',

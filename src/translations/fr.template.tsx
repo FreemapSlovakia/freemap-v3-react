@@ -680,6 +680,13 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     maxZoom: 'Zoom max.',
     zoomSnap: 'Pas du zoom',
     zoomSnapFree: 'Libre',
+    terrain3dExaggeration: 'Exagération',
+    prefSections: {
+      zoom: 'Zoom',
+      display: 'Affichage',
+      terrain: '3D et globe',
+      location: 'Position',
+    },
     zoomSnapHelp:
       'Le plus petit changement de zoom sur lequel le zoom à la molette, au pincement et au rectangle peut s’arrêter. 1 maintient la carte sur des niveaux entiers, une fraction lui permet de s’arrêter aussi entre deux d’entre eux, et Libre n’importe où. Les boutons et les touches + et – vont toujours au niveau entier suivant.',
     forcedScale: 'Résolution forcée',
