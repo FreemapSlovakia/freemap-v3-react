@@ -39,6 +39,7 @@ import type { ExpressionSpecification } from 'maplibre-gl';
 import { type ReactElement, useCallback, useMemo } from 'react';
 import { FaFlag, FaPlay, FaStop } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
+import { useEditedParts } from '../hooks/useEditedParts.js';
 import { useStartFinishPoints } from '../hooks/useStartFinishPoints.js';
 import {
   dataViewerFeatures,
@@ -53,6 +54,7 @@ import {
 import { featureCategoryColors } from '../propertyColorize.js';
 import { lineParts } from '../trackLineParts.js';
 import { trackLineFeatures } from '../trackSelection.js';
+import { MaplibreVertexHandles } from './MaplibreVertexHandles.js';
 
 const SOURCE = 'fm-data-viewer';
 
@@ -166,6 +168,8 @@ export default function MaplibreDataViewerResult({
       features,
     ];
   }, [activeColorizer, colorizedPositions, lineFeatureIndices]);
+
+  const editedParts = useEditedParts();
 
   const interactive = useAppSelector(selectingModeSelector);
 
@@ -441,6 +445,8 @@ export default function MaplibreDataViewerResult({
           }}
         />
       </PointsOverlay>
+
+      <MaplibreVertexHandles parts={editedParts} />
 
       {colorized && (
         <Source

@@ -33,10 +33,7 @@ import {
   type LabelTooltipMode,
   labelTooltipMode,
 } from '@shared/labelVisibility.js';
-import {
-  lineStyleFromProperties,
-  pointStyleFromProperties,
-} from '@shared/styleFromProperties.js';
+import { pointStyleFromProperties } from '@shared/styleFromProperties.js';
 import type { FeatureCollection, Position } from 'geojson';
 import {
   type DragEndEvent,
@@ -55,7 +52,7 @@ import { RiScissorsFill } from 'react-icons/ri';
 import { CircleMarker, Pane, Polygon, Polyline, Tooltip } from 'react-leaflet';
 import { Hotline } from 'react-leaflet-hotline';
 import { useDispatch } from 'react-redux';
-import { isPoint } from '../featureEditing.js';
+import { useEditedParts } from '../hooks/useEditedParts.js';
 import { useStartFinishPoints } from '../hooks/useStartFinishPoints.js';
 import { useTrackJoin } from '../hooks/useTrackJoin.js';
 import { useTrackSplit } from '../hooks/useTrackSplit.js';
@@ -63,7 +60,6 @@ import { dataViewerMoveVertex } from '../model/actions.js';
 import { lineEntries, polygonAndPointEntries } from '../model/renderEntries.js';
 import { featureCategoryColors } from '../propertyColorize.js';
 import { trackLineParts } from '../trackLineParts.js';
-import { editableParts } from '../vertexEditing.js';
 import { FeatureMover } from './FeatureMover.js';
 import { VertexHandles } from './VertexHandles.js';
 
@@ -197,8 +193,6 @@ export default function DataViewerResult({
       ? selection.part
       : undefined;
 
-  const drawing = useAppSelector((state) => state.trackViewer.drawing);
-
   const labelVisibility = useAppSelector(
     (state) => state.trackViewerSettings.labelVisibility,
   );
@@ -331,84 +325,28 @@ export default function DataViewerResult({
   });
 
   // The vertices as stored, not the densified render copy the lines are drawn
-  // from: a handle addresses a vertex by index.
+  // from: a moved feature is the stored one.
   const stored = useAppSelector((state) => state.trackViewer.trackGeojson);
 
-  // The selected feature's handles, and those of whatever is being drawn. Not
-  // while a split, a join or a move is armed: the pointer is theirs.
-  const handles = useMemo(() => {
-    const out: ComponentProps<typeof VertexHandles>[] = [];
+  const editedParts = useEditedParts();
 
-    if (
-      window.fmEmbedded ||
-      split.armed ||
-      join.armed ||
-      transforming ||
-      !stored
-    ) {
-      return out;
-    }
-
-    for (const index of new Set([selectedIndex, drawing?.index])) {
-      const feature = index === undefined ? undefined : stored.features[index];
-
-      const parts = feature && editableParts(feature.geometry);
-
-      if (
-        index === undefined ||
-        !feature ||
-        !parts ||
-        isPoint(feature.geometry)
-      ) {
-        continue;
-      }
-
-      const ring =
-        feature.geometry.type === 'Polygon' ||
-        feature.geometry.type === 'MultiPolygon';
-
-      const style = lineStyleFromProperties(feature.properties, ring);
-
-      const stroke = splitColorAlpha(style.color ?? defaultStyle.color);
-
-      // TODO the handle limits are per part, so a multi-polygon of hundreds of
-      // polygons in view can mount thousands of handles.
-      for (const [part, vertices] of parts.entries()) {
-        out.push({
-          index,
-          part,
-          vertices,
-          ring,
-          color: stroke.color,
+  const handles = useMemo(
+    (): ComponentProps<typeof VertexHandles>[] =>
+      editedParts.map(
+        ({ color, opacity, width, dashArray, lineCap, lineJoin, ...part }) => ({
+          ...part,
+          color,
           previewStyle: {
-            weight: style.width ?? defaultStyle.width,
-            opacity: stroke.opacity,
-            dashArray: style.dashArray ?? defaultStyle.dashArray,
-            lineCap: style.lineCap ?? 'round',
-            lineJoin: style.lineJoin ?? 'round',
+            weight: width,
+            opacity,
+            dashArray,
+            lineCap,
+            lineJoin,
           },
-          selectedVertex:
-            selection?.type === 'vertex' &&
-            selection.id === index &&
-            selection.part === part
-              ? selection.vertex
-              : undefined,
-          drawing: drawing?.index === index && drawing.part === part,
-        });
-      }
-    }
-
-    return out;
-  }, [
-    stored,
-    selectedIndex,
-    selection,
-    drawing,
-    defaultStyle,
-    split.armed,
-    join.armed,
-    transforming,
-  ]);
+        }),
+      ),
+    [editedParts],
+  );
 
   const transformed =
     transforming && selectedIndex !== undefined
