@@ -268,6 +268,9 @@ export function maplibreController(
       // The browser's own after a long press we took, if it sends one.
       let tookUntil = 0;
 
+      // The held finger's press, which a feature's drag may have taken.
+      let press: MapTouchEvent | undefined;
+
       const cancel = () => {
         window.clearTimeout(timer);
 
@@ -278,7 +281,7 @@ export function maplibreController(
         // Android's own comes before the timer runs out: one menu, not two.
         cancel();
 
-        if (Date.now() < tookUntil) {
+        if (Date.now() < tookUntil || press?.defaultPrevented) {
           // The DOM event's: MapLibre's own only stops its handlers.
           e.originalEvent.preventDefault();
 
@@ -295,6 +298,8 @@ export function maplibreController(
       const onTouchStart = (e: MapTouchEvent) => {
         cancel();
 
+        press = e;
+
         // A marker's press is its own: a drag starts there, or a swing.
         if (
           e.originalEvent.touches.length !== 1 ||
@@ -309,6 +314,11 @@ export function maplibreController(
 
         timer = window.setTimeout(() => {
           timer = undefined;
+
+          // A feature's drag took the press.
+          if (e.defaultPrevented) {
+            return;
+          }
 
           tookUntil = Date.now() + 1000;
 
@@ -338,6 +348,12 @@ export function maplibreController(
 
       map.on('touchend', cancel);
 
+      const forgetPress = () => {
+        press = undefined;
+      };
+
+      map.on('mousedown', forgetPress);
+
       map.on('touchcancel', cancel);
 
       return () => {
@@ -350,6 +366,8 @@ export function maplibreController(
         map.off('touchmove', onTouchMove);
 
         map.off('touchend', cancel);
+
+        map.off('mousedown', forgetPress);
 
         map.off('touchcancel', cancel);
       };

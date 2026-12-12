@@ -1,4 +1,5 @@
 import { Text } from '@features/l10n/Text.js';
+import { setMapDragging } from '@features/map/maplibre/overlays/dragState.js';
 import { MapPin } from '@features/map/maplibre/overlays/MapPin.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { panToUncovered } from '@features/map/panToUncovered.js';
@@ -232,6 +233,8 @@ export default function MaplibrePanoramaResult(): ReactElement | null {
 
       swungRef.current = false;
 
+      setMapDragging(true);
+
       const held = gestures.filter((gesture) => gesture.isEnabled());
 
       for (const gesture of held) {
@@ -251,6 +254,8 @@ export default function MaplibrePanoramaResult(): ReactElement | null {
 
       const end = () => {
         endSwing = undefined;
+
+        setMapDragging(false);
 
         el.removeEventListener('pointermove', handleMove);
 

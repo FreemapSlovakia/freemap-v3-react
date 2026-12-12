@@ -1,3 +1,4 @@
+import { setMapDragging } from '@features/map/maplibre/overlays/dragState.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import {
@@ -221,8 +222,24 @@ export function MaplibreMapAreaSelectionResult(): ReactElement | null {
  * press on it for one on the map. Stopped at the marker's element, after its
  * own drag listeners there.
  */
-function Handle(props: ComponentProps<typeof Marker>): ReactElement {
+function Handle({
+  onDragStart,
+  onDragEnd,
+  ...props
+}: ComponentProps<typeof Marker>): ReactElement {
   const ref = useRef<MaplibreMarker>(null);
+
+  const draggingRef = useRef(false);
+
+  // Unmounted mid-drag, no `dragend` comes to clear it.
+  useEffect(
+    () => () => {
+      if (draggingRef.current) {
+        setMapDragging(false);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     const element = ref.current?.getElement();
@@ -247,5 +264,24 @@ function Handle(props: ComponentProps<typeof Marker>): ReactElement {
     };
   }, []);
 
-  return <Marker ref={ref} {...props} />;
+  return (
+    <Marker
+      ref={ref}
+      {...props}
+      onDragStart={(e) => {
+        draggingRef.current = true;
+
+        setMapDragging(true);
+
+        onDragStart?.(e);
+      }}
+      onDragEnd={(e) => {
+        draggingRef.current = false;
+
+        setMapDragging(false);
+
+        onDragEnd?.(e);
+      }}
+    />
+  );
 }

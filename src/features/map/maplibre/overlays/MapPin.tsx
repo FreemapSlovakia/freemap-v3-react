@@ -12,12 +12,10 @@ import {
   useRef,
   useState,
 } from 'react';
+import { isMapDragging, setMapDragging } from './dragState.js';
 import { MapTooltip } from './MapTooltip.js';
 
 const PIN = markerShape(undefined);
-
-/** A pin being dragged: another one passed over shows no tooltip. */
-let pinDragging = false;
 
 export type LonLat = { lat: number; lon: number };
 
@@ -87,7 +85,7 @@ export function MapPin({
   useEffect(
     () => () => {
       if (draggingRef.current) {
-        pinDragging = false;
+        setMapDragging(false);
 
         window.preventMapClick = false;
       }
@@ -143,7 +141,7 @@ export function MapPin({
 
           draggingRef.current = true;
 
-          pinDragging = true;
+          setMapDragging(true);
 
           // A drop's release fires a click on the map; it isn't one.
           window.preventMapClick = true;
@@ -166,7 +164,7 @@ export function MapPin({
             setDragAt(null);
           }
 
-          pinDragging = false;
+          setMapDragging(false);
 
           window.setTimeout(() => {
             window.preventMapClick = false;
@@ -178,7 +176,7 @@ export function MapPin({
         <div
           // Not on the marker, whose opacity MapLibre sets itself.
           style={{ width: PIN.size[0], height: PIN.size[1], opacity }}
-          onMouseEnter={() => setHovered(!pinDragging)}
+          onMouseEnter={() => setHovered(!isMapDragging())}
           onMouseLeave={() => setHovered(false)}
         >
           <MarkerIcon {...icon} />

@@ -1,6 +1,7 @@
 import { useMap } from '@vis.gl/react-maplibre';
 import type { MapLayerMouseEvent, PointLike, Map as RawMap } from 'maplibre-gl';
 import { useEffect, useRef } from 'react';
+import { isMapDragging } from './dragState.js';
 
 /** The overlay layers that take clicks now. */
 const interactiveLayers = new Set<string>();
@@ -110,7 +111,9 @@ export function useOverlayInteraction({
     };
 
     const onMove = (e: MapLayerMouseEvent) => {
-      const feature = topFeature(e, pointerLayers);
+      const feature = isMapDragging()
+        ? undefined
+        : topFeature(e, pointerLayers);
 
       if (feature?.id !== hovered) {
         setHovered(feature?.id);

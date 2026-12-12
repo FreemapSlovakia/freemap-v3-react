@@ -5,6 +5,12 @@ import {
 } from '@app/store/selectors.js';
 import { Text } from '@features/l10n/Text.js';
 import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
+import { isMapDragging } from '@features/map/maplibre/overlays/dragState.js';
+import {
+  type DragAt,
+  nearestOnLine,
+  useFeatureDrag,
+} from '@features/map/maplibre/overlays/featureDrag.js';
 import { lineDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
 import { MapTooltip } from '@features/map/maplibre/overlays/MapTooltip.js';
 import { markerImageId } from '@features/map/maplibre/overlays/markerImages.js';
@@ -35,8 +41,12 @@ import { trackMatomo } from '@shared/trackMatomo.js';
 import { transportTypeDefs } from '@shared/transportTypeDefs.js';
 import { Layer, Source, useMap } from '@vis.gl/react-maplibre';
 import type { FeatureCollection } from 'geojson';
-import type { ExpressionSpecification, MapMouseEvent } from 'maplibre-gl';
-import { type ReactElement, useEffect, useMemo, useState } from 'react';
+import type {
+  ExpressionSpecification,
+  MapLayerMouseEvent,
+  MapMouseEvent,
+} from 'maplibre-gl';
+import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
 import { FaCloudSun, FaPlay, FaStop } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 import { useRouteColorizeMode } from '../hooks/useRouteColorizeMode.js';
@@ -45,8 +55,10 @@ import { useRouteSchedule } from '../hooks/useRouteSchedule.js';
 import { useTurnBacks } from '../hooks/useTurnBacks.js';
 import { useHoverSpot } from '../hoverSpot.js';
 import {
+  routePlannerAddPoint,
   routePlannerSetActiveAlternativeIndex,
   routePlannerSetFinish,
+  routePlannerSetPoint,
   routePlannerSetStart,
 } from '../model/actions.js';
 import { ISOCHRONE_FILL_OPACITY, isochroneColor } from '../model/isochrones.js';
@@ -92,6 +104,10 @@ const HANDLE_ABOVE = -markerShape('handle').labelAnchor[1];
 const isSelected: ExpressionSpecification = ['get', 'selected'];
 
 const ignoreClick = () => {};
+
+const hoverQuery = window.matchMedia('(hover: hover)');
+
+const POINT_LAYERS = [`${POINTS}/markers`, `${POINTS}/selected-markers`];
 
 /** Where the row hovered in the route panel is, as `RouteHoverMarker`. */
 function HoverSpot(): ReactElement | null {
@@ -360,8 +376,21 @@ export function MaplibreRoutePlannerResult(): ReactElement {
     };
   }, [alternatives, activeAlternativeIndex, selectedSegment, points, mode]);
 
+  // A point being dragged, which the store hears only on the drop.
+  const [pointDrag, setPointDrag] = useState<{
+    index: number;
+    at: DragAt;
+  } | null>(null);
+
+  // Where on the line a drag would add a point, or the drag has it.
+  const [lineGhost, setLineGhost] = useState<DragAt | null>(null);
+
+  const lineDraggingRef = useRef(false);
+
   const pointData = useMemo((): PointCollection => {
-    const features = points.flatMap((point, i) => {
+    const features = points.flatMap((stored, i) => {
+      const point = pointDrag?.index === i ? pointDrag.at : stored;
+
       const isStart = i === 0 && !finishOnly;
 
       const isEnd = mode !== 'roundtrip' && i === points.length - 1;
@@ -413,11 +442,177 @@ export function MaplibreRoutePlannerResult(): ReactElement {
     turnBacks,
     selectedPoint,
     markerOpacity,
+    pointDrag,
   ]);
 
   const [hoveredPoint, setHoveredPoint] = useState<number>();
 
   const [labelHovered, setLabelHovered] = useState(false);
+
+  const layer = (suffix: string) => `${LINES}/${suffix}`;
+
+  useFeatureDrag({
+    layers: POINT_LAYERS,
+    enabled: !window.fmEmbedded,
+    canDrag: (id) => routePlannerToolActive || selectedPoint === Number(id),
+    onStart: () => setLineGhost(null),
+    onMove: (id, at) => setPointDrag({ index: Number(id), at }),
+    onDrop: (id, at) => {
+      setPointDrag(null);
+
+      const position = Number(id);
+
+      const point = points[position];
+
+      if (point) {
+        dispatch(
+          routePlannerSetPoint({
+            position,
+            point: { lat: at.lat, lon: at.lon, transport: point.transport },
+          }),
+        );
+      }
+    },
+    onCancel: () => setPointDrag(null),
+  });
+
+  const lineDraggable =
+    !window.fmEmbedded && !onlyStart && routePlannerToolActive;
+
+  useFeatureDrag({
+    layers: [layer('hit')],
+    yieldTo: POINT_LAYERS,
+    enabled: lineDraggable,
+    onStart: () => {
+      lineDraggingRef.current = true;
+    },
+    onMove: (_, at) => setLineGhost(at),
+    onDrop: (id, at) => {
+      lineDraggingRef.current = false;
+
+      setLineGhost(null);
+
+      const [, leg = 0] = id.split('/').map(Number);
+
+      dispatch(
+        routePlannerAddPoint({
+          point: {
+            lat: at.lat,
+            lon: at.lon,
+            // Dragging the line is fine-tuning it.
+            ...(mode === 'route' && { shaping: true }),
+          },
+          position: leg,
+        }),
+      );
+    },
+    onCancel: () => {
+      lineDraggingRef.current = false;
+
+      setLineGhost(null);
+    },
+  });
+
+  // Where a drag would add a point, under a hovering mouse.
+  useEffect(() => {
+    if (!map || !lineDraggable || !hoverQuery.matches) {
+      return;
+    }
+
+    const id = `${LINES}/hit`;
+
+    const handleMove = (e: MapLayerMouseEvent) => {
+      // Nor under anything dragged across the line.
+      if (lineDraggingRef.current || isMapDragging()) {
+        return;
+      }
+
+      // Nor over a point, whose press drags the point.
+      if (
+        map.queryRenderedFeatures(e.point, {
+          layers: POINT_LAYERS.filter((layer) => map.getLayer(layer)),
+        }).length > 0
+      ) {
+        setLineGhost(null);
+
+        return;
+      }
+
+      const geometry = e.features?.[0]?.geometry;
+
+      const lines =
+        geometry?.type === 'LineString'
+          ? [geometry.coordinates]
+          : geometry?.type === 'MultiLineString'
+            ? geometry.coordinates
+            : [];
+
+      const nearest = lines
+        .map((line) => nearestOnLine(map, line as [number, number][], e.point))
+        .filter((at) => at !== null)
+        .map((at) => ({
+          at,
+          d: Math.hypot(
+            map.project([at.lon, at.lat]).x - e.point.x,
+            map.project([at.lon, at.lat]).y - e.point.y,
+          ),
+        }))
+        .sort((a, b) => a.d - b.d)[0];
+
+      setLineGhost(nearest?.at ?? null);
+    };
+
+    const handleLeave = () => {
+      if (!lineDraggingRef.current) {
+        setLineGhost(null);
+      }
+    };
+
+    map.on('mousemove', id, handleMove);
+
+    map.on('mouseleave', id, handleLeave);
+
+    return () => {
+      map.off('mousemove', id, handleMove);
+
+      map.off('mouseleave', id, handleLeave);
+
+      setLineGhost(null);
+    };
+  }, [map, lineDraggable]);
+
+  // A shaping handle in route mode, as the drop adds; a pin otherwise. Not
+  // over a point, whose press drags the point.
+  const ghostData = useMemo((): PointCollection | null => {
+    const icon =
+      lineGhost &&
+      markerImageId({
+        markerType: mode === 'route' ? 'handle' : 'pin',
+        color: WAYPOINT_COLOR,
+      });
+
+    return lineGhost && icon
+      ? {
+          type: 'FeatureCollection',
+          features: [
+            {
+              type: 'Feature',
+              geometry: {
+                type: 'Point',
+                coordinates: [lineGhost.lon, lineGhost.lat],
+              },
+              properties: {
+                id: 'ghost',
+                icon,
+                shape: mode === 'route' ? 'handle' : 'pin',
+                selected: false,
+                opacity: 0.5,
+              },
+            },
+          ],
+        }
+      : null;
+  }, [lineGhost, mode]);
 
   const restyleKey = JSON.stringify([lineWidth, lineOpacity, featuresOpacity]);
 
@@ -468,14 +663,20 @@ export function MaplibreRoutePlannerResult(): ReactElement {
   // Where the route's own label sits: the finish, or a round trip's start.
   const labelAt = mode === 'roundtrip' ? 0 : points.length - 1;
 
-  const labelPoint = points[labelAt];
+  const labelPoint =
+    pointDrag?.index === labelAt ? pointDrag.at : points[labelAt];
 
   const showsSummary = labelHovered || hoveredPoint === labelAt;
 
   const hovered = hoveredPoint === undefined ? undefined : points[hoveredPoint];
 
   const hoverTooltip = (() => {
-    if (hoveredPoint === undefined || !hovered || hoveredPoint === labelAt) {
+    if (
+      hoveredPoint === undefined ||
+      !hovered ||
+      hoveredPoint === labelAt ||
+      pointDrag
+    ) {
       return null;
     }
 
@@ -511,8 +712,6 @@ export function MaplibreRoutePlannerResult(): ReactElement {
   }
 
   const opacity = lineOpacity * featuresOpacity;
-
-  const layer = (suffix: string) => `${LINES}/${suffix}`;
 
   const isLine: ExpressionSpecification = [
     '==',
@@ -659,6 +858,15 @@ export function MaplibreRoutePlannerResult(): ReactElement {
           opacity={opacity}
         />
       ))}
+
+      {ghostData && (
+        <PointsOverlay
+          id="fm-route-ghost"
+          data={ghostData}
+          interactive={false}
+          onClick={ignoreClick}
+        />
+      )}
 
       {milestones.features.length > 0 && (
         <PointsOverlay
