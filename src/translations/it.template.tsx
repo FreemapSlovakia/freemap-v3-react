@@ -365,7 +365,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassPermissionDenied: 'Accesso alla bussola negato.',
     compassUnavailable:
       'Nessun dato dalla bussola. Il dispositivo potrebbe non averla, oppure l’accesso è bloccato.',
-    terrain3d: 'Terreno 3D',
     resetNorth: 'Orienta a nord',
     layFlat: 'Annulla inclinazione',
     zoomIn: 'Zoom avanti',
@@ -674,7 +673,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     prefSections: {
       zoom: 'Zoom',
       display: 'Visualizzazione',
-      terrain: '3D e globo',
       location: 'Posizione',
     },
     zoomSnapHelp:

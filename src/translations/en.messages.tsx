@@ -349,9 +349,9 @@ const messages: Messages = {
     compassPermissionDenied: 'Access to the compass was denied.',
     compassUnavailable:
       'No compass data. Your device may have no compass, or access to it is blocked.',
-    terrain3d: '3D terrain',
     resetNorth: 'Point north',
     layFlat: 'Lay flat',
+    compassDrag: 'Drag to turn and tilt the map',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     devInfo: () => (
@@ -661,7 +661,6 @@ const messages: Messages = {
     prefSections: {
       zoom: 'Zoom',
       display: 'Display',
-      terrain: '3D and globe',
       location: 'Location',
     },
     zoomSnapHelp:
@@ -677,7 +676,8 @@ const messages: Messages = {
     pixelExactHelp:
       'Puts each tile pixel on exactly one screen pixel, so tiles stay sharp on a display with a fractional pixel ratio such as 1.25 or 1.75. The map then looks slightly larger or smaller. Replaces the resolution scale, and is exact on the zoom levels the zoom step lands on.',
     terrain3dModel: '3D model',
-    terrain3dHelp: 'Used while 3D terrain is turned on in the map toolbar.',
+    terrain3dModelNone: 'None',
+    terrain3dModelNoneHint: 'No relief: the tilted map stays flat.',
     terrain3dModelTerrain: 'Terrain',
     terrain3dModelTerrainHint: 'The bare ground, everywhere.',
     terrain3dModelSurface: 'Surface',

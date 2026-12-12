@@ -250,6 +250,10 @@ export function maplibreController(
       return { ...centerAt(toMaplibreZoom(zoom, offset())), zoom };
     },
 
+    turn: (view) => {
+      map.jumpTo(view);
+    },
+
     onClick: (fn) => {
       // On the map itself: not on a feature taking the click.
       const onMapClick = (e: MapMouseEvent) => {

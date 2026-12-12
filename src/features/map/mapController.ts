@@ -67,6 +67,11 @@ export interface MapController {
   onContextMenu(
     fn: (e: { point: Point; at: LatLon; event: Event }) => void,
   ): () => void;
+  /**
+   * Turns and tilts the map at once, as a hand on the compass does; Leaflet
+   * neither turns nor tilts.
+   */
+  turn(view: { bearing?: number; pitch?: number }): void;
   /** Calls `fn` whenever a move ends; returns the undo. */
   onMoveEnd(fn: () => void): () => void;
   /** Calls `fn` on every frame of a move, rotation and tilt included; returns the undo. */

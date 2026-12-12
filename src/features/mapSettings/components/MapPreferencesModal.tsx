@@ -15,17 +15,13 @@ import { locationSettingsInitialState } from '@features/location/model/settingsR
 import { mapEngine } from '@features/map/mapEngine.js';
 import { mapSetLocalPrefs } from '@features/map/model/actions.js';
 import { mapInitialState } from '@features/map/model/reducer.js';
-import {
-  FitButtonGroup,
-  FitToggleButtonGroup,
-} from '@shared/components/FitButtonGroup.js';
+import { FitToggleButtonGroup } from '@shared/components/FitButtonGroup.js';
 import {
   FmDismissButton,
   FmFooterButton,
   FmModalFooter,
 } from '@shared/components/FmModalFooter.js';
 import { HintMark } from '@shared/components/HintMark.js';
-import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
 import { Modal } from '@shared/components/Modal.js';
 import { OfflineBadge } from '@shared/components/OfflineBadge.js';
 import { ResetToDefaultsButton } from '@shared/components/ResetToDefaultsButton.js';
@@ -33,7 +29,6 @@ import { RgbaColorPicker } from '@shared/components/RgbaColorPicker.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useCanSaveSettings } from '@shared/hooks/useCanSaveSettings.js';
 import { useDirtyForm } from '@shared/hooks/useDirtyForm.js';
-import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
 import { isInvalidInt } from '@shared/numberValidator.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import {
@@ -45,7 +40,6 @@ import {
 } from 'react';
 import { Form, ToggleButton } from 'react-bootstrap';
 import { FaCheck, FaSlidersH } from 'react-icons/fa';
-import { GoArrowDownRight } from 'react-icons/go';
 import { useDispatch } from 'react-redux';
 
 // The zoom grid a gesture can settle on, as Leaflet's `zoomSnap`. Finer than a
@@ -94,36 +88,8 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
 
   const [pixelExact, setPixelExact] = useState(initialPixelExact);
 
-  const initialTerrainModel = useAppSelector(
-    (state) => state.map.terrain3dModel,
-  );
-
-  const [terrainModel, setTerrainModel] = useState(initialTerrainModel);
-
-  const initialExaggeration = useAppSelector((state) =>
-    String(state.map.terrain3dExaggeration),
-  );
-
-  const [exaggeration, setExaggeration] = useState(initialExaggeration);
-
-  const nf = useNumberFormat({
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
-
-  const initialGlobe = useAppSelector((state) => state.map.globe);
-
-  const [globe, setGlobe] = useState(initialGlobe);
-
-  // Only MapLibre draws 3D; the surface is offered where Slovakia is in view
-  // (or the view isn't known), and kept while chosen.
-  const showsTerrainModel = useAppSelector(
-    (state) =>
-      mapEngine === 'maplibre' &&
-      (initialTerrainModel !== 'dtm' ||
-        !state.map.countries ||
-        state.map.countries.includes('sk')),
-  );
+  // The globe zooms freely; set in the 3D button's menu.
+  const globe = useAppSelector((state) => state.map.globe);
 
   const initialBackground = useAppSelector(
     (state) => state.map.backgroundColor,
@@ -180,12 +146,6 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
 
     setPixelExact(mapInitialState.pixelExact);
 
-    setTerrainModel(mapInitialState.terrain3dModel);
-
-    setExaggeration(String(mapInitialState.terrain3dExaggeration));
-
-    setGlobe(mapInitialState.globe);
-
     setBackground(mapInitialState.backgroundColor);
 
     setCheckerboard(mapInitialState.backgroundCheckerboard);
@@ -211,9 +171,6 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
       featureScale !== initialFeatureScale ||
       zoomSnap !== initialZoomSnap ||
       pixelExact !== initialPixelExact ||
-      terrainModel !== initialTerrainModel ||
-      exaggeration !== initialExaggeration ||
-      globe !== initialGlobe ||
       background !== initialBackground ||
       checkerboard !== initialCheckerboard
     ) {
@@ -224,35 +181,10 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
           featureScale: Number(featureScale),
           zoomSnap: Number(zoomSnap),
           pixelExact,
-          terrain3dModel: terrainModel,
-          terrain3dExaggeration: Number(exaggeration),
-          globe,
           backgroundColor: background,
           backgroundCheckerboard: checkerboard,
         }),
       );
-    }
-
-    if (terrainModel !== initialTerrainModel) {
-      trackMatomo([
-        'trackEvent',
-        'MapSettings',
-        'terrain3dModel',
-        terrainModel,
-      ]);
-    }
-
-    if (exaggeration !== initialExaggeration) {
-      trackMatomo([
-        'trackEvent',
-        'MapSettings',
-        'terrain3dExaggeration',
-        exaggeration,
-      ]);
-    }
-
-    if (globe && !initialGlobe) {
-      trackMatomo(['trackEvent', 'MapSettings', 'globe']);
     }
 
     if (pixelExact && !initialPixelExact) {
@@ -302,9 +234,6 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
     featureScale !== initialFeatureScale ||
     zoomSnap !== initialZoomSnap ||
     pixelExact !== initialPixelExact ||
-    terrainModel !== initialTerrainModel ||
-    exaggeration !== initialExaggeration ||
-    globe !== initialGlobe ||
     background !== initialBackground ||
     checkerboard !== initialCheckerboard ||
     headingSource !== initialHeadingSource ||
@@ -323,9 +252,6 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
     featureScale === String(mapInitialState.featureScale) &&
     zoomSnap === String(mapInitialState.zoomSnap) &&
     pixelExact === mapInitialState.pixelExact &&
-    terrainModel === mapInitialState.terrain3dModel &&
-    exaggeration === String(mapInitialState.terrain3dExaggeration) &&
-    globe === mapInitialState.globe &&
     background === mapInitialState.backgroundColor &&
     checkerboard === mapInitialState.backgroundCheckerboard &&
     headingSource === locationSettingsInitialState.headingSource &&
@@ -503,87 +429,6 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
               />
             </Form.Group>
           </fieldset>
-
-          {mapEngine === 'maplibre' && (
-            <fieldset className="mb-3 border rounded p-3">
-              <legend>
-                <Text k="mapLayers.prefSections.terrain" />
-              </legend>
-
-              <div className="d-flex">
-                <Form.Check
-                  id="chk-globe"
-                  label={m?.mapLayers.globe}
-                  checked={globe}
-                  onChange={(e) => setGlobe(e.currentTarget.checked)}
-                />
-
-                <HintMark hint={m?.mapLayers.globeHelp} />
-              </div>
-
-              {showsTerrainModel && (
-                <Form.Group className="mt-3">
-                  <Form.Label className="d-block">
-                    <Text k="mapLayers.terrain3dModel" />
-                    <HintMark hint={m?.mapLayers.terrain3dHelp} />
-                  </Form.Label>
-
-                  <FitButtonGroup className="d-flex">
-                    {(['dtm', 'dsm-dtm'] as const).map((value) => (
-                      <LongPressTooltip
-                        key={value}
-                        label={
-                          value === 'dtm'
-                            ? m?.mapLayers.terrain3dModelTerrainHint
-                            : m?.mapLayers.terrain3dModelSurfaceHint
-                        }
-                      >
-                        {({ props }) => (
-                          <ToggleButton
-                            id={`terrain3dModel-${value}`}
-                            type="radio"
-                            name="terrain3dModel"
-                            variant="outline-primary"
-                            className="flex-grow-1 text-nowrap"
-                            value={value}
-                            checked={terrainModel === value}
-                            onChange={() => setTerrainModel(value)}
-                            {...props}
-                          >
-                            {value === 'dsm-dtm' && (
-                              <>
-                                <Text k="mapLayers.terrain3dModelSurface" />{' '}
-                                <GoArrowDownRight />{' '}
-                              </>
-                            )}
-                            <Text k="mapLayers.terrain3dModelTerrain" />
-                          </ToggleButton>
-                        )}
-                      </LongPressTooltip>
-                    ))}
-                  </FitButtonGroup>
-                </Form.Group>
-              )}
-
-              <Form.Group controlId="terrain3dExaggeration" className="mt-3">
-                <Form.Label>
-                  <Text k="mapLayers.terrain3dExaggeration" />{' '}
-                  <span className="text-body-secondary">
-                    {nf.format(Number(exaggeration))}×
-                  </span>
-                  <HintMark hint={m?.mapLayers.terrain3dHelp} />
-                </Form.Label>
-
-                <Form.Range
-                  min={0}
-                  max={5}
-                  step={0.1}
-                  value={exaggeration}
-                  onChange={(e) => setExaggeration(e.currentTarget.value)}
-                />
-              </Form.Group>
-            </fieldset>
-          )}
 
           <fieldset className="mb-0 border rounded p-3">
             <legend>

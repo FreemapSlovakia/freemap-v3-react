@@ -315,9 +315,9 @@ export type Messages = {
     bearingLineHelp: string;
     compassPermissionDenied: string;
     compassUnavailable: string;
-    terrain3d: string;
     resetNorth: string;
     layFlat: string;
+    compassDrag: string;
     zoomIn: string;
     zoomOut: string;
     devInfo: () => JSX.Element;
@@ -421,7 +421,6 @@ export type Messages = {
     prefSections: {
       zoom: string;
       display: string;
-      terrain: string;
       location: string;
     };
     zoomSnapHelp: string;
@@ -433,7 +432,8 @@ export type Messages = {
     pixelExact: string;
     pixelExactHelp: string;
     terrain3dModel: string;
-    terrain3dHelp: string;
+    terrain3dModelNone: string;
+    terrain3dModelNoneHint: string;
     terrain3dModelTerrain: string;
     terrain3dModelTerrainHint: string;
     terrain3dModelSurface: string;

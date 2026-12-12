@@ -1,4 +1,5 @@
 import { GALLERY_TILES_URL } from '@features/gallery/components/MaplibreGalleryLayer.js';
+import { isCompassTurning } from './overlays/dragState.js';
 import '@app/maplibreWorker.js';
 // Imported for its side effect: answers the `fmtile://` tiles of `protocolTiles`.
 import './tileProtocol.js';
@@ -295,7 +296,15 @@ export default function MaplibreMap(): ReactElement {
   // one to one.
   const [northUp, setNorthUp] = useState(true);
 
-  const terrain3d = useAppSelector((state) => state.map.terrain3d);
+  // Tilted by gesture or the compass, live: the store has it only as a move
+  // ends, and the relief must come as a tilt starts, not after it.
+  const storeTilted = useAppSelector((state) => state.map.pitch > 0);
+
+  const [tilted, setTilted] = useState(storeTilted);
+
+  useEffect(() => {
+    setTilted(storeTilted);
+  }, [storeTilted]);
 
   const terrain3dModel = useAppSelector((state) => state.map.terrain3dModel);
 
@@ -321,13 +330,14 @@ export default function MaplibreMap(): ReactElement {
         brightness: brightnessRange(brightness),
         // Tilted, no pixel meets one of the screen's.
         resampling:
-          pixelExact && northUp && !terrain3d && !globe ? 'nearest' : 'linear',
+          pixelExact && northUp && !tilted && !globe ? 'nearest' : 'linear',
         language,
         terrain: {
           tiles: TERRAIN_TILES,
           model: terrain3dModel,
           maxzoom: terrainMaxZoom,
-          on: terrain3d,
+          // Relief on a tilted map only, where it shows.
+          on: tilted && terrain3dModel !== 'none',
           exaggeration: terrain3dExaggeration,
         },
         globe,
@@ -340,7 +350,7 @@ export default function MaplibreMap(): ReactElement {
       pixelExact,
       northUp,
       language,
-      terrain3d,
+      tilted,
       terrain3dModel,
       terrain3dExaggeration,
       globe,
@@ -600,6 +610,11 @@ export default function MaplibreMap(): ReactElement {
   }
 
   function handleMoveEnd(e: ViewStateChangeEvent) {
+    // A compass drag syncs once, as it ends, not on each of its moves.
+    if (isCompassTurning()) {
+      return;
+    }
+
     const map = e.target;
 
     setBounds(map, dispatch);
@@ -734,8 +749,9 @@ export default function MaplibreMap(): ReactElement {
       mapStyle={mapStyle}
       minZoom={toMaplibreZoom(0, offset)}
       maxZoom={toMaplibreZoom(maxZoom, offset)}
-      // Flat but in 3D, where the bounds queries take are cut to what is near.
-      maxPitch={terrain3d ? 85 : 0}
+      // Tilted by gesture at any time: a right-drag, or two fingers.
+      maxPitch={85}
+      onPitch={(e: ViewStateChangeEvent) => setTilted(e.viewState.pitch > 0)}
       transformRequest={transformRequest}
       // Only the starting value; the effect above carries later changes.
       zoomSnap={maplibreZoomSnap}

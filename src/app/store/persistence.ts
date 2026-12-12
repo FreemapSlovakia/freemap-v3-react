@@ -180,8 +180,10 @@ export const PersistedMapSchema = z
     pixelExact: z.boolean(),
     backgroundColor: z.string(),
     backgroundCheckerboard: z.boolean(),
-    terrain3d: z.boolean(),
-    terrain3dModel: z.enum(['dtm', 'dsm-dtm']).optional().catch(undefined),
+    terrain3dModel: z
+      .enum(['none', 'dtm', 'dsm-dtm'])
+      .optional()
+      .catch(undefined),
     terrain3dExaggeration: z.number().min(0).max(5).optional().catch(undefined),
     globe: z.boolean().optional().catch(undefined),
     // Out of range after a change of steps, it alone falls back.
@@ -724,7 +726,6 @@ const PERSIST: PersistEntry[] = [
       pixelExact: m.pixelExact,
       backgroundColor: m.backgroundColor,
       backgroundCheckerboard: m.backgroundCheckerboard,
-      terrain3d: m.terrain3d,
       terrain3dModel: m.terrain3dModel,
       terrain3dExaggeration: m.terrain3dExaggeration,
       globe: m.globe,

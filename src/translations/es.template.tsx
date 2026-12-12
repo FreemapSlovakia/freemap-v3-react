@@ -357,7 +357,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassPermissionDenied: 'Se ha denegado el acceso a la brújula.',
     compassUnavailable:
       'No hay datos de brújula. Puede que el dispositivo no tenga brújula o que el acceso esté bloqueado.',
-    terrain3d: 'Relieve 3D',
     resetNorth: 'Orientar al norte',
     layFlat: 'Quitar la inclinación',
     zoomIn: 'Acercar',
@@ -699,7 +698,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     prefSections: {
       zoom: 'Zoom',
       display: 'Visualización',
-      terrain: '3D y globo',
       location: 'Ubicación',
     },
     zoomSnapHelp:

@@ -1,12 +1,7 @@
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { ensureCompassPermission } from '@features/location/ensureCompassPermission.js';
-import { onMapController } from '@features/map/mapController.js';
 import { mapEngine } from '@features/map/mapEngine.js';
-import {
-  type MapViewState,
-  mapRefocus,
-  mapSetLocalPrefs,
-} from '@features/map/model/actions.js';
+import { type MapViewState, mapRefocus } from '@features/map/model/actions.js';
 import { steppedZoom } from '@features/map/zoomStep.js';
 import { useMapLayersPanel } from '@features/mapSettings/mapLayersPanelStore.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
@@ -16,18 +11,10 @@ import {
   toggleFullscreen,
   useFullscreen,
 } from '@shared/hooks/useFullscreen.js';
-import { trackMatomo } from '@shared/trackMatomo.js';
 import clsx from 'clsx';
 import { type ReactElement, useCallback } from 'react';
 import { Button, ButtonGroup, Spinner } from 'react-bootstrap';
-import {
-  FaLayerGroup,
-  FaLocationArrow,
-  FaMinus,
-  FaPlus,
-  FaRegDotCircle,
-} from 'react-icons/fa';
-import { FaMountainSun } from 'react-icons/fa6';
+import { FaLayerGroup, FaMinus, FaPlus, FaRegDotCircle } from 'react-icons/fa';
 import { RiFullscreenExitLine, RiFullscreenLine } from 'react-icons/ri';
 import { useDispatch } from 'react-redux';
 import { toggleLocate } from '../store/actions.js';
@@ -39,42 +26,7 @@ import {
 import classes from './MapControls.module.css';
 import { MapManageButton } from './MapManageButton.js';
 import { MapSwitchButton } from './MapSwitchButton.js';
-
-// How far 3D tilts the map as it starts, in degrees.
-const TERRAIN_PITCH = 60;
-
-/**
- * Keeps the compass's needle on north and lying back as the map is tilted, on
- * every frame of a move: set on the element itself, not through the store,
- * which learns the view only as a move ends.
- */
-function compassRef(el: HTMLSpanElement | null) {
-  if (!el) {
-    return;
-  }
-
-  let off: (() => void) | undefined;
-
-  // A new map is followed instead.
-  const unsubscribe = onMapController((controller) => {
-    off?.();
-
-    const update = () => {
-      // The icon points north-east; the tilt is capped, as edge-on it vanishes.
-      el.style.transform = `perspective(2em) rotateX(${Math.min(controller.pitch(), 60)}deg) rotate(${-45 - controller.bearing()}deg)`;
-    };
-
-    update();
-
-    off = controller.onMove(update);
-  });
-
-  return () => {
-    unsubscribe();
-
-    off?.();
-  };
-}
+import { MapViewButton } from './MapViewButton.js';
 
 export function MapControls(): ReactElement | null {
   // The zoom buttons read Leaflet's live min/max zoom, which follows the
@@ -87,12 +39,6 @@ export function MapControls(): ReactElement | null {
   const dispatch = useDispatch();
 
   const zoom = useAppSelector((state) => state.map.zoom);
-
-  const terrain3d = useAppSelector((state) => state.map.terrain3d);
-
-  const bearing = useAppSelector((state) => state.map.bearing);
-
-  const pitch = useAppSelector((state) => state.map.pitch);
 
   const embedFeatures = useAppSelector((state) => state.main.embedFeatures);
 
@@ -193,65 +139,7 @@ export function MapControls(): ReactElement | null {
           </>
         )}
 
-      {mapEngine === 'maplibre' && (
-        <LongPressTooltip label={m?.main.terrain3d}>
-          {({ props }) => (
-            <Button
-              variant="secondary"
-              active={terrain3d}
-              aria-pressed={terrain3d}
-              onClick={() => {
-                if (!terrain3d) {
-                  trackMatomo(['trackEvent', 'Map', 'terrain3d']);
-                }
-
-                dispatch(mapSetLocalPrefs({ terrain3d: !terrain3d }));
-
-                // Into 3D tilted, as a view from above shows no relief; out
-                // of it flat, keeping the turn, which the compass resets.
-                dispatch(mapRefocus({ pitch: terrain3d ? 0 : TERRAIN_PITCH }));
-              }}
-              {...props}
-            >
-              <FaMountainSun />
-            </Button>
-          )}
-        </LongPressTooltip>
-      )}
-
-      {/* Where north is, while it may not be up: rotated, or tilted in 3D. */}
-      {mapEngine === 'maplibre' && (bearing !== 0 || terrain3d) && (
-        <LongPressTooltip
-          label={bearing !== 0 ? m?.main.resetNorth : m?.main.layFlat}
-        >
-          {({ props }) => (
-            <Button
-              variant="secondary"
-              // Shown in 3D as the north arrow even with nothing to reset.
-              disabled={bearing === 0 && pitch === 0}
-              // North first, keeping the tilt; once north-up, flat, still in 3D.
-              onClick={() => {
-                if (bearing !== 0) {
-                  trackMatomo(['trackEvent', 'Map', 'resetNorth']);
-
-                  dispatch(mapRefocus({ bearing: 0 }));
-                } else {
-                  trackMatomo(['trackEvent', 'Map', 'layFlat']);
-
-                  dispatch(mapRefocus({ pitch: 0 }));
-                }
-              }}
-              {...props}
-            >
-              {/* Its needle points where north is, lying back as the map is
-                  tilted, frame by frame (`compassRef`). */}
-              <span ref={compassRef} className="d-inline-block">
-                <FaLocationArrow />
-              </span>
-            </Button>
-          )}
-        </LongPressTooltip>
-      )}
+      {mapEngine === 'maplibre' && <MapViewButton />}
 
       <ButtonGroup>
         <LongPressTooltip label={m?.main.zoomIn}>

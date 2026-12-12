@@ -113,6 +113,8 @@ export function leafletController(map: LeafletMap): MapController {
         : { lat, lon: lng, zoom: storeZoomOf(map, zoom) };
     },
 
+    turn: () => {},
+
     onClick: (fn) => {
       const handler = (e: LeafletMouseEvent) =>
         fn({

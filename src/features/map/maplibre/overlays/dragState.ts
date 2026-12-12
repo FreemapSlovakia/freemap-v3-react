@@ -12,3 +12,17 @@ export function isMapDragging(): boolean {
 export function setMapDragging(on: boolean): void {
   dragging = on;
 }
+
+let turning = false;
+
+/**
+ * Whether the compass is being dragged, moving the map on each pointer move;
+ * the map syncs the store once, as the drag ends.
+ */
+export function isCompassTurning(): boolean {
+  return turning;
+}
+
+export function setCompassTurning(on: boolean): void {
+  turning = on;
+}

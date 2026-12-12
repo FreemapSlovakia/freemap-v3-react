@@ -360,7 +360,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassPermissionDenied: 'Dostop do kompasa je bil zavrnjen.',
     compassUnavailable:
       'Ni podatkov kompasa. Vaša naprava ga morda nima ali pa je dostop do njega blokiran.',
-    terrain3d: '3D teren',
     resetNorth: 'Obrni proti severu',
     layFlat: 'Odpravi nagib',
     zoomIn: 'Približaj',
@@ -675,7 +674,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     prefSections: {
       zoom: 'Povečava',
       display: 'Prikaz',
-      terrain: '3D in globus',
       location: 'Lokacija',
     },
     zoomSnapHelp:

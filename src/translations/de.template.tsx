@@ -361,7 +361,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassPermissionDenied: 'Zugriff auf den Kompass wurde verweigert.',
     compassUnavailable:
       'Keine Kompassdaten. Ihr Gerät hat möglicherweise keinen Kompass, oder der Zugriff darauf ist blockiert.',
-    terrain3d: '3D-Gelände',
     resetNorth: 'Nach Norden ausrichten',
     layFlat: 'Neigung aufheben',
     zoomIn: 'Vergrößern',
@@ -674,7 +673,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     prefSections: {
       zoom: 'Zoom',
       display: 'Darstellung',
-      terrain: '3D und Globus',
       location: 'Standort',
     },
     zoomSnapHelp:

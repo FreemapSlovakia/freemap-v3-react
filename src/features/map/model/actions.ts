@@ -246,8 +246,7 @@ export const mapSetLocalPrefs = createAction<{
   backgroundColor?: string;
   backgroundCheckerboard?: boolean;
   brightness?: number;
-  terrain3d?: boolean;
-  terrain3dModel?: 'dtm' | 'dsm-dtm';
+  terrain3dModel?: 'none' | 'dtm' | 'dsm-dtm';
   terrain3dExaggeration?: number;
   globe?: boolean;
 }>('MAP_SET_LOCAL_PREFS');

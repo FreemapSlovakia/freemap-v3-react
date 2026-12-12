@@ -21,7 +21,7 @@ import {
   modalMenuItemProps,
   useMenuHandler,
 } from '@shared/hooks/useMenuHandler.js';
-import { trackMatomo } from '@shared/trackMatomo.js';
+import { trackOnCommit } from '@shared/trackOnCommit.js';
 import type { ReactElement } from 'react';
 import { ButtonGroup, Dropdown, Form } from 'react-bootstrap';
 import { BiWifiOff } from 'react-icons/bi';
@@ -35,24 +35,6 @@ import {
 } from 'react-icons/fa';
 import { MdBrightness6, MdOpacity } from 'react-icons/md';
 import { useDispatch } from 'react-redux';
-
-/**
- * The native `change`, which React's `onChange` isn't: it fires once a drag or
- * a key press has moved the slider, wherever the pointer is let go. Each ref is
- * made at module level, so it stays one function and doesn't re-attach.
- */
-const trackOnCommit = (action: string) => (el: HTMLInputElement | null) => {
-  if (!el) {
-    return;
-  }
-
-  const track = () =>
-    trackMatomo(['trackEvent', 'MapSettings', action, Number(el.value)]);
-
-  el.addEventListener('change', track);
-
-  return () => el.removeEventListener('change', track);
-};
 
 const trackBrightness = trackOnCommit('brightness');
 

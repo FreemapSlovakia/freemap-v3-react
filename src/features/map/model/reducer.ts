@@ -96,10 +96,9 @@ export interface MapState extends MapStateBase {
   backgroundColor: string;
   /** Draws the background as a checkerboard of its colour, so transparency shows. */
   backgroundCheckerboard: boolean;
-  /** MapLibre's 3D terrain, with tilt; its zoom is free. */
-  terrain3d: boolean;
   /** What the 3D terrain is raised from: the terrain, or the surface over it. */
-  terrain3dModel: 'dtm' | 'dsm-dtm';
+  /** The relief a tilted map is drawn on; `none` keeps it flat. */
+  terrain3dModel: 'none' | 'dtm' | 'dsm-dtm';
   /** How many times the 3D terrain's heights are drawn. */
   terrain3dExaggeration: number;
   /** The world as a globe at low zooms, MapLibre turning flat as it zooms in. */
@@ -161,7 +160,6 @@ export const mapInitialState: MapState = {
   // Leaflet's own.
   backgroundColor: '#dddddd',
   backgroundCheckerboard: true,
-  terrain3d: false,
   terrain3dModel: 'dtm',
   terrain3dExaggeration: 1,
   globe: false,
@@ -937,7 +935,14 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
         }
 
         if (pitch !== undefined && Number.isFinite(pitch)) {
+          const wasTilted = state.pitch > 0;
+
           state.pitch = Math.max(0, pitch);
+
+          // Laid flat, the zoom goes back onto the step a tilt lifted.
+          if (wasTilted && state.pitch === 0) {
+            state.zoom = acceptZoom(state, state.zoom);
+          }
         }
 
         for (const [type, setup] of Object.entries(setups ?? {})) {
@@ -1127,13 +1132,6 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
         state.globe = payload.globe;
 
         // The globe zooms freely; off, the zoom goes back onto the step.
-        state.zoom = acceptZoom(state, state.zoom);
-      }
-
-      if (payload.terrain3d !== undefined) {
-        state.terrain3d = payload.terrain3d;
-
-        // 3D zooms freely; off, the zoom goes back onto the step.
         state.zoom = acceptZoom(state, state.zoom);
       }
     })

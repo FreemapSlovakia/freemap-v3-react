@@ -355,9 +355,9 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassPermissionDenied: 'Přístup ke kompasu byl zamítnut.',
     compassUnavailable:
       'Žádná data z kompasu. Vaše zařízení ho nemusí mít, nebo je přístup k němu zablokován.',
-    terrain3d: '3D terén',
     resetNorth: 'Natočit na sever',
     layFlat: 'Zrušit naklonění',
+    compassDrag: 'Tažením mapu otočíte a nakloníte',
     zoomIn: 'Přiblížit mapu',
     zoomOut: 'Oddálit mapu',
     devInfo: () => (
@@ -666,7 +666,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     prefSections: {
       zoom: 'Přiblížení',
       display: 'Zobrazení',
-      terrain: '3D a glóbus',
       location: 'Poloha',
     },
     zoomSnapHelp:
@@ -682,7 +681,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     pixelExactHelp:
       'Každý pixel dlaždice připadne právě na jeden pixel obrazovky, takže dlaždice zůstanou ostré i na displeji s neceločíselným poměrem pixelů, např. 1,25 nebo 1,75. Mapa pak vypadá o něco větší nebo menší. Nahrazuje škálu rozlišení a přesná je na úrovních přiblížení, na kterých končí krok přiblížení.',
     terrain3dModel: '3D model',
-    terrain3dHelp: 'Použije se, když je v panelu s mapou zapnutý 3D terén.',
+    terrain3dModelNone: 'Žádný',
+    terrain3dModelNoneHint: 'Bez reliéfu: nakloněná mapa zůstane rovná.',
     terrain3dModelTerrain: 'Terén',
     terrain3dModelTerrainHint: 'Holý terén, všude.',
     terrain3dModelSurface: 'Povrch',
