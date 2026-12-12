@@ -71,7 +71,8 @@ export function MapTooltip({
       latitude={lat}
       anchor="bottom"
       offset={[0, -above - 6]}
-      style={{ pointerEvents: interactive ? 'auto' : 'none', zIndex: 1 }}
+      // Over the pins, which take 1.
+      style={{ pointerEvents: interactive ? 'auto' : 'none', zIndex: 2 }}
     >
       <div
         ref={ref}

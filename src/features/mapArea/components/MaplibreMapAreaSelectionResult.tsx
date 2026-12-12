@@ -233,7 +233,8 @@ function Handle(props: ComponentProps<typeof Marker>): ReactElement {
 
     const stop = (e: Event) => e.stopPropagation();
 
-    const events = ['click', 'dblclick', 'contextmenu', 'touchstart'];
+    // Not `touchstart`, from which the map starts a marker's drag.
+    const events = ['click', 'dblclick', 'contextmenu'];
 
     for (const type of events) {
       element.addEventListener(type, stop);

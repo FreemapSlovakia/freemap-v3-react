@@ -295,7 +295,11 @@ export function maplibreController(
       const onTouchStart = (e: MapTouchEvent) => {
         cancel();
 
-        if (e.originalEvent.touches.length !== 1) {
+        // A marker's press is its own: a drag starts there, or a swing.
+        if (
+          e.originalEvent.touches.length !== 1 ||
+          (e.originalEvent.target as Element).closest?.('.maplibregl-marker')
+        ) {
           return;
         }
 

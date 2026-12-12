@@ -1,6 +1,7 @@
 import { selectFeature } from '@app/store/actions.js';
 import {
   activeMapToolSelector,
+  isToolOpen,
   pickingModeSelector,
   selectingModeSelector,
 } from '@app/store/selectors.js';
@@ -16,6 +17,7 @@ import { MaplibreMapAreaSelectionResult } from '@features/mapArea/components/Map
 import { MaplibreObjectsResult } from '@features/objects/components/MaplibreObjectsResult.js';
 import { MaplibreTerrainOverlayResult } from '@features/objects/components/MaplibreTerrainOverlayResult.js';
 import { MaplibreOsmNotesLayer } from '@features/osmNotes/components/MaplibreOsmNotesLayer.js';
+import MaplibrePanoramaResult from '@features/panorama/components/MaplibrePanoramaResult.js';
 import { MaplibreRoutePlannerResult } from '@features/routePlanner/components/MaplibreRoutePlannerResult.js';
 import { MaplibreSearchResults } from '@features/search/components/MaplibreSearchResults.js';
 import { MaplibreTrackingResult } from '@features/tracking/components/MaplibreTrackingResult.js';
@@ -74,6 +76,12 @@ export function MaplibreOverlays(): ReactElement {
 
   // A layer of its own (`n`), drawn while on, as Leaflet's `Layers` mounts it.
   const notesOn = useAppSelector((state) => state.map.layers.includes('n'));
+
+  // As `Results`: the marks belong to the open panel.
+  const hasPanorama = useAppSelector(
+    (state) =>
+      state.panorama.viewpoint !== null && isToolOpen(state, 'panorama'),
+  );
 
   const selectingArea = useAppSelector(
     (state) => pickingModeSelector(state) === 'map-area',
@@ -146,6 +154,8 @@ export function MaplibreOverlays(): ReactElement {
       {showResults && <MaplibreTrackingResult />}
 
       {selectingArea && <MaplibreMapAreaSelectionResult />}
+
+      {showResults && hasPanorama && <MaplibrePanoramaResult />}
 
       {showResults && hasRecording && <MaplibreGpsRecorderResult />}
 
