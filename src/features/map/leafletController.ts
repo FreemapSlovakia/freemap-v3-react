@@ -1,4 +1,9 @@
-import { type Map as LeafletMap, latLngBounds, point } from 'leaflet';
+import {
+  type Map as LeafletMap,
+  type LeafletMouseEvent,
+  latLngBounds,
+  point,
+} from 'leaflet';
 import type { MapController } from './mapController.js';
 import { mapZoomOf, storeZoomOf } from './shiftZoomGrid.js';
 
@@ -113,6 +118,21 @@ export function leafletController(map: LeafletMap): MapController {
 
       return () => {
         map.off('click', fn);
+      };
+    },
+
+    onContextMenu: (fn) => {
+      const handler = (e: LeafletMouseEvent) =>
+        fn({
+          point: e.containerPoint,
+          at: { lat: e.latlng.lat, lon: e.latlng.lng },
+          event: e.originalEvent,
+        });
+
+      map.on('contextmenu', handler);
+
+      return () => {
+        map.off('contextmenu', handler);
       };
     },
 

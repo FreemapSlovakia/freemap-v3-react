@@ -55,6 +55,13 @@ export interface MapController {
   ): (LatLon & { zoom?: number }) | undefined;
   /** Calls `fn` on a click on the map itself; returns the undo. */
   onClick(fn: () => void): () => void;
+  /**
+   * Calls `fn` on a right-click or a long press on the map, with where (in the
+   * container's pixels) and the event; returns the undo.
+   */
+  onContextMenu(
+    fn: (e: { point: Point; at: LatLon; event: Event }) => void,
+  ): () => void;
   /** Calls `fn` whenever a move ends; returns the undo. */
   onMoveEnd(fn: () => void): () => void;
   /** Calls `fn` on every frame of a move, rotation and tilt included; returns the undo. */

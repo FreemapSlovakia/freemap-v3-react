@@ -1,12 +1,18 @@
 import type { LatLon } from '@shared/types/common.js';
 import {
   type MapMouseEvent,
+  type MapTouchEvent,
   MercatorCoordinate,
   type Map as RawMap,
 } from 'maplibre-gl';
 import type { Bbox, MapController } from '../mapController.js';
 import { hitsInteractiveOverlay } from './overlays/overlayInteraction.js';
 import { toMaplibreZoom, toStoreZoom } from './zoom.js';
+
+// A long press as Leaflet's TapHold times it, and how far the finger may move.
+const LONG_PRESS_MS = 600;
+
+const LONG_PRESS_TOLERANCE_PX = 15;
 
 // How far a tilted view's bounds reach, in screen sizes around the center.
 const NEAR_SCREENS = 1.5;
@@ -249,6 +255,99 @@ export function maplibreController(
 
       return () => {
         map.off('click', onMapClick);
+      };
+    },
+
+    onContextMenu: (fn) => {
+      // A held finger is a long press, as Leaflet's TapHold has it: MapLibre
+      // raises no `contextmenu` for one, and iOS sends none.
+      let timer: number | undefined;
+
+      let start: { x: number; y: number } | undefined;
+
+      // The browser's own after a long press we took, if it sends one.
+      let tookUntil = 0;
+
+      const cancel = () => {
+        window.clearTimeout(timer);
+
+        timer = undefined;
+      };
+
+      const onContextMenu = (e: MapMouseEvent) => {
+        // Android's own comes before the timer runs out: one menu, not two.
+        cancel();
+
+        if (Date.now() < tookUntil) {
+          // The DOM event's: MapLibre's own only stops its handlers.
+          e.originalEvent.preventDefault();
+
+          return;
+        }
+
+        fn({
+          point: e.point,
+          at: { lat: e.lngLat.lat, lon: e.lngLat.lng },
+          event: e.originalEvent,
+        });
+      };
+
+      const onTouchStart = (e: MapTouchEvent) => {
+        cancel();
+
+        if (e.originalEvent.touches.length !== 1) {
+          return;
+        }
+
+        start = { x: e.point.x, y: e.point.y };
+
+        const { point, lngLat, originalEvent } = e;
+
+        timer = window.setTimeout(() => {
+          timer = undefined;
+
+          tookUntil = Date.now() + 1000;
+
+          fn({
+            point,
+            at: { lat: lngLat.lat, lon: lngLat.lng },
+            event: originalEvent,
+          });
+        }, LONG_PRESS_MS);
+      };
+
+      const onTouchMove = (e: MapTouchEvent) => {
+        if (
+          start &&
+          Math.hypot(e.point.x - start.x, e.point.y - start.y) >
+            LONG_PRESS_TOLERANCE_PX
+        ) {
+          cancel();
+        }
+      };
+
+      map.on('contextmenu', onContextMenu);
+
+      map.on('touchstart', onTouchStart);
+
+      map.on('touchmove', onTouchMove);
+
+      map.on('touchend', cancel);
+
+      map.on('touchcancel', cancel);
+
+      return () => {
+        cancel();
+
+        map.off('contextmenu', onContextMenu);
+
+        map.off('touchstart', onTouchStart);
+
+        map.off('touchmove', onTouchMove);
+
+        map.off('touchend', cancel);
+
+        map.off('touchcancel', cancel);
       };
     },
 
