@@ -45,6 +45,7 @@ import {
 } from '@vis.gl/react-maplibre';
 import type { Map as RawMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { getViewshedImageUrl } from '@features/viewshed/renderHolder.js';
 import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useStore } from 'react-redux';
 import type { Store } from 'redux';
@@ -251,6 +252,17 @@ export default function MaplibreMap(): ReactElement {
 
   const online = useOnline();
 
+  const viewshedRender = useAppSelector((state) => state.viewshed.render);
+
+  // The image is the holder's, swapped together with the render.
+  const viewshedImage = useMemo(() => {
+    const url = viewshedRender && getViewshedImageUrl();
+
+    return url && viewshedRender
+      ? { url, bounds: viewshedRender.bounds }
+      : null;
+  }, [viewshedRender]);
+
   const layers = useMemo(
     () =>
       drawnLayers(instances, mapById, {
@@ -267,6 +279,7 @@ export default function MaplibreMap(): ReactElement {
         online,
         customLayerDefs,
         integratedLayerDefMap,
+        viewshedImage,
       }),
     [
       instances,
@@ -283,6 +296,7 @@ export default function MaplibreMap(): ReactElement {
       online,
       customLayerDefs,
       integratedLayerDefMap,
+      viewshedImage,
     ],
   );
 

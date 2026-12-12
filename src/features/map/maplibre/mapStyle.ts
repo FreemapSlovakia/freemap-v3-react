@@ -178,6 +178,34 @@ export function buildMapStyle(
       continue;
     }
 
+    if (layer.kind === 'image') {
+      const [west, south, east, north] = layer.bounds;
+
+      sources[layer.id] = {
+        type: 'image',
+        url: layer.url,
+        coordinates: [
+          [west, north],
+          [east, north],
+          [east, south],
+          [west, south],
+        ],
+      };
+
+      out.push({
+        id: layer.id,
+        type: 'raster',
+        source: layer.id,
+        paint: {
+          'raster-opacity': layer.opacity,
+          'raster-brightness-min': brightness[0],
+          'raster-brightness-max': brightness[1],
+        },
+      });
+
+      continue;
+    }
+
     if (layer.kind === 'color') {
       const minzoom = minZoomOf(layer.minZoom);
 

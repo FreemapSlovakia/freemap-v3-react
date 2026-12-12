@@ -1,19 +1,17 @@
 import { pointerOwnedSelector } from '@app/store/selectors.js';
-import { Text } from '@features/l10n/Text.js';
 import { MapPin } from '@features/map/maplibre/overlays/MapPin.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useSwing } from '@features/map/maplibre/overlays/swing.js';
 import { panToUncovered } from '@features/map/panToUncovered.js';
 import { beamSvg } from '@shared/beamIcon.js';
+import { ViewpointElevation } from '@shared/components/ViewpointElevation.js';
 import { sameLatLon } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
-import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
 import type { LatLon } from '@shared/types/common.js';
 import { Layer, Marker, Source } from '@vis.gl/react-maplibre';
 import type { Feature, LineString } from 'geojson';
 import {
   type ReactElement,
-  type ReactNode,
   type Ref,
   useEffect,
   useMemo,
@@ -252,7 +250,7 @@ export default function MaplibrePanoramaResult(): ReactElement | null {
           lon={sightFrom.lon}
           opacity={GHOST_OPACITY}
           icon={{ color: markColor, faIcon: <FaStreetView /> }}
-          tooltip={<EyeElevation elevation={render.eyeElevation} />}
+          tooltip={<ViewpointElevation elevation={render.eyeElevation} />}
         />
       )}
 
@@ -264,7 +262,7 @@ export default function MaplibrePanoramaResult(): ReactElement | null {
         icon={{ color: markColor, faIcon: <FaStreetView /> }}
         tooltip={
           eyeElevation === null ? undefined : (
-            <EyeElevation elevation={eyeElevation} />
+            <ViewpointElevation elevation={eyeElevation} />
           )
         }
         onDragStart={() => setDragging(true)}
@@ -401,16 +399,5 @@ function HoverSight({
         />
       </>
     )
-  );
-}
-
-function EyeElevation({ elevation }: { elevation: number }): ReactNode {
-  const nf = useNumberFormat({ maximumFractionDigits: 0 });
-
-  return (
-    <>
-      <Text k="general.viewpoint" />: {nf.format(elevation)}{' '}
-      <Text k="general.masl" />
-    </>
   );
 }

@@ -1,7 +1,11 @@
 import { localizedTextField } from '@shared/localizedLabels.js';
 import type { StyleSpecification } from 'maplibre-gl';
 import { describe, expect, it } from 'vitest';
-import type { DrawnLayer, VectorLayerSpec } from './drawnLayers.js';
+import type {
+  DrawnLayer,
+  RasterLayerSpec,
+  VectorLayerSpec,
+} from './drawnLayers.js';
 import { buildMapStyle } from './mapStyle.js';
 import { SLOTS, slotLayers } from './overlays/slots.js';
 
@@ -18,7 +22,7 @@ const options = {
   language: null,
 };
 
-const raster = (id: string): DrawnLayer => ({
+const raster = (id: string): RasterLayerSpec => ({
   kind: 'raster',
   id,
   tiles: [`https://${id}/{z}/{x}/{y}`],
@@ -257,6 +261,39 @@ describe('buildMapStyle', () => {
     // The fetched style is shared and must stay as it came.
     expect(style.layers[2]).toMatchObject({
       layout: { 'text-field': '{name}' },
+    });
+  });
+
+  it('stretches an image layer between its corners', () => {
+    const out = buildMapStyle(
+      [
+        {
+          kind: 'image',
+          id: 'v',
+          url: 'blob:x',
+          bounds: [18, 48, 19, 49],
+          opacity: 0.5,
+        },
+      ],
+      styles,
+      options,
+    );
+
+    expect(out.sources['v']).toEqual({
+      type: 'image',
+      url: 'blob:x',
+      coordinates: [
+        [18, 49],
+        [19, 49],
+        [19, 48],
+        [18, 48],
+      ],
+    });
+
+    expect(out.layers[0]).toMatchObject({
+      type: 'raster',
+      source: 'v',
+      paint: { 'raster-opacity': 0.5 },
     });
   });
 

@@ -22,6 +22,7 @@ import MaplibrePanoramaResult from '@features/panorama/components/MaplibrePanora
 import { MaplibreRoutePlannerResult } from '@features/routePlanner/components/MaplibreRoutePlannerResult.js';
 import { MaplibreSearchResults } from '@features/search/components/MaplibreSearchResults.js';
 import { MaplibreTrackingResult } from '@features/tracking/components/MaplibreTrackingResult.js';
+import { MaplibreViewshedLayer } from '@features/viewshed/components/MaplibreViewshedLayer.js';
 import { MaplibreWeatherResult } from '@features/weatherForecast/components/MaplibreWeatherResult.js';
 import { MaplibreWikiLayer } from '@features/wiki/components/MaplibreWikiLayer.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
@@ -75,6 +76,9 @@ export function MaplibreOverlays(): ReactElement {
 
   // A layer of its own (`n`), drawn while on, as Leaflet's `Layers` mounts it.
   const notesOn = useAppSelector((state) => state.map.layers.includes('n'));
+
+  // Its rings and eye go with the layer, not with the features' opacity.
+  const viewshedOn = useAppSelector((state) => state.map.layers.includes('v'));
 
   // As `Results`: the marks belong to the open panel.
   const hasPanorama = useAppSelector(
@@ -152,6 +156,8 @@ export function MaplibreOverlays(): ReactElement {
       {showResults && <MaplibreWikiLayer />}
 
       {showResults && <MaplibreEventsLayer />}
+
+      {viewshedOn && <MaplibreViewshedLayer />}
 
       <Tools />
 

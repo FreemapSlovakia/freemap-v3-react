@@ -1,6 +1,5 @@
-import { Text } from '@features/l10n/Text.js';
 import { RichMarker } from '@shared/components/RichMarker.js';
-import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
+import { ViewpointElevation } from '@shared/components/ViewpointElevation.js';
 import type { LatLon } from '@shared/types/common.js';
 import type { LatLngLiteral, Marker as LeafletMarker } from 'leaflet';
 import { type ReactElement, useCallback, useState } from 'react';
@@ -9,24 +8,15 @@ import { Tooltip } from 'react-leaflet';
 /** How far a viewpoint fades once the pin has moved off the place it belongs to. */
 const GHOST_OPACITY = 0.45;
 
-/**
- * How high the eye stands, said the way every panel says it. The panorama's
- * standing figure and the viewshed's eye both wear it, and how a height is
- * written is one decision rather than two.
- */
+/** The eye's height as a Leaflet tooltip. */
 export function ViewpointElevationTooltip({
   elevation,
 }: {
   elevation: number;
 }): ReactElement {
-  // Plain, not the `meter` unit style: `general.masl` follows it and says both
-  // the unit and what it is measured from.
-  const nf = useNumberFormat({ maximumFractionDigits: 0 });
-
   return (
     <Tooltip direction="top">
-      <Text k="general.viewpoint" />: {nf.format(elevation)}{' '}
-      <Text k="general.masl" />
+      <ViewpointElevation elevation={elevation} />
     </Tooltip>
   );
 }

@@ -72,7 +72,21 @@ export type ColorLayerSpec = {
   opacity: number;
 };
 
-export type DrawnLayer = RasterLayerSpec | VectorLayerSpec | ColorLayerSpec;
+/** One image stretched between its corners, as the viewshed. */
+export type ImageLayerSpec = {
+  kind: 'image';
+  id: string;
+  url: string;
+  /** `[west, south, east, north]`. */
+  bounds: [number, number, number, number];
+  opacity: number;
+};
+
+export type DrawnLayer =
+  | RasterLayerSpec
+  | VectorLayerSpec
+  | ColorLayerSpec
+  | ImageLayerSpec;
 
 /** The drawing preferences and the state the maps are drawn by. */
 export type RasterOptions = {
@@ -95,6 +109,8 @@ export type RasterOptions = {
   online?: boolean;
   customLayerDefs?: CustomLayerDef[];
   integratedLayerDefMap?: Readonly<Record<string, IntegratedLayerDef>>;
+  /** The finished viewshed render's image, if any. */
+  viewshedImage?: Pick<ImageLayerSpec, 'url' | 'bounds'> | null;
 };
 
 /**
@@ -318,7 +334,7 @@ function wmsLayer(
  * The maps drawn, bottom first, stacked as Leaflet stacks them: bases under
  * every overlay, a preset's layers in its place, a layer's detail over its own
  * tiles. Premium tiles past the free zooms, servers without CORS (but catalog
- * WMS) and the gallery, radar, viewshed and data layers are left out for now;
+ * WMS) and the gallery, radar and data layers are left out for now;
  * shading is the server's.
  */
 export function drawnLayers(
@@ -335,6 +351,7 @@ export function drawnLayers(
     online = true,
     customLayerDefs = [],
     integratedLayerDefMap = {},
+    viewshedImage,
   } = options;
 
   const layers = instances.flatMap((inst): [number, DrawnLayer][] => {
@@ -461,6 +478,11 @@ export function drawnLayers(
             true,
           ),
         );
+
+      case 'viewshed':
+        return viewshedImage
+          ? at([{ kind: 'image', id: inst.key, ...viewshedImage, opacity }])
+          : [];
 
       case 'tile':
         // WebGL takes no tile without CORS; Leaflet falls back to a plain <img>.
