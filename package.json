@@ -36,6 +36,7 @@
     "sentry-sourcemaps": "sentry-cli sourcemaps inject dist && sentry-cli sourcemaps --org sentry --project freemap-web upload dist",
     "deploy": "DEPLOYMENT=www pnpm build && pnpm sentry-sourcemaps && rsync -avz dist/ ${DEPLOY_RSYNC_TARGET:-freemap-fm6:www/}",
     "gen-sitemap": "pnpm sync-language-files && cd sitemap-generator && NODE_OPTIONS=--max-old-space-size=8192 tsx index.ts",
+    "deploy:next": "DEPLOYMENT=next pnpm build && rsync -avz --delete dist/ ${NEXT_DEPLOY_TARGET:?set NEXT_DEPLOY_TARGET, e.g. freemap-fm6:next/}",
     "deploy-sitemap": "pnpm gen-sitemap && rsync -az --delete --stats sitemap/ ${SITEMAP_RSYNC_TARGET:-freemap-fm6:www/sitemap/}",
     "deploy-sitemap:pull": "git pull --ff-only && pnpm install --frozen-lockfile && pnpm deploy-sitemap",
     "gen-poi-icons": "node scripts/gen-poi-icons.mjs",

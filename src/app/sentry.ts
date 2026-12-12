@@ -23,6 +23,8 @@ if (
     dsn,
     // Proxied by nginx to Sentry, which filter lists block by URL.
     tunnel: '/api/fm-report',
+    // The preview's reports told apart from production's.
+    ...(process.env['DEPLOYMENT'] === 'next' && { environment: 'next' }),
     tracesSampleRate: 0,
     ignoreErrors,
     denyUrls,
