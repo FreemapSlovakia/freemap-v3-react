@@ -77,6 +77,26 @@ server {
 	listen 443 quic;
 	listen [::]:443 quic;
 
-	# Certbot adds the `listen 443 ssl` lines, the certificate and the port 80
-	# redirect: `certbot --nginx -d next.freemap.sk`.
+    listen [::]:443 ssl; # managed by Certbot
+    listen 443 ssl; # managed by Certbot
+    ssl_certificate /etc/letsencrypt/live/next.freemap.sk/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/next.freemap.sk/privkey.pem; # managed by Certbot
+    include /etc/letsencrypt/options-ssl-nginx.conf; # managed by Certbot
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; # managed by Certbot
+
+}
+
+server {
+    if ($host = next.freemap.sk) {
+        return 301 https://$host$request_uri;
+    } # managed by Certbot
+
+
+	server_name next.freemap.sk;
+
+	listen 80;
+	listen [::]:80;
+    return 404; # managed by Certbot
+
+
 }
