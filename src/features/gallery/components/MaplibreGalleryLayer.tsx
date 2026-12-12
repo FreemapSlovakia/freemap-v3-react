@@ -1,9 +1,9 @@
 import { showGalleryPickerSelector } from '@app/store/selectors.js';
-import { hitsInteractiveOverlay } from '@features/map/maplibre/overlays/overlayInteraction.js';
+import { CursorCircle } from '@features/map/maplibre/overlays/CursorCircle.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { useMapClick } from '@features/map/useMapClick.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { Layer, Source, useMap } from '@vis.gl/react-maplibre';
-import type { MapMouseEvent } from 'maplibre-gl';
 import { type ReactElement, useEffect, useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { colorizeField, marbleColor, marbleSortKey } from '../galleryStyle.js';
@@ -199,81 +199,17 @@ export function MaplibreGalleryLayer({
  * under the pointer is how far.
  */
 function GalleryPicker(): ReactElement | null {
-  const map = useMap().current?.getMap();
-
   const dispatch = useDispatch();
 
   const shows = useAppSelector(showGalleryPickerSelector);
 
   const zoom = useAppSelector((state) => state.map.zoom);
 
-  const [at, setAt] = useState<[number, number]>();
-
-  useEffect(() => {
-    if (!map || !shows) {
-      setAt(undefined);
-
-      return;
+  useMapClick(({ at }) => {
+    if (!window.preventMapClick) {
+      dispatch(galleryRequestImages(at));
     }
+  }, shows);
 
-    const onClick = ({ lngLat, point }: MapMouseEvent) => {
-      if (!window.preventMapClick && !hitsInteractiveOverlay(map, point)) {
-        dispatch(galleryRequestImages({ lat: lngLat.lat, lon: lngLat.lng }));
-      }
-    };
-
-    const onMove = ({ lngLat }: MapMouseEvent) =>
-      setAt([lngLat.lng, lngLat.lat]);
-
-    const onOut = () => setAt(undefined);
-
-    map.on('click', onClick);
-
-    map.on('mousemove', onMove);
-
-    map.on('mouseout', onOut);
-
-    return () => {
-      map.off('click', onClick);
-
-      map.off('mousemove', onMove);
-
-      map.off('mouseout', onOut);
-    };
-  }, [map, shows, dispatch]);
-
-  const data = useMemo(
-    () => at && circleAround(at, 5000 / 2 ** zoom),
-    [at, zoom],
-  );
-
-  return data ? (
-    <Source id={PICKER} type="geojson" data={data}>
-      <Layer
-        id={PICKER}
-        type="fill"
-        beforeId={SLOTS.lines}
-        paint={{ 'fill-color': '#3388ff', 'fill-opacity': 0.2 }}
-      />
-    </Source>
-  ) : null;
-}
-
-/** A circle of `km` around a point, small enough to treat the ground as flat. */
-function circleAround([lon, lat]: [number, number], km: number) {
-  const dLat = km / 111.32;
-
-  const dLon = dLat / Math.cos((lat * Math.PI) / 180);
-
-  const ring = Array.from({ length: 65 }, (_, i) => {
-    const a = (i / 64) * 2 * Math.PI;
-
-    return [lon + dLon * Math.cos(a), lat + dLat * Math.sin(a)];
-  });
-
-  return {
-    type: 'Feature' as const,
-    properties: {},
-    geometry: { type: 'Polygon' as const, coordinates: [ring] },
-  };
+  return shows ? <CursorCircle id={PICKER} radius={5e6 / 2 ** zoom} /> : null;
 }

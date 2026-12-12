@@ -247,7 +247,11 @@ export function maplibreController(
       // On the map itself: not on a feature taking the click.
       const onMapClick = (e: MapMouseEvent) => {
         if (!hitsInteractiveOverlay(map, e.point)) {
-          fn();
+          fn({
+            point: e.point,
+            at: { lat: e.lngLat.lat, lon: e.lngLat.lng },
+            event: e.originalEvent,
+          });
         }
       };
 

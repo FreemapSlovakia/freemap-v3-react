@@ -1,3 +1,5 @@
+import { pointerOwnedSelector } from '@app/store/selectors.js';
+import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useMap } from '@vis.gl/react-maplibre';
 import type {
   LngLat,
@@ -30,6 +32,8 @@ type Options = {
   onDrop: (id: string, at: DragAt) => void;
   /** The drag ends without a drop, as when the hook goes mid-drag. */
   onCancel?: () => void;
+  /** Drags while a mode owns the pointer, being that mode's own. */
+  owned?: boolean;
 };
 
 const toAt = ({ lat, lng }: LngLat): DragAt => ({ lat, lon: lng });
@@ -41,11 +45,16 @@ const toAt = ({ lat, lng }: LngLat): DragAt => ({ lat, lon: lng });
 export function useFeatureDrag(options: Options): void {
   const map = useMap().current?.getMap();
 
+  // Others go click-through while a mode owns the pointer, as in Leaflet.
+  const pointerOwned = useAppSelector(pointerOwnedSelector);
+
+  const enabled = options.enabled && (options.owned || !pointerOwned);
+
   // Read in the gesture, so new callbacks don't rebind the layers.
-  const optionsRef = useRef(options);
+  const optionsRef = useRef({ ...options, enabled });
 
   useEffect(() => {
-    optionsRef.current = options;
+    optionsRef.current = { ...options, enabled };
   });
 
   const layersKey = options.layers.join('\n');

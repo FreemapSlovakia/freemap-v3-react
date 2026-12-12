@@ -1,7 +1,9 @@
-import { makeBeamIcon } from '@shared/beamIcon.js';
+import { mapEngine } from '@features/map/mapEngine.js';
+import { beamSvg, makeBeamIcon } from '@shared/beamIcon.js';
 import { PickMarker } from '@shared/components/PickMarker.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import type { LatLon } from '@shared/types/common.js';
+import { Marker as MaplibreMarker } from '@vis.gl/react-maplibre';
 import type { Marker as LeafletMarker } from 'leaflet';
 import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { FaCamera } from 'react-icons/fa';
@@ -9,7 +11,7 @@ import { Marker } from 'react-leaflet';
 import { gallerySetPickingPosition } from '../model/actions.js';
 
 // The 90° sector the gallery draws a photo's direction with.
-const viewIcon = makeBeamIcon({
+const VIEW_BEAM = {
   halfAngle: 45,
   size: 240,
   radius: 110,
@@ -17,7 +19,11 @@ const viewIcon = makeBeamIcon({
   innerStop: 0.1,
   innerOpacity: 0.6,
   gradientId: 'fm-gallery-picking-beam',
-});
+};
+
+const viewIcon = makeBeamIcon(VIEW_BEAM);
+
+const VIEW_SVG = { __html: beamSvg(VIEW_BEAM) };
 
 export function GalleryPositionPicking(): ReactElement {
   const position = useAppSelector((state) => state.gallery.pickingPosition);
@@ -44,7 +50,22 @@ export function GalleryPositionPicking(): ReactElement {
 
   return (
     <>
-      {shown && (
+      {shown && mapEngine === 'maplibre' && (
+        <MaplibreMarker
+          longitude={apex.lon}
+          latitude={apex.lat}
+          rotationAlignment="map"
+          pitchAlignment="map"
+          style={{ pointerEvents: 'none' }}
+        >
+          <div
+            style={{ transform: `rotate(${azimuth.toFixed(1)}deg)` }}
+            dangerouslySetInnerHTML={VIEW_SVG}
+          />
+        </MaplibreMarker>
+      )}
+
+      {shown && mapEngine !== 'maplibre' && (
         <Marker
           ref={beamRef}
           position={{ lat: apex.lat, lng: apex.lon }}

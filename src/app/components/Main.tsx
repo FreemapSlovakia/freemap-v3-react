@@ -8,7 +8,6 @@ import { EventsLayer } from '@features/events/components/EventsLayer.js';
 import { eventsLayerOnSelector } from '@features/events/model/selectors.js';
 import { GalleryModals } from '@features/gallery/components/GalleryModals.js';
 import { GalleryPicker } from '@features/gallery/components/GalleryPicker.js';
-import { GalleryPositionPicking } from '@features/gallery/components/GalleryPositionPicking.js';
 import { GalleryResult } from '@features/gallery/components/GalleryResult.js';
 import { isUploadablePicture } from '@features/gallery/galleryUtils.js';
 import { usePictureDropHandler } from '@features/gallery/hooks/usePictureDropHandler.js';
@@ -18,7 +17,6 @@ import {
   galleryMergeItem,
 } from '@features/gallery/model/actions.js';
 import { gpsRecorderAvailableSelector } from '@features/gpsRecorder/support.js';
-import { HomeLocationPickingResult } from '@features/homeLocation/components/HomeLocationPickingResult.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { MainMenuButton } from '@features/mainMenu/components/MainMenuButton.js';
 import { TheMap } from '@features/map/components/Map.js';
@@ -59,6 +57,7 @@ import { useShareFile } from '@shared/hooks/useShareFile.js';
 import clsx from 'clsx';
 import fmLogoEu from '@/images/freemap-logo-eu.svg';
 import fmLogoSk from '@/images/freemap-logo-sk.svg';
+import { PickingModes } from './PickingModes.js';
 import 'leaflet/dist/leaflet.css';
 import {
   Fragment,
@@ -288,22 +287,10 @@ const viewshedMenuFactory = () =>
     '@features/viewshed/components/ViewshedMenu.js'
   );
 
-const viewshedViewpointPickingFactory = () =>
-  import(
-    /* webpackChunkName: "viewshed-viewpoint-picking" */
-    '@features/viewshed/components/ViewshedViewpointPicking.js'
-  );
-
 const viewshedViewpointPickingMenuFactory = () =>
   import(
     /* webpackChunkName: "viewshed-viewpoint-picking-menu" */
     '@features/viewshed/components/ViewshedViewpointPickingMenu.js'
-  );
-
-const weatherPickingFactory = () =>
-  import(
-    /* webpackChunkName: "weather-picking" */
-    '@features/weatherForecast/components/WeatherPicking.js'
   );
 
 const weatherPickingMenuFactory = () =>
@@ -322,12 +309,6 @@ const eventSelectionFactory = () =>
   import(
     /* webpackChunkName: "event-selection" */
     '@features/events/components/EventSelection.js'
-  );
-
-const eventStartPickingFactory = () =>
-  import(
-    /* webpackChunkName: "event-start-picking" */
-    '@features/events/components/EventStartPicking.js'
   );
 
 const eventStartPickingMenuFactory = () =>
@@ -369,22 +350,10 @@ const toposcopeFactory = () =>
     '@features/toposcope/components/Toposcope.js'
   );
 
-const toposcopeCenterPickingFactory = () =>
-  import(
-    /* webpackChunkName: "toposcope-center-picking" */
-    '@features/toposcope/components/ToposcopeCenterPicking.js'
-  );
-
 const toposcopeCenterPickingMenuFactory = () =>
   import(
     /* webpackChunkName: "toposcope-center-picking-menu" */
     '@features/toposcope/components/ToposcopeCenterPickingMenu.js'
-  );
-
-const panoramaPickingFactory = () =>
-  import(
-    /* webpackChunkName: "panorama-picking" */
-    '@features/panorama/components/PanoramaPicking.js'
   );
 
 const panoramaPickingMenuFactory = () =>
@@ -1390,31 +1359,9 @@ export function Main(): ReactElement {
 
               {showGalleryPicker && <GalleryPicker />}
 
-              {pickingMode === 'home-location' && <HomeLocationPickingResult />}
-
-              {pickingMode === 'toposcope-center' && (
-                <AsyncComponent factory={toposcopeCenterPickingFactory} />
-              )}
-
-              {pickingMode === 'panorama' && (
-                <AsyncComponent factory={panoramaPickingFactory} />
-              )}
-
-              {pickingMode === 'viewshed-viewpoint' && (
-                <AsyncComponent factory={viewshedViewpointPickingFactory} />
-              )}
-
-              {pickingMode === 'weather-forecast' && (
-                <AsyncComponent factory={weatherPickingFactory} />
-              )}
-
-              {pickingMode === 'event-start' && (
-                <AsyncComponent factory={eventStartPickingFactory} />
-              )}
+              <PickingModes />
 
               {pickingMode === 'map-area' && <MapAreaSelectionResult />}
-
-              {pickingMode === 'gallery-position' && <GalleryPositionPicking />}
 
               <GalleryResult />
             </TheMap>

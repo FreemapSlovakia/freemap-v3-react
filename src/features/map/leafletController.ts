@@ -114,10 +114,17 @@ export function leafletController(map: LeafletMap): MapController {
     },
 
     onClick: (fn) => {
-      map.on('click', fn);
+      const handler = (e: LeafletMouseEvent) =>
+        fn({
+          point: e.containerPoint,
+          at: { lat: e.latlng.lat, lon: e.latlng.lng },
+          event: e.originalEvent,
+        });
+
+      map.on('click', handler);
 
       return () => {
-        map.off('click', fn);
+        map.off('click', handler);
       };
     },
 

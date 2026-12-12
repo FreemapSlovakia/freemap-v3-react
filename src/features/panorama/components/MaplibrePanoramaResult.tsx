@@ -1,3 +1,4 @@
+import { pointerOwnedSelector } from '@app/store/selectors.js';
 import { Text } from '@features/l10n/Text.js';
 import { setMapDragging } from '@features/map/maplibre/overlays/dragState.js';
 import { MapPin } from '@features/map/maplibre/overlays/MapPin.js';
@@ -55,7 +56,12 @@ const GHOST_OPACITY = 0.45;
 
 const SOURCE = 'fm-panorama';
 
-const wedgeSvg = (fov: number, color: string, grabbable: boolean) =>
+const wedgeSvg = (
+  fov: number,
+  color: string,
+  gradientId: string,
+  grabbable: boolean,
+) =>
   beamSvg(
     {
       halfAngle: fov / 2,
@@ -64,7 +70,7 @@ const wedgeSvg = (fov: number, color: string, grabbable: boolean) =>
       color,
       innerStop: 0.1,
       innerOpacity: WEDGE_OPACITY,
-      gradientId: grabbable ? 'fm-panorama-wedge' : 'fm-panorama-view-wedge',
+      gradientId,
     },
     grabbable
       ? ' class="fm-beam-grab" style="pointer-events:all;cursor:grab"'
@@ -149,14 +155,36 @@ export default function MaplibrePanoramaResult(): ReactElement | null {
       ? Math.round(view.fov)
       : null;
 
+  // Click-through while a mode owns the pointer, as Leaflet's other features.
+  const pointerOwned = useAppSelector(pointerOwnedSelector);
+
   const wedgeHtml = useMemo(
-    () => (fov === null ? null : { __html: wedgeSvg(fov, markColor, true) }),
-    [fov, markColor],
+    () =>
+      fov === null
+        ? null
+        : {
+            __html: wedgeSvg(
+              fov,
+              markColor,
+              'fm-panorama-wedge',
+              !pointerOwned,
+            ),
+          },
+    [fov, markColor, pointerOwned],
   );
 
   const viewWedgeHtml = useMemo(
     () =>
-      viewFov === null ? null : { __html: wedgeSvg(viewFov, markColor, false) },
+      viewFov === null
+        ? null
+        : {
+            __html: wedgeSvg(
+              viewFov,
+              markColor,
+              'fm-panorama-view-wedge',
+              false,
+            ),
+          },
     [viewFov, markColor],
   );
 

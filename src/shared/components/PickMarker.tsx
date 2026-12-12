@@ -1,3 +1,6 @@
+import { mapEngine } from '@features/map/mapEngine.js';
+import { MapPin } from '@features/map/maplibre/overlays/MapPin.js';
+import { useMapClick } from '@features/map/useMapClick.js';
 import type { UnknownAction } from '@reduxjs/toolkit';
 import { RichMarker } from '@shared/components/RichMarker.js';
 import type { LatLon } from '@shared/types/common.js';
@@ -5,10 +8,8 @@ import type {
   DragEndEvent,
   LeafletEvent,
   Marker as LeafletMarker,
-  LeafletMouseEvent,
 } from 'leaflet';
 import { type ReactElement, useCallback } from 'react';
-import { useMapEvent } from 'react-leaflet';
 import { useDispatch } from 'react-redux';
 
 type Props = {
@@ -35,15 +36,9 @@ export function PickMarker({
 }: Props): ReactElement | null {
   const dispatch = useDispatch();
 
-  useMapEvent(
-    'click',
-    useCallback(
-      ({ latlng }: LeafletMouseEvent) => {
-        dispatch(pickAction({ lat: latlng.lat, lon: latlng.lng }));
-      },
-      [dispatch, pickAction],
-    ),
-  );
+  useMapClick(({ at }) => {
+    dispatch(pickAction(at));
+  });
 
   const handleDragEnd = useCallback(
     (e: DragEndEvent) => {
@@ -64,6 +59,24 @@ export function PickMarker({
     },
     [onDrag],
   );
+
+  if (position && mapEngine === 'maplibre') {
+    return (
+      <MapPin
+        lat={position.lat}
+        lon={position.lon}
+        zIndex={1}
+        owned
+        icon={{ color, faIcon }}
+        onDrag={onDrag}
+        onDragEnd={(at) => {
+          onDrag?.(null);
+
+          dispatch(pickAction(at));
+        }}
+      />
+    );
+  }
 
   return (
     position && (

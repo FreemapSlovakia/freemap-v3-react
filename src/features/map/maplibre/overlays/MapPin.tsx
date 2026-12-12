@@ -1,8 +1,10 @@
+import { pointerOwnedSelector } from '@app/store/selectors.js';
 import {
   MarkerIcon,
   type MarkerIconProps,
   markerShape,
 } from '@shared/components/MarkerIcon.js';
+import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { Marker } from '@vis.gl/react-maplibre';
 import type { Marker as MaplibreMarker } from 'maplibre-gl';
 import {
@@ -38,6 +40,11 @@ type Props = {
    * without it, the pin takes its props again on the drop.
    */
   heldUntil?: unknown;
+  /**
+   * The pin of the mode owning the pointer, which stays interactive while the
+   * others go click-through, as Leaflet's `fm-active-overlay`.
+   */
+  owned?: boolean;
 };
 
 /**
@@ -58,12 +65,17 @@ export function MapPin({
   onDrag,
   onDragEnd,
   heldUntil,
+  owned,
 }: Props): ReactElement {
+  const pointerOwned = useAppSelector(pointerOwnedSelector);
+
   const ref = useRef<MaplibreMarker>(null);
 
-  const draggable = Boolean(onDragStart || onDrag || onDragEnd);
+  const draggable =
+    (owned || !pointerOwned) && Boolean(onDragStart || onDrag || onDragEnd);
 
-  const interactive = draggable || Boolean(tooltip);
+  const interactive =
+    draggable || ((owned || !pointerOwned) && Boolean(tooltip));
 
   const [hovered, setHovered] = useState(false);
 

@@ -1,6 +1,6 @@
 import { selectFeature } from '@app/store/actions.js';
+import { useMapClick } from '@features/map/useMapClick.js';
 import type { LatLon } from '@shared/types/common.js';
-import { useMapEvent } from 'react-leaflet';
 import { useDispatch } from 'react-redux';
 import { weatherPointId } from '../model/pointId.js';
 
@@ -12,8 +12,8 @@ export const pickWeatherAt = (at: LatLon, label?: string) =>
 export default function WeatherPicking(): null {
   const dispatch = useDispatch();
 
-  useMapEvent('click', ({ latlng }) => {
-    dispatch(pickWeatherAt({ lat: latlng.lat, lon: latlng.lng }));
+  useMapClick(({ at }) => {
+    dispatch(pickWeatherAt(at));
   });
 
   return null;
