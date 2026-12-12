@@ -100,7 +100,18 @@ export function useFeatureDrag(options: Options): void {
 
       endDrag?.(true);
 
-      endDrag = startDrag(map, featureId, e.point, (cancelled) => {
+      // A point keeps where it was grabbed, not its anchor jumping to the
+      // pointer; a line is dragged from the pointer.
+      const geometry = e.features?.[0]?.geometry;
+
+      const anchor =
+        geometry?.type === 'Point'
+          ? map.project(geometry.coordinates as [number, number])
+          : e.point;
+
+      const offset = { x: anchor.x - e.point.x, y: anchor.y - e.point.y };
+
+      endDrag = startDrag(map, featureId, e.point, offset, (cancelled) => {
         endDrag = undefined;
 
         if (cancelled) {
@@ -113,6 +124,7 @@ export function useFeatureDrag(options: Options): void {
       map: MaplibreMap,
       id: string,
       from: PointLike & { x: number; y: number },
+      offset: { x: number; y: number },
       onEnd: (cancelled: boolean) => void,
     ) => {
       let last: DragAt | undefined;
@@ -131,7 +143,9 @@ export function useFeatureDrag(options: Options): void {
           optionsRef.current.onStart?.(id);
         }
 
-        last = toAt(e.lngLat);
+        last = toAt(
+          map.unproject([e.point.x + offset.x, e.point.y + offset.y]),
+        );
 
         optionsRef.current.onMove(id, last);
       };

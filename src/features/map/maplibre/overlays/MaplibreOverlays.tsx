@@ -1,5 +1,6 @@
 import { PickingModes } from '@app/components/PickingModes.js';
 import { Tools } from '@app/components/Tools.js';
+import { useMouseCursor } from '@app/hooks/useMouseCursor.js';
 import {
   activeMapToolSelector,
   isToolOpen,
@@ -33,6 +34,9 @@ import { restoreSvgImages } from './rasterizeSvg.js';
 /** The features drawn over the maps, as Leaflet's `Results` and `SelectionTool`. */
 export function MaplibreOverlays(): ReactElement {
   const map = useMap().current?.getMap();
+
+  // Each tool's, and the arrow with none, as Leaflet's.
+  useMouseCursor(map?.getCanvasContainer());
 
   // Faded to nothing, not drawn.
   const showResults = useAppSelector((state) => state.map.featuresOpacity > 0);

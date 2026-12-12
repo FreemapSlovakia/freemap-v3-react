@@ -1,6 +1,7 @@
 import { mapEngine } from '@features/map/mapEngine.js';
 import { MapPin } from '@features/map/maplibre/overlays/MapPin.js';
 import { useMapClick } from '@features/map/useMapClick.js';
+import type { MarkerType } from '@features/objects/model/actions.js';
 import type { UnknownAction } from '@reduxjs/toolkit';
 import { RichMarker } from '@shared/components/RichMarker.js';
 import type { LatLon } from '@shared/types/common.js';
@@ -12,15 +13,23 @@ import type {
 import { type ReactElement, useCallback } from 'react';
 import { useDispatch } from 'react-redux';
 
+/** How the pending answer looks. */
+export type PickMarkerLook = {
+  color?: string;
+  markerType?: MarkerType;
+} & (
+  | { faIcon: ReactElement; poi?: never }
+  /** As the answer will look once confirmed, a drawn point's POI symbol. */
+  | { poi: string; faIcon?: never }
+);
+
 type Props = {
   position: LatLon | null;
   /** Stages a place; dispatched on a map click and at the end of a drag. */
   pickAction: (position: LatLon) => UnknownAction;
-  faIcon: ReactElement;
-  color?: string;
   /** Where the marker is mid-drag, for what must follow it; null on drop. */
   onDrag?: (position: LatLon | null) => void;
-};
+} & PickMarkerLook;
 
 /**
  * A picking mode's pending answer: a map click puts the marker there, dragging
@@ -31,9 +40,13 @@ export function PickMarker({
   position,
   pickAction,
   faIcon,
+  poi,
   color,
+  markerType,
   onDrag,
 }: Props): ReactElement | null {
+  const glyph = poi === undefined ? { faIcon } : { poi };
+
   const dispatch = useDispatch();
 
   useMapClick(({ at }) => {
@@ -67,7 +80,7 @@ export function PickMarker({
         lon={position.lon}
         zIndex={1}
         owned
-        icon={{ color, faIcon }}
+        icon={{ color, markerType, ...glyph }}
         onDrag={onDrag}
         onDragEnd={(at) => {
           onDrag?.(null);
@@ -85,7 +98,8 @@ export function PickMarker({
         pane="fm-active-overlay"
         position={{ lat: position.lat, lng: position.lon }}
         color={color}
-        faIcon={faIcon}
+        markerType={markerType}
+        {...glyph}
         eventHandlers={
           onDrag
             ? { drag: handleDrag, dragend: handleDragEnd }

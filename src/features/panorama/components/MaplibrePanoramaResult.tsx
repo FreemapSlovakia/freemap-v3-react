@@ -1,15 +1,15 @@
 import { pointerOwnedSelector } from '@app/store/selectors.js';
 import { Text } from '@features/l10n/Text.js';
-import { setMapDragging } from '@features/map/maplibre/overlays/dragState.js';
 import { MapPin } from '@features/map/maplibre/overlays/MapPin.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { useSwing } from '@features/map/maplibre/overlays/swing.js';
 import { panToUncovered } from '@features/map/panToUncovered.js';
 import { beamSvg } from '@shared/beamIcon.js';
-import { bearingTo, sameLatLon } from '@shared/geoutils.js';
+import { sameLatLon } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
 import type { LatLon } from '@shared/types/common.js';
-import { Layer, Marker, Source, useMap } from '@vis.gl/react-maplibre';
+import { Layer, Marker, Source } from '@vis.gl/react-maplibre';
 import type { Feature, LineString } from 'geojson';
 import {
   type ReactElement,
@@ -48,9 +48,6 @@ const WEDGE_OPACITY = 0.55;
 
 /** How much narrower than the strip the view must be to get a wedge of its own. */
 const VIEW_WEDGE_GAP_DEG = 2;
-
-/** Travel that tells a swing of the wedge from a press through it. */
-const CLICK_SLOP_PX = 3;
 
 const GHOST_OPACITY = 0.45;
 
@@ -93,8 +90,6 @@ const line = (from: LatLon, to: LatLon): Feature<LineString> => ({
 export default function MaplibrePanoramaResult(): ReactElement | null {
   const dispatch = useDispatch();
 
-  const map = useMap().current?.getMap();
-
   const viewpoint = useAppSelector((state) => state.panorama.viewpoint);
 
   const probe = useAppSelector((state) => state.panorama.probe);
@@ -122,11 +117,6 @@ export default function MaplibrePanoramaResult(): ReactElement | null {
   const autoPanRef = useRef(autoPan);
 
   autoPanRef.current = autoPan;
-
-  const wedgeRef = useRef<HTMLDivElement>(null);
-
-  /** Whether the swing that just ended owes the map a click it must not get. */
-  const swungRef = useRef(false);
 
   const [dragging, setDragging] = useState(false);
 
@@ -208,132 +198,25 @@ export default function MaplibrePanoramaResult(): ReactElement | null {
     : (aim?.azimuth ?? view?.azimuth);
 
   // Swinging the wedge turns the viewer frame by frame through `viewStore`;
-  // the store hears only the release. Listeners on the element, the pointer
-  // captured, so a swing running off the wedge is still followed.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new wedge is a new element to listen on
-  useEffect(() => {
-    const el = wedgeRef.current;
-
-    const from = sightFrom;
-
-    if (!el || !from || !map) {
-      return;
-    }
-
-    // Cleared by the next press, so a swing whose click never comes cannot
-    // swallow a later one.
-    const swallowSwungClick = (e: MouseEvent) => {
-      if (swungRef.current) {
-        swungRef.current = false;
-
-        e.stopPropagation();
-
-        e.preventDefault();
-      }
-    };
-
-    const bearing = (e: PointerEvent) => {
-      const rect = map.getCanvasContainer().getBoundingClientRect();
-
-      const { lat, lng } = map.unproject([
-        e.clientX - rect.left,
-        e.clientY - rect.top,
-      ]);
-
-      return bearingTo(from, { lat, lon: lng });
-    };
-
-    // The press reaches the map, which measures its click from it: a press
-    // that isn't a swing stays a click on the map, as in Leaflet. Its gestures
-    // are held off instead, before the `mousedown` that would start one.
-    const gestures = [map.dragPan, map.dragRotate, map.touchZoomRotate];
-
-    /** Ends the swing in flight without a verdict, as when the wedge goes. */
-    let endSwing: (() => void) | undefined;
-
-    const handleDown = (e: PointerEvent) => {
-      // A right or Ctrl press rotates the map, and isn't a swing.
-      if (e.button !== 0 || e.ctrlKey) {
-        return;
-      }
-
-      endSwing?.();
-
-      swungRef.current = false;
-
-      setMapDragging(true);
-
-      const held = gestures.filter((gesture) => gesture.isEnabled());
-
-      for (const gesture of held) {
-        gesture.disable();
-      }
-
-      const startedAt = { x: e.clientX, y: e.clientY };
-
-      el.setPointerCapture(e.pointerId);
-
+  // the store hears only the release.
+  const wedgeRef = useSwing({
+    from: sightFrom,
+    onStart: () => {
       if (autoPanRef.current) {
         dispatch(panoramaSetSettings({ autoPan: false }));
       }
+    },
+    onMove: (azimuth) => setPanoramaAim({ azimuth, mark: null, staged }),
+    onEnd: (azimuth) => {
+      setPanoramaAim(null);
 
-      const handleMove = (move: PointerEvent) =>
-        setPanoramaAim({ azimuth: bearing(move), mark: null, staged });
-
-      const end = () => {
-        endSwing = undefined;
-
-        setMapDragging(false);
-
-        el.removeEventListener('pointermove', handleMove);
-
-        el.removeEventListener('pointerup', handleUp);
-
-        el.removeEventListener('pointercancel', handleUp);
-
-        for (const gesture of held) {
-          gesture.enable();
-        }
-
-        setPanoramaAim(null);
-      };
-
-      const handleUp = (up: PointerEvent) => {
-        end();
-
-        if (
-          Math.abs(up.clientX - startedAt.x) > CLICK_SLOP_PX ||
-          Math.abs(up.clientY - startedAt.y) > CLICK_SLOP_PX
-        ) {
-          swungRef.current = true;
-
-          const at = bearing(up);
-
-          dispatch(staged ? panoramaSetRenderAz(at) : panoramaSetAzimuth(at));
-        }
-      };
-
-      endSwing = end;
-
-      el.addEventListener('pointermove', handleMove);
-
-      el.addEventListener('pointerup', handleUp);
-
-      el.addEventListener('pointercancel', handleUp);
-    };
-
-    el.addEventListener('pointerdown', handleDown);
-
-    el.addEventListener('click', swallowSwungClick, true);
-
-    return () => {
-      endSwing?.();
-
-      el.removeEventListener('pointerdown', handleDown);
-
-      el.removeEventListener('click', swallowSwungClick, true);
-    };
-  }, [dispatch, map, sightFrom, staged, wedgeHtml]);
+      if (azimuth !== null) {
+        dispatch(
+          staged ? panoramaSetRenderAz(azimuth) : panoramaSetAzimuth(azimuth),
+        );
+      }
+    },
+  });
 
   if (!viewpoint) {
     return null;
