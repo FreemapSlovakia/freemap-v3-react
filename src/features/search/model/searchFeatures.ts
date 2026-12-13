@@ -49,6 +49,8 @@ type Options = {
   language: string;
   markerType: MarkerType;
   color: string;
+  /** Of a POI's icon in its marker. */
+  poiOpacity?: number;
   /** What a place's marker shows. */
   placeIcon: ReactElement;
   /** The name of a source naming its results itself. */
@@ -100,6 +102,7 @@ export function searchFeatures(
     language,
     markerType,
     color,
+    poiOpacity = 1,
     placeIcon,
     sourceName,
     idPrefix = '',
@@ -175,7 +178,7 @@ export function searchFeatures(
                 markerType,
                 ...(result.source === 'place'
                   ? { faIcon: placeIcon }
-                  : { poi: kind?.poi, poiOpacity: 1 }),
+                  : { poi: kind?.poi, poiOpacity }),
               });
 
               if (icon !== undefined) {

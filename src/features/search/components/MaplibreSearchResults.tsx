@@ -21,11 +21,15 @@ import type { ExpressionSpecification } from 'maplibre-gl';
 import { type ReactElement, useCallback, useMemo } from 'react';
 import { FaMapPin } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
+import { headlessDrawingStyle } from '../headlessStyle.js';
 import { type SearchResult, searchSelectResult } from '../model/actions.js';
 import { hasGeometry } from '../model/resultUtils.js';
 import { type ShownResult, searchFeatures } from '../model/searchFeatures.js';
 
 const PLACE_ICON = <FaMapPin />;
+
+// Fixed by the headless renderer before the app starts.
+const headless = window.fmHeadless?.searchResultStyle;
 
 const isLine: ExpressionSpecification = [
   'in',
@@ -63,7 +67,13 @@ export function MaplibreSearchResults(): ReactElement | null {
     useAppSelector((state) => state.searchSettings.labelMinZoom),
   );
 
-  const style = useAppSelector((state) => state.searchSettings.resultStyle);
+  const userStyle = useAppSelector((state) => state.searchSettings.resultStyle);
+
+  // The headless renderer's style wins over the user's.
+  const style = useMemo(
+    () => (headless ? headlessDrawingStyle(headless, userStyle) : userStyle),
+    [userStyle],
+  );
 
   const language = useEffectiveChosenLanguage();
 
@@ -90,13 +100,14 @@ export function MaplibreSearchResults(): ReactElement | null {
     () => ({
       osmMapping,
       language,
-      markerType: style.markerType,
-      color: style.color,
+      markerType: userStyle.markerType,
+      color: headless?.color ?? userStyle.color,
+      poiOpacity: headless?.opacity ?? 1,
       placeIcon: PLACE_ICON,
       sourceName: (source: SearchResult['source']) =>
         sources?.[source as keyof typeof sources],
     }),
-    [osmMapping, language, style.markerType, style.color, sources],
+    [osmMapping, language, userStyle.markerType, userStyle.color, sources],
   );
 
   const data = useMemo(
@@ -111,9 +122,12 @@ export function MaplibreSearchResults(): ReactElement | null {
             result,
             selected,
             // The previewed result is on the map only because it is being
-            // looked at, so only a kept one wears the halo.
+            // looked at, so only a kept one wears the halo; the headless
+            // renderer's style is drawn as asked.
             active:
-              selected && !(previewId && featureIdsEqual(result.id, previewId)),
+              !headless &&
+              selected &&
+              !(previewId && featureIdsEqual(result.id, previewId)),
             labelMode: labelTooltipMode(
               labelVisibility,
               selected,

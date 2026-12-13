@@ -1,5 +1,4 @@
 import type * as Sentry from '@sentry/browser';
-import type { PathOptions } from 'leaflet';
 import z from 'zod';
 import type { Messages } from '@/translations/messagesInterface.js';
 
@@ -18,6 +17,23 @@ export const IsoDateSchema = z
 
 export type LatLon = z.infer<typeof LatLonSchema>;
 
+/**
+ * The search result style `freemap-snapshot` sets, named as Leaflet's path
+ * options (its documented API); unset options take Leaflet's defaults.
+ */
+export type HeadlessPathStyle = {
+  stroke?: boolean;
+  color?: string;
+  weight?: number;
+  opacity?: number;
+  fill?: boolean;
+  fillColor?: string;
+  fillOpacity?: number;
+  dashArray?: string | number[];
+  lineCap?: 'butt' | 'round' | 'square';
+  lineJoin?: 'miter' | 'round' | 'bevel';
+};
+
 declare global {
   interface Window {
     fbAsyncInit?: () => void;
@@ -25,7 +41,7 @@ declare global {
     fmEmbedded: boolean;
     isRobot: boolean;
     fmHeadless?: {
-      searchResultStyle?: PathOptions;
+      searchResultStyle?: HeadlessPathStyle;
     };
     Sentry?: Pick<
       typeof Sentry,
