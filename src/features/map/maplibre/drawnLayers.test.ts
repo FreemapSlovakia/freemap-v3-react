@@ -91,6 +91,52 @@ describe('drawnLayers', () => {
     );
   });
 
+  describe('servers without CORS', () => {
+    const draw = (type: string, cors?: boolean) =>
+      drawnLayers(
+        [{ key: type, type, setup: {} }],
+        {
+          [type]: {
+            origin: 'custom',
+            def: {
+              type,
+              layer: 'base',
+              technology: 'tile',
+              url: 'https://tiles.example/{z}/{x}/{y}.png',
+              ...(cors !== undefined && { cors }),
+            },
+          },
+        } as unknown as Parameters<typeof drawnLayers>[1],
+        options,
+      );
+
+    const params = (layers: ReturnType<typeof draw>) =>
+      Object.fromEntries(
+        new URLSearchParams(
+          layers[0]?.kind === 'raster' ? layers[0].tiles[0]?.split('?')[1] : '',
+        ),
+      );
+
+    it("go through the API's proxy if a catalog map's", () => {
+      expect(params(draw('ABCDE', false))).toMatchObject({
+        p: 'ABCDE',
+        pa: '1',
+        pr: '1',
+      });
+
+      // Not known to lack CORS: loaded natively.
+      const unknown = draw('ABCDE');
+
+      expect(unknown[0]?.kind === 'raster' && unknown[0].tiles[0]).toBe(
+        'https://tiles.example/{z}/{x}/{y}.png',
+      );
+    });
+
+    it('are left out if anyone else’s', () => {
+      expect(draw('mymap', false)).toEqual([]);
+    });
+  });
+
   describe('premium zooms', () => {
     const premiumDef = (url: string) => ({
       type: 'O',

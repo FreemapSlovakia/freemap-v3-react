@@ -101,7 +101,7 @@ export function parseWmsXml(text: string): Document {
   return dom;
 }
 
-/** A catalog map's WMS, which the API proxies by its id; `always` skips the direct try. */
+/** A catalog map, which the API proxies by its id; `always` skips the direct try. */
 export type WmsProxy = { type: string; always?: boolean };
 
 /** Only catalog maps are proxied: the API knows their services. */
@@ -147,13 +147,15 @@ export async function requestWms<T>(
   url: string,
   proxy: WmsProxy | undefined,
   request: (url: string) => Promise<T>,
+  // A catalog tile map's proxy takes the tile, not the query.
+  proxyUrl: (type: string, url: string) => string = wmsProxyUrl,
 ): Promise<T> {
   if (!proxy) {
     return request(url);
   }
 
   if (proxy.always || proxiedTypes.has(proxy.type)) {
-    return request(wmsProxyUrl(proxy.type, url));
+    return request(proxyUrl(proxy.type, url));
   }
 
   try {
@@ -168,7 +170,7 @@ export async function requestWms<T>(
   // The proxy serves only this map's own service, so pinning can't misroute.
   proxiedTypes.add(proxy.type);
 
-  return request(wmsProxyUrl(proxy.type, url));
+  return request(proxyUrl(proxy.type, url));
 }
 
 export async function wms(urlString: string, proxy?: WmsProxy) {

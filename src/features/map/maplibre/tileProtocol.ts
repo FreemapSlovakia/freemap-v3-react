@@ -120,7 +120,18 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
       proxyType
         ? { type: proxyType, always: Boolean(params.get('pa')) }
         : undefined,
-      (url) => fetchTile(url, fetchOptions),
+      // The token is the tile server's, not the proxy's.
+      (url) =>
+        fetchTile(
+          url,
+          url === target
+            ? fetchOptions
+            : { ...fetchOptions, authorization: undefined },
+        ),
+      params.has('pr')
+        ? (type) =>
+            `${process.env['API_URL']}/tile-proxy/${type}/${z}/${x}/${y}`
+        : undefined,
     );
 
   const coverageUrl = params.get('c');

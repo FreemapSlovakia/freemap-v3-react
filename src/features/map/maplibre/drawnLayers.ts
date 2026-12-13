@@ -223,6 +223,26 @@ function tileLayers(
   // the credit from the north, so it goes to the network directly.
   const viaProtocol = scheme === 'xyz';
 
+  // A catalog map whose server is known to send no CORS, which WebGL needs,
+  // through the API's proxy; the rest load natively, not tile by tile in JS.
+  // TODO proxied tiles come at the server's default scale, not `extraScales`'.
+  const catalogProxy =
+    viaProtocol && def.cors === false
+      ? wmsProxyOf({
+          type: def.type,
+          ...('source' in def &&
+            typeof def.source === 'string' && { source: def.source }),
+          proxy: true,
+        })
+      : undefined;
+
+  const proxy = catalogProxy && { ...catalogProxy, tile: true };
+
+  // Leaflet falls back to a plain <img>; nothing would draw this here.
+  if (def.cors === false && !proxy && !serverShading) {
+    return [];
+  }
+
   // The renderer and the terrain service name the datasets each tile drew,
   // which the credit lists.
   const attribution =
@@ -240,9 +260,10 @@ function tileLayers(
     kind: 'raster',
     id: inst.key,
     tiles:
-      viaProtocol && (attribution || detail || premium)
+      viaProtocol && (attribution || detail || premium || proxy)
         ? protocolTiles(tiles, {
             attribution,
+            proxy,
             // Skipped where the detail covers the tile whole.
             ...(detail && {
               coverage: { url: detail.coverageUrl, skip: 'full' },
@@ -278,7 +299,9 @@ function tileLayers(
           coverage: {
             url: detail.coverageUrl,
             skip: 'none',
+            // Not through the own layer's proxy, so not for a proxied one.
             ...(viaProtocol &&
+              !proxy &&
               tiles[0] !== undefined && {
                 fallback: { template: tiles[0], maxZoom: own.maxzoom },
               }),
@@ -551,10 +574,7 @@ export function drawnLayers(
         );
 
       case 'tile':
-        // WebGL takes no tile without CORS; Leaflet falls back to a plain <img>.
-        return def.cors === false
-          ? []
-          : at(tileLayers(def, inst, opacity, options, fixedScale));
+        return at(tileLayers(def, inst, opacity, options, fixedScale));
 
       default:
         return [];
