@@ -110,6 +110,10 @@ The map moves from Leaflet (react-leaflet) to MapLibre GL, for 3D terrain, rotat
    - [x] Bearing and pitch in the store and links (`map=zoom/lat/lon/bearing/pitch`, the last two only when not 0), persisted. The compass, always shown, is a split button (`MapViewButton`): its arrow follows the bearing and tilt on every frame (`MapController.onMove`); dragged, it turns the map by the sideways move and tilts it by the vertical one (`MapController.turn`, the store synced once as the drag ends); a click turns north, the next lays flat. Its menu holds the globe, the 3D model and the height exaggeration, applied live.
    - [x] The map details' WMS feature query asks about a north-up window of the screen's size and scale centered on the point, so it lines up however the map is turned or tilted.
 10. [ ] MapLibre the default; Leaflet, react-leaflet, react-leaflet-hotline and maplibre-gl-leaflet removed. Engine-neutral code projects with `src/shared/webMercator.ts`; what still imports Leaflet goes with it: the Leaflet components and interaction helpers, `toLatLng` in `geoutils.ts`, and the painted-tile tracking in `tileAttribution.ts`.
+   - [ ] `keepUncovered` (`panToUncovered.ts`), which keeps the elevation chart's point in view while scrubbing, drives Leaflet only; MapLibre needs its own.
+   - [ ] `scripts/manual-screenshots.mjs` waits for, crops to and clicks Leaflet's DOM (`.leaflet-tile-loaded`, `.leaflet-marker-icon`, `path.leaflet-interactive`, `img.leaflet-image-layer`); MapLibre draws on its canvas, so it needs an idle signal and clicks at projected points.
+   - [ ] `isEventOnMap` (`mapUtils.ts`), `.leaflet-*` rules in `index.css` and the docs naming Leaflet (`TODO.md`, `tile-attribution.md`, `weather-radar.md`, `react-compiler.md`, `AGENTS.md`, README's stack line and others) follow the code.
+   - Unaffected: `freemap-snapshot` (headless Chrome draws MapLibre through SwiftShader, complete at `networkidle2`), the prerendered pages (written without a browser), and embedding (the MapLibre components carry the same `fmEmbedded` checks).
 
 ## After the migration
 
