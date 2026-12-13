@@ -5,7 +5,6 @@ import {
   bboxContains,
   mapControllerPromise,
 } from '@features/map/mapController.js';
-import { mapRefocus, mapToggleLayer } from '@features/map/model/actions.js';
 import { cancellableDelay } from '@shared/cancelRegister.js';
 import { objectToURLSearchParams } from '@shared/stringUtils.js';
 import { fromWorldPixel, toWorldPixel, type XY } from '@shared/webMercator.js';
@@ -51,28 +50,28 @@ let shownKey: string | undefined;
 
 let fetchingKey: string | undefined;
 
+/** The view whose points are wanted, or `off`. A fetch is superseded when it changes. */
+function wikiKey({ map: { layers, lat, lon, zoom } }: RootState): string {
+  return layers.includes(WIKI_LAYER) && zoom >= 8
+    ? `${lat},${lon},${zoom}`
+    : 'off';
+}
+
 export const wikiLayerProcessor: Processor = {
   errorKey: 'general.loadError',
   async handle({ getState, dispatch, prevState }) {
-    const {
-      map: { layers, lat, lon, zoom },
-      wiki: { points },
-    } = getState();
+    const state = getState();
 
-    const ok0 = layers.includes(WIKI_LAYER);
-
-    const ok = ok0 && zoom >= 8;
-
-    const key = ok ? `${lat},${lon},${zoom}` : 'off';
+    const key = wikiKey(state);
 
     if (key === shownKey || key === fetchingKey) {
       return;
     }
 
-    if (!ok) {
+    if (key === 'off') {
       shownKey = key;
 
-      if (points.length) {
+      if (state.wiki.points.length) {
         dispatch(wikiSetPoints([]));
       }
 
@@ -85,8 +84,8 @@ export const wikiLayerProcessor: Processor = {
       await load(
         getState,
         dispatch,
-        prevState.map.layers.includes(WIKI_LAYER) === ok0,
-        zoom,
+        prevState.map.layers.includes(WIKI_LAYER),
+        state.map.zoom,
       );
 
       shownKey = key;
@@ -111,11 +110,8 @@ async function load(
   zoom: number,
 ): Promise<void> {
   // debouncing
-  await cancellableDelay(wasOn ? 1000 : 0, {
-    cancelActions: [mapRefocus, mapToggleLayer], // TODO use state
-  });
+  await cancellableDelay(wasOn ? 1000 : 0, { stateChangePredicate: wikiKey });
 
-  console.log('wiki fetch'); // TEMP-WIKI-DEBUG
   let bb = (await mapControllerPromise).bounds();
 
   const [west, south, east, north] = bb;
@@ -129,7 +125,8 @@ async function load(
     method: 'GET',
     url: `https://wiki-pois.freemap.sk/?bbox=${west},${south},${east},${north}&scale=${scale}`,
     expectedStatus: 200,
-    cancelActions: [mapRefocus, mapToggleLayer],
+    cancelActions: [],
+    stateChangePredicate: wikiKey,
   });
 
   const wikipedia2item = new Map<string, z.infer<typeof WikiPoiSchema>>();
@@ -185,7 +182,8 @@ async function load(
         sitefilter: `${language}wiki|enwiki`,
       }),
     expectedStatus: 200,
-    cancelActions: [mapRefocus, mapToggleLayer],
+    cancelActions: [],
+    stateChangePredicate: wikiKey,
   });
 
   const data1 = WikiResponseSchema.parse(await res1.json());

@@ -118,14 +118,14 @@ export const objectsChangePredicateProcessor: Processor = {
   },
 };
 
+/** What the objects are fetched for; a fetch is superseded when it changes. */
+const objectsKey = (state: RootState) =>
+  [state.map.lat, state.map.lon, state.map.zoom, ...state.objects.active].join(
+    '\n',
+  );
+
 export const objectsFetchProcessor: Processor = {
-  stateChangePredicate: (state) =>
-    [
-      state.map.lat,
-      state.map.lon,
-      state.map.zoom,
-      ...state.objects.active,
-    ].join('\n'),
+  stateChangePredicate: objectsKey,
   handle: async ({ dispatch, getState, prevState, toastError }) => {
     // Only moving the map keeps the selected object: a filter that no longer
     // asks for it lets it go.
@@ -190,12 +190,8 @@ export const objectsFetchProcessor: Processor = {
         },
         {
           getState,
-          cancelActions: [
-            objectsSetFilter,
-            clearMapFeatures,
-            selectFeature,
-            mapRefocus,
-          ],
+          cancelActions: [clearMapFeatures],
+          stateChangePredicate: objectsKey,
         },
       );
 
