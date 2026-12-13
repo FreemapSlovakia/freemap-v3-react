@@ -72,6 +72,17 @@ export interface MapController {
    * neither turns nor tilts.
    */
   turn(view: { bearing?: number; pitch?: number }): void;
+  /** Stops a running pan or zoom animation where it is. */
+  stop(): void;
+  /** Mid-zoom, while container points are off. */
+  zooming(): boolean;
+  /**
+   * Follows the pointer by `offset` pixels, as a drag does, syncing the store
+   * as the movement ends (Leaflet in batches, the last by `endPan`).
+   */
+  panBy(offset: Point): void;
+  /** Syncs the store after `panBy` where the engine waits for it. */
+  endPan(): void;
   /** Calls `fn` whenever a move ends; returns the undo. */
   onMoveEnd(fn: () => void): () => void;
   /** Calls `fn` on every frame of a move, rotation and tilt included; returns the undo. */

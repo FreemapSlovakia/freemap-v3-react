@@ -2,13 +2,42 @@ import {
   type Map as LeafletMap,
   type LeafletMouseEvent,
   latLngBounds,
+  type Point,
   point,
 } from 'leaflet';
 import type { MapController } from './mapController.js';
 import { mapZoomOf, storeZoomOf } from './shiftZoomGrid.js';
 
+// How often `panBy` syncs the store and loads tiles, which a hand drag does
+// only on release; a `moveend` per pointer move rewrites the URL.
+const PAN_SYNC_MS = 300;
+
+// Private Leaflet members: what `Map.Drag` pans with, and its zoom-animation flag.
+type MapInternals = LeafletMap & {
+  _rawPanBy(offset: Point): void;
+  _animatingZoom: boolean;
+};
+
 /** The controller of a Leaflet map. */
 export function leafletController(map: LeafletMap): MapController {
+  const internals = map as MapInternals;
+
+  // The `moveend` owed to the `panBy` moves since the last one.
+  let panSync: ReturnType<typeof setTimeout> | undefined;
+
+  const endPan = () => {
+    if (panSync !== undefined) {
+      clearTimeout(panSync);
+
+      panSync = undefined;
+
+      // The removed map's listeners would throw.
+      if (map.getContainer().isConnected) {
+        map.fire('moveend');
+      }
+    }
+  };
+
   return {
     container: () => map.getContainer(),
 
@@ -114,6 +143,31 @@ export function leafletController(map: LeafletMap): MapController {
     },
 
     turn: () => {},
+
+    // Not mid-`panBy`: Leaflet's `stop` sets the zoom, a move of its own.
+    stop: () => {
+      if (panSync === undefined) {
+        map.stop();
+      }
+    },
+
+    zooming: () => internals._animatingZoom,
+
+    // What Leaflet's own drag does: `move` now, `moveend` (the store sync, the
+    // tile loads on touch) batched.
+    panBy: ({ x, y }) => {
+      if (panSync === undefined) {
+        map.fire('movestart');
+
+        panSync = setTimeout(endPan, PAN_SYNC_MS);
+      }
+
+      internals._rawPanBy(point(x, y));
+
+      map.fire('move');
+    },
+
+    endPan,
 
     onClick: (fn) => {
       const handler = (e: LeafletMouseEvent) =>

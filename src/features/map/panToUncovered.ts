@@ -1,9 +1,11 @@
 import type { Dispatch } from '@reduxjs/toolkit';
 import type { LatLon } from '@shared/types/common.js';
-import { type Map as LeafletMap, type Point, point } from 'leaflet';
 import { fitLoadedMap } from './fitMapToBbox.js';
-import { getMapLeafletElement } from './hooks/leafletElementHolder.js';
-import { controllerToFit } from './mapController.js';
+import {
+  controllerToFit,
+  getMapController,
+  type MapController,
+} from './mapController.js';
 import { mapRefocus } from './model/actions.js';
 
 // Grid the map is probed on: fine enough to find the gaps between the toolbars,
@@ -171,16 +173,6 @@ function inside(r: Rect, p: { x: number; y: number }): boolean {
   return p.x > r.x && p.y > r.y && p.x < r.x + r.width && p.y < r.y + r.height;
 }
 
-// How often a held place's slide syncs the store and loads tiles, which a hand
-// drag does only on release; a `moveend` per pointer move rewrites the URL.
-const KEEP_SYNC_MS = 300;
-
-// Private Leaflet members: what `Map.Drag` pans with, and its zoom-animation flag.
-type MapInternals = LeafletMap & {
-  _rawPanBy(offset: Point): void;
-  _animatingZoom: boolean;
-};
-
 /** One gesture's state for `keepUncovered`; a fresh one per gesture. */
 export type KeepGesture = {
   /** The uncovered area, or null when the map is wholly covered. */
@@ -192,8 +184,8 @@ export type KeepGesture = {
   gpsEnded?: boolean;
   /** Following is over for the rest of the gesture. */
   done?: boolean;
-  /** The `moveend` owed to the moves since the last one. */
-  sync?: { map: LeafletMap; timer: ReturnType<typeof setTimeout> };
+  /** What moved the map by `panBy`, for `endKeep` to sync. */
+  panned?: MapController;
 };
 
 /**
@@ -207,23 +199,27 @@ export function keepUncovered(
   gesture: KeepGesture,
   hold = false,
 ): void {
-  const map = getMapLeafletElement() as MapInternals | undefined;
+  const controller = getMapController();
 
-  // Mid-zoom the container points are off, and the zoom's end resets the pane.
-  if (!map?.getContainer().isConnected || map._animatingZoom || gesture.done) {
+  // Mid-zoom the container points are off, and the zoom's end resets the view.
+  if (
+    !controller?.container().isConnected ||
+    controller.zooming() ||
+    gesture.done
+  ) {
     return;
   }
 
   // A drag cuts the glide short; its `moveend` syncs the store to where it stopped.
   if (gesture.gliding) {
-    map.stop();
+    controller.stop();
 
     gesture.gliding = false;
   }
 
   // Measured once: thousands of hit tests, and panels don't move mid-gesture.
   if (gesture.free === undefined) {
-    gesture.free = findUncoveredRect(map.getContainer());
+    gesture.free = findUncoveredRect(controller.container());
   }
 
   const { free } = gesture;
@@ -234,12 +230,12 @@ export function keepUncovered(
   }
 
   // Stopped before measuring, once following: a running pan (GPS following, a
-  // fling) would carry the pane past what was measured.
-  if (gesture.held && !gesture.sync) {
-    map.stop();
+  // fling) would carry the map past what was measured.
+  if (gesture.held) {
+    controller.stop();
   }
 
-  const p = map.latLngToContainerPoint([at.lat, at.lon]);
+  const p = controller.toPoint(at);
 
   if (!gesture.held) {
     if (inside(inset(free, GENEROUS_MARGIN_PX), p)) {
@@ -255,28 +251,32 @@ export function keepUncovered(
       y: free.y + free.height / 2,
     };
 
-    map.stop();
+    controller.stop();
 
-    const from = map.latLngToContainerPoint([at.lat, at.lon]);
+    const from = controller.toPoint(at);
 
-    const { lat, lng } = map.containerPointToLatLng(
-      map
-        .getSize()
-        .divideBy(2)
-        .add([from.x - gesture.held.x, from.y - gesture.held.y]),
-    );
+    const size = controller.size();
+
+    const { lat, lon } = controller.toLatLon({
+      x: size.x / 2 + from.x - gesture.held.x,
+      y: size.y / 2 + from.y - gesture.held.y,
+    });
 
     gesture.gliding = true;
 
     gesture.gpsEnded = true;
 
-    map.once('moveend', () => {
+    const off = controller.onMoveEnd(() => {
+      off();
+
       gesture.gliding = false;
     });
 
     // Through the store, which animates it; told to the map alone, a pending
     // refocus would pull it back.
-    dispatch(mapRefocus({ lat, lon: lng, gpsTracked: false }));
+    // TODO MapLibre jumps there from an effect, so a `panBy` before it lands is
+    // lost, and on a tilted map the target is off; the next move corrects both.
+    dispatch(mapRefocus({ lat, lon, gpsTracked: false }));
 
     return;
   }
@@ -291,20 +291,9 @@ export function keepUncovered(
 
   endGpsFollowing(dispatch, gesture);
 
-  // What Leaflet's own drag does: `move` now, `moveend` (the store sync, the
-  // tile loads on touch) batched.
-  if (!gesture.sync) {
-    map.fire('movestart');
+  gesture.panned = controller;
 
-    gesture.sync = {
-      map,
-      timer: setTimeout(() => endKeep(gesture), KEEP_SYNC_MS),
-    };
-  }
-
-  map._rawPanBy(point(dx, dy));
-
-  map.fire('move');
+  controller.panBy({ x: dx, y: dy });
 }
 
 // It would pull the map straight back.
@@ -316,17 +305,11 @@ function endGpsFollowing(dispatch: Dispatch, gesture: KeepGesture) {
   }
 }
 
-/** Fires the `moveend` a `keepUncovered` gesture still owes. */
+/** Syncs the store after a `keepUncovered` gesture moved the map. */
 export function endKeep(gesture: KeepGesture): void {
-  const { sync } = gesture;
+  gesture.panned?.endPan();
 
-  if (sync) {
-    clearTimeout(sync.timer);
-
-    gesture.sync = undefined;
-
-    sync.map.fire('moveend');
-  }
+  gesture.panned = undefined;
 }
 
 type UncoveredOptions = {

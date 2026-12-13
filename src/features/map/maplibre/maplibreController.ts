@@ -18,6 +18,13 @@ const LONG_PRESS_TOLERANCE_PX = 15;
 // How far a tilted view's bounds reach, in screen sizes around the center.
 const NEAR_SCREENS = 1.5;
 
+// One movement for all `panBy` calls, as a held arrow key: no `moveend`
+// between them.
+const PAN_EASE_ID = 'fm-pan-by';
+
+// Short enough to follow the pointer, long enough to reach the next move.
+const PAN_EASE_MS = 80;
+
 /**
  * What the map shows, as every query that takes a bbox asks for it: its west
  * onto ±180° as the center is wrapped (a view across the antimeridian keeps
@@ -80,6 +87,13 @@ export function maplibreController(
   offset: () => number,
   snap: () => number,
 ): MapController {
+  // `panBy`'s movement runs; it ends, and the store syncs, at its `moveend`.
+  let panning = false;
+
+  map.on('moveend', () => {
+    panning = false;
+  });
+
   // A position on the world copy nearest the map's own center, which stays
   // unwrapped after a pan across the antimeridian.
   const nearCopy = ({ lat, lon }: LatLon): [number, number] => [
@@ -387,6 +401,31 @@ export function maplibreController(
         map.off('touchcancel', cancel);
       };
     },
+
+    // Not `panBy`'s own movement, which would end at each move.
+    stop: () => {
+      if (!panning) {
+        map.stop();
+      }
+    },
+
+    zooming: () => map.isZooming(),
+
+    panBy: ({ x, y }) => {
+      panning = true;
+
+      map.panBy([x, y], {
+        duration: PAN_EASE_MS,
+        easing: (t) => t,
+        easeId: PAN_EASE_ID,
+        // Following the pointer, not an animation: reduced motion would end
+        // the movement at each move.
+        essential: true,
+      });
+    },
+
+    // The movement ends on its own.
+    endPan: () => {},
 
     onMoveEnd: (fn) => {
       map.on('moveend', fn);
