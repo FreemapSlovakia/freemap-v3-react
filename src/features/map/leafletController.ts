@@ -8,7 +8,7 @@ import {
 import type { MapController } from './mapController.js';
 import { mapZoomOf, storeZoomOf } from './shiftZoomGrid.js';
 
-// How often `panBy` syncs the store and loads tiles, which a hand drag does
+// How often `panTo` syncs the store and loads tiles, which a hand drag does
 // only on release; a `moveend` per pointer move rewrites the URL.
 const PAN_SYNC_MS = 300;
 
@@ -22,7 +22,7 @@ type MapInternals = LeafletMap & {
 export function leafletController(map: LeafletMap): MapController {
   const internals = map as MapInternals;
 
-  // The `moveend` owed to the `panBy` moves since the last one.
+  // The `moveend` owed to the `panTo` moves since the last one.
   let panSync: ReturnType<typeof setTimeout> | undefined;
 
   const endPan = () => {
@@ -144,7 +144,7 @@ export function leafletController(map: LeafletMap): MapController {
 
     turn: () => {},
 
-    // Not mid-`panBy`: Leaflet's `stop` sets the zoom, a move of its own.
+    // Not mid-`panTo`: Leaflet's `stop` sets the zoom, a move of its own.
     stop: () => {
       if (panSync === undefined) {
         map.stop();
@@ -155,14 +155,18 @@ export function leafletController(map: LeafletMap): MapController {
 
     // What Leaflet's own drag does: `move` now, `moveend` (the store sync, the
     // tile loads on touch) batched.
-    panBy: ({ x, y }) => {
+    panTo: ({ lat, lon }) => {
       if (panSync === undefined) {
         map.fire('movestart');
 
         panSync = setTimeout(endPan, PAN_SYNC_MS);
       }
 
-      internals._rawPanBy(point(x, y));
+      internals._rawPanBy(
+        map
+          .latLngToContainerPoint([lat, lon])
+          .subtract(map.getSize().divideBy(2)),
+      );
 
       map.fire('move');
     },

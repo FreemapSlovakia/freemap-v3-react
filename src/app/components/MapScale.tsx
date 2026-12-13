@@ -1,5 +1,6 @@
+import { onMapController } from '@features/map/mapController.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
-import type { ReactElement } from 'react';
+import { type ReactElement, useEffect, useState } from 'react';
 import styles from './MapScale.module.css';
 
 // The widest the bar gets, which `.scale` reserves in Main.module.css.
@@ -19,13 +20,35 @@ export function roundScale(n: number): number {
 
 /**
  * The scale at the map's center, as Leaflet's control, in the bottom bar
- * rather than in a map corner, so the map toolbar wraps around it; from the
- * store's view, so for either engine, updated as a move ends.
+ * rather than in a map corner, so the map toolbar wraps around it; follows
+ * the map as it moves, the store's view until it does.
  */
 export function MapScale({ className }: { className?: string }): ReactElement {
-  const zoom = useAppSelector((state) => state.map.zoom);
+  const storeZoom = useAppSelector((state) => state.map.zoom);
 
-  const lat = useAppSelector((state) => state.map.lat);
+  const storeLat = useAppSelector((state) => state.map.lat);
+
+  const [live, setLive] = useState<{ lat: number; zoom: number }>();
+
+  useEffect(() => {
+    let off: (() => void) | undefined;
+
+    const unsubscribe = onMapController((controller) => {
+      off?.();
+
+      off = controller.onMove(() => {
+        setLive({ lat: controller.center().lat, zoom: controller.zoom() });
+      });
+    });
+
+    return () => {
+      unsubscribe();
+
+      off?.();
+    };
+  }, []);
+
+  const { lat, zoom } = live ?? { lat: storeLat, zoom: storeZoom };
 
   const maxMeters =
     (MAX_WIDTH * EQUATOR * Math.cos((lat * Math.PI) / 180)) / (256 * 2 ** zoom);

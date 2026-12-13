@@ -77,11 +77,11 @@ export interface MapController {
   /** Mid-zoom, while container points are off. */
   zooming(): boolean;
   /**
-   * Follows the pointer by `offset` pixels, as a drag does, syncing the store
-   * as the movement ends (Leaflet in batches, the last by `endPan`).
+   * Moves the center to `center` without zooming, as a drag does, syncing the
+   * store as the movement ends (Leaflet in batches, the last by `endPan`).
    */
-  panBy(offset: Point): void;
-  /** Syncs the store after `panBy` where the engine waits for it. */
+  panTo(center: LatLon): void;
+  /** Syncs the store after `panTo` where the engine waits for it. */
   endPan(): void;
   /** Calls `fn` whenever a move ends; returns the undo. */
   onMoveEnd(fn: () => void): () => void;

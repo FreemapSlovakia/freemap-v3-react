@@ -1,10 +1,12 @@
 import type { Dispatch } from '@reduxjs/toolkit';
 import type { LatLon } from '@shared/types/common.js';
+import { fromWorldPixel, toWorldPixel } from '@shared/webMercator.js';
 import { fitLoadedMap } from './fitMapToBbox.js';
 import {
   controllerToFit,
   getMapController,
   type MapController,
+  type Point,
 } from './mapController.js';
 import { mapRefocus } from './model/actions.js';
 
@@ -184,7 +186,7 @@ export type KeepGesture = {
   gpsEnded?: boolean;
   /** Following is over for the rest of the gesture. */
   done?: boolean;
-  /** What moved the map by `panBy`, for `endKeep` to sync. */
+  /** What moved the map by `panTo`, for `endKeep` to sync. */
   panned?: MapController;
 };
 
@@ -253,14 +255,7 @@ export function keepUncovered(
 
     controller.stop();
 
-    const from = controller.toPoint(at);
-
-    const size = controller.size();
-
-    const { lat, lon } = controller.toLatLon({
-      x: size.x / 2 + from.x - gesture.held.x,
-      y: size.y / 2 + from.y - gesture.held.y,
-    });
+    const { lat, lon } = centerPlacing(controller, at, gesture.held);
 
     gesture.gliding = true;
 
@@ -274,8 +269,8 @@ export function keepUncovered(
 
     // Through the store, which animates it; told to the map alone, a pending
     // refocus would pull it back.
-    // TODO MapLibre jumps there from an effect, so a `panBy` before it lands is
-    // lost, and on a tilted map the target is off; the next move corrects both.
+    // TODO MapLibre jumps there from an effect, so a `panTo` before it lands is
+    // lost; the next move corrects it.
     dispatch(mapRefocus({ lat, lon, gpsTracked: false }));
 
     return;
@@ -293,7 +288,32 @@ export function keepUncovered(
 
   gesture.panned = controller;
 
-  controller.panBy({ x: dx, y: dy });
+  controller.panTo(centerPlacing(controller, at, gesture.held));
+}
+
+/**
+ * The center putting `at` at container `point`: the view shifted on the
+ * ground, which a pixel offset matches only on a flat, unturned map.
+ */
+function centerPlacing(
+  controller: MapController,
+  at: LatLon,
+  point: Point,
+): LatLon {
+  const c = toWorldPixel(controller.center(), 0);
+
+  // Each onto the world copy nearest the center, as an engine may wrap one
+  // and not the others.
+  const near = (x: number) => x + 256 * Math.round((c.x - x) / 256);
+
+  const a = toWorldPixel(at, 0);
+
+  const p = toWorldPixel(controller.toLatLon(point), 0);
+
+  return fromWorldPixel(
+    { x: c.x + near(a.x) - near(p.x), y: c.y + a.y - p.y },
+    0,
+  );
 }
 
 // It would pull the map straight back.

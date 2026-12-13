@@ -18,7 +18,7 @@ const LONG_PRESS_TOLERANCE_PX = 15;
 // How far a tilted view's bounds reach, in screen sizes around the center.
 const NEAR_SCREENS = 1.5;
 
-// One movement for all `panBy` calls, as a held arrow key: no `moveend`
+// One movement for all `panTo` calls, as a held arrow key: no `moveend`
 // between them.
 const PAN_EASE_ID = 'fm-pan-by';
 
@@ -87,7 +87,7 @@ export function maplibreController(
   offset: () => number,
   snap: () => number,
 ): MapController {
-  // `panBy`'s movement runs; it ends, and the store syncs, at its `moveend`.
+  // `panTo`'s movement runs; it ends, and the store syncs, at its `moveend`.
   let panning = false;
 
   map.on('moveend', () => {
@@ -402,7 +402,7 @@ export function maplibreController(
       };
     },
 
-    // Not `panBy`'s own movement, which would end at each move.
+    // Not `panTo`'s own movement, which would end at each move.
     stop: () => {
       if (!panning) {
         map.stop();
@@ -411,10 +411,11 @@ export function maplibreController(
 
     zooming: () => map.isZooming(),
 
-    panBy: ({ x, y }) => {
+    panTo: (center) => {
       panning = true;
 
-      map.panBy([x, y], {
+      map.easeTo({
+        center: nearCopy(center),
         duration: PAN_EASE_MS,
         easing: (t) => t,
         easeId: PAN_EASE_ID,
