@@ -225,7 +225,6 @@ function tileLayers(
 
   // A catalog map whose server is known to send no CORS, which WebGL needs,
   // through the API's proxy; the rest load natively, not tile by tile in JS.
-  // TODO proxied tiles come at the server's default scale, not `extraScales`'.
   const catalogProxy =
     viaProtocol && def.cors === false
       ? wmsProxyOf({
@@ -236,7 +235,7 @@ function tileLayers(
         })
       : undefined;
 
-  const proxy = catalogProxy && { ...catalogProxy, tile: true };
+  const proxy = catalogProxy && { ...catalogProxy, tile: true, scale };
 
   // Leaflet falls back to a plain <img>; nothing would draw this here.
   if (def.cors === false && !proxy && !serverShading) {

@@ -130,7 +130,9 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
         ),
       params.has('pr')
         ? (type) =>
-            `${process.env['API_URL']}/tile-proxy/${type}/${z}/${x}/${y}`
+            `${process.env['API_URL']}/tile-proxy/${type}/${z}/${x}/${y}${
+              params.has('ps') ? `?scale=${params.get('ps')}` : ''
+            }`
         : undefined,
     );
 

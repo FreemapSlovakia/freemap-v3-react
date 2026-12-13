@@ -22,7 +22,7 @@ export type ProtocolTileOptions = {
    * A catalog WMS, asked through the API's proxy where the page can't reach
    * it (no CORS looks like an outage), or always.
    */
-  proxy?: { type: string; always?: boolean; tile?: boolean };
+  proxy?: { type: string; always?: boolean; tile?: boolean; scale?: number };
   /** The request's own, overriding the page's `no-referrer`. */
   referrerPolicy?: ReferrerPolicy;
   /** Each tile's outcome reported under it (`onTileOutcome`). */
@@ -84,6 +84,11 @@ export function protocolTiles(
       // A tile map's proxy (`/tile-proxy/`), not a WMS's.
       if (proxy.tile) {
         params.set('pr', '1');
+
+        // The tile's `@Nx`, which the proxy appends to the catalog's URL.
+        if (proxy.scale && proxy.scale !== 1) {
+          params.set('ps', String(proxy.scale));
+        }
       }
     }
 
