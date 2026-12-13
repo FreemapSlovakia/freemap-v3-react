@@ -87,6 +87,7 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
       .replaceAll('{z}', z)
       .replaceAll('{x}', x)
       .replaceAll('{y}', y)
+      .replaceAll('{-y}', () => String(2 ** Number(z) - 1 - Number(y)))
       .replaceAll('{bbox-epsg-3857}', () =>
         tileBbox({ x: Number(x), y: Number(y), z: Number(z) }),
       );

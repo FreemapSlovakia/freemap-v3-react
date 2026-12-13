@@ -146,13 +146,9 @@ export function toMaplibreTiles(
   };
 }
 
-// The deepest zoom fetched; one through the network directly, not the
-// protocol, stops at the free zooms, as nothing would send its token.
-const maxzoomOf = (maxNativeZoom: number | undefined, fromZoom?: number) =>
-  Math.min(
-    maxNativeZoom ?? 22,
-    fromZoom === undefined ? Infinity : fromZoom - 1,
-  );
+// The deepest zoom fetched. Premium zooms are the protocol's: a layer that
+// goes to the network directly has none, or a server that doesn't gate them.
+const maxzoomOf = (maxNativeZoom: number | undefined) => maxNativeZoom ?? 22;
 
 /**
  * A layer's premium zooms through the protocol: a premium account's token sent
@@ -217,16 +213,18 @@ function tileLayers(
 
   const tileSize = isHdpi ? 128 : 256 * layerFeatureScale;
 
-  const scheme = def.tms || tms ? 'tms' : 'xyz';
+  const southRows = Boolean(def.tms || tms);
 
-  // A TMS layer counts rows from the south, the coverage and the tile keys of
-  // the credit from the north, so it goes to the network directly.
-  const viaProtocol = scheme === 'xyz';
+  // Through the protocol a template keeps `{-y}`, which it fills itself, so
+  // MapLibre, the coverage and the credit's tile keys count rows from the north.
+  const protocolTemplates = southRows
+    ? tiles.map((t) => t.replaceAll('{y}', '{-y}'))
+    : tiles;
 
   // A catalog map whose server is known to send no CORS, which WebGL needs,
   // through the API's proxy; the rest load natively, not tile by tile in JS.
   const catalogProxy =
-    viaProtocol && def.cors === false
+    def.cors === false
       ? wmsProxyOf({
           type: def.type,
           ...('source' in def &&
@@ -245,37 +243,32 @@ function tileLayers(
   // The renderer and the terrain service name the datasets each tile drew,
   // which the credit lists.
   const attribution =
-    viaProtocol && (serverShading || reportsTileCodes(def))
-      ? inst.type
-      : undefined;
+    serverShading || reportsTileCodes(def) ? inst.type : undefined;
 
   const detail = 'detail' in def ? def.detail : undefined;
 
-  const premium = viaProtocol
-    ? premiumTiles(def.url, premiumFromZoom, options)
-    : undefined;
+  const premium = premiumTiles(def.url, premiumFromZoom, options);
+
+  const viaProtocol = Boolean(attribution || detail || premium || proxy);
 
   const own: RasterLayerSpec = {
     kind: 'raster',
     id: inst.key,
-    tiles:
-      viaProtocol && (attribution || detail || premium || proxy)
-        ? protocolTiles(tiles, {
-            attribution,
-            proxy,
-            // Skipped where the detail covers the tile whole.
-            ...(detail && {
-              coverage: { url: detail.coverageUrl, skip: 'full' },
-            }),
-            premium,
-          })
-        : tiles,
-    scheme,
+    tiles: viaProtocol
+      ? protocolTiles(protocolTemplates, {
+          attribution,
+          proxy,
+          // Skipped where the detail covers the tile whole.
+          ...(detail && {
+            coverage: { url: detail.coverageUrl, skip: 'full' },
+          }),
+          premium,
+        })
+      : tiles,
+    scheme: !viaProtocol && southRows ? 'tms' : 'xyz',
     tileSize,
     minZoom: def.minZoom,
-    maxzoom: viaProtocol
-      ? maxzoomOf(def.maxNativeZoom)
-      : maxzoomOf(def.maxNativeZoom, premiumFromZoom),
+    maxzoom: maxzoomOf(def.maxNativeZoom),
     opacity,
     attribution,
   };
@@ -299,10 +292,12 @@ function tileLayers(
             url: detail.coverageUrl,
             skip: 'none',
             // Not through the own layer's proxy, so not for a proxied one.
-            ...(viaProtocol &&
-              !proxy &&
-              tiles[0] !== undefined && {
-                fallback: { template: tiles[0], maxZoom: own.maxzoom },
+            ...(!proxy &&
+              protocolTemplates[0] !== undefined && {
+                fallback: {
+                  template: protocolTemplates[0],
+                  maxZoom: own.maxzoom,
+                },
               }),
           },
           premium: premiumTiles(

@@ -132,6 +132,32 @@ describe('drawnLayers', () => {
       );
     });
 
+    it('go through the proxy for a TMS catalog map too, rows from the north', () => {
+      const [layer] = drawnLayers(
+        [{ key: 'TMSAB', type: 'TMSAB', setup: {} }],
+        {
+          TMSAB: {
+            origin: 'custom',
+            def: {
+              type: 'TMSAB',
+              layer: 'base',
+              technology: 'tile',
+              url: 'https://tiles.example/{z}/{x}/{-y}.png',
+              cors: false,
+            },
+          },
+        } as unknown as Parameters<typeof drawnLayers>[1],
+        options,
+      );
+
+      expect(layer?.kind === 'raster' && layer.scheme).toBe('xyz');
+
+      expect(params([layer!] as ReturnType<typeof draw>)).toMatchObject({
+        t: 'https://tiles.example/{z}/{x}/{-y}.png',
+        pr: '1',
+      });
+    });
+
     it('are left out if anyone else’s', () => {
       expect(draw('mymap', false)).toEqual([]);
     });
