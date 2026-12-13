@@ -1,3 +1,4 @@
+import type { Bbox } from '@shared/geoutils.js';
 import { MERCATOR_EPSG_CODES, parseWmsXml } from '@shared/wms.js';
 import { bbox } from '@turf/bbox';
 import type {
@@ -9,7 +10,6 @@ import type {
   Polygon,
   Position,
 } from 'geojson';
-import type { LatLngBounds } from 'leaflet';
 import { GeoJSONGeometrySchema } from 'zod-geojson';
 
 /**
@@ -480,24 +480,26 @@ function closestAttribute(el: Element, name: string): string | undefined {
  */
 export function dropOffView(
   info: FeatureCollection,
-  view: LatLngBounds,
+  [w, s, e, n]: Bbox,
 ): FeatureCollection<Geometry | null> {
-  const cx = view.getCenter().lng;
+  const cx = (w + e) / 2;
 
   // A margin of one view on each side.
-  const near = view.pad(1);
+  const dx = e - w;
+
+  const dy = n - s;
 
   const isNear = (geometry: Geometry) => {
     const [west, south, east, north] = bbox(geometry);
 
-    // Leaflet's bounds aren't wrapped to ±180°.
+    // The view isn't wrapped to ±180°.
     const shift = Math.round((cx - (west + east) / 2) / 360) * 360;
 
     return (
-      west + shift <= near.getEast() &&
-      east + shift >= near.getWest() &&
-      south <= near.getNorth() &&
-      north >= near.getSouth()
+      west + shift <= e + dx &&
+      east + shift >= w - dx &&
+      south <= n + dy &&
+      north >= s - dy
     );
   };
 

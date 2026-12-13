@@ -1,5 +1,5 @@
+import type { Bbox } from '@shared/geoutils.js';
 import type { FeatureCollection, Geometry } from 'geojson';
-import { latLngBounds } from 'leaflet';
 import { describe, expect, it } from 'vitest';
 import {
   decodeFeatureInfo,
@@ -13,7 +13,7 @@ describe('dropOffView', () => {
     features: [{ type: 'Feature', geometry, properties: {} }],
   });
 
-  const kept = (geometry: Geometry, view = latLngBounds([48, 17], [49, 18])) =>
+  const kept = (geometry: Geometry, view: Bbox = [17, 48, 18, 49]) =>
     dropOffView(fc(geometry), view).features[0]?.geometry !== null;
 
   it('keeps geometry in or near the view and drops it far off', () => {
@@ -26,10 +26,7 @@ describe('dropOffView', () => {
 
   it('compares across the antimeridian on an unwrapped view', () => {
     expect(
-      kept(
-        { type: 'Point', coordinates: [-175, 0] },
-        latLngBounds([-5, 180], [5, 190]),
-      ),
+      kept({ type: 'Point', coordinates: [-175, 0] }, [180, -5, 190, 5]),
     ).toBe(true);
   });
 });

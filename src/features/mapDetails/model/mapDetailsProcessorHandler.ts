@@ -21,6 +21,7 @@ import {
 } from '@features/search/model/actions.js';
 import { photonToSearchResult } from '@features/search/model/resultUtils.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
+import type { Bbox } from '@shared/geoutils.js';
 import { isAbortError } from '@shared/isAbortError.js';
 import {
   type IsWmsLayerDef,
@@ -33,18 +34,17 @@ import {
   osmApiFeatureId,
 } from '@shared/osmApi.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
-import type { LatLon } from '@shared/types/common.js';
 import type { FeatureId } from '@shared/types/featureId.js';
 import {
   PhotonResponseSchema,
   photonOsmElementType,
   photonReverseUrl,
 } from '@shared/types/photonResult.js';
+import { project, unproject } from '@shared/webMercator.js';
 import { requestWms, wmsBaseUrl, wmsProxyOf } from '@shared/wms.js';
 import { point } from '@turf/helpers';
 import { toWgs84 } from '@turf/projection';
 import type { FeatureCollection } from 'geojson';
-import { CRS, latLng, latLngBounds, point as pixelPoint } from 'leaflet';
 import type { Dispatch } from 'redux';
 import { loadMapDetailsMessages } from '../translations/loadMapDetailsMessages.js';
 import {
@@ -175,17 +175,17 @@ export async function handle(
 
           // A north-up window of the screen's size centered on the point, at
           // the scale drawn there (turned, tilted or on a shifted zoom grid).
-          const project = (at: LatLon) =>
-            CRS.EPSG3857.project(latLng(at.lat, at.lon));
-
           const center = project({ lat, lon });
 
           const at = controller.toPoint({ lat, lon });
 
-          const reach = (dx: number, dy: number) =>
-            center.distanceTo(
-              project(controller.toLatLon({ x: at.x + dx, y: at.y + dy })),
+          const reach = (dx: number, dy: number) => {
+            const p = project(
+              controller.toLatLon({ x: at.x + dx, y: at.y + dy }),
             );
+
+            return Math.hypot(p.x - center.x, p.y - center.y);
+          };
 
           const metersPerPixel = (reach(1, 0) + reach(0, 1)) / 2;
 
@@ -195,14 +195,17 @@ export async function handle(
 
           // What is near the window, not the view: far from a tilted view's
           // center the two part.
-          const bounds = latLngBounds(
-            CRS.EPSG3857.unproject(
-              pixelPoint(center.x - halfWidth, center.y - halfHeight),
-            ),
-            CRS.EPSG3857.unproject(
-              pixelPoint(center.x + halfWidth, center.y + halfHeight),
-            ),
-          );
+          const sw = unproject({
+            x: center.x - halfWidth,
+            y: center.y - halfHeight,
+          });
+
+          const ne = unproject({
+            x: center.x + halfWidth,
+            y: center.y + halfHeight,
+          });
+
+          const bounds: Bbox = [sw.lon, sw.lat, ne.lon, ne.lat];
 
           const url = new URL(
             wmsBaseUrl(def.url, [

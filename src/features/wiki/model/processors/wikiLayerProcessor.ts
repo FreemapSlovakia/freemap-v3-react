@@ -8,9 +8,9 @@ import {
 import { mapRefocus, mapToggleLayer } from '@features/map/model/actions.js';
 import { cancellableDelay } from '@shared/cancelRegister.js';
 import { objectToURLSearchParams } from '@shared/stringUtils.js';
+import { fromWorldPixel, toWorldPixel, type XY } from '@shared/webMercator.js';
 import area from '@turf/area';
 import { bboxPolygon } from '@turf/bbox-polygon';
-import { CRS, Point } from 'leaflet';
 import RBush, { type BBox } from 'rbush';
 import type { Dispatch } from 'redux';
 import z from 'zod';
@@ -220,7 +220,7 @@ async function load(
 
   const PLACEMENTS = [-1, 0, 3, 1, 4, 2, 5, 0, 3, 1, 4, 2, 5];
 
-  type IndexType = BBox & { wikiPoint: WikiPoint; mapPoint: Point };
+  type IndexType = BBox & { wikiPoint: WikiPoint; mapPoint: XY };
 
   const tree = new RBush<IndexType>();
 
@@ -239,10 +239,7 @@ async function load(
     }))
     .map((wikiPoint) => ({
       wikiPoint,
-      mapPoint: CRS.EPSG3857.latLngToPoint(
-        { lat: wikiPoint.lat, lng: wikiPoint.lon },
-        zoom,
-      ),
+      mapPoint: toWorldPixel(wikiPoint, zoom),
     }));
 
   const sparsePoints: WikiPoint[] = [];
@@ -259,7 +256,7 @@ async function load(
       const y =
         mapPoint.y + (i < 0 ? 0 : r * Math.cos((PLACEMENTS[i] * Math.PI) / 3));
 
-      const offsetPoint = new Point(x, y);
+      const offsetPoint = { x, y };
 
       const bbox: IndexType = {
         minX: x - MIN_DISTANCE,
@@ -279,9 +276,7 @@ async function load(
         }
       }
 
-      const latLng = CRS.EPSG3857.pointToLatLng(offsetPoint, zoom);
-
-      sparsePoints.push({ ...wikiPoint, lat: latLng.lat, lon: latLng.lng });
+      sparsePoints.push({ ...wikiPoint, ...fromWorldPixel(offsetPoint, zoom) });
 
       tree.insert(bbox);
 

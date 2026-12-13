@@ -1,4 +1,4 @@
-import { CRS, latLng } from 'leaflet';
+import { toWorldPixel } from '@shared/webMercator.js';
 
 // A map pixel prints at 1/96 in, as the renderer sizes its pages.
 const METRES_PER_PRINTED_PX = 0.0254 / 96;
@@ -20,9 +20,9 @@ export function bboxPixelSize(
   [minLon, minLat, maxLon, maxLat]: Bbox,
   zoom: number,
 ) {
-  const min = CRS.EPSG3857.latLngToPoint(latLng(minLat, minLon), zoom);
+  const min = toWorldPixel({ lat: minLat, lon: minLon }, zoom);
 
-  const max = CRS.EPSG3857.latLngToPoint(latLng(maxLat, maxLon), zoom);
+  const max = toWorldPixel({ lat: maxLat, lon: maxLon }, zoom);
 
   return {
     width: Math.round(max.x - min.x),

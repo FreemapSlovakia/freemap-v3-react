@@ -24,7 +24,7 @@ import { routePlannerSetPickMode } from '@features/routePlanner/model/actions.js
 import { toposcopeSetPickingCenter } from '@features/toposcope/model/actions.js';
 import { viewshedSetPickingViewpoint } from '@features/viewshed/model/actions.js';
 import type { LatLon } from '@shared/types/common.js';
-import { CRS, latLng, point } from 'leaflet';
+import { fromWorldPixel, toWorldPixel } from '@shared/webMercator.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { handleEvent, handleMapKey } from './keyboardHandler.js';
 import { closeTool, selectFeature, setActiveModal } from './store/actions.js';
@@ -51,13 +51,8 @@ beforeAll(() => {
     zoom: () => ZOOM,
     minZoom: () => MIN_ZOOM,
     maxZoom: () => MAX_ZOOM,
-    toPoint: ({ lat, lon }: LatLon) =>
-      CRS.EPSG3857.latLngToPoint(latLng(lat, lon), ZOOM),
-    toLatLon: ({ x, y }: { x: number; y: number }) => {
-      const { lat, lng } = CRS.EPSG3857.pointToLatLng(point(x, y), ZOOM);
-
-      return { lat, lon: lng };
-    },
+    toPoint: (at: LatLon) => toWorldPixel(at, ZOOM),
+    toLatLon: (px: { x: number; y: number }) => fromWorldPixel(px, ZOOM),
   } as unknown as MapController);
 });
 
