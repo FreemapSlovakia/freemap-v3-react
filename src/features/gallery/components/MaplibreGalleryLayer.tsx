@@ -144,7 +144,7 @@ export function MaplibreGalleryLayer({
               'icon-image': WEDGE_IMAGE,
               'icon-rotate': ['get', 'azimuth'],
               'icon-rotation-alignment': 'map',
-              'icon-allow-overlap': true,
+              'icon-overlap': 'cooperative',
               'icon-ignore-placement': true,
             }}
             paint={{ 'icon-opacity': alpha }}
@@ -176,7 +176,9 @@ export function MaplibreGalleryLayer({
               11,
               FULL_RADIUS / MARBLE_RADIUS,
             ],
-            'icon-allow-overlap': true,
+            // Overlapping, but not past the horizon, where MapLibre hides
+            // symbols as the drawn ground ends; `always` would show those.
+            'icon-overlap': 'cooperative',
             'icon-ignore-placement': true,
             'symbol-sort-key': sortKey,
           }}
