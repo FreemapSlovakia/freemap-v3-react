@@ -44,6 +44,21 @@ const sk: DeepPartialWithRequiredObjects<MapSettingsMessages> = {
       <a href="mailto:freemap@freemap.sk">freemap@freemap.sk</a>.
     </>
   ),
+  customMapNoCors: (
+    <>
+      Tento server nedovoľuje iným webom kresliť svoje obrázky (neposiela
+      hlavičky CORS), takže sa mapa nezobrazí. Ak je mapa verejná, napíšte nám
+      na <a href="mailto:freemap@freemap.sk">freemap@freemap.sk</a> a pridáme ju
+      do knižnice máp, ktorá ju zobraziť vie. Server tiež môže požiadavku
+      odmietať: skontrolujte URL a prípadný kľúč v nej.
+    </>
+  ),
+  customMapStatus: (status) =>
+    `Server na vzorový obrázok odpovedal chybou (${status}). Skontrolujte URL alebo či server nevyžaduje kľúč či prihlásenie.`,
+  customMapUnreachable:
+    'Server na vzorový obrázok neodpovedal. Skontrolujte URL alebo to skúste neskôr.',
+  customMapNotFound:
+    'Server nemá obrázky na vzorových miestach tohto výrezu (404). Skontrolujte URL; mapa tiež nemusí pokrývať túto oblasť.',
   modifyCustomMapTitle: (name) => (
     <>
       Upraviť vlastnú mapu <i>{name}</i>

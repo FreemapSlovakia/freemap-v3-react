@@ -39,6 +39,10 @@ export type MapSettingsMessages = {
   installMap: string;
   uninstallMap: string;
   suggestMap: JSX.Element;
+  customMapNoCors: JSX.Element;
+  customMapStatus: (status: number) => string;
+  customMapUnreachable: string;
+  customMapNotFound: string;
   modifyCustomMapTitle: (name: string) => JSX.Element;
   modifyPresetTitle: (name: string) => JSX.Element;
   resetConfirm: string;
