@@ -33,6 +33,24 @@ export type StyleOptions = {
   globe?: boolean;
 };
 
+const HAZE = '#dfe9f2';
+
+/**
+ * Above the horizon of a tilted map, which is otherwise transparent; the haze
+ * fades distant terrain, hiding where the drawn ground ends, and a globe's
+ * atmosphere goes as the zoom nears the ground.
+ */
+const SKY: StyleSpecification['sky'] = {
+  'sky-color': '#88c6fc',
+  'horizon-color': HAZE,
+  'fog-color': HAZE,
+  'sky-horizon-blend': 0.8,
+  'horizon-fog-blend': 0.8,
+  // From three quarters of the way to the horizon, so nearby relief stays crisp.
+  'fog-ground-blend': 0.75,
+  'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 0.8, 6, 0],
+};
+
 /** A terrain model's source; no map's id can take it, as those have no `#`. */
 export const terrainSource = (model: string) => `#terrain/${model}`;
 
@@ -314,5 +332,6 @@ export function buildMapStyle(
     }),
     // Always given, so turning it off is a change the diff applies.
     projection: { type: globe ? 'globe' : 'mercator' },
+    sky: SKY,
   };
 }
