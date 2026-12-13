@@ -43,6 +43,7 @@ import {
   dataViewerMoveVertex,
 } from '../model/actions.js';
 import { setVertexDragPreview } from '../vertexDragPreview.js';
+import { shownVertexValues, VertexValues } from './VertexValues.js';
 
 const SOURCE = 'fm-vertex-handles';
 
@@ -150,6 +151,10 @@ export function MaplibreVertexHandles({
   const dispatch = useDispatch();
 
   const language = useAppSelector((state) => state.l10n.language);
+
+  const features = useAppSelector(
+    (state) => state.trackViewer.trackGeojson?.features,
+  );
 
   const [drag, setDrag] = useState<Drag | null>(null);
 
@@ -688,37 +693,65 @@ export function MaplibreVertexHandles({
     onHover: setHovered,
   });
 
-  // Distances and bearings: on a line's vertex under the pointer or dragged,
-  // and on the next segment while it is drawn.
-  const tooltip = ((): { at: Position; content: ReactNode } | null => {
-    const shown = drag?.kind === 'v' ? drag : hovered ? parseId(hovered) : null;
+  // Distances, bearings and the vertex's own values: on a vertex under the
+  // pointer or dragged, and on the next segment while it is drawn.
+  const shown = drag?.kind === 'v' ? drag : hovered ? parseId(hovered) : null;
 
-    if (shown?.kind === 'v' && shown.i > 0) {
+  const shownVertex = shown?.kind === 'v' ? shown : undefined;
+
+  const vIndex = shownVertex?.index;
+
+  const vPart = shownVertex?.part;
+
+  const vI = shownVertex?.i;
+
+  // Once per vertex, not per drag move: on a long track it reads every channel.
+  const values = useMemo(
+    () =>
+      vIndex === undefined || vPart === undefined || vI === undefined
+        ? []
+        : shownVertexValues(features?.[vIndex], vPart, vI),
+    [features, vIndex, vPart, vI],
+  );
+
+  const tooltip = ((): { at: Position; content: ReactNode } | null => {
+    if (shown?.kind === 'v') {
       const part = parts.find(
         (p) => p.index === shown.index && p.part === shown.part,
       );
 
-      if (part && !part.ring) {
-        const positions = positionsOf(part);
+      const positions = part && positionsOf(part);
 
-        // Gone, as the hovered vertex may be after a delete.
-        if (shown.i >= positions.length) {
-          return null;
+      // Gone, as the hovered vertex may be after a delete.
+      if (part && positions && shown.i < positions.length) {
+        const m =
+          shown.i > 0 && !part.ring
+            ? measure(positions.slice(0, shown.i + 1)).at(-1)!
+            : undefined;
+
+        if (m || values.length) {
+          return {
+            at: positions[shown.i]!,
+            content: (
+              <>
+                {m && (
+                  <Measurement
+                    sum={shown.i > 1 ? m.cumDist : undefined}
+                    segment={m.segDist}
+                    azimuth={m.azimuth}
+                    language={language}
+                  />
+                )}
+
+                <VertexValues
+                  fields={values}
+                  language={language}
+                  bearing={map?.getBearing() ?? 0}
+                />
+              </>
+            ),
+          };
         }
-
-        const m = measure(positions.slice(0, shown.i + 1)).at(-1)!;
-
-        return {
-          at: positions[shown.i]!,
-          content: (
-            <Measurement
-              sum={shown.i > 1 ? m.cumDist : undefined}
-              segment={m.segDist}
-              azimuth={m.azimuth}
-              language={language}
-            />
-          ),
-        };
       }
     }
 
@@ -861,15 +894,15 @@ function Measurement({
   language: string;
 }): ReactElement {
   return (
-    <span>
+    <div>
       {sum !== undefined && (
         <>
-          ∑ {formatDistance(sum, language)}
+          ↦ {formatDistance(sum, language)}
           <br />
         </>
       )}
-      ↔ {formatDistance(segment, language)}
-      <br />∡ {formatAzimuth(azimuth, language)}
-    </span>
+      ↔ {formatDistance(segment, language)} · ∡{' '}
+      {formatAzimuth(azimuth, language)}
+    </div>
   );
 }

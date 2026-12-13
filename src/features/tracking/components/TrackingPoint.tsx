@@ -1,3 +1,4 @@
+import { ElevationIcon } from '@shared/components/ElevationIcon.js';
 import { toLatLng } from '@shared/geoutils.js';
 import type { LeafletMouseEvent } from 'leaflet';
 import { Fragment, type JSX, memo, useCallback } from 'react';
@@ -9,7 +10,6 @@ import {
   FaBatteryQuarter,
   FaBatteryThreeQuarters,
   FaClock,
-  FaLongArrowAltUp,
   FaRegComment,
   FaSignal,
   FaTachometerAlt,
@@ -103,7 +103,7 @@ export function tooltipText(
   const items: [string, IconType, string][] = [];
 
   if (typeof altitude === 'number') {
-    items.push(['alt', FaLongArrowAltUp, `${nf.format(altitude)} m`]);
+    items.push(['alt', ElevationIcon, `${nf.format(altitude)} m`]);
   }
 
   if (typeof speed === 'number') {

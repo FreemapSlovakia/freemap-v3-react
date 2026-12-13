@@ -420,7 +420,7 @@ export function VertexHandles({
         <span>
           {vertices.length > 1 && (
             <>
-              ∑ {formatDistance(sum, language)}
+              ↦ {formatDistance(sum, language)}
               <br />
             </>
           )}
@@ -628,7 +628,7 @@ export function VertexHandles({
                 <span>
                   {i > 1 && (
                     <>
-                      ∑ {formatDistance(m.cumDist, language)}
+                      ↦ {formatDistance(m.cumDist, language)}
                       <br />
                     </>
                   )}

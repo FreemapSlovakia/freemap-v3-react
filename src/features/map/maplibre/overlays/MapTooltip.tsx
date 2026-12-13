@@ -1,6 +1,13 @@
 import { Marker } from '@vis.gl/react-maplibre';
 import clsx from 'clsx';
-import { type ReactElement, type ReactNode, useEffect, useRef } from 'react';
+import {
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import styles from './MapTooltip.module.css';
 
 type Props = {
@@ -65,14 +72,50 @@ export function MapTooltip({
     };
   }, [interactive, onClick]);
 
+  // Centered by whole pixels: a `bottom` anchor's -50% lands the text on half
+  // pixels, which the browser blurs.
+  const [size, setSize] = useState<{ width: number; height: number }>();
+
+  useLayoutEffect(() => {
+    const element = ref.current;
+
+    if (!element) {
+      return;
+    }
+
+    // Not while the marker is still detached, where it measures 0 × 0; the
+    // observer reports it once attached.
+    const measure = () => {
+      if (element.isConnected && element.offsetWidth) {
+        setSize({ width: element.offsetWidth, height: element.offsetHeight });
+      }
+    };
+
+    measure();
+
+    const observer = new ResizeObserver(measure);
+
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <Marker
       longitude={lon}
       latitude={lat}
-      anchor="bottom"
-      offset={[0, -above - 6]}
+      anchor="top-left"
+      offset={[
+        -Math.round((size?.width ?? 0) / 2),
+        -(size?.height ?? 0) - above - 6,
+      ]}
       // Over the pins, which take 1.
-      style={{ pointerEvents: interactive ? 'auto' : 'none', zIndex: 2 }}
+      style={{
+        pointerEvents: interactive ? 'auto' : 'none',
+        zIndex: 2,
+        // Explicit: the marker doesn't unset a key that goes `undefined`.
+        visibility: size ? 'visible' : 'hidden',
+      }}
     >
       <div
         ref={ref}
