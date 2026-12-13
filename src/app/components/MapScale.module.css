@@ -1,0 +1,12 @@
+/* As Leaflet's scale line. */
+.line {
+  border: 2px solid #777;
+  border-top: none;
+  line-height: 1.1;
+  padding: 2px 5px 1px;
+  white-space: nowrap;
+  box-sizing: border-box;
+  background: rgb(255 255 255 / 0.8);
+  color: #333;
+  text-shadow: 1px 1px #fff;
+}
