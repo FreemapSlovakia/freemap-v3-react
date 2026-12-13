@@ -12,6 +12,7 @@ import MaplibreDataViewerResult from '@features/dataViewer/components/MaplibreDa
 import { MaplibreElevationChartActivePoint } from '@features/elevationChart/components/MaplibreElevationChartActivePoint.js';
 import { MaplibreEventsLayer } from '@features/events/components/MaplibreEventsLayer.js';
 import { MaplibreGalleryLayer } from '@features/gallery/components/MaplibreGalleryLayer.js';
+import { MaplibreGalleryResult } from '@features/gallery/components/MaplibreGalleryResult.js';
 import MaplibreGpsRecorderResult from '@features/gpsRecorder/components/MaplibreGpsRecorderResult.js';
 import { MaplibreLocationResult } from '@features/location/components/MaplibreLocationResult.js';
 import { MaplibreMapAreaSelectionResult } from '@features/mapArea/components/MaplibreMapAreaSelectionResult.js';
@@ -174,6 +175,9 @@ export function MaplibreOverlays(): ReactElement {
 
       {/* Outside the results, as in Leaflet: the features opacity fades it. */}
       <MaplibreLocationResult />
+
+      {/* Outside the results too, as in Leaflet. */}
+      <MaplibreGalleryResult />
     </>
   );
 }
