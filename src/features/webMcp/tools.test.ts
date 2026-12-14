@@ -12,6 +12,9 @@ import { describe, expect, it, vi } from 'vitest';
 let terrain = ([, lon]: [number, number]) =>
   Math.round(lon * 111320 * Math.cos(0.85)) % 100000;
 
+// The MapLibre map, the one that turns, tilts and draws in 3D.
+vi.mock('@features/map/mapEngine.js', () => ({ mapEngine: 'maplibre' }));
+
 vi.mock('@shared/elevation.js', () => ({
   fetchElevations: async (pts: [number, number][]) =>
     pts.map((p) => terrain(p)),
@@ -199,6 +202,30 @@ describe('map tools', () => {
     expect(layers.find((l: { code: string }) => l.code === 'X')).toMatchObject({
       kind: 'base',
     });
+  });
+
+  it('sets the 3D model by its name and needs something to set', async () => {
+    const { store, dispatched } = fakeStore(state);
+
+    const tool = mapTools.find((t) => t.name === 'set-map-3d')!;
+
+    await tool.execute(
+      { model: 'surface-over-terrain', exaggeration: 2 },
+      ctx(store),
+    );
+
+    expect(dispatched).toEqual([
+      {
+        type: 'MAP_SET_LOCAL_PREFS',
+        payload: {
+          terrain3dModel: 'dsm-dtm',
+          terrain3dExaggeration: 2,
+          globe: undefined,
+        },
+      },
+    ]);
+
+    expect(await tool.execute({}, ctx(store))).toMatchObject({ isError: true });
   });
 
   it('turns off the overlays and overlay presets on, and refuses an unknown code', async () => {
