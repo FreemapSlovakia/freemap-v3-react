@@ -101,7 +101,7 @@ export function wikiFeatures(
   };
 }
 
-export function MaplibreWikiLayer(): ReactElement | null {
+export function WikiLayer(): ReactElement | null {
   const map = useMap().current?.getMap();
 
   const points = useAppSelector((state) => state.wiki.points);

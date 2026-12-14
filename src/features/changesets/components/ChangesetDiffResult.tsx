@@ -120,7 +120,7 @@ const isDeleted: ExpressionSpecification = [
   false,
 ];
 
-export default function MaplibreChangesetDiffResult(): ReactElement | null {
+export default function ChangesetDiffResult(): ReactElement | null {
   const diff = useAppSelector(
     (state) => state.changesetInspector.inspected?.diff,
   );

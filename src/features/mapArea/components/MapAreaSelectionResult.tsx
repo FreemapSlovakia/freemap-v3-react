@@ -49,7 +49,7 @@ const SIDES: [lon: 0 | 2 | null, lat: 1 | 3 | null, horizontal: boolean][] = [
 ];
 
 /** The selected area's box and its handles. */
-export function MaplibreMapAreaSelectionResult(): ReactElement | null {
+export function MapAreaSelectionResult(): ReactElement | null {
   const dispatch = useDispatch();
 
   const bbox = useAppSelector((state) => state.mapArea.selecting);

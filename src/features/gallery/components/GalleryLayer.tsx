@@ -37,7 +37,7 @@ const FULL_RADIUS = 4;
 const LOW_ZOOM_SCALE = 0.75;
 
 /** The photos layer (`I`) on the MapLibre map, from the API's vector tiles. */
-export function MaplibreGalleryLayer({
+export function GalleryLayer({
   opacity,
 }: {
   opacity: number;

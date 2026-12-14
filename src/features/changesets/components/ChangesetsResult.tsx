@@ -88,7 +88,7 @@ export function changesetFeatures(
   };
 }
 
-export function MaplibreChangesetsResult(): ReactElement | null {
+export function ChangesetsResult(): ReactElement | null {
   const changesets = useAppSelector((state) => state.changesets.changesets);
 
   const days = useAppSelector((state) => state.changesets.days);

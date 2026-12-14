@@ -14,9 +14,9 @@ import {
   LOCATION_COLOR,
 } from '../locationLook.js';
 import { locationFeatures } from '../model/locationFeatures.js';
-import { MaplibreBearingLine } from './MaplibreBearingLine.js';
+import { BearingLine } from './BearingLine.js';
 
-export function MaplibreLocationResult(): ReactElement | null {
+export function LocationResult(): ReactElement | null {
   const map = useMap().current?.getMap();
 
   const gpsLocation = useAppSelector((state) => state.location.location);
@@ -134,7 +134,7 @@ export function MaplibreLocationResult(): ReactElement | null {
       </Source>
 
       {showBearingLine && (
-        <MaplibreBearingLine position={gpsLocation} opacity={opacity} />
+        <BearingLine position={gpsLocation} opacity={opacity} />
       )}
     </>
   );

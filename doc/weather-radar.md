@@ -18,7 +18,7 @@ That rests on one thing which is easy to break:
 
 > **Both feeds authenticate by `Referer`, and the app is served with
 > `Referrer-Policy: no-referrer`.** Every request therefore has to set its own
-> `referrerPolicy` — each frame's tiles in `MaplibreRadarLayer`, and the status fetch in the
+> `referrerPolicy` — each frame's tiles in `RadarLayer`, and the status fetch in the
 > processor. A per-request policy overrides the document's;
 > `strict-origin-when-cross-origin` sends the origin and no path, which is what
 > the server matches on. Drop either and the layer dies with a 401 that looks
@@ -163,7 +163,7 @@ already on screen stay usable and the next tick retries.
 
 ## Rendering
 
-`MaplibreRadarLayer` keeps a pool of frames, each a raster source of its own in
+`RadarLayer` keeps a pool of frames, each a raster source of its own in
 the map style (`drawnLayers`, fed by `radarPool.ts`), the shown one at the
 layer's opacity and the rest at 0. A step swaps two opacities with
 `setPaintProperty` rather than rebuilding the style, so it never blinks through
@@ -205,10 +205,10 @@ Below a feed's band nothing is drawn, and the frame counts as settled at once,
 so playback doesn't stall on it. The registry's `maxNativeZoom: 9` is only what
 it advertises to the offline export and the layer table.
 
-Playback lives in `useRadarPlayback`, called from `MaplibreRadarLayer` rather
+Playback lives in `useRadarPlayback`, called from `RadarLayer` rather
 than from the toolbar, so the animation is tied to the layer that shows it and
 not to a menu that can be hidden. It paces itself off **whether the frame has
-finished trying**, not off a bare timer: `MaplibreRadarLayer` keeps the set of
+finished trying**, not off a bare timer: `RadarLayer` keeps the set of
 resolved frames and the dwell starts when the selected one is in it. Stepping on a timer
 alone let the index race ahead of the picture on a first pass — every second or
 third frame appearing, which reads as a stutter — because a frame is revealed

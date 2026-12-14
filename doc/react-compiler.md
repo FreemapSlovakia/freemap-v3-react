@@ -45,7 +45,7 @@ found in this codebase:
 
 **A value read during render from a source the compiler cannot see gets frozen.**
 The live MapLibre map, DOM measurements, `document`/`window` properties,
-module-level mutable variables. `MaplibreBearingLine` measures in screen pixels
+module-level mutable variables. `BearingLine` measures in screen pixels
 off the live map, so it opts out. Worst case was `Panorama`, which
 called `getPanoramaRenderData()` — a bare call with no reactive input, which the
 compiler cached against the memo-cache _sentinel_, i.e. once per mount — so the

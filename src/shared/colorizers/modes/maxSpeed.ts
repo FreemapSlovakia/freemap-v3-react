@@ -1,5 +1,5 @@
 import { clamp } from '@shared/mathUtils.js';
-import { formatScaleNumber, type HotlinePalette } from '../colorize.js';
+import { type ColorPalette, formatScaleNumber } from '../colorize.js';
 import { scalarSpanColorizer } from './pathDetail.js';
 
 /** What GraphHopper reports for no limit at all, such as an unrestricted Autobahn. */
@@ -26,7 +26,7 @@ export function maxSpeedAt(t: number): number {
 }
 
 // Calm to fast; the two stops at `RAMP_END` make the step to no limit hard.
-const palette: HotlinePalette = [
+const palette: ColorPalette = [
   { r: 59, g: 125, b: 216, t: maxSpeedColorAt(0) },
   { r: 39, g: 174, b: 96, t: maxSpeedColorAt(30) },
   { r: 241, g: 196, b: 15, t: maxSpeedColorAt(60) },

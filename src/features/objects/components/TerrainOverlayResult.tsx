@@ -13,7 +13,7 @@ const SOURCE = 'fm-terrain-overlay';
 
 const ignoreClick = () => {};
 
-export function MaplibreTerrainOverlayResult(): ReactElement | null {
+export function TerrainOverlayResult(): ReactElement | null {
   const coordinates = useAppSelector(
     (state) => state.objects.route?.coordinates,
   );

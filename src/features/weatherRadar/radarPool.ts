@@ -17,7 +17,7 @@ let pool = EMPTY;
 const listeners = new Set<() => void>();
 
 /**
- * `MaplibreRadarLayer`'s frames, for the map style to draw. `quietly` where the
+ * `RadarLayer`'s frames, for the map style to draw. `quietly` where the
  * map already shows the change, so the style isn't rebuilt for it.
  */
 export function setRadarPool(frames: RadarPoolFrame[], quietly = false): void {

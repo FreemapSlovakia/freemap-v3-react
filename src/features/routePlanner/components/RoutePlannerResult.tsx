@@ -157,7 +157,7 @@ function HoverSpot(): ReactElement | null {
 }
 
 /** The route as drawn and its points. */
-export function MaplibreRoutePlannerResult(): ReactElement {
+export function RoutePlannerResult(): ReactElement {
   const rpm = useRoutePlannerMessages();
 
   const dispatch = useDispatch();

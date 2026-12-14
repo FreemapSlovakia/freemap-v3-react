@@ -141,7 +141,7 @@ function measure(vertices: Position[]) {
  * the map, so a long track's thousands of vertices cost nothing as handles; a
  * midpoint only where its segment is long enough on screen to grab.
  */
-export function MaplibreVertexHandles({
+export function VertexHandles({
   parts,
 }: {
   parts: EditedPart[];

@@ -24,7 +24,7 @@ import {
   projectOnProfile,
 } from '../profilePoint.js';
 import { targetLineWidth } from '../targetLineWidth.js';
-import styles from './MaplibreElevationChartActivePoint.module.css';
+import styles from './ElevationChartActivePoint.module.css';
 
 // How near the line the pointer must come, and the shortest move along it
 // worth a readout.
@@ -113,7 +113,7 @@ function useProfileHover() {
   }, [map, picking, points, dispatch]);
 }
 
-export function MaplibreElevationChartActivePoint(): ReactElement {
+export function ElevationChartActivePoint(): ReactElement {
   useProfileHover();
 
   const m = useMessages();

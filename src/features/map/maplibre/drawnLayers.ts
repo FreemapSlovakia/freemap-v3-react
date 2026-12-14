@@ -117,7 +117,7 @@ export type RasterOptions = {
   premium?: boolean;
   /** What a premium zoom's tile says to anyone else. */
   premiumOnlyText?: string;
-  /** The radar frames built, each its own source; see `MaplibreRadarLayer`. */
+  /** The radar frames built, each its own source; see `RadarLayer`. */
   radarFrames?: RadarPoolFrame[];
 };
 

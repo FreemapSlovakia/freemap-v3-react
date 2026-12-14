@@ -53,7 +53,7 @@ viewshed can wait behind a panorama and says so.
 ## A layer, not a tool
 
 The overlay is in the layer registry (`v`, `technology: 'viewshed'`) and reaches
-the map through `drawnLayers` like any other; `MaplibreViewshedLayer` adds the
+the map through `drawnLayers` like any other; `ViewshedLayer` adds the
 rings and the eye. What it is _of_ lives in the
 feature's own slices, the way the weather radar's does:
 

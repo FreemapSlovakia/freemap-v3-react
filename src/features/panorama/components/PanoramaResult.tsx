@@ -84,7 +84,7 @@ const line = (from: LatLon, to: LatLon): Feature<LineString> => ({
   },
 });
 
-export default function MaplibrePanoramaResult(): ReactElement | null {
+export default function PanoramaResult(): ReactElement | null {
   const dispatch = useDispatch();
 
   const viewpoint = useAppSelector((state) => state.panorama.viewpoint);

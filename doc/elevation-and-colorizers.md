@@ -86,7 +86,7 @@ real geometry, and is never serialized:
   what a saved map stores (see `savedRoute.ts`), so a route opened offline has a full
   profile and still follows the live smoothing preferences.
 
-Consumers read `renderTrackGeojson ?? trackGeojson` (`MaplibreOverlays.tsx`,
+Consumers read `renderTrackGeojson ?? trackGeojson` (`Overlays.tsx`,
 `DataViewerDetails.tsx`). The chart path awaits `buildLines` for its line first.
 
 ### Bridges and tunnels — `src/features/routePlanner/model/structureElevation.ts`
@@ -470,7 +470,7 @@ comparing before changing either.
 
 A **marked stretch** (`elevationChart.range`, metres along the profile) lives in the store
 rather than in the panel, because the map draws it too
-(`MaplibreElevationChartActivePoint.tsx`) and `elevation-chart-range=` carries it. While an edge is
+(`ElevationChartActivePoint.tsx`) and `elevation-chart-range=` carries it. While an edge is
 being dragged the panel holds a _draft_ instead and commits on release: the committed one
 rewrites the URL, which is not a thing to do once per pointer move. One anchor ref serves
 both gestures — creating anchors where the drag started, dragging an edge anchors the other
@@ -802,7 +802,7 @@ scalar span modes `averageSpeed`, `curvature`, `maxSpeed`);
   interpolated, as heading wraps at north and a category has nothing in between. Each
   stop records the line it came from, so a target of several lines is read by that
   line's own scale, at the same power-of-two level its stops were smoothed at.
-- `colorizeByValues` (`colorize.ts`) maps values to a Hotline palette and flags missing
+- `colorizeByValues` (`colorize.ts`) maps values to a color palette and flags missing
   values as gaps on `ColorizedPoint`; `splitOnGaps`/`noDataRuns` split a feature's points
   into gap-free runs so the drawn line (`colorizedRuns`, a `line-gradient` per run) breaks
   at gaps.

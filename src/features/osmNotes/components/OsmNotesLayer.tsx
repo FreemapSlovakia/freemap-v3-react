@@ -62,7 +62,7 @@ export function osmNoteFeatures(
   };
 }
 
-export function MaplibreOsmNotesLayer(): ReactElement {
+export function OsmNotesLayer(): ReactElement {
   const shown = useAppSelector(shownOsmNotesSelector);
 
   const selectedId = useAppSelector((state) => state.osmNotes.selected?.id);

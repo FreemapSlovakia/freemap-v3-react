@@ -54,7 +54,7 @@ type Props = {
  * While transforming is armed, an invisible copy of the feature over the rest, dragged to move, turn or resize
  * it about its centre, as `op` says, its outcome outlined while dragged.
  */
-export function MaplibreFeatureMover({
+export function FeatureMover({
   index,
   feature,
   weight: rawWeight,

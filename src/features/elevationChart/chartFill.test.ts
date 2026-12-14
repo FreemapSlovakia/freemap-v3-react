@@ -1,4 +1,4 @@
-import type { Colorizer, HotlinePalette } from '@shared/colorizers/colorize.js';
+import type { Colorizer, ColorPalette } from '@shared/colorizers/colorize.js';
 import { NO_DATA_COLOR } from '@shared/colorizers/colorize.js';
 import { describe, expect, it } from 'vitest';
 import { buildFillStops } from './chartFill.js';
@@ -6,7 +6,7 @@ import type { ColorizedAtDistance } from './hooks/useChartColorize.js';
 
 // Black at one end, white at the other, so a palette position reads back as a
 // grey level and an expectation says which colour without arithmetic.
-const palette: HotlinePalette = [
+const palette: ColorPalette = [
   { r: 0, g: 0, b: 0, t: 0 },
   { r: 255, g: 255, b: 255, t: 1 },
 ];

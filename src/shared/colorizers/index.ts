@@ -100,4 +100,4 @@ export function colorizerNeedsElevation(mode: ColorizingMode): boolean {
   return Boolean(colorizers[mode].needsElevation);
 }
 
-export type { ColorizedPoint, Colorizer, HotlinePalette } from './colorize.js';
+export type { ColorizedPoint, Colorizer, ColorPalette } from './colorize.js';

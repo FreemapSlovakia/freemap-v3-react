@@ -22,7 +22,7 @@ type Props = {
 };
 
 /** Armed from an end vertex, the ends of the other lines, one to be clicked. */
-export function MaplibreJoinEnds({ ends, onEnd }: Props): ReactElement {
+export function JoinEnds({ ends, onEnd }: Props): ReactElement {
   const data = useMemo(
     (): FeatureCollection<Point, { id: string }> => ({
       type: 'FeatureCollection',

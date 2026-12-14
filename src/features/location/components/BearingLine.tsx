@@ -13,10 +13,7 @@ type Props = {
  * `BearingLineHud` on the MapLibre map, measured on every frame of a move:
  * MapLibre reports each frame's view as it draws it, zooms included.
  */
-export function MaplibreBearingLine({
-  position,
-  opacity,
-}: Props): ReactElement | null {
+export function BearingLine({ position, opacity }: Props): ReactElement | null {
   // Measures off the live map, which the React Compiler cannot see change.
   'use no memo';
 

@@ -2,7 +2,7 @@ import { gpx } from '@tmcw/togeojson';
 import type { Feature, LineString } from 'geojson';
 import { describe, expect, it } from 'vitest';
 import {
-  type HotlinePalette,
+  type ColorPalette,
   NO_DATA_COLOR,
   PATH_DETAILS_PROP,
   paletteColorAt,
@@ -581,7 +581,7 @@ describe('scalar span modes', () => {
 });
 
 describe('paletteColorAt', () => {
-  const palette: HotlinePalette = [
+  const palette: ColorPalette = [
     { r: 0, g: 0, b: 0, t: 0 },
     { r: 255, g: 0, b: 0, t: 0.5 },
     { r: 255, g: 255, b: 255, t: 1 },
@@ -608,7 +608,7 @@ describe('paletteColorAt', () => {
   });
 
   it('takes the later of two stops at one position, which is how a palette steps', () => {
-    const stepped: HotlinePalette = [
+    const stepped: ColorPalette = [
       { r: 0, g: 0, b: 0, t: 0 },
       { r: 0, g: 0, b: 0, t: 0.5 },
       { r: 255, g: 255, b: 255, t: 0.5 },

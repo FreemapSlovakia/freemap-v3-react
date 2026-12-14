@@ -6,7 +6,7 @@ import {
   type CategoryShare,
   type ColorizedPoint,
   type Colorizer,
-  type HotlinePalette,
+  type ColorPalette,
   type PathDetailSpan,
   readPathDetails,
   rgbCss,
@@ -158,7 +158,7 @@ export function categoricalColorizer(spec: CategoricalSpec): Colorizer {
 
   // Each category sits exactly on a palette stop, so a point drawn at its own
   // `t` comes out as that color rather than a blend of the two around it.
-  const palette: HotlinePalette = categories.map(({ color }, i) => ({
+  const palette: ColorPalette = categories.map(({ color }, i) => ({
     r: color[0],
     g: color[1],
     b: color[2],
@@ -316,7 +316,7 @@ export function categoricalColorizer(spec: CategoricalSpec): Colorizer {
 type ScalarSpanSpec = {
   /** The numeric path detail it reads, as GraphHopper names it. */
   detail: string;
-  palette: HotlinePalette;
+  palette: ColorPalette;
 } & (
   | {
       /** Each line runs from its own min to its max, labelled in this unit. */

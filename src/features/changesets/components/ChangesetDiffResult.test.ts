@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DiffElement } from '../model/changesetDiff.js';
-import { changesetDiffFeatures } from './MaplibreChangesetDiffResult.js';
+import { changesetDiffFeatures } from './ChangesetDiffResult.js';
 
 const version = (coords: [number, number][], tags = {}) => ({
   version: 1,

@@ -60,7 +60,7 @@ const isLine: ExpressionSpecification = ['==', ['geometry-type'], 'LineString'];
 const isDot: ExpressionSpecification = ['==', ['get', 'kind'], 'dot'];
 
 /** The tracked devices' tracks. */
-export function MaplibreTrackingResult(): ReactElement | null {
+export function TrackingResult(): ReactElement | null {
   const dispatch = useDispatch();
 
   const store = useStore<RootState>();

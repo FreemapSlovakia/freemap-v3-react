@@ -55,7 +55,7 @@ type Props = {
 /**
  * How far away what the map is looking at is, and which way to walk to reach
  * it: a crosshair in the middle of the screen, a dotted line to the located
- * position, and the distance and bearing along it. `MaplibreBearingLine`
+ * position, and the distance and bearing along it. `BearingLine`
  * measures the points.
  *
  * The bearing is measured at the fix, pointing at the crosshair — the heading

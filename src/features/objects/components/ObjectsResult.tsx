@@ -12,7 +12,7 @@ import { type ReactElement, useCallback, useMemo } from 'react';
 import { useDispatch } from 'react-redux';
 import { objectFeatures } from '../model/objectFeatures.js';
 
-export function MaplibreObjectsResult(): ReactElement | null {
+export function ObjectsResult(): ReactElement | null {
   const m = useMessages();
 
   const dispatch = useDispatch();

@@ -804,7 +804,7 @@ else's business. The wedge is a `divIcon` marker drawn pointing north
 and turned by mutating one transform, so a pan rewrites nothing else — the same
 construction as the located heading beam.
 
-**Everything `MaplibrePanoramaResult` draws is inked in `panoramaSettings.groundColor`**
+**Everything `PanoramaResult` draws is inked in `panoramaSettings.groundColor`**
 — the eye, the faded eye, the wedge, the sight lines and the marks they end at.
 That is what tells them from the located heading beam, and from another
 terrain overlay's own marks (the viewshed's follow its overlay colour the same

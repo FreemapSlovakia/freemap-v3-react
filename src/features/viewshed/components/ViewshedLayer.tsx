@@ -23,7 +23,7 @@ const GHOST_OPACITY = 0.45;
  * The viewshed's rings and eye; the image itself is among the maps
  * (`drawnLayers`).
  */
-export function MaplibreViewshedLayer(): ReactElement | null {
+export function ViewshedLayer(): ReactElement | null {
   const dispatch = useDispatch();
 
   const viewpoint = useAppSelector((state) => state.viewshed.viewpoint);

@@ -100,10 +100,10 @@ const isEuSite = document.documentElement.dataset['site'] === 'eu';
 
 const fmLogo = isEuSite ? fmLogoEu : fmLogoSk;
 
-const maplibreMapFactory = () =>
+const mapViewFactory = () =>
   import(
     /* webpackChunkName: "maplibre-map" */
-    '@features/map/maplibre/MaplibreMap.js'
+    '@features/map/maplibre/MapView.js'
   );
 
 const objectsMenuFactory = () =>
@@ -1315,7 +1315,7 @@ export function Main(): ReactElement {
         )}
 
         <div onClickCapture={handleMapWrapperClick}>
-          <AsyncComponent factory={maplibreMapFactory} />
+          <AsyncComponent factory={mapViewFactory} />
         </div>
       </div>
 

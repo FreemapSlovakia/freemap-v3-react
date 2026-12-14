@@ -2,7 +2,7 @@ import type { Feature, FeatureCollection, LineString } from 'geojson';
 import type { ExpressionSpecification } from 'maplibre-gl';
 import {
   type ColorizedPoint,
-  type HotlinePalette,
+  type ColorPalette,
   noDataRuns,
   paletteColorAt,
   rgbCss,
@@ -46,7 +46,7 @@ function projectedLength(a: ColorizedPoint, b: ColorizedPoint): number {
  */
 export function colorizedRuns(
   lines: ColorizedPoint[][],
-  palette: HotlinePalette,
+  palette: ColorPalette,
 ): {
   runs: ColorizedRun[];
   noData: FeatureCollection<LineString, { index: number }>;

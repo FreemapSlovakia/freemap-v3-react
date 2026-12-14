@@ -64,7 +64,7 @@ export function eventFeatures(
   };
 }
 
-export function MaplibreEventsLayer(): ReactElement | null {
+export function EventsLayer(): ReactElement | null {
   const list = useAppSelector((state) => state.events.list);
 
   const selected = useAppSelector((state) => state.events.selected);

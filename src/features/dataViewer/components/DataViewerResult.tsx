@@ -72,9 +72,9 @@ import {
 import { featureCategoryColors } from '../propertyColorize.js';
 import { lineParts } from '../trackLineParts.js';
 import { trackLineFeatures } from '../trackSelection.js';
-import { MaplibreFeatureMover } from './MaplibreFeatureMover.js';
-import { MaplibreJoinEnds } from './MaplibreJoinEnds.js';
-import { MaplibreVertexHandles } from './MaplibreVertexHandles.js';
+import { FeatureMover } from './FeatureMover.js';
+import { JoinEnds } from './JoinEnds.js';
+import { VertexHandles } from './VertexHandles.js';
 
 const SOURCE = DATA_VIEWER_SOURCE;
 
@@ -113,7 +113,7 @@ const isColorized: ExpressionSpecification = [
   false,
 ];
 
-export default function MaplibreDataViewerResult({
+export default function DataViewerResult({
   trackGeojson,
 }: {
   trackGeojson: FeatureCollection;
@@ -674,7 +674,7 @@ export default function MaplibreDataViewerResult({
         />
       </Source>
 
-      <MaplibreVertexHandles parts={editedParts} />
+      <VertexHandles parts={editedParts} />
 
       {dragData && (
         <Source id={DRAG_SOURCE} type="geojson" data={dragData}>
@@ -723,14 +723,14 @@ export default function MaplibreDataViewerResult({
       )}
 
       {join.ends.length > 0 && (
-        <MaplibreJoinEnds ends={join.ends} onEnd={join.handleEnd} />
+        <JoinEnds ends={join.ends} onEnd={join.handleEnd} />
       )}
 
       {transforming &&
         transformed &&
         selectedIndex !== undefined &&
         !window.fmEmbedded && (
-          <MaplibreFeatureMover
+          <FeatureMover
             index={selectedIndex}
             feature={transformed}
             weight={

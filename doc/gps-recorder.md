@@ -443,7 +443,7 @@ asks for a reconcile — which, mid-recording, changes nothing, because the foll
 flag still says there is something to follow.
 
 Two more things follow the recording rather than the toolbar, and so live in
-`MaplibreGpsRecorderResult` — which `MaplibreOverlays` mounts whenever there are fixes **or** a
+`GpsRecorderResult` — which `Overlays` mounts whenever there are fixes **or** a
 recording in progress: the position feed (`useRecorderLocationFeed`) and the
 screen wake lock (`useRecorderWakeLock`). The second half of that gate is the
 wake lock's: it belongs to the ride, and a screen that blanks between pressing
@@ -885,7 +885,7 @@ blocked from saying otherwise. Releasing hands back mid-pause and reclaims on
 resume.
 
 Where the recording has _reached_ is a separate claim from where the user is, so
-`MaplibreGpsRecorderResult` marks the newest fix as the track's head regardless of
+`GpsRecorderResult` marks the newest fix as the track's head regardless of
 locating — and the track and its head open the tool when clicked, as a loaded
 track opens the import tool.
 

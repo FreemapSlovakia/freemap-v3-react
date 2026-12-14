@@ -12,7 +12,7 @@ const ICON = <FaCloudSun />;
 
 const ignoreClick = () => {};
 
-export function MaplibreWeatherResult(): ReactElement | null {
+export function WeatherResult(): ReactElement | null {
   const id = useAppSelector((state) =>
     state.main.selection?.type === 'weather' ? state.main.selection.id : null,
   );

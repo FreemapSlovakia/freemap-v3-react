@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Changeset } from '../model/actions.js';
-import {
-  changesetFeatures,
-  changesetOpacity,
-} from './MaplibreChangesetsResult.js';
+import { changesetFeatures, changesetOpacity } from './ChangesetsResult.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 

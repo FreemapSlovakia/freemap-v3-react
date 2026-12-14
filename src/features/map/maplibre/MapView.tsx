@@ -1,4 +1,4 @@
-import { GALLERY_TILES_URL } from '@features/gallery/components/MaplibreGalleryLayer.js';
+import { GALLERY_TILES_URL } from '@features/gallery/components/GalleryLayer.js';
 import { isCompassTurning } from './overlays/dragState.js';
 import '@app/maplibreWorker.js';
 import type { RootState } from '@app/store/store.js';
@@ -55,7 +55,7 @@ import { drawnLayers, type RasterLayerSpec } from './drawnLayers.js';
 import { maplibreController, viewBounds } from './maplibreController.js';
 import { buildMapStyle } from './mapStyle.js';
 import { keepOverlays } from './overlays/keepOverlays.js';
-import { MaplibreOverlays } from './overlays/MaplibreOverlays.js';
+import { Overlays } from './overlays/Overlays.js';
 import { attachSteppedWheelZoom } from './steppedWheelZoom.js';
 import { useVectorStyles } from './useVectorStyles.js';
 import { drawnTileKeys, polygonsOverlap, tileKeysInView } from './viewTiles.js';
@@ -187,7 +187,7 @@ function offsetNow(store: Store<RootState>): number {
 }
 
 /** The map, drawn by MapLibre. */
-export default function MaplibreMap(): ReactElement {
+export default function MapView(): ReactElement {
   const ref = useRef<MapRef>(null);
 
   const dispatch = useDispatch();
@@ -870,7 +870,7 @@ export default function MaplibreMap(): ReactElement {
       onRender={handleRender}
       onResize={handleViewport}
     >
-      <MaplibreOverlays />
+      <Overlays />
     </MaplibreGlMap>
   );
 }

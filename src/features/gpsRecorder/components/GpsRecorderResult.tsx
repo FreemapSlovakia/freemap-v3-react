@@ -25,7 +25,7 @@ const SOURCE = 'fm-gps-recorder';
  * fix marked as its head; and the position feed and the screen wake lock a
  * recording brings.
  */
-export default function MaplibreGpsRecorderResult(): ReactElement | null {
+export default function GpsRecorderResult(): ReactElement | null {
   const dispatch = useDispatch();
 
   useRecorderLocationFeed();

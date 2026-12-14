@@ -103,7 +103,7 @@ export function span(
   return max > min ? { min, max } : null;
 }
 
-export type HotlinePalette = Array<{
+export type ColorPalette = Array<{
   r: number;
   g: number;
   b: number;
@@ -146,7 +146,7 @@ export function availableColorizer(
  * between the stops it falls between. Stops are in ascending `t`.
  */
 export function paletteColorAt(
-  palette: HotlinePalette,
+  palette: ColorPalette,
   t: number,
 ): [r: number, g: number, b: number] {
   const first = palette[0];
@@ -419,7 +419,7 @@ export interface ColorizeOptions {
 }
 
 export interface Colorizer {
-  palette: HotlinePalette;
+  palette: ColorPalette;
   isAvailable?: (features: Feature<LineString>[]) => boolean;
   compute: (
     features: Feature<LineString>[],

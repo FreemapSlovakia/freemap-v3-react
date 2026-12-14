@@ -56,7 +56,7 @@ type Entry = {
  * (`drawnLayers`, through `radarPool`), the one shown at the layer's opacity
  * and the rest at none. The pool's rules are in `doc/weather-radar.md`.
  */
-export function MaplibreRadarLayer(): null {
+export function RadarLayer(): null {
   const map = useMap().current?.getMap();
 
   const dispatch = useDispatch();
