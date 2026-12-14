@@ -1,12 +1,10 @@
 import { circlePolygon } from '@features/location/model/locationFeatures.js';
-import { mapEngine } from '@features/map/mapEngine.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { PickMarker } from '@shared/components/PickMarker.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { Layer, Source } from '@vis.gl/react-maplibre';
 import type { ReactElement } from 'react';
 import { FaFlag, FaMapMarkerAlt } from 'react-icons/fa';
-import { Circle } from 'react-leaflet';
 import { eventsSetPickPosition } from '../model/actions.js';
 
 const COLOR = '#6f42c1';
@@ -22,7 +20,7 @@ export default function EventStartPicking(): ReactElement | null {
 
   return (
     <>
-      {position && radius !== null && mapEngine === 'maplibre' && (
+      {position && radius !== null && (
         <Source
           id="fm-event-pick-radius"
           type="geojson"
@@ -42,15 +40,6 @@ export default function EventStartPicking(): ReactElement | null {
             paint={{ 'line-color': COLOR, 'line-width': 2 }}
           />
         </Source>
-      )}
-
-      {position && radius !== null && mapEngine !== 'maplibre' && (
-        <Circle
-          center={{ lat: position.lat, lng: position.lon }}
-          radius={radius * 1000}
-          interactive={false}
-          pathOptions={{ color: COLOR, weight: 2, fillOpacity: 0.1 }}
-        />
       )}
 
       <PickMarker

@@ -4,11 +4,8 @@ import {
   elevationChartClose,
   elevationChartOpen,
 } from '@features/elevationChart/model/actions.js';
-import { EventsLayer } from '@features/events/components/EventsLayer.js';
 import { eventsLayerOnSelector } from '@features/events/model/selectors.js';
 import { GalleryModals } from '@features/gallery/components/GalleryModals.js';
-import { GalleryPicker } from '@features/gallery/components/GalleryPicker.js';
-import { GalleryResult } from '@features/gallery/components/GalleryResult.js';
 import { isUploadablePicture } from '@features/gallery/galleryUtils.js';
 import { usePictureDropHandler } from '@features/gallery/hooks/usePictureDropHandler.js';
 import {
@@ -19,12 +16,8 @@ import {
 import { gpsRecorderAvailableSelector } from '@features/gpsRecorder/support.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { MainMenuButton } from '@features/mainMenu/components/MainMenuButton.js';
-import { TheMap } from '@features/map/components/Map.js';
-import { useMap } from '@features/map/hooks/useMap.js';
-import { mapEngine } from '@features/map/mapEngine.js';
 import { mapRefocus } from '@features/map/model/actions.js';
 import { homeView } from '@features/map/model/reducer.js';
-import { MapAreaSelectionResult } from '@features/mapArea/components/MapAreaSelectionResult.js';
 import { MapDetailsMenu } from '@features/mapDetails/components/MapDetailsMenu.js';
 import { drawnTypesSelector } from '@features/mapLibrary/model/selectors.js';
 import {
@@ -43,7 +36,6 @@ import { Toasts } from '@features/toasts/components/Toasts.js';
 import { TrackingSelection } from '@features/tracking/components/TrackingSelection.js';
 import { VIEWSHED_LAYER } from '@features/viewshed/api.js';
 import { RADAR_LAYER } from '@features/weatherRadar/api.js';
-import { WikiLayer } from '@features/wiki/components/WikiLayer.js';
 import { AsyncModal } from '@shared/components/AsyncModal.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
 import { OfflineBadge } from '@shared/components/OfflineBadge.js';
@@ -57,7 +49,6 @@ import { useShareFile } from '@shared/hooks/useShareFile.js';
 import clsx from 'clsx';
 import fmLogoEu from '@/images/freemap-logo-eu.svg';
 import fmLogoSk from '@/images/freemap-logo-sk.svg';
-import { PickingModes } from './PickingModes.js';
 import 'leaflet/dist/leaflet.css';
 import {
   Fragment,
@@ -72,7 +63,6 @@ import { Button, ButtonToolbar } from 'react-bootstrap';
 import { useDropzone } from 'react-dropzone';
 import { FaChartArea } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
-import { useMouseCursor } from '../hooks/useMouseCursor.js';
 import {
   hasPanel,
   type Selection,
@@ -87,26 +77,21 @@ import {
   openToolsSelector,
   type PickingMode,
   pickingModeSelector,
-  showGalleryPickerSelector,
   trackGeojsonIsSuitableForElevationChart,
 } from '../store/selectors.js';
 import { AsyncComponent } from './AsyncComponent.js';
 import { CopyrightButton } from './CopyrightButton.js';
 import { InfoBar } from './InfoBar.js';
-import { Layers } from './Layers.js';
 // Shared stylesheets used only by lazy chunks, imported eagerly so they land in
 // main.css once instead of a copy per chunk; `SingleCopyCssPlugin` warns when
 // one is missing here. See doc/build-and-deploy.md.
 import '@shared/components/FloatingWindow.module.css';
 import '@shared/components/PlaceholderHint.module.css';
 import { useStackedBar } from '../hooks/useStackedBar.js';
-import { LocationResult } from './LocationResult.js';
 import classes from './Main.module.css';
 import { MapContextMenu } from './MapContextMenu.js';
 import { MapControls } from './MapControls.js';
 import { MapScale } from './MapScale.js';
-import { Results } from './Results.js';
-import { Tools } from './Tools.js';
 import { useHtmlMeta } from './useHtmlMeta.js';
 
 // The header logo is picked from the entry document's `data-site` by CSS, so the
@@ -805,7 +790,6 @@ export function Main(): ReactElement {
 
   const showPanorama = useAppSelector((state) => isToolOpen(state, 'panorama'));
 
-  const showGalleryPicker = useAppSelector(showGalleryPickerSelector);
 
   // The toolbars and the floating panels go while a place is being picked.
   const pickingMode = useAppSelector(pickingModeSelector);
@@ -835,7 +819,6 @@ export function Main(): ReactElement {
     Boolean(state.tracking.tracks.length),
   );
 
-  const showResults = useAppSelector((state) => state.map.featuresOpacity > 0);
 
   const showPictures = useAppSelector((state) =>
     state.map.layers.includes('I'),
@@ -863,10 +846,6 @@ export function Main(): ReactElement {
   const language = useAppSelector((state) => state.l10n.language);
 
   const isUserValidated = useAppSelector((state) => state.auth.validated);
-
-  const map = useMap();
-
-  useMouseCursor(map?.getContainer());
 
   const handleLogoClick = useCallback(() => {
     if (window.fmEmbedded) {
@@ -1339,33 +1318,7 @@ export function Main(): ReactElement {
         )}
 
         <div onClickCapture={handleMapWrapperClick}>
-          {mapEngine === 'maplibre' ? (
-            <AsyncComponent factory={maplibreMapFactory} />
-          ) : (
-            <TheMap>
-              <Layers />
-
-              <Tools />
-
-              {/* Faded to nothing, not rendered; in a picking mode visible but
-                non-interactive (inPickingModeSelector, Map.tsx, leaflet.css). */}
-              {showResults && <Results />}
-
-              <LocationResult />
-
-              <WikiLayer />
-
-              <EventsLayer />
-
-              {showGalleryPicker && <GalleryPicker />}
-
-              <PickingModes />
-
-              {pickingMode === 'map-area' && <MapAreaSelectionResult />}
-
-              <GalleryResult />
-            </TheMap>
-          )}
+          <AsyncComponent factory={maplibreMapFactory} />
         </div>
       </div>
 

@@ -187,7 +187,7 @@ function offsetNow(store: Store<RootState>): number {
     : 0;
 }
 
-/** The map drawn by MapLibre; opt-in, see `mapEngine.ts`. */
+/** The map, drawn by MapLibre. */
 export default function MaplibreMap(): ReactElement {
   const ref = useRef<MapRef>(null);
 

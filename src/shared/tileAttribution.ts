@@ -1,4 +1,3 @@
-import type { LeafletEventHandlerFnMap, TileEvent } from 'leaflet';
 import { useSyncExternalStore } from 'react';
 import {
   type AttributionDef,
@@ -11,17 +10,9 @@ import { type LicenseDict, loadTileLicenses } from './tileLicenses.js';
 /** Tiles whose codes are remembered; a dropped one reads back as unknown. */
 const MAX_REMEMBERED = 2048;
 
-const codesByUrl = new Map<string, string[]>();
-
-/** The tiles currently painted, by the element drawing them. */
-const painted = new Map<
-  Element,
-  { url: string; type: string; container: Element | null }
->();
-
 /**
- * MapLibre's: the codes its tiles reported, by `<type>/<z>/<x>/<y>` (it picks
- * the `{s}` host itself), and per layer type the keys of the tiles on screen.
+ * The codes the tiles reported, by `<type>/<z>/<x>/<y>` (MapLibre picks the
+ * `{s}` host itself), and per layer type the keys of the tiles on screen.
  */
 const codesByKey = new Map<string, string[]>();
 
@@ -40,78 +31,10 @@ const EMPTY: TileAttribution = {};
 
 let snapshot: TileAttribution = EMPTY;
 
-/**
- * Whether a tile is on screen at all. Measured rather than computed from its
- * coordinates, which would have to mirror every `tileSize`/`zoomOffset` the
- * hi-DPI and feature-scale paths set.
- */
-function onScreen(
-  tile: Element,
-  container: Element,
-  rects: Map<Element, DOMRect>,
-): boolean {
-  let view = rects.get(container);
-
-  if (!view) {
-    view = container.getBoundingClientRect();
-
-    rects.set(container, view);
-  }
-
-  const rect = tile.getBoundingClientRect();
-
-  return (
-    rect.right > view.left &&
-    rect.left < view.right &&
-    rect.bottom > view.top &&
-    rect.top < view.bottom
-  );
-}
-
 function compute(): TileAttribution {
   const byType = new Map<string, Set<string> | null>();
 
-  const rects = new Map<Element, DOMRect>();
-
-  for (const [tile, { url, type, container }] of painted) {
-    // react-leaflet unbinds the handlers before it removes the layer, so a
-    // layer switched off announces none of its removals. Leaflet takes a tile
-    // out of the DOM before it says so, which outlives that.
-    if (!tile.isConnected) {
-      painted.delete(tile);
-
-      continue;
-    }
-
-    // Leaflet keeps whole rings of tiles past the viewport after a pan
-    // (`keepBuffer`). Skipped rather than dropped: a pan can bring one back
-    // with no event of its own to put it there again.
-    if (container && !onScreen(tile, container, rects)) {
-      continue;
-    }
-
-    if (byType.get(type) === null) {
-      continue;
-    }
-
-    const codes = codesByUrl.get(url);
-
-    if (!codes) {
-      byType.set(type, null);
-
-      continue;
-    }
-
-    const set = byType.get(type) ?? new Set<string>();
-
-    for (const code of codes) {
-      set.add(code);
-    }
-
-    byType.set(type, set);
-  }
-
-  // MapLibre's, by the same rule: one tile not accounted for, the layer isn't.
+  // One tile not accounted for, and the layer isn't.
   for (const [type, keys] of viewTiles) {
     const reported = keys?.map((key) => codesByKey.get(key));
 
@@ -158,9 +81,8 @@ function schedule(): void {
 
   scheduled = true;
 
-  // A frame, not a microtask: a pan's worth of tile events collapses into one
-  // pass, and the rects it reads are measured after layout has settled rather
-  // than between Leaflet's own writes.
+  // A frame, not a microtask: a pan's worth of tile reports collapses into one
+  // pass.
   requestAnimationFrame(() => {
     scheduled = false;
 
@@ -176,34 +98,11 @@ function schedule(): void {
   });
 }
 
-function remember(url: string, codes: string[]): void {
-  codesByUrl.delete(url);
-
-  codesByUrl.set(url, codes);
-
-  if (codesByUrl.size > MAX_REMEMBERED) {
-    const oldest = codesByUrl.keys().next();
-
-    if (!oldest.done) {
-      codesByUrl.delete(oldest.value);
-    }
-  }
-}
-
 /**
- * What a tile reported, off the response that delivered it. Reporting nothing
- * leaves the tile unknown, which widens its layer's credit. No recompute: this
- * runs before the tile is painted, and the `tileload` that follows schedules.
+ * What a tile reported, off the response that delivered it, by its
+ * `<type>/<z>/<x>/<y>`. Reporting nothing leaves the tile unknown, which widens
+ * its layer's credit.
  */
-export function noteTileCodes(url: string, headers: Headers): void {
-  const codes = readTileCodes(headers);
-
-  if (codes) {
-    remember(url, codes);
-  }
-}
-
-/** `noteTileCodes` for a MapLibre tile, by its `<type>/<z>/<x>/<y>`. */
 export function noteTileKeyCodes(key: string, headers: Headers): void {
   const codes = readTileCodes(headers);
 
@@ -212,7 +111,7 @@ export function noteTileKeyCodes(key: string, headers: Headers): void {
   }
 }
 
-/** A MapLibre tile that failed: it draws nothing, so credits nothing. */
+/** A tile that failed: it draws nothing, so credits nothing. */
 export function noteTileKeyNoCodes(key: string): void {
   rememberKey(key, []);
 }
@@ -251,115 +150,9 @@ export function setViewTiles(
   schedule();
 }
 
-/**
- * Tiles whose image failed. Leaflet swaps in `errorTileUrl`, which then loads
- * like any other tile and announces itself as one — and that URL carries no
- * codes, so it would blank the whole layer's credit.
- */
-const errored = new WeakSet<Element>();
-
-const handlers = new Map<string, LeafletEventHandlerFnMap>();
-
-/** Per layer type, the latest caller's: a custom map can change its kind. */
-const licenseLoaders = new Map<string, () => unknown>();
-
-/**
- * Leaflet handlers keeping a layer's painted tiles counted. Cached per layer
- * type because react-leaflet rebinds whenever the object's identity changes.
- * `loadLicenses` fetches the dictionary its codes are read by.
- */
-export function tileAttributionHandlers(
-  type: string,
-  loadLicenses: () => unknown = loadTileLicenses,
-): LeafletEventHandlerFnMap {
-  licenseLoaders.set(type, loadLicenses);
-
-  let cached = handlers.get(type);
-
-  if (!cached) {
-    cached = {
-      tileload(event) {
-        // Typed as an image, which a grid layer's tile needn't be.
-        const tile: HTMLElement = (event as TileEvent).tile;
-
-        // A premium placeholder is a `div`, and paints nothing to credit; a
-        // shading layer drawn in the browser paints canvases.
-        if (
-          errored.has(tile) ||
-          !(
-            tile instanceof HTMLImageElement ||
-            tile instanceof HTMLCanvasElement
-          )
-        ) {
-          return;
-        }
-
-        // What it was fetched from: `src` may be an object URL, and Leaflet
-        // blanks it before announcing the removal anyway.
-        const url = tile.dataset['tileUrl'];
-
-        if (url) {
-          // wanted as soon as a tile is drawn, not when the credit is asked for
-          void licenseLoaders.get(type)?.();
-
-          painted.set(tile, {
-            url,
-            type,
-            container: tile.closest('.leaflet-container'),
-          });
-
-          schedule();
-        }
-      },
-
-      // Tiles that arrived after the view stopped moving, so after the last
-      // `moveend` this layer was measured on.
-      load() {
-        schedule();
-      },
-
-      // Announced before the placeholder's own load, so the entry is gone and
-      // the element marked by the time that arrives.
-      tileerror(event) {
-        const { tile } = event as TileEvent;
-
-        // a grid layer may fail a tile without handing its element over
-        if (!tile) {
-          return;
-        }
-
-        errored.add(tile);
-
-        if (painted.delete(tile)) {
-          schedule();
-        }
-      },
-
-      tileunload(event) {
-        if (painted.delete((event as TileEvent).tile)) {
-          schedule();
-        }
-      },
-    };
-
-    handlers.set(type, cached);
-  }
-
-  return cached;
-}
-
-/**
- * Recomputes which painted tiles are on screen, for the map to call as it
- * settles: panning back over tiles Leaflet kept loads nothing, so no tile event
- * marks the view that no longer shows them.
- */
-export const scheduleTileAttribution = schedule;
-
 function subscribe(listener: () => void): () => void {
   void loadTileLicenses();
 
-  // A layer switched off announces no removals — react-leaflet unbinds the
-  // handlers first — so its tiles are only pruned the next time this runs.
   schedule();
 
   listeners.add(listener);

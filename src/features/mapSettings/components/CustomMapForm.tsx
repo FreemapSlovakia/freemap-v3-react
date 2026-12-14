@@ -1,6 +1,5 @@
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
-import { mapEngine } from '@features/map/mapEngine.js';
 import {
   CATEGORY_GROUPS,
   type CategoryGroup,
@@ -541,23 +540,21 @@ export function CustomMapForm({ type, value, onChange }: Props): ReactElement {
         </Form.Control.Feedback>
       </Form.Group>
 
-      {probed &&
-        probed.kind !== 'ok' &&
-        (probed.kind !== 'noCors' || mapEngine === 'maplibre') && (
-          <Alert className={clsx('mt-3', classes.gridSpan)} variant="warning">
-            <Text m={msm}>
-              {(msm) =>
-                probed.kind === 'noCors'
-                  ? msm.customMapNoCors
-                  : probed.kind === 'status'
-                    ? probed.status === 404 && model.technology === 'tile'
-                      ? msm.customMapNotFound
-                      : msm.customMapStatus(probed.status)
-                    : msm.customMapUnreachable
-              }
-            </Text>
-          </Alert>
-        )}
+      {probed && probed.kind !== 'ok' && (
+        <Alert className={clsx('mt-3', classes.gridSpan)} variant="warning">
+          <Text m={msm}>
+            {(msm) =>
+              probed.kind === 'noCors'
+                ? msm.customMapNoCors
+                : probed.kind === 'status'
+                  ? probed.status === 404 && model.technology === 'tile'
+                    ? msm.customMapNotFound
+                    : msm.customMapStatus(probed.status)
+                  : msm.customMapUnreachable
+            }
+          </Text>
+        </Alert>
+      )}
 
       {model.technology === 'wms' && (
         <>

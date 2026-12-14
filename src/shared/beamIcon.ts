@@ -1,5 +1,3 @@
-import { type DivIcon, divIcon } from 'leaflet';
-
 export interface BeamOptions {
   /** Half the angle the wedge spans, degrees; anything up to a full circle. */
   halfAngle: number;
@@ -12,19 +10,6 @@ export interface BeamOptions {
   innerOpacity: number;
   /** Two beams on one page must not share a gradient id. */
   gradientId: string;
-}
-
-export interface BeamIconOptions extends BeamOptions {
-  /**
-   * The wedge is grabbed and swung, anywhere on it — `pointer-events: all`
-   * takes the press where the gradient has faded to nothing as well, which is
-   * most of its length. The marker must stay **non**-interactive for that:
-   * Leaflet's own interactivity is the whole square box, which would catch
-   * presses on bare map outside the wedge. Written as a style rather than left
-   * to the class beside it, which several Leaflet rules of two classes would
-   * outrank.
-   */
-  grabbable?: boolean;
 }
 
 /**
@@ -63,25 +48,4 @@ export function beamSvg(
     </radialGradient>
     <path${pathAttributes} fill="url(#${gradientId})" d="${wedge(radius)}"/>
   </svg>`;
-}
-
-/**
- * The beam as a Leaflet marker icon; the caller turns the marker element to
- * the bearing, so a pan only rewrites one transform.
- */
-export function makeBeamIcon({
-  grabbable,
-  ...options
-}: BeamIconOptions): DivIcon {
-  return divIcon({
-    className: '',
-    iconSize: [options.size, options.size],
-    iconAnchor: [options.size / 2, options.size / 2],
-    html: `<div style="transform-origin:50% 50%">${beamSvg(
-      options,
-      grabbable
-        ? ' class="fm-beam-grab" style="pointer-events:all;cursor:grab"'
-        : '',
-    )}</div>`,
-  });
 }

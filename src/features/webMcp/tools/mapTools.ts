@@ -1,6 +1,5 @@
 import type { RootState } from '@app/store/store.js';
 import { getMessages } from '@features/l10n/messagesStore.js';
-import { mapEngine } from '@features/map/mapEngine.js';
 import {
   mapFitBbox,
   mapPresetToggle,
@@ -66,14 +65,6 @@ function layerCatalog(
       cached: true as const,
     })),
   ];
-}
-
-// Leaflet, the map still offered beside MapLibre, neither turns, tilts nor
-// draws in 3D.
-function assertMaplibre(what: string) {
-  if (mapEngine !== 'maplibre') {
-    throw new Error(`This map can't ${what}.`);
-  }
 }
 
 function assertLayerOfKind(
@@ -165,10 +156,6 @@ export const mapTools = [
         throw new Error('lat and lon go together.');
       }
 
-      if (bearing || pitch) {
-        assertMaplibre('turn or tilt');
-      }
-
       store.dispatch(mapRefocus({ lat, lon, zoom, bearing, pitch }));
 
       const { map } = store.getState();
@@ -204,8 +191,6 @@ export const mapTools = [
       ) {
         throw new Error('Give at least one of model, exaggeration, globe.');
       }
-
-      assertMaplibre('draw in 3D');
 
       store.dispatch(
         mapSetLocalPrefs({

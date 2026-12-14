@@ -2,7 +2,6 @@ import { clearMapFeatures, selectFeature } from '@app/store/actions.js';
 import type { Processor } from '@app/store/middleware/processorMiddleware.js';
 import type { RootState } from '@app/store/store.js';
 import { mapControllerPromise } from '@features/map/mapController.js';
-import { mapEngine } from '@features/map/mapEngine.js';
 import { mapRefocus } from '@features/map/model/actions.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
@@ -16,13 +15,11 @@ import {
   objectsSetResult,
 } from './actions.js';
 
-// CSS pixels² per object, and the most. MapLibre draws markers on its canvas,
-// up to what the objects API takes (`freemap-osm-api`, `features.ts`); each
-// Leaflet marker is a React root of its own, paid for on every pan.
-const { area, most } =
-  mapEngine === 'maplibre'
-    ? { area: 800, most: 2000 }
-    : { area: 2500, most: 1200 };
+// CSS pixels² per object, and the most: up to what the objects API takes
+// (`freemap-osm-api`, `features.ts`).
+const area = 800;
+
+const most = 2000;
 
 /**
  * As many as the viewport can hold without turning into a wall of markers.

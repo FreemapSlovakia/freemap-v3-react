@@ -1,6 +1,5 @@
 import { isNamedMapDef } from '@shared/mapDefinitions.js';
 import { mapIndexById } from '@shared/mapLibrary/mapIndex.js';
-import { mapEngine } from '../mapEngine.js';
 import { presetIdOf } from './mapPreset.js';
 import type { MapState } from './reducer.js';
 
@@ -57,14 +56,10 @@ export function drawsRaster(map: DrawnState): boolean {
  * looks right only at its steps; none in MapLibre over vector maps alone,
  * which draw crisp at any zoom, nor tilted or with the globe on, where a raster
  * is resampled anyway (the globe at every zoom: a step that changed where it
- * turns flat would flip mid-gesture). Leaflet always steps, its vector maps
- * being MapLibre maps inside it.
+ * turns flat would flip mid-gesture).
  */
 export function effectiveZoomSnap(
   map: DrawnState & Pick<MapState, 'zoomSnap' | 'pitch' | 'globe'>,
 ): number {
-  return mapEngine === 'maplibre' &&
-    (map.pitch > 0 || map.globe || !drawsRaster(map))
-    ? 0
-    : map.zoomSnap;
+  return map.pitch > 0 || map.globe || !drawsRaster(map) ? 0 : map.zoomSnap;
 }

@@ -12,9 +12,6 @@ import { describe, expect, it, vi } from 'vitest';
 let terrain = ([, lon]: [number, number]) =>
   Math.round(lon * 111320 * Math.cos(0.85)) % 100000;
 
-// The MapLibre map, the one that turns, tilts and draws in 3D.
-vi.mock('@features/map/mapEngine.js', () => ({ mapEngine: 'maplibre' }));
-
 vi.mock('@shared/elevation.js', () => ({
   fetchElevations: async (pts: [number, number][]) =>
     pts.map((p) => terrain(p)),

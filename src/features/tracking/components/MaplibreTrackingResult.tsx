@@ -45,7 +45,7 @@ import {
   resolveTracks,
   splitTrackSegments,
 } from '../tracks.js';
-import { tooltipText } from './TrackingPoint.js';
+import { tooltipText } from './trackPointTooltip.js';
 
 const SOURCE = 'fm-tracking';
 

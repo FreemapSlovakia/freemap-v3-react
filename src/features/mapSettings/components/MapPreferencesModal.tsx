@@ -12,7 +12,6 @@ import { Text } from '@features/l10n/Text.js';
 import { isCompassSupported } from '@features/location/compass.js';
 import { ensureCompassPermission } from '@features/location/ensureCompassPermission.js';
 import { locationSettingsInitialState } from '@features/location/model/settingsReducer.js';
-import { mapEngine } from '@features/map/mapEngine.js';
 import { mapSetLocalPrefs } from '@features/map/model/actions.js';
 import { mapInitialState } from '@features/map/model/reducer.js';
 import { FitToggleButtonGroup } from '@shared/components/FitButtonGroup.js';
@@ -302,10 +301,8 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
                 <Text k="mapLayers.zoomSnap" />
                 <HintMark
                   hint={
-                    // Leaflet steps always.
-                    mapEngine === 'maplibre' && m
-                      ? `${m.mapLayers.zoomSnapHelp} ${m.mapLayers.zoomSnapWhen}`
-                      : m?.mapLayers.zoomSnapHelp
+                    m &&
+                    `${m.mapLayers.zoomSnapHelp} ${m.mapLayers.zoomSnapWhen}`
                   }
                 />
               </Form.Label>
@@ -322,8 +319,8 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
                     id={`zs-${value}`}
                     value={value}
                     variant="outline-primary"
-                    // The globe zooms freely; Leaflet has none and always steps.
-                    disabled={mapEngine === 'maplibre' && globe}
+                    // The globe zooms freely.
+                    disabled={globe}
                   >
                     {label ?? m?.mapLayers.zoomSnapFree}
                   </ToggleButton>

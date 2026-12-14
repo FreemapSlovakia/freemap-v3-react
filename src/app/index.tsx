@@ -10,8 +10,6 @@ import { galleryClear } from '@features/gallery/model/actions.js';
 import { invokeGeoip } from '@features/geoip/model/actions.js';
 import { attachRecorderConnection } from '@features/gpsRecorder/connection.js';
 import { l10nSetChosenLanguage } from '@features/l10n/model/actions.js';
-import { attachMapStateHandler } from '@features/map/mapStateHandler.js';
-import { attachWheelZoomCalibration } from '@features/map/wheelZoomCalibration.js';
 import { mapsOfflineIdsLoaded } from '@features/myMaps/model/actions.js';
 import { refreshOutbox } from '@features/myMaps/model/processors/mapsOutboxProcessor.js';
 import { unsavedContentSelector } from '@features/myMaps/model/selectors.js';
@@ -246,10 +244,6 @@ attachOAuthLoginMessageHandler(store);
 attachAuthSync(store);
 
 attachGarminLoginMessageHandler(store);
-
-attachMapStateHandler(store);
-
-attachWheelZoomCalibration(store);
 
 attachOutboxSync(store);
 

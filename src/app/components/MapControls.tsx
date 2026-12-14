@@ -1,6 +1,5 @@
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { ensureCompassPermission } from '@features/location/ensureCompassPermission.js';
-import { mapEngine } from '@features/map/mapEngine.js';
 import { type MapViewState, mapRefocus } from '@features/map/model/actions.js';
 import { steppedZoom } from '@features/map/zoomStep.js';
 import { useMapLayersPanel } from '@features/mapSettings/mapLayersPanelStore.js';
@@ -139,7 +138,7 @@ export function MapControls(): ReactElement | null {
           </>
         )}
 
-      {mapEngine === 'maplibre' && <MapViewButton />}
+      <MapViewButton />
 
       <ButtonGroup>
         <LongPressTooltip label={m?.main.zoomIn}>

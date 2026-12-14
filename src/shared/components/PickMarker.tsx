@@ -1,16 +1,9 @@
-import { mapEngine } from '@features/map/mapEngine.js';
 import { MapPin } from '@features/map/maplibre/overlays/MapPin.js';
 import { useMapClick } from '@features/map/useMapClick.js';
 import type { MarkerType } from '@features/objects/model/actions.js';
 import type { UnknownAction } from '@reduxjs/toolkit';
-import { RichMarker } from '@shared/components/RichMarker.js';
 import type { LatLon } from '@shared/types/common.js';
-import type {
-  DragEndEvent,
-  LeafletEvent,
-  Marker as LeafletMarker,
-} from 'leaflet';
-import { type ReactElement, useCallback } from 'react';
+import type { ReactElement } from 'react';
 import { useDispatch } from 'react-redux';
 
 /** How the pending answer looks. */
@@ -53,59 +46,23 @@ export function PickMarker({
     dispatch(pickAction(at));
   });
 
-  const handleDragEnd = useCallback(
-    (e: DragEndEvent) => {
-      const { lat, lng } = e.target.getLatLng();
-
-      onDrag?.(null);
-
-      dispatch(pickAction({ lat, lon: lng }));
-    },
-    [dispatch, pickAction, onDrag],
-  );
-
-  const handleDrag = useCallback(
-    (e: LeafletEvent) => {
-      const { lat, lng } = (e.target as LeafletMarker).getLatLng();
-
-      onDrag?.({ lat, lon: lng });
-    },
-    [onDrag],
-  );
-
-  if (position && mapEngine === 'maplibre') {
-    return (
-      <MapPin
-        lat={position.lat}
-        lon={position.lon}
-        zIndex={1}
-        owned
-        icon={{ color, markerType, ...glyph }}
-        onDrag={onDrag}
-        onDragEnd={(at) => {
-          onDrag?.(null);
-
-          dispatch(pickAction(at));
-        }}
-      />
-    );
+  if (!position) {
+    return null;
   }
 
   return (
-    position && (
-      <RichMarker
-        draggable
-        pane="fm-active-overlay"
-        position={{ lat: position.lat, lng: position.lon }}
-        color={color}
-        markerType={markerType}
-        {...glyph}
-        eventHandlers={
-          onDrag
-            ? { drag: handleDrag, dragend: handleDragEnd }
-            : { dragend: handleDragEnd }
-        }
-      />
-    )
+    <MapPin
+      lat={position.lat}
+      lon={position.lon}
+      zIndex={1}
+      owned
+      icon={{ color, markerType, ...glyph }}
+      onDrag={onDrag}
+      onDragEnd={(at) => {
+        onDrag?.(null);
+
+        dispatch(pickAction(at));
+      }}
+    />
   );
 }
