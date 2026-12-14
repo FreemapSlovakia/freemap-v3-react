@@ -2,7 +2,10 @@ import { mapSetEsriAttribution } from '@features/map/model/actions.js';
 import { drawnTypesSelector } from '@features/mapLibrary/model/selectors.js';
 import toastsClasses from '@features/toasts/components/Toasts.module.css';
 import { toastsAdd, toastsRemove } from '@features/toasts/model/actions.js';
-import { useRoutingAttributions } from '@shared/components/Attribution.js';
+import {
+  useAttributionPending,
+  useRoutingAttributions,
+} from '@shared/components/Attribution.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
@@ -41,6 +44,9 @@ function isIntersecting(
   );
 }
 
+// The longest a newly shown map's toast waits for its credit to be known.
+const PENDING_MAX_MS = 5000;
+
 export function useAttributionInfo() {
   const [nonce, setNonce] = useState(0);
 
@@ -49,6 +55,13 @@ export function useAttributionInfo() {
   const layers = useAppSelector(drawnTypesSelector);
 
   const routingAttrs = useRoutingAttributions();
+
+  // A new map raises it once its coverages and the countries in view are known,
+  // so it doesn't open on a credit about to change, its timeout running on
+  // what it says then. A tile still to report its datasets may yet add one.
+  const pending = useAttributionPending();
+
+  const [raiseWanted, setRaiseWanted] = useState(false);
 
   // Map layers, routing credits — what the toast has already said this session,
   // so each raises it once.
@@ -123,10 +136,12 @@ export function useAttributionInfo() {
     [dispatch],
   );
 
+  // Held too while its credit is unknown, so it doesn't time out on a spinner.
   useEffect(() => {
     if (
       showingAttribution &&
       !askingCookieConsent &&
+      !pending &&
       !attributionPinned &&
       attributionHeldRef.current
     ) {
@@ -134,6 +149,7 @@ export function useAttributionInfo() {
     }
   }, [
     askingCookieConsent,
+    pending,
     showingAttribution,
     attributionPinned,
     showAttributionToast,
@@ -211,6 +227,7 @@ export function useAttributionInfo() {
     fetchAttributions();
   }, [layers]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `pending` only picks the timeout of a toast asked for
   useEffect(() => {
     if (window.isRobot) {
       return;
@@ -232,6 +249,9 @@ export function useAttributionInfo() {
       return;
     }
 
+    // Asked for: shown at once, its spinner standing in until the credit is known.
+    const asked = prevNonceRef.current !== nonce;
+
     prevNonceRef.current = nonce;
 
     for (const o of layers) {
@@ -242,8 +262,43 @@ export function useAttributionInfo() {
       routingSources.add(a);
     }
 
-    showAttributionToast(askingCookieConsent ? undefined : 5000);
+    if (asked) {
+      setRaiseWanted(false);
+
+      showAttributionToast(askingCookieConsent || pending ? undefined : 5000);
+    } else {
+      setRaiseWanted(true);
+    }
   }, [layers, nonce, routingAttrs, askingCookieConsent, showAttributionToast]);
+
+  // A wait capped, as a coverage or the countries may never arrive.
+  const [waitedOut, setWaitedOut] = useState(false);
+
+  useEffect(() => {
+    setWaitedOut(false);
+
+    if (!raiseWanted) {
+      return;
+    }
+
+    const timer = setTimeout(() => setWaitedOut(true), PENDING_MAX_MS);
+
+    return () => clearTimeout(timer);
+  }, [raiseWanted]);
+
+  useEffect(() => {
+    if (raiseWanted && (!pending || waitedOut)) {
+      setRaiseWanted(false);
+
+      showAttributionToast(askingCookieConsent ? undefined : 5000);
+    }
+  }, [
+    raiseWanted,
+    pending,
+    waitedOut,
+    askingCookieConsent,
+    showAttributionToast,
+  ]);
 
   return useCallback(() => {
     setNonce((n) => n + 1);

@@ -74,6 +74,42 @@ export function tileKeysInView(
   return keys;
 }
 
+type TileManagerLike = {
+  getVisibleCoordinates?: () => {
+    canonical: { z: number; x: number; y: number };
+  }[];
+};
+
+/**
+ * The `<type>/<z>/<x>/<y>` keys of the tiles MapLibre draws of `sourceId`
+ * now, each at the zoom it picked for it (a tilted view's far tiles coarser),
+ * all of them loaded; undefined where it draws none yet, or the internals
+ * read here (`style.tileManagers`) aren't there.
+ * TODO tiles still loading are left out, so until they load the credit names
+ * the loaded part of the view only, rather than being unknown.
+ */
+export function drawnTileKeys(
+  map: { style?: unknown },
+  sourceId: string,
+  type: string,
+): string[] | undefined {
+  const manager = (
+    map.style as { tileManagers?: Record<string, TileManagerLike> } | undefined
+  )?.tileManagers?.[sourceId];
+
+  const coords = manager?.getVisibleCoordinates?.();
+
+  if (!coords?.length) {
+    return undefined;
+  }
+
+  return [
+    ...new Set(
+      coords.map(({ canonical: { z, x, y } }) => `${type}/${z}/${x}/${y}`),
+    ),
+  ];
+}
+
 type Point = { x: number; y: number };
 
 /** Whether two convex polygons overlap, by the separating axis theorem. */

@@ -28,6 +28,7 @@ import {
 import { useTerrainLicenses, useTileLicenses } from '@shared/tileLicenses.js';
 import { transportTypeDefs } from '@shared/transportTypeDefs.js';
 import { Fragment, type ReactElement, useMemo, useState } from 'react';
+import { Spinner } from 'react-bootstrap';
 import { FaChevronDown, FaChevronUp } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 import type { Messages } from '@/translations/messagesInterface.js';
@@ -42,7 +43,11 @@ import {
   reportsTileCodes,
   type TileDetailDef,
 } from '../mapDefinitions.js';
-import { coversInBounds, useTileCoverages } from '../tileCoverage.js';
+import {
+  coverageFailing,
+  coversInBounds,
+  useTileCoverages,
+} from '../tileCoverage.js';
 
 type Props = { unknown: string };
 
@@ -77,6 +82,22 @@ export function coversCountries(
   return !countries || !def.country || countries.includes(def.country);
 }
 
+/** Whether the map's credit is still unknown, as while a reload loads what decides it. */
+export function useAttributionPending(): boolean {
+  const layers = useAppSelector(drawnTypesSelector);
+
+  const countriesState = useAppSelector((state) => state.map.countries);
+
+  return useCategorizedAttribution(
+    layers,
+    toAttributionCountries(countriesState),
+    true,
+    true,
+    true,
+    countriesState === undefined,
+  ).pending;
+}
+
 // Up to this many terrain models are listed inline; more collapse into a count.
 const INLINE_TERRAIN_MAX = 3;
 
@@ -85,12 +106,13 @@ export function Attribution({ unknown }: Props): ReactElement {
 
   const countriesState = useAppSelector((state) => state.map.countries);
 
-  const { categorized, esriAttribution } = useCategorizedAttribution(
+  const { categorized, esriAttribution, pending } = useCategorizedAttribution(
     layers,
     toAttributionCountries(countriesState),
     true,
     true,
     true,
+    countriesState === undefined,
   );
 
   const m = useMessages();
@@ -107,6 +129,11 @@ export function Attribution({ unknown }: Props): ReactElement {
   const expanded = terrainExpanded && pinned;
 
   const dispatch = useDispatch();
+
+  // Not a credit that would change or vanish a moment later, as on a reload.
+  if (pending) {
+    return <Spinner animation="border" size="sm" />;
+  }
 
   if (categorized.length === 0) {
     return <div>{unknown}</div>;
@@ -256,6 +283,10 @@ export function useRoutingAttributions(): AttributionDef[] {
  * `fromPaintedTiles` credits a layer by what its tiles report having drawn
  * rather than by the countries in view. Only for the map on screen — an export
  * covers an area the painted tiles say nothing about.
+ *
+ * `pending` comes back while what to credit isn't known yet: a detail's
+ * coverage loading, or the countries in view (`countriesPending`) where a
+ * credit depends on them.
  */
 function useCategorizedAttribution(
   layers: readonly string[],
@@ -263,6 +294,7 @@ function useCategorizedAttribution(
   creditRouting = true,
   linked = false,
   fromPaintedTiles = false,
+  countriesPending = false,
 ) {
   const cachedMaps = useAppSelector((state) => state.map.cachedMaps);
 
@@ -311,6 +343,9 @@ function useCategorizedAttribution(
   // Layers with a detail whose own tiles are all covered by it on screen.
   const coveredLayers = new Set<string>();
 
+  // A coverage still loading leaves which source drew the view unknown.
+  let coveragePending = false;
+
   // What a coverage says of the tiles on screen, each source judged at the zoom
   // it draws at; nothing for an export or a coverage not known yet.
   const coversAt = (
@@ -319,6 +354,15 @@ function useCategorizedAttribution(
     maxNativeZoom: number | undefined,
   ) => {
     const coverage = coverages.get(coverageUrl);
+
+    if (
+      fromPaintedTiles &&
+      bounds &&
+      !coverage &&
+      !coverageFailing(coverageUrl)
+    ) {
+      coveragePending = true;
+    }
 
     return fromPaintedTiles && coverage && bounds
       ? coversInBounds(coverage, bounds, tileZoom(scaleWithDpi, maxNativeZoom))
@@ -501,7 +545,13 @@ function useCategorizedAttribution(
   // Esri's contributors are its `S` tiles', which the detail may cover whole.
   const esriAttribution = coveredLayers.has('S') ? [] : allEsriAttribution;
 
-  return { categorized, esriAttribution };
+  return {
+    categorized,
+    esriAttribution,
+    pending:
+      coveragePending ||
+      (countriesPending && guessed.some((def) => def.country !== undefined)),
+  };
 }
 
 /**

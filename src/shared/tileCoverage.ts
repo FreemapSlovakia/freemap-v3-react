@@ -159,6 +159,13 @@ export function loadTileCoverage(url: string): Promise<TileCoverage> {
 
         cache.delete(url);
 
+        // A new snapshot, so what waited for it learns it won't come.
+        loaded = new Map(loaded);
+
+        for (const listener of listeners) {
+          listener();
+        }
+
         return unknownCoverage;
       });
 

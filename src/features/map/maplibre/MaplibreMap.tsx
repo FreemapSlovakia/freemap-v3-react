@@ -41,7 +41,7 @@ import {
   type MapRef,
   type ViewStateChangeEvent,
 } from '@vis.gl/react-maplibre';
-import type { Map as RawMap } from 'maplibre-gl';
+import type { MapSourceDataEvent, Map as RawMap } from 'maplibre-gl';
 // Imported for its side effect: answers the `fmtile://` tiles of `protocolTiles`.
 import { setPremiumTileToken } from './tileProtocol.js';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -59,7 +59,7 @@ import { keepOverlays } from './overlays/keepOverlays.js';
 import { MaplibreOverlays } from './overlays/MaplibreOverlays.js';
 import { attachSteppedWheelZoom } from './steppedWheelZoom.js';
 import { useVectorStyles } from './useVectorStyles.js';
-import { polygonsOverlap, tileKeysInView } from './viewTiles.js';
+import { drawnTileKeys, polygonsOverlap, tileKeysInView } from './viewTiles.js';
 import { snapGestureZoom, toMaplibreZoom, toStoreZoom } from './zoom.js';
 
 const EPSILON = 1e-9;
@@ -476,8 +476,6 @@ export default function MaplibreMap(): ReactElement {
     // So is the globe's face, which no mercator rectangle is. Corners behind
     // it project onto the screen too, which may credit a hidden tile but never
     // misses a drawn one.
-    // TODO on the globe MapLibre picks each tile's zoom by its distance, which
-    // `tileKeysInView`'s one zoom for the whole view doesn't follow.
     const reaches =
       map.getBearing() || map.getPitch() || store.getState().map.globe
         ? ([west, south, east, north]: Bbox) =>
@@ -504,16 +502,19 @@ export default function MaplibreMap(): ReactElement {
 
       types.add(type);
 
+      // The tiles drawn, as MapLibre picked them; computed at one zoom only
+      // before it draws any, which a tilted view's coarser far tiles miss.
       setViewTiles(
         type,
-        tileKeysInView(
-          type,
-          bounds,
-          map.getZoom(),
-          layer.tileSize,
-          layer.maxzoom,
-          reaches,
-        ),
+        drawnTileKeys(map, layer.id, type) ??
+          tileKeysInView(
+            type,
+            bounds,
+            map.getZoom(),
+            layer.tileSize,
+            layer.maxzoom,
+            reaches,
+          ),
       );
     }
 
@@ -537,6 +538,48 @@ export default function MaplibreMap(): ReactElement {
       updateCredits(loadedMap);
     }
   }, [layers, loadedMap]);
+
+  // The drawn tiles change as a credited layer's tiles load, not only at
+  // `moveend`; and `idle` never comes while something animates (the radar).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `updateCredits` reads refs and the store only
+  useEffect(() => {
+    if (!loadedMap) {
+      return;
+    }
+
+    let frame: number | undefined;
+
+    const update = () => {
+      frame ??= requestAnimationFrame(() => {
+        frame = undefined;
+
+        updateCredits(loadedMap);
+      });
+    };
+
+    const handleSourceData = (e: MapSourceDataEvent) => {
+      if (
+        e.tile &&
+        creditedLayersRef.current.some((layer) => layer.id === e.sourceId)
+      ) {
+        update();
+      }
+    };
+
+    loadedMap.on('sourcedata', handleSourceData);
+
+    loadedMap.on('idle', update);
+
+    return () => {
+      loadedMap.off('sourcedata', handleSourceData);
+
+      loadedMap.off('idle', update);
+
+      if (frame !== undefined) {
+        cancelAnimationFrame(frame);
+      }
+    };
+  }, [loadedMap]);
 
   // Gone with the map.
   useEffect(
@@ -736,6 +779,18 @@ export default function MaplibreMap(): ReactElement {
     setBounds(e.target, dispatch);
   }
 
+  const boundsSentRef = useRef(false);
+
+  // `load` waits for the first view's every tile; what needs the bounds (the
+  // countries the credit depends on) is asked for from the first frame.
+  function handleRender(e: MapEvent) {
+    if (!boundsSentRef.current) {
+      boundsSentRef.current = true;
+
+      setBounds(e.target, dispatch);
+    }
+  }
+
   function handleLoad(e: MapEvent) {
     setLoadedMap(e.target);
 
@@ -814,6 +869,7 @@ export default function MaplibreMap(): ReactElement {
         }
       }}
       onLoad={handleLoad}
+      onRender={handleRender}
       onResize={handleViewport}
     >
       <MaplibreOverlays />
