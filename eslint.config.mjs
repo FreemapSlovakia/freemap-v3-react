@@ -35,7 +35,7 @@ const rules = {
 export default [
   {
     // Generated: protobuf output and the synced locale files.
-    ignores: ['src/features/gallery/model/pictures.ts', '**/*.messages.tsx'],
+    ignores: ['**/*.messages.tsx'],
   },
   {
     plugins: { 'react-hooks': reactHooks },

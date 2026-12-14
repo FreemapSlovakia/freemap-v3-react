@@ -12,7 +12,6 @@ import { type ReactElement, useCallback, useMemo } from 'react';
 import { useDispatch } from 'react-redux';
 import { objectFeatures } from '../model/objectFeatures.js';
 
-/** `ObjectsResult` on the MapLibre map. */
 export function MaplibreObjectsResult(): ReactElement | null {
   const m = useMessages();
 

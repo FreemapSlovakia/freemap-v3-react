@@ -3,7 +3,6 @@ import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import type { ReactElement } from 'react';
 import { FaCamera } from 'react-icons/fa';
 
-/** `GalleryResult` on the MapLibre map. */
 export function MaplibreGalleryResult(): ReactElement | null {
   const image = useAppSelector((state) => state.gallery.image);
 

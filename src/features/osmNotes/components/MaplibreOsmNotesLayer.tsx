@@ -19,7 +19,7 @@ import { useOsmNotesMessages } from '../translations/useOsmNotesMessages.js';
 
 const NOTE_ICON = <FaStickyNote />;
 
-/** The notes as `OsmNotesLayer` draws them, for `PointsOverlay`. */
+/** The notes as drawn, for `PointsOverlay`. */
 export function osmNoteFeatures(
   notes: OsmNote[],
   selectedId: number | undefined,
@@ -62,7 +62,6 @@ export function osmNoteFeatures(
   };
 }
 
-/** `OsmNotesLayer` on the MapLibre map. */
 export function MaplibreOsmNotesLayer(): ReactElement {
   const shown = useAppSelector(shownOsmNotesSelector);
 

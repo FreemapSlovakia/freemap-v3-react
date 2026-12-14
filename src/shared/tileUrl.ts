@@ -1,6 +1,5 @@
 /**
- * Every host a layer's `{s}` can resolve to, in the order Leaflet cycles them.
- * A layer that names none gets Leaflet's own default.
+ * Every host a layer's `{s}` can resolve to, in the order they are cycled.
  */
 export function tileSubdomains(
   subdomains: string | string[] | undefined,
@@ -35,7 +34,7 @@ const MERCATOR_HALF = 20_037_508.342789244;
 
 /**
  * A tile's `{bbox}` for a WMS GetMap URL entered as a tile map, assuming
- * EPSG:3857. Leaflet's URL template calls it as a function option.
+ * EPSG:3857.
  */
 export function tileBbox({ x, y, z }: { x: number; y: number; z: number }) {
   const size = (2 * MERCATOR_HALF) / 2 ** z;
@@ -77,8 +76,8 @@ export function pickTileScale(
 }
 
 /**
- * Appends the `@Nx` suffix that `ScaledTileLayer` uses for hi-DPI tiles. Scale 1
- * is the plain URL — there is no `@1x` variant.
+ * Appends the `@Nx` suffix that requests a hi-DPI tile. Scale 1 is the plain
+ * URL — there is no `@1x` variant.
  */
 export function withTileScale(url: string, scale: number | undefined): string {
   return scale === undefined || scale === 1 ? url : `${url}@${scale}x`;
@@ -93,6 +92,16 @@ export const TILE_SCALE_SUFFIX = String.raw`@\d+(?:\.\d+)?x`;
 /** Strips the `@Nx` suffix, giving the URL of the same tile at scale 1. */
 export function stripTileScale(url: string): string {
   return url.replace(new RegExp(`${TILE_SCALE_SUFFIX}$`), '');
+}
+
+/**
+ * An http URL as https on an https page, where the browser blocks a fetch of
+ * http as mixed content.
+ */
+export function upgradeToHttps(url: string): string {
+  return globalThis.location?.protocol === 'https:'
+    ? url.replace(/^http:\/\//, 'https://')
+    : url;
 }
 
 /**

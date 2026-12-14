@@ -7,7 +7,7 @@ import { parseCoordinates } from '@shared/coordinatesParser.js';
  * there belongs here too, or the search box will offer offline what the handler
  * can't deliver (and refuse what it can).
  *
- * Deliberately free of the turf/Leaflet that turns those into geometry — this
+ * Deliberately free of the turf code that turns those into geometry — this
  * runs in the search box, which is in the main bundle, while the handler that
  * builds the results is a chunk of its own.
  */

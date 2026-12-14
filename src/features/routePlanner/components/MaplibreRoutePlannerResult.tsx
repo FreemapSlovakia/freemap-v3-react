@@ -90,7 +90,7 @@ const FINISH_COLOR = '#d9534f';
 
 const WAYPOINT_COLOR = '#3e64d5';
 
-// The glyph of a shaping point the route turns back at, as Leaflet's.
+// The glyph of a shaping point the route turns back at.
 const TURN_BACK_COLOR = '#f0ad4e';
 
 const START_ICON = <FaPlay color={START_COLOR} />;
@@ -110,7 +110,7 @@ const hoverQuery = window.matchMedia('(hover: hover)');
 
 const POINT_LAYERS = [`${POINTS}/markers`, `${POINTS}/selected-markers`];
 
-/** Where the row hovered in the route panel is, as `RouteHoverMarker`. */
+/** Where the row hovered in the route panel is. */
 function HoverSpot(): ReactElement | null {
   const hovered = useHoverSpot();
 
@@ -156,7 +156,7 @@ function HoverSpot(): ReactElement | null {
   );
 }
 
-/** `RoutePlannerResult` on the MapLibre map: the route as drawn and its points. */
+/** The route as drawn and its points. */
 export function MaplibreRoutePlannerResult(): ReactElement {
   const rpm = useRoutePlannerMessages();
 
@@ -316,7 +316,7 @@ export function MaplibreRoutePlannerResult(): ReactElement {
     [alternative, milestonesMode, zoom],
   );
 
-  // A map click sets the point being picked, as in Leaflet.
+  // A map click sets the point being picked.
   useEffect(() => {
     if (!map || window.fmEmbedded || tool !== 'route-planner') {
       return;
@@ -640,7 +640,7 @@ export function MaplibreRoutePlannerResult(): ReactElement {
     );
   };
 
-  // Embedded, a point shows its tooltip and selects nothing, as in Leaflet.
+  // Embedded, a point shows its tooltip and selects nothing.
   const handlePointClick = (id: string) => {
     if (window.fmEmbedded) {
       return;

@@ -726,11 +726,11 @@ export function faIconToSvg(def: IconDefinition): IconSvg {
 
 /**
  * Resolves an icon-spec string (`fa:*`, `poi:*`, short literal text) into the
- * `RichMarker` content prop it maps to. Returns `{}` when the spec is missing
+ * `MarkerIcon` content prop it maps to. Returns `{}` when the spec is missing
  * or a `fa:*` icon hasn't lazy-loaded yet; callers decide how to fall back.
  *
  * The return type is a discriminated union (exactly one of `poi`/`iconSvg`/
- * `label` is set, or none) so callers can `{...spread}` it into RichMarker
+ * `label` is set, or none) so callers can `{...spread}` it into `MarkerIcon`
  * without TS widening the props into a forbidden intersection.
  */
 export function useIconContentProps(icon: string | undefined) {
@@ -800,7 +800,7 @@ function contentPropsOf(
 /**
  * Renders a Font Awesome icon definition as a standalone `<svg>` (used for the
  * picker grid and previews). For the map marker the path is embedded directly
- * into the marker SVG instead — see `RichMarker`.
+ * into the marker SVG instead — see `MarkerIcon`.
  */
 export function FaIconSvg({
   def,

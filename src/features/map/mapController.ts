@@ -30,7 +30,7 @@ export interface MapController {
   bounds(): Bbox;
   center(): LatLon;
   zoom(): number;
-  /** As now, mid-gesture too, unlike the store's; 0 in Leaflet. */
+  /** As now, mid-gesture too, unlike the store's. */
   bearing(): number;
   pitch(): number;
   minZoom(): number;
@@ -67,10 +67,7 @@ export interface MapController {
   onContextMenu(
     fn: (e: { point: Point; at: LatLon; event: Event }) => void,
   ): () => void;
-  /**
-   * Turns and tilts the map at once, as a hand on the compass does; Leaflet
-   * neither turns nor tilts.
-   */
+  /** Turns and tilts the map at once, as a hand on the compass does. */
   turn(view: { bearing?: number; pitch?: number }): void;
   /** Stops a running pan or zoom animation where it is. */
   stop(): void;
@@ -78,7 +75,7 @@ export interface MapController {
   zooming(): boolean;
   /**
    * Moves the center to `center` without zooming, as a drag does, syncing the
-   * store as the movement ends (Leaflet in batches, the last by `endPan`).
+   * store as the movement ends.
    */
   panTo(center: LatLon): void;
   /** Syncs the store after `panTo` where the engine waits for it. */

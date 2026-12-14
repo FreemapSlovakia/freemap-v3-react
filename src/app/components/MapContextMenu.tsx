@@ -185,7 +185,7 @@ export function MapContextMenu(): ReactElement {
 
       // A right-click/long-press fires no click, so other open dropdowns never
       // see an outside click. Synthesize one on <html>: it reaches the root-close
-      // listeners on `document` while staying out of reach of React and Leaflet,
+      // listeners on `document` while staying out of reach of React and the map,
       // whose handlers sit on descendants.
       document.documentElement.dispatchEvent(
         new MouseEvent('click', { bubbles: true }),

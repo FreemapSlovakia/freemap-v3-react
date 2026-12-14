@@ -1,13 +1,7 @@
+import { upgradeToHttps } from '@shared/tileUrl.js';
 import type { LatLon } from '@shared/types/common.js';
 import { toWorldPixel } from '@shared/webMercator.js';
 import { wmsBaseUrl } from '@shared/wms.js';
-
-// On an https page the browser blocks a fetch of http as mixed content, but
-// upgrades an <img> (Leaflet's tiles), so the probe asks as the <img> would.
-const upgraded = (url: string) =>
-  globalThis.location?.protocol === 'https:'
-    ? url.replace(/^http:\/\//, 'https://')
-    : url;
 
 /**
  * Tiles of a tile map's `template` over the view's center (`zoom` the
@@ -35,7 +29,7 @@ export function sampleTileUrls(
 
     const y = Math.min(n - 1, Math.max(0, Math.floor(p.y / 256)));
 
-    return upgraded(template)
+    return upgradeToHttps(template)
       .replace(/^\/\//, 'https://')
       .replaceAll('{s}', 'a')
       .replaceAll('{z}', String(z))
@@ -53,7 +47,7 @@ export function sampleTileUrls(
  * for a URL that doesn't parse, as one half typed.
  */
 export function capabilitiesUrl(url: string): string | undefined {
-  const out = URL.parse(wmsBaseUrl(upgraded(url)));
+  const out = URL.parse(wmsBaseUrl(upgradeToHttps(url)));
 
   out?.searchParams.set('request', 'GetCapabilities');
 
@@ -73,8 +67,11 @@ async function probeOne(
   url: string,
   signal: AbortSignal,
 ): Promise<ProbeResult> {
+  // With the Referer the map's tiles send, which some servers' keys require.
+  const referrerPolicy = 'strict-origin-when-cross-origin';
+
   try {
-    const res = await fetch(url, { signal });
+    const res = await fetch(url, { signal, referrerPolicy });
 
     return res.ok ? { kind: 'ok' } : { kind: 'status', status: res.status };
   } catch (err) {
@@ -85,7 +82,7 @@ async function probeOne(
 
   try {
     // Opaque: its status unknown, only that the server answered.
-    await fetch(url, { mode: 'no-cors', signal });
+    await fetch(url, { mode: 'no-cors', signal, referrerPolicy });
 
     return { kind: 'noCors' };
   } catch (err) {

@@ -111,20 +111,6 @@ export type HotlinePalette = Array<{
 }>;
 
 /**
- * The Hotline options a colorizer imposes, taken from the same place as the
- * palette so a new caller cannot forget them: a span-based mode changes color
- * across coincident points, which Leaflet's simplification would drop.
- */
-export function colorizerHotlineOptions(
-  colorizer: Colorizer | null | undefined,
-): { palette: HotlinePalette | undefined; smoothFactor?: number } {
-  return {
-    palette: colorizer?.palette,
-    ...(colorizer?.spanBased && { smoothFactor: 0 }),
-  };
-}
-
-/**
  * The geometry a colorizer should read: a span-based mode takes the router's own
  * values off the plain line, where every other mode wants the densified one the
  * elevation pipeline built.
@@ -157,8 +143,7 @@ export function availableColorizer(
 
 /**
  * The palette read at `t` (a {@link ColorizedPoint}'s `color`), interpolated
- * between the stops it falls between — what Hotline paints on the map, for a
- * reader that has to spell the color itself. Stops are in ascending `t`.
+ * between the stops it falls between. Stops are in ascending `t`.
  */
 export function paletteColorAt(
   palette: HotlinePalette,
@@ -477,9 +462,8 @@ export interface Colorizer {
   scale?: (context: ScaleContext) => ColorizeScale;
   // Set by a mode that paints stretches the router reported rather than a value
   // per point. Such a line changes color across two coincident points, so
-  // Leaflet's vertex simplification has to be off for it (`smoothFactor`); it
-  // reads nothing from the elevation-densified line, and its result is the same
-  // at every zoom.
+  // vertex simplification has to be off for it; it reads nothing from the
+  // elevation-densified line, and its result is the same at every zoom.
   spanBased?: true;
   // The path detail this mode reads, as GraphHopper names it. A menu compares
   // it against what the active profile asks for, so a mode the router will
@@ -508,7 +492,6 @@ export function smoothedValues(spec: {
  * uses. NaN inputs are flagged as gaps from the *original* samples (the line
  * breaks there); they keep the mid-palette color (0.5) only as a harmless
  * filler, which is also the fallback when the value range is degenerate.
- * Keeping the Hotline input within [0, 1] avoids CanvasGradient crashes.
  */
 export function colorizeByValues(
   features: Feature<LineString>[],

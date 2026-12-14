@@ -23,7 +23,7 @@ import { setRadarPool } from '../radarPool.js';
 /** Floor between two frame-list re-reads provoked by the list being behind. */
 const REFRESH_THROTTLE_MS = 5_000;
 
-/** What of a feed is baked into its frames' tile URLs; see `RadarLayer`. */
+/** What of a feed is baked into its frames' tile URLs. */
 const buildOf = (feed?: FeedInfo) =>
   feed && `${feed.format}/${feed.minZoom}-${feed.maxZoom}`;
 
@@ -52,10 +52,9 @@ type Entry = {
 };
 
 /**
- * `RadarLayer` on the MapLibre map: the frames built, each a source of its own
- * drawn among the maps (`drawnLayers`, through `radarPool`), the one shown at
- * the layer's opacity and the rest at none, so a step cross-fades. The pool's
- * rules are `RadarLayer`'s; see `doc/weather-radar.md`.
+ * The frames built, each a source of its own drawn among the maps
+ * (`drawnLayers`, through `radarPool`), the one shown at the layer's opacity
+ * and the rest at none. The pool's rules are in `doc/weather-radar.md`.
  */
 export function MaplibreRadarLayer(): null {
   const map = useMap().current?.getMap();
@@ -221,8 +220,8 @@ export function MaplibreRadarLayer(): null {
           tag: id,
         },
       ),
-      // TODO below its band Leaflet scales the feed's coarsest tiles down;
-      // here the frame is not drawn.
+      // TODO below its band the frame is not drawn; it could show the feed's
+      // coarsest tiles scaled down.
       minZoom: feed.minZoom,
       maxZoom: feed.maxZoom,
       ok: 0,
@@ -295,7 +294,7 @@ export function MaplibreRadarLayer(): null {
   const forecastCycleRef = useRef(feeds.forecast?.updatedAt);
 
   // What the pool has to unlearn when a new frame list lands, ahead of the
-  // effect that shows a frame; as in `RadarLayer`.
+  // effect that shows a frame.
   useEffect(() => {
     const current = new Map(frames.map((f) => [f.time, f]));
 

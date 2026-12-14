@@ -47,9 +47,6 @@ import { useOpenOrder } from '@shared/hooks/useOpenOrder.js';
 import { useScrollClasses } from '@shared/hooks/useScrollClasses.js';
 import { useShareFile } from '@shared/hooks/useShareFile.js';
 import clsx from 'clsx';
-import fmLogoEu from '@/images/freemap-logo-eu.svg';
-import fmLogoSk from '@/images/freemap-logo-sk.svg';
-import 'leaflet/dist/leaflet.css';
 import {
   Fragment,
   type FunctionComponent,
@@ -63,6 +60,8 @@ import { Button, ButtonToolbar } from 'react-bootstrap';
 import { useDropzone } from 'react-dropzone';
 import { FaChartArea } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
+import fmLogoEu from '@/images/freemap-logo-eu.svg';
+import fmLogoSk from '@/images/freemap-logo-sk.svg';
 import {
   hasPanel,
   type Selection,
@@ -790,7 +789,6 @@ export function Main(): ReactElement {
 
   const showPanorama = useAppSelector((state) => isToolOpen(state, 'panorama'));
 
-
   // The toolbars and the floating panels go while a place is being picked.
   const pickingMode = useAppSelector(pickingModeSelector);
 
@@ -818,7 +816,6 @@ export function Main(): ReactElement {
   const tracksFound = useAppSelector((state) =>
     Boolean(state.tracking.tracks.length),
   );
-
 
   const showPictures = useAppSelector((state) =>
     state.map.layers.includes('I'),

@@ -207,8 +207,8 @@ export const trailColorColorizer: Colorizer = categoricalColorizer({
   // A car, OSRM or manual leg is sent neither mask; calling it Unmarked would
   // claim there is no trail where nobody looked.
   uncoveredIsNoData: true,
-  // `other`'s grey at 50 %, blended rather than alpha: the Hotline palette has
-  // no alpha channel, so a stop can only be an opaque colour.
+  // `other`'s grey at 50 %, blended rather than alpha: a palette has no
+  // alpha channel, so a stop can only be an opaque colour.
   unknownColor: [208, 208, 208],
   labels: (cm) => cm.categories.trailColor,
 });

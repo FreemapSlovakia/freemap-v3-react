@@ -1,4 +1,4 @@
-/* As Leaflet's compact tooltip above its marker, arrow down. */
+/* A compact tooltip above its marker, arrow down. */
 .tooltip {
   position: relative;
   padding: 2px 6px;

@@ -33,7 +33,7 @@ const STALL_MS = 5_000;
  * however long it took.
  *
  * Resolved rather than painted, because a frame whose every tile 404s is never
- * painted and its layer stays in the pool, so Leaflet never re-fires `load` —
+ * painted and its layer stays in the pool, so `load` never fires again —
  * waiting for *that* would stall the loop for STALL_MS on every pass instead of
  * once. STALL_MS still covers the frame that is merely slow.
  */

@@ -21,7 +21,7 @@ const CALENDAR_ICON = <FaCalendarDay />;
 
 type Shown = { event: EventSummary; rank: number; color: string };
 
-/** The events as `EventsLayer` draws them, for `PointsOverlay`. */
+/** The events as drawn, for `PointsOverlay`. */
 export function eventFeatures(
   shown: Shown[],
   selectedId: string | null,
@@ -64,7 +64,6 @@ export function eventFeatures(
   };
 }
 
-/** `EventsLayer` on the MapLibre map. */
 export function MaplibreEventsLayer(): ReactElement | null {
   const list = useAppSelector((state) => state.events.list);
 

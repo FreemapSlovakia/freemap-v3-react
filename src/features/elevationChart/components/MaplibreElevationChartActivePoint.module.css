@@ -4,7 +4,7 @@
   top: 0;
 }
 
-/* As Leaflet's compact tooltip, to the right of the marker. */
+/* A compact tooltip, to the right of the marker. */
 .readout {
   position: absolute;
   transform: translateY(-50%);
@@ -18,7 +18,7 @@
   white-space: nowrap;
 }
 
-/* Leaflet's `right` tooltip arrow, 1px into the box as in leaflet.css. */
+/* The arrow pointing left at the marker, 1px into the box. */
 .readout::before {
   content: "";
   position: absolute;

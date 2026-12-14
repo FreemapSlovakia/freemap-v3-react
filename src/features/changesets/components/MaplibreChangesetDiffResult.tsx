@@ -55,7 +55,7 @@ function geometryOf(
 }
 
 /**
- * The diff as `ChangesetDiffResult` draws it: where a modified element was
+ * The diff as drawn: where a modified element was
  * (`old`), under where it is now, coloured by the action; the untagged
  * vertices of a created way left out, as the way says them.
  */
@@ -120,7 +120,6 @@ const isDeleted: ExpressionSpecification = [
   false,
 ];
 
-/** `ChangesetDiffResult` on the MapLibre map. */
 export default function MaplibreChangesetDiffResult(): ReactElement | null {
   const diff = useAppSelector(
     (state) => state.changesetInspector.inspected?.diff,
@@ -182,7 +181,7 @@ export default function MaplibreChangesetDiffResult(): ReactElement | null {
             'line-color': OLD_COLOR,
             'line-width': 3,
             'line-opacity': featuresOpacity,
-            // Leaflet's `4 6` in widths.
+            // 4 px dashes, 6 px gaps, in line widths.
             'line-dasharray': [4 / 3, 6 / 3],
           }}
         />
@@ -227,12 +226,11 @@ export default function MaplibreChangesetDiffResult(): ReactElement | null {
             'line-color': ['get', 'color'],
             'line-width': ['get', 'width'],
             'line-opacity': featuresOpacity,
-            // Leaflet's `6 6` in widths.
             'line-dasharray': [1.5, 1.5],
           }}
         />
 
-        {/* As Leaflet's canvas takes a click 6 px off a line. */}
+        {/* Takes a click a few px off a line. */}
         <Layer
           id={layer('hit')}
           source={SOURCE}

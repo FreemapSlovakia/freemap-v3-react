@@ -28,11 +28,6 @@ import { MapSwitchButton } from './MapSwitchButton.js';
 import { MapViewButton } from './MapViewButton.js';
 
 export function MapControls(): ReactElement | null {
-  // The zoom buttons read Leaflet's live min/max zoom, which follows the
-  // attached layers — a change the compiler cannot see, so a memoized toolbar
-  // keeps a button greyed out after a layer swap.
-  'use no memo';
-
   const m = useMessages();
 
   const dispatch = useDispatch();
@@ -105,7 +100,7 @@ export function MapControls(): ReactElement | null {
     [dispatch],
   );
 
-  // The map's own limits, kept by the store for either map engine.
+  // The map's own limits, as the store keeps them.
   const maxZoom = useAppSelector((state) => state.map.maxZoom);
 
   const layersPanel = useMapLayersPanel();

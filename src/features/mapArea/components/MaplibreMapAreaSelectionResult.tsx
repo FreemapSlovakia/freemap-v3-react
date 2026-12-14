@@ -48,7 +48,7 @@ const SIDES: [lon: 0 | 2 | null, lat: 1 | 3 | null, horizontal: boolean][] = [
   [0, null, false],
 ];
 
-/** `MapAreaSelectionResult` on the MapLibre map: the box and its handles. */
+/** The selected area's box and its handles. */
 export function MaplibreMapAreaSelectionResult(): ReactElement | null {
   const dispatch = useDispatch();
 

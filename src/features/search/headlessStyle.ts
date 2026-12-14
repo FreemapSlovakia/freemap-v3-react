@@ -11,7 +11,8 @@ function withOpacity(color: string, opacity: number): string {
 
 /**
  * The result style the headless renderer asks for, over `base` for what path
- * options can't say (the marker). Unset options take Leaflet's defaults.
+ * options can't say (the marker). Unset options default to `#3388ff`, weight 3
+ * and 0.2 fill opacity.
  */
 export function headlessDrawingStyle(
   headless: HeadlessPathStyle,

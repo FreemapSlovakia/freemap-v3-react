@@ -12,7 +12,6 @@ import {
 } from '@features/map/model/selectors.js';
 import { effectiveZoomSnap } from '@features/map/model/zoomSnap.js';
 import {
-  duringMapSync,
   duringProgrammaticMove,
   isProgrammaticMove,
 } from '@features/map/moveOrigin.js';
@@ -166,7 +165,7 @@ function showView(
   // longitude, and `jumpTo`'s own `moveend` is skipped: tell the store where it
   // landed.
   if (!isOver(map, view, offset) || !isOriented(map, view)) {
-    duringMapSync(() => dispatch(mapRefocus(viewOf(map, offset))));
+    dispatch(mapRefocus(viewOf(map, offset)));
   }
 }
 
@@ -742,8 +741,7 @@ export default function MaplibreMap(): ReactElement {
 
     centerBeforeZoom.current = undefined;
 
-    // As `mapStateHandler`: a zoom that carried the center along anchored on a
-    // point the user picked (wheel, pinch, double-click), which ends following;
+    // A zoom that carried the center along anchored on a point the user picked (wheel, pinch, double-click), which ends following;
     // one that kept it (`+`/`-`) doesn't.
     const delta = 5 / 2 ** state.zoom;
 
@@ -771,7 +769,7 @@ export default function MaplibreMap(): ReactElement {
     }
 
     if (!isOver(map, state, moveOffset) || !isOriented(map, state)) {
-      duringMapSync(() => dispatch(mapRefocus(viewOf(map, moveOffset))));
+      dispatch(mapRefocus(viewOf(map, moveOffset)));
     }
   }
 

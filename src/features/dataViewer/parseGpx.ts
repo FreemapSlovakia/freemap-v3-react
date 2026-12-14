@@ -233,8 +233,7 @@ function readSegment(parent: Element, pointTag: string): Segment | null {
     }
   }
 
-  // One position is not a line — GeoJSON says so, and turf and Leaflet both
-  // read it as one anyway.
+  // One position is not a line — GeoJSON says so, though turf reads it as one.
   if (positions.length < 2) {
     return null;
   }

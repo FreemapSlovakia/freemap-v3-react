@@ -3,8 +3,8 @@ const SIZE = 512;
 const placeholders = new Map<string, Promise<ArrayBuffer>>();
 
 /**
- * A premium zoom's tile for anyone without premium, as Leaflet's
- * `.fm-nonpremium-tile`: grey, the text turned 45°. `opaque` under a detail
+ * A premium zoom's tile for anyone without premium: grey, the text turned
+ * 45°. `opaque` under a detail
  * layer, so the base under it doesn't show through.
  */
 export function premiumPlaceholder(
@@ -41,7 +41,7 @@ async function draw(text: string, opaque: boolean) {
 
   ctx.rotate(Math.PI / 4);
 
-  // 1.2em of a 256 px tile, at twice the size; wrapped at 200 px as Leaflet's.
+  // 1.2em of a 256 px tile, at twice the size; wrapped at 200 px.
   const fontSize = 38;
 
   ctx.font = `${fontSize}px system-ui, sans-serif`;

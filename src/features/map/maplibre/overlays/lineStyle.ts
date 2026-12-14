@@ -1,8 +1,8 @@
 export type LineCap = 'butt' | 'round' | 'square';
 
 /**
- * A dash array in pixels, as Leaflet's SVG takes it, as MapLibre's
- * `line-dasharray` drawing the same pattern:
+ * A dash array in pixels, as SVG takes it, as MapLibre's `line-dasharray`
+ * drawing the same pattern:
  * - in line widths;
  * - an odd-length list repeated to an even one, as SVG does (MapLibre joins its
  *   ends into one dash instead, so `[9]` would be a solid line);

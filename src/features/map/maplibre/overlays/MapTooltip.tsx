@@ -22,7 +22,7 @@ type Props = {
 };
 
 /**
- * Rich content above a point, as Leaflet's `top` tooltip: an HTML marker,
+ * Rich content above a point: an HTML marker,
  * which follows the point at once where a symbol would fade.
  */
 export function MapTooltip({

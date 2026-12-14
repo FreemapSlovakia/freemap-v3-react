@@ -580,8 +580,6 @@ describe('scalar span modes', () => {
   });
 });
 
-// What the map's Hotline reads off a palette itself, for the readers that have
-// to spell a colour out — the elevation chart's gradient fill.
 describe('paletteColorAt', () => {
   const palette: HotlinePalette = [
     { r: 0, g: 0, b: 0, t: 0 },

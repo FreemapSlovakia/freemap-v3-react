@@ -15,7 +15,7 @@ export function isUploadablePicture(file: File): boolean {
 export const GALLERY_SOURCES: GallerySource[] = ['gallery', 'wikimedia'];
 
 // The min zoom at which photos appear is the layer's `minZoom` in
-// mapDefinitions (Leaflet prunes the tiles below it, like any other layer).
+// mapDefinitions.
 
 /** The API's query parameters for a photo filter; an array repeats one. */
 export function createFilter({

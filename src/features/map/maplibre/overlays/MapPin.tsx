@@ -43,13 +43,13 @@ type Props = {
   heldUntil?: unknown;
   /**
    * The pin of the mode owning the pointer, which stays interactive while the
-   * others go click-through, as Leaflet's `fm-active-overlay`.
+   * others go click-through.
    */
   owned?: boolean;
 };
 
 /**
- * One of the app's pins as an HTML marker, as `RichMarker` is in Leaflet: one
+ * One of the app's pins as an HTML marker: one
  * that is dragged, or carries rich content, rather than one of many, which
  * `PointsOverlay` draws. Its presses stay its own, which the map's listeners
  * would take for a press on the map.

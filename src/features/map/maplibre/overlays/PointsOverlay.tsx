@@ -1,4 +1,5 @@
 import { inPickingModeSelector } from '@app/store/selectors.js';
+import { areFeaturesHidden } from '@features/map/featuresOpacity.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useBsTheme } from '@shared/hooks/useBsTheme.js';
 import type { LabelTooltipMode } from '@shared/labelVisibility.js';
@@ -95,7 +96,7 @@ const isSelected: ExpressionSpecification = [
   false,
 ];
 
-/** A label boxed like Leaflet's tooltip above its marker. */
+/** A label boxed as a tooltip above its marker. */
 const labelLayout = (labelBox: string): SymbolLayerSpecification['layout'] => ({
   'text-field': [
     'format',
@@ -108,7 +109,7 @@ const labelLayout = (labelBox: string): SymbolLayerSpecification['layout'] => ({
   'text-size': LABEL_SIZE,
   'text-anchor': 'bottom',
   'text-offset': labelTextOffset,
-  // Broken only where the label says, as Leaflet's `nowrap`.
+  // Broken only where the label says.
   'text-max-width': 1000,
   'icon-image': labelBox,
   'icon-text-fit': 'both',
@@ -119,8 +120,7 @@ const labelLayout = (labelBox: string): SymbolLayerSpecification['layout'] => ({
 });
 
 /**
- * Markers with their labels, as `RichMarker` and its tooltip draw them: the
- * marker under the points slot, its label boxed, shown always (under every
+ * Markers with their labels: the marker under the points slot, its label boxed, shown always (under every
  * marker) or while hovered (over them) as `labelMode` says.
  */
 export function PointsOverlay({
@@ -181,11 +181,14 @@ export function PointsOverlay({
     (state) => !window.fmEmbedded && !inPickingModeSelector(state),
   );
 
+  // Too faint to see, too faint to take a click meant for the map.
+  const faint = areFeaturesHidden(featuresOpacity);
+
   useOverlayInteraction({
     layers: [markersId, selectedMarkersId, ...hitLayers],
     source: id,
-    hoverable,
-    clickable: interactive,
+    hoverable: hoverable && !faint,
+    clickable: interactive && !faint,
     onClick,
     onHover,
     onPointerMove,
@@ -197,7 +200,7 @@ export function PointsOverlay({
     'icon-image': ['get', 'icon'],
     'icon-anchor': 'top-left',
     'icon-offset': markerIconOffset,
-    // Every marker shows, as in Leaflet.
+    // Every marker shows, overlapping or not.
     'icon-allow-overlap': true,
     'icon-ignore-placement': true,
     ...(ordered && {

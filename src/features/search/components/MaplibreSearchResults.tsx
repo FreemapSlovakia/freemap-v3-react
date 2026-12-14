@@ -45,7 +45,6 @@ const isArea: ExpressionSpecification = [
 
 const isShape: ExpressionSpecification = ['any', isLine, isArea];
 
-/** `SearchResults` on the MapLibre map. */
 export function MaplibreSearchResults(): ReactElement | null {
   const selectedResults = useAppSelector(
     (state) => state.search.selectedResults,

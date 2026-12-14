@@ -3,7 +3,7 @@ import type { BeamOptions } from '@shared/beamIcon.js';
 /** What the located position is drawn in. */
 export const LOCATION_COLOR = '#3388ff';
 
-/** Leaflet's own circle default, restated because the fix's age fades it. */
+/** The accuracy circle's fill, before the fix's age fades it. */
 export const CIRCLE_FILL_OPACITY = 0.2;
 
 const BEAM_SIZE = 120;

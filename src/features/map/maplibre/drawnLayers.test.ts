@@ -19,13 +19,13 @@ describe('toMaplibreTiles', () => {
     });
   });
 
-  it("takes Leaflet's `{-y}` as a TMS row", () => {
+  it('takes `{-y}` as a TMS row', () => {
     expect(
       toMaplibreTiles('https://t/{z}/{x}/{-y}.png', undefined, 1, 1),
     ).toEqual({ tiles: ['https://t/{z}/{x}/{y}.png'], tms: true });
   });
 
-  it("fills Leaflet's `{r}` by density", () => {
+  it('fills `{r}` by density', () => {
     expect(
       toMaplibreTiles('https://t/{z}/{x}/{y}{r}.png', undefined, 1, 2).tiles,
     ).toEqual(['https://t/{z}/{x}/{y}@2x.png']);
@@ -124,12 +124,11 @@ describe('drawnLayers', () => {
         pr: '1',
       });
 
-      // Not known to lack CORS: loaded natively.
-      const unknown = draw('ABCDE');
-
-      expect(unknown[0]?.kind === 'raster' && unknown[0].tiles[0]).toBe(
-        'https://tiles.example/{z}/{x}/{y}.png',
-      );
+      // Not known to lack CORS: asked directly.
+      expect(params(draw('ABCDE'))).toEqual({
+        t: 'https://tiles.example/{z}/{x}/{y}.png',
+        d: '1',
+      });
     });
 
     it('go through the proxy for a TMS catalog map too, rows from the north', () => {
@@ -211,11 +210,11 @@ describe('drawnLayers', () => {
 
       expect(gated.has('pt')).toBe(false);
 
-      const other = draw('https://elsewhere/{z}/{x}/{y}', { premium: true });
-
-      expect(other?.kind === 'raster' && other.tiles[0]).toBe(
-        'https://elsewhere/{z}/{x}/{y}',
+      const other = params(
+        draw('https://elsewhere/{z}/{x}/{y}', { premium: true }),
       );
+
+      expect(other.has('pz')).toBe(false);
     });
   });
 });

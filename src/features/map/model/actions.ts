@@ -14,9 +14,9 @@ export interface MapViewState {
   lat: number;
   lon: number;
   zoom: number;
-  /** Degrees clockwise from north; MapLibre's only, Leaflet keeps north up. */
+  /** Degrees clockwise from north. */
   bearing: number;
-  /** Degrees of tilt; MapLibre's only, and in 3D. */
+  /** Degrees of tilt, in 3D. */
   pitch: number;
   /**
    * Bottom first: the base map, then the overlays as they stack. A map is its

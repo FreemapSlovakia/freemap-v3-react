@@ -66,9 +66,9 @@ accessibility-only labels, which this app doesn't add — see `CLAUDE.md`).
   toposcope shots fail with `FM_URL=https://www.freemap.sk`. Give each a stable
   `fm-*` class, as `fm-toasts` has.
 - [ ] **Back re-pushes an app-driven map fit.** Reproduced (2026-11-13), and
-  not one race: the store and the Leaflet map drift apart on several async
-  paths, and `mapStateHandler`'s `moveend` later writes the map's real view
-  back as a new entry, wiping Forward. Repro: open
+  not one race: the store and the map drift apart on several async paths,
+  and the map's `moveend` later writes its real view back as a new entry,
+  wiping Forward. Seen on the Leaflet map; recheck on MapLibre. Repro: open
   `#map=16/48.915/21.2&panel=osm-node/4637444503/history`, pick v2, Back.
   - Picking a version pushes **two** entries — the changeset panel at the old
     view, then `inspectProcessor`'s `fitLoadedMap` view — so the first Back
@@ -97,8 +97,8 @@ accessibility-only labels, which this app doesn't add — see `CLAUDE.md`).
   removal let the compiler merge the work into a wider memo block (e.g.
   `ManualModal`'s chapters recomputed on every chapter switch), a real change
   in when values are recomputed and replaced. The rest are block bodies,
-  identity-bearing (dependency arrays, hook returns, react-leaflet props,
-  comments saying a consumer compares it) or in functions the compiler skips.
+  identity-bearing (dependency arrays, hook returns, comments saying a
+  consumer compares it) or in functions the compiler skips.
 - [ ] **Optional: inline single-use one-line handlers.** After the `useCallback`
   removal, ~85 handlers across those files are a single expression used
   exactly once, so the named const buys nothing. Purely cosmetic: named and
@@ -145,31 +145,8 @@ split` + `FmDropdownMenu`). It needs a `breakpoint` label on the primary
 - [ ] **Minor processor-middleware cleanups.** Internal `any` casts;
   `Math.random()` for fallback toast IDs; duplicated transform/handle predicate
   logic. Low priority.
-- [ ] **Stop remounting path layers to change `interactive`.** react-leaflet
-  doesn't diff the `interactive` option, so every `<Polyline>`/`<Polygon>`/
-  `<CircleMarker>` whose interactivity is derived from `selectingModeSelector`
-  carries it in its `key` (`trackViewer`, `tracking`, `routePlanner`'s route
-  halo, `drawing` lines) and is destroyed + rebuilt whenever
-  `state.main.mapTool` changes. Unlike markers — fixed by
-  `setMarkerInteractive` in `RichMarker.tsx`, whose async icon root made the
-  remount a visible blink — paths swap within one commit so there's no flash,
-  just wasted work on big tracks. Toggling a path's interactivity only means
-  toggling the `leaflet-interactive` class (the SVG renderer registers the
-  hit-test target unconditionally; the canvas renderer hit-tests straight off
-  `options.interactive`) — the work is in getting at the layer instance.
-  Rather than per-layer refs, do it the way react-leaflet itself recommends
-  (PaulLeCam/react-leaflet#843) and this repo already does for tile layers:
-  `createPathComponent(create, update)` wrappers whose `update` diffs
-  `interactive`. Note `createPathComponent` replaces the built-in update
-  rather than composing with it, so each wrapper must also re-implement the
-  upstream diffs (e.g. `setLatLngs` for a polyline) — copy them from
-  `@react-leaflet/core`'s `Polyline`/`Polygon` and re-check them on bumps.
-  The same wrapper would let `RichMarker` drop `setMarkerInteractive`.
-  In the route planner only the halo carries `interactive` in its key; it
-  and the foreground lines sit in separate panes, so a remounted halo can no
-  longer cover the line.
-- [ ] **Decimate the drawn GPS-recorder track by zoom.** The polyline re-maps
-  every point into a fresh array per fix and Leaflet re-projects the whole
+- [ ] **Decimate the drawn GPS-recorder track by zoom.** The line re-maps
+  every point into a fresh array per fix and MapLibre re-tiles the whole
   line, which is the remaining per-fix cost over the whole track now that the
   statistics are folded incrementally. Only worth doing if a long recording
   actually feels slow — measure first.
@@ -200,8 +177,7 @@ split` + `FmDropdownMenu`). It needs a `breakpoint` label on the primary
   4. Optional: `breakpoints` (fits `onObserved`, works as is).
 
   Out of scope: `useBsTheme`/`useOnline` (stateless DOM adapters), `compass`
-  (an event stream), `leafletElementHolder` (listeners take the value,
-  replay on subscribe, and ~20 modules use its promise). Document the
+  (an event stream). Document the
   primitive in `doc/architecture.md` as the one way to keep state outside
   Redux.
 - [ ] **Adopt React 19 hooks codebase-wide** (own session — it's a cross-cutting
@@ -259,17 +235,6 @@ split` + `FmDropdownMenu`). It needs a `breakpoint` label on the primary
   direction — a map saved by a new client loses those results when an older
   cached bundle opens it. They are also persisted in `excludeSources`, where one
   unknown entry resets the whole slice. Treat them as wire-format identifiers.
-
-- **`RichMarker` stays uncompiled — do NOT "fix" its ref access.** It reads and
-  writes `faIconRef.current` during render, which bails it out of the React
-  Compiler, and that is fine. The cache is load-bearing: `faIcon` is written
-  inline at the call site, so it is a fresh object every render, and rebuilding
-  the icon reaches Leaflet's `setIcon`, which replaces the marker's drag handler
-  — a marker that re-renders often becomes undraggable mid-gesture. The
-  slow-marker problem it was suspected of causing was really `Results` failing to
-  compile (inline `import()`, fixed in `6b5a90a2`); marker selection was
-  acceptable afterwards without touching this. See
-  [`doc/react-compiler.md`](./doc/react-compiler.md).
 
 - **Compiler warnings from `lint:react` are mostly not defects.** An audit of the
   `memo-dependencies` and `no-deriving-state-in-effects` findings found six of
@@ -471,9 +436,8 @@ editor; where it is stored follows from its size, not from the tool that made it
   every point, so a property-only edit of the line (removing its `times`
   channel) leaves a stale chart, while any point edit refetches a 2D
   line's profile. Key it on the line's geometry and the channels it draws.
-- [ ] **A line's label beside it by its angle.** Leaflet's `auto` puts it left
-  or right by which half of the map the line's centre is in. Better: above
-  a steep line, beside a flat one, from the bearing at the label's anchor.
+- [ ] **A line's label beside it by its angle:** above a steep line, beside a
+  flat one, from the bearing at the label's anchor.
 - [ ] **Chart identity across reloads.** `elevation-chart=track-viewer` reopens
   on the first line, not the one charted; naming the line by index in the
   param would fix it.
@@ -634,11 +598,11 @@ Bugs and feature requests are issues under `area: maps-layers`.
 ## Search / Photon geocoder (see [`doc/photon-geocoder.md`](./doc/photon-geocoder.md))
 
 - [ ] **Drop `window.fmHeadless.searchResultStyle`.** It exists only for
-  `freemap-snapshot`, whose API takes Leaflet path options. The snapshot service
+  `freemap-snapshot`, whose API takes Leaflet-style path options. The snapshot service
   could translate them itself and put the style in the URL as `#search-style=`
   (the style codec in `doc/url-params.md`); then `HeadlessPathStyle`,
-  `headlessStyle.ts` and the headless branches in the search results go,
-  together with Leaflet (`doc/maplibre-plan.md` step 10).
+  `headlessStyle.ts` and the headless branches in the search results go
+  (`doc/maplibre-plan.md` step 10).
 - [ ] **Report the duplicate hits upstream.** Photon answers with one OSM element
   more than once, and with a settlement twice over. Both come from Nominatim's
   model rather than from our index — komoot's own instance shows the same — so

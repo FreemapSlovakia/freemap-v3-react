@@ -16,7 +16,6 @@ import {
 import { locationFeatures } from '../model/locationFeatures.js';
 import { MaplibreBearingLine } from './MaplibreBearingLine.js';
 
-/** `LocationResult` on the MapLibre map. */
 export function MaplibreLocationResult(): ReactElement | null {
   const map = useMap().current?.getMap();
 

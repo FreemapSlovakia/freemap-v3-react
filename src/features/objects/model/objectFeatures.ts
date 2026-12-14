@@ -33,7 +33,7 @@ type Options = {
   formatEle: (ele: number) => string;
 };
 
-/** The objects as `ObjectsResult` draws them, for `PointsOverlay`. */
+/** The objects as drawn, for `PointsOverlay`. */
 export function objectFeatures(
   objects: ObjectsResult[],
   {

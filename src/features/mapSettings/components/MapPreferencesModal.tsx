@@ -41,7 +41,7 @@ import { Form, ToggleButton } from 'react-bootstrap';
 import { FaCheck, FaSlidersH } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 
-// The zoom grid a gesture can settle on, as Leaflet's `zoomSnap`. Finer than a
+// The zoom grid a gesture can settle on. Finer than a
 // quarter is not offered: the zoom is shared to two decimals, and the labels
 // stop being readable as fractions.
 const ZOOM_SNAPS = [

@@ -46,7 +46,7 @@ const toAt = ({ lat, lng }: LngLat): DragAt => ({ lat, lon: lng });
 export function useFeatureDrag(options: Options): void {
   const map = useMap().current?.getMap();
 
-  // Others go click-through while a mode owns the pointer, as in Leaflet.
+  // Others go click-through while a mode owns the pointer.
   const pointerOwned = useAppSelector(pointerOwnedSelector);
 
   const enabled = options.enabled && (options.owned || !pointerOwned);

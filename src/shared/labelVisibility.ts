@@ -35,8 +35,7 @@ export function labelSettingsEqual(a: LabelSettings, b: LabelSettings) {
 export type LabelTooltipMode = 'permanent' | 'hover';
 
 /**
- * How a feature's label tooltip is mounted, or `undefined` for none. A Leaflet
- * tooltip can't switch `permanent` in place, so the caller keys it on this.
+ * How a feature's label tooltip is shown, or `undefined` for none.
  */
 export function labelTooltipMode(
   visibility: LabelVisibility,

@@ -6,12 +6,9 @@ import clsx from 'clsx';
 import type { ReactElement, ReactNode } from 'react';
 import ownClasses from './IconGlyph.module.css';
 
-// The glyph drawing box, in user units — the same intrinsic-scale RichMarker
-// uses (so e.g. `peak` stays small instead of filling the cell, and fa icons
-// scale to the box). Some fa paths have ink reaching outside their declared
-// viewBox (e.g. person-hiking's head sits at y=-32); the marker doesn't clip it
-// because it draws into a much larger canvas, so the svg here is `overflow:
-// visible` to match (the surrounding padding leaves room for the spill).
+// The glyph box in user units, `MarkerIcon`'s `GLYPH_SIZE` (so `peak` stays
+// small and fa icons scale to it). Some fa paths spill past their viewBox and
+// the marker doesn't clip them, so the svg here is `overflow: visible`.
 const GLYPH_BOX = 160;
 
 type Props =

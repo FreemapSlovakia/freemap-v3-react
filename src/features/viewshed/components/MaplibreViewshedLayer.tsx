@@ -20,8 +20,8 @@ const SOURCE = 'fm-viewshed-rings';
 const GHOST_OPACITY = 0.45;
 
 /**
- * `ViewshedLayer`'s rings and eye on the MapLibre map; the image itself is
- * among the maps (`drawnLayers`).
+ * The viewshed's rings and eye; the image itself is among the maps
+ * (`drawnLayers`).
  */
 export function MaplibreViewshedLayer(): ReactElement | null {
   const dispatch = useDispatch();

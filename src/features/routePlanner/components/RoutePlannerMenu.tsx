@@ -738,8 +738,8 @@ export default function RoutePlannerMenu(): ReactElement {
 
   const activeTTDef = transportTypeDefs[activeTransportType];
 
-  // Mirrors the click handler in RoutePlannerResult: a GH roundtrip or
-  // isochrone has only a start, which any armed click sets.
+  // Mirrors the map click handler in `MaplibreRoutePlannerResult`: a GH
+  // roundtrip or isochrone has only a start, which any armed click sets.
   const startArmed =
     pickPointMode === 'start' ||
     (pickPointMode !== null &&

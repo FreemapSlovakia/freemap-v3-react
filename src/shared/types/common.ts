@@ -18,8 +18,8 @@ export const IsoDateSchema = z
 export type LatLon = z.infer<typeof LatLonSchema>;
 
 /**
- * The search result style `freemap-snapshot` sets, named as Leaflet's path
- * options (its documented API); unset options take Leaflet's defaults.
+ * The search result style `freemap-snapshot` sets, under its documented option
+ * names; `headlessDrawingStyle` fills in the defaults.
  */
 export type HeadlessPathStyle = {
   stroke?: boolean;

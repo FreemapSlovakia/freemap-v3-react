@@ -1,6 +1,5 @@
-/* Sits over the whole map container rather than in a Leaflet pane, so nothing
-   here is subject to the pane transforms that pan and zoom animations apply —
-   the crosshair marks the middle of the screen and must not wander off it. */
+/* Screen space over the whole map container: the crosshair marks the middle
+   of the screen and must not move with the map. */
 .hud {
   position: absolute;
   inset: 0;

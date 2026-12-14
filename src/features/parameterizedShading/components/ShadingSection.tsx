@@ -32,6 +32,7 @@ import { useDispatch } from 'react-redux';
 import { colorReliefMaxElevation } from '../model/colorReliefMaxElevation.js';
 import { createDefaultShadingComponent } from '../model/createShadingComponent.js';
 import {
+  BROWSER_SHADING,
   hasBackground,
   MAX_SHADING_COMPONENTS,
   type Shading,
@@ -90,7 +91,9 @@ export default function ShadingSection({ target }: Props): ReactElement {
   // Unique among the panel's controls.
   const type = setupKey(target);
 
-  const onServer = useAppSelector((state) => state.map.shadingOnServer);
+  const onServer = useAppSelector(
+    (state) => state.map.shadingOnServer || !BROWSER_SHADING,
+  );
 
   const shading = draft ?? applied;
 
@@ -239,34 +242,36 @@ export default function ShadingSection({ target }: Props): ReactElement {
 
   return (
     <>
-      <FitToggleButtonGroup
-        type="radio"
-        name={`shading-renderer-${type}`}
-        className="d-flex"
-        value={onServer ? 'server' : 'browser'}
-        onChange={(value) =>
-          dispatch(mapSetShadingOnServer(value === 'server'))
-        }
-      >
-        <ToggleButton
-          id={`shading-renderer-server-${type}`}
-          value="server"
-          variant="outline-primary"
-          className="flex-grow-1 text-nowrap"
+      {BROWSER_SHADING && (
+        <FitToggleButtonGroup
+          type="radio"
+          name={`shading-renderer-${type}`}
+          className="d-flex"
+          value={onServer ? 'server' : 'browser'}
+          onChange={(value) =>
+            dispatch(mapSetShadingOnServer(value === 'server'))
+          }
         >
-          <FaCloud /> <Text m={sm} k="onServer" />
-        </ToggleButton>
+          <ToggleButton
+            id={`shading-renderer-server-${type}`}
+            value="server"
+            variant="outline-primary"
+            className="flex-grow-1 text-nowrap"
+          >
+            <FaCloud /> <Text m={sm} k="onServer" />
+          </ToggleButton>
 
-        <ToggleButton
-          id={`shading-renderer-browser-${type}`}
-          value="browser"
-          variant="outline-primary"
-          className="flex-grow-1 text-nowrap"
-          disabled={!hasWebGpu}
-        >
-          <FaDesktop /> <Text m={sm} k="inBrowser" /> <ExperimentalFunction />
-        </ToggleButton>
-      </FitToggleButtonGroup>
+          <ToggleButton
+            id={`shading-renderer-browser-${type}`}
+            value="browser"
+            variant="outline-primary"
+            className="flex-grow-1 text-nowrap"
+            disabled={!hasWebGpu}
+          >
+            <FaDesktop /> <Text m={sm} k="inBrowser" /> <ExperimentalFunction />
+          </ToggleButton>
+        </FitToggleButtonGroup>
+      )}
 
       {showsModels && (
         <>

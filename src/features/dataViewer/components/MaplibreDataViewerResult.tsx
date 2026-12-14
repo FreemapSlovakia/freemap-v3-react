@@ -113,7 +113,6 @@ const isColorized: ExpressionSpecification = [
   false,
 ];
 
-/** `DataViewerResult` on the MapLibre map. */
 export default function MaplibreDataViewerResult({
   trackGeojson,
 }: {
@@ -153,8 +152,7 @@ export default function MaplibreDataViewerResult({
     return [parts.map(({ part }) => part), parts.map(({ index }) => index)];
   }, [trackGeojson]);
 
-  // A mode with nothing to say about these lines leaves the plain styled line,
-  // as in Leaflet.
+  // A mode with nothing to say about these lines leaves the plain styled line.
   const activeColorizer = availableColorizer(
     colorizeTrackBy ? colorizers[colorizeTrackBy] : null,
     lineFeatures,
@@ -397,7 +395,7 @@ export default function MaplibreDataViewerResult({
 
   const dispatch = useDispatch();
 
-  // As Leaflet's `WaypointMarker`: the selected point of its own, unembedded.
+  // Only the selected point drags, and not when embedded.
   useFeatureDrag({
     layers: [`${SOURCE}/selected-markers`],
     enabled: !window.fmEmbedded,
@@ -504,7 +502,7 @@ export default function MaplibreDataViewerResult({
     const featureIndex =
       id === null || id.endsWith(PIN) ? null : parseFeatureId(id).featureIndex;
 
-    // The hooks hear the pointer leave a feature, as Leaflet's `mouseout`.
+    // The hooks hear the pointer leave a feature.
     if (featureIndex !== pointedRef.current) {
       pointedRef.current = featureIndex;
 
@@ -773,7 +771,6 @@ export default function MaplibreDataViewerResult({
           key={run.index}
           id={`${COLORIZE_SOURCE}/${run.index}`}
           run={run}
-          // The hotline's weight.
           width={6}
           opacity={featuresOpacity}
         />

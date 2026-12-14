@@ -103,7 +103,7 @@ export function marbleColor(
     }
 
     case 'userId': {
-      // A hue per author, as Leaflet's own; lch isn't an expression, hsl is.
+      // A hue per author; lch isn't an expression, hsl is.
       const author: ExpressionSpecification = [
         'coalesce',
         ['get', 'userId'],
@@ -204,7 +204,7 @@ export function thinOrder(colorizeBy: GalleryColorizeBy | null) {
   }
 }
 
-/** The fields a mode needs in the tile, as `GalleryLayer` asks for them. */
+/** The fields a mode needs in the gallery tile. */
 export function colorizeField(colorizeBy: GalleryColorizeBy | null) {
   return colorizeBy === 'mine'
     ? 'userId'

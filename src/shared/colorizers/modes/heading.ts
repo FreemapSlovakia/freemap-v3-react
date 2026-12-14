@@ -11,7 +11,7 @@ import { featureSmoothingSpan } from '../smoothing.js';
  * track carries one, otherwise derives heading from the segment geometry.
  */
 export const headingColorizer: Colorizer = {
-  // Hotline lerps RGB linearly between stops, so a 7-stop wheel is enough
+  // `paletteColorAt` lerps RGB linearly between stops, so a 7-stop wheel is enough
   // to approximate the HSV cycle; matching endpoints keeps it seamless.
   palette: [
     { r: 255, g: 0, b: 0, t: 0.0 },

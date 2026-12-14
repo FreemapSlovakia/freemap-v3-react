@@ -1,6 +1,6 @@
 /**
- * MapLibre counts zoom on a 512 px world, Leaflet and the store on a 256 px
- * one, so the same view is one level lower in MapLibre. Links keep the store's.
+ * MapLibre counts zoom on a 512 px world, the store on a 256 px one (as tile
+ * URLs do), so the same view is one level lower in MapLibre. Links keep the store's.
  * `offset` shifts MapLibre's zoom off whole levels, for pixel-exact tiles (see
  * `zoomGridOffset`).
  */

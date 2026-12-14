@@ -26,8 +26,8 @@ import {
 import { targetLineWidth } from '../targetLineWidth.js';
 import styles from './MaplibreElevationChartActivePoint.module.css';
 
-// As `ElevationChartActivePoint`: how near the line the pointer must come, and
-// the shortest move along it worth a readout.
+// How near the line the pointer must come, and the shortest move along it
+// worth a readout.
 const HOVER_TOLERANCE_PX = 14;
 
 const MIN_STEP_M = 0.1;
@@ -113,7 +113,6 @@ function useProfileHover() {
   }, [map, picking, points, dispatch]);
 }
 
-/** `ElevationChartActivePoint` on the MapLibre map. */
 export function MaplibreElevationChartActivePoint(): ReactElement {
   useProfileHover();
 
@@ -225,8 +224,8 @@ export function MaplibreElevationChartActivePoint(): ReactElement {
 
           <div
             className={styles['readout']}
-            // Where Leaflet puts a `right` tooltip: the label anchor offset by
-            // (10, 10), plus its 6 px margin; the arrow overlaps the pin's head.
+            // The label anchor offset by (10, 10), plus a 6 px margin; the
+            // arrow overlaps the pin's head.
             style={{
               left: PIN.anchor[0] + PIN.labelAnchor[0] + 16,
               top: PIN.anchor[1] + PIN.labelAnchor[1] + 10,

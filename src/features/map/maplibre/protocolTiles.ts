@@ -7,7 +7,7 @@ export type ProtocolTileOptions = {
   /**
    * Fetched only where `url`'s coverage doesn't say `skip`: the layer under a
    * detail skips where the detail covers its tile whole (`full`), the detail
-   * where it has nothing (`none`), as Leaflet's `CoveragePane` does. A detail
+   * where it has nothing (`none`). A detail
    * tile that fails where the layer under it was skipped is fetched from
    * `fallback` instead, up to its deepest zoom.
    */
@@ -27,10 +27,12 @@ export type ProtocolTileOptions = {
   referrerPolicy?: ReferrerPolicy;
   /** Each tile's outcome reported under it (`onTileOutcome`). */
   tag?: string;
+  /** A tile map's, marked for the browse cache (`markDrawnTile`). */
+  browsed?: boolean;
   /**
    * From this URL zoom up: with `token`, the premium account's sent
    * (`setPremiumTileToken`); with `placeholder`, all but the teaser quarter
-   * drawn as that text, as Leaflet's `ScaledTileLayer` does.
+   * drawn as that text.
    */
   premium?: {
     fromZoom: number;
@@ -52,6 +54,7 @@ export function protocolTiles(
     proxy,
     referrerPolicy,
     tag,
+    browsed,
     premium,
   }: ProtocolTileOptions,
 ): string[] {
@@ -98,6 +101,10 @@ export function protocolTiles(
 
     if (tag) {
       params.set('k', tag);
+    }
+
+    if (browsed) {
+      params.set('d', '1');
     }
 
     if (premium) {

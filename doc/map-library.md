@@ -175,8 +175,8 @@ the older ids are renamed to
   own copies of maps, bottom first, each with its opacity and kind, and its
   own opacity. In `map.layers` it is one item, `@<id>`; `layerInstancesSelector`
   flattens the stack into what is drawn, so one map can be drawn on its own
-  and inside presets at once. `Layers.tsx` draws a preset's layers
-  in a `PresetPane`, which carries its place and opacity. A preset with a base
+  and inside presets at once. `drawnLayers` stacks a preset's layers in its
+  place, each layer's opacity multiplied by the preset's. A preset with a base
   map is the base item (`mapPresetToggle` replaces the base like
   `mapToggleLayer`); one without is an overlay item. Edits inside apply to the
   preset at once (`mapLayerSetupChange` with `preset`, `mapPresetLayerAdd`/
@@ -203,10 +203,9 @@ the older ids are renamed to
   panes above every tile overlay) on top, then the order, then any overlay not
   on the map by its default `zIndex` (a custom map's, if set), the later one
   above on a tie, on the map or not, so turning one on doesn't move its row
-  past an equal one. `overlayZIndexSelector` gives each its z-index in
-  `Layers.tsx`; tile, WMS-tile and gallery layers apply a changed one through
-  `updateGridLayer` (browser-drawn shading too), the radar on every pooled
-  frame. The map menu, toolbar and the table list overlays in the same order.
+  past an equal one. `overlayZIndexSelector` gives each its z-index, by which
+  `drawnLayers` orders the map's layers, the radar's pooled frames included.
+  The map menu, toolbar and the table list overlays in the same order.
 - **The Map layers panel** (`mapSettings/components/MapLayersPanel.tsx`),
   opened by the toolbar button beside the map switcher, lists what is on the
   map: the tools' features (`useMapFeatureRows`: a row each that holds
@@ -231,7 +230,7 @@ the older ids are renamed to
 - **The WMS section** (`WmsSection.tsx`). An empty pick draws nothing and is
   left out of feature info. It reads the service's capabilities (cached per URL for the page's life) into
   `WmsLayerTree`, shared with the custom map form, and stores the pick as the
-  setup's `wmsLayers`, which `Layers.tsx` draws in place of the
+  setup's `wmsLayers`, which `drawnLayers` draws in place of the
   def's `layers` — for custom maps too; `mapCustomLayerSave` clears it. The
   legend and the map details' feature info ask for the same layers
   (`withTickedLayers`).
@@ -392,7 +391,7 @@ while, or refuses the harvest's network, isn't dropped on one run. The workflow
 keeps `probe.json` on fm5's disk between runs, since a week with no catalog
 change commits nothing and the dates must still count.
 
-Kept: `tms` entries — https, no key, placeholders Leaflet fills (`{zoom}`,
+Kept: `tms` entries — https, no key, placeholders the app fills (`{zoom}`,
 `{-y}` → `tms`, `{switch:…}` → `subdomains`) — and `wms` entries — https, no
 key, EPSG:3857 among `available_projections`, `LAYERS` named, no `STYLES` but
 `default` (the app asks for the default) — stored as a `wms` body: the GetMap
@@ -439,9 +438,9 @@ named map's `source`; built-in and custom maps are never proxied. A map is
 pinned only while `navigator.onLine`. In feature info, a network error makes
 a catalog map stop trying formats, as the proxy failed too; a built-in or custom
 map goes on to its next format, as one format may be refused without CORS
-headers. Leaflet draws map and legend images as `<img>`, never proxied; the
-MapLibre map reads its map images, so a catalog WMS's GetMap goes through the
-proxy too, from the tile protocol (`requestWms` again). A catalog tile map known
+headers. The legend draws its images as `<img>`, never proxied; the map reads
+its map images, so a catalog WMS's GetMap goes through the proxy too, from the
+tile protocol (`requestWms` again). A catalog tile map known
 to send no CORS (`cors: false`) is drawn there from the API's
 `GET /tile-proxy/<map id>/{z}/{x}/{y}` (`src/routers/tileProxyHandler.ts`),
 which fills the catalog's template; others load natively.
@@ -456,7 +455,7 @@ zoom 14, a HiDPI view asking one zoom deeper, because a server like the RÚ
 GeoServer renders in time out of proportion to pixels (0.9 s at 256 px, 5 s at
 512, a gateway timeout at 2048). `v` is `<TILE_DRAWING>.<tileClasses without
 '#', lower-case, '-'-joined>`: changing the classes, or the app's
-`TILE_DRAWING` in `Layers.tsx` when the API's drawing changes, gives new URLs,
+`TILE_DRAWING` in `src/shared/wms.ts` when the API's drawing changes, gives new URLs,
 so nginx and browsers don't keep the old tiles. The API checks the classes
 part and takes any drawing number, so the two can deploy apart.
 

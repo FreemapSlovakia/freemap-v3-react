@@ -84,7 +84,6 @@ const line = (from: LatLon, to: LatLon): Feature<LineString> => ({
   },
 });
 
-/** `PanoramaResult` on the MapLibre map. */
 export default function MaplibrePanoramaResult(): ReactElement | null {
   const dispatch = useDispatch();
 
@@ -129,7 +128,7 @@ export default function MaplibrePanoramaResult(): ReactElement | null {
   const readout = readoutOf(aim, probe);
 
   // A slice shows (and a swing stages) what the next render covers; a full
-  // turn shows, and turns, the part on screen. See `PanoramaResult`.
+  // turn shows, and turns, the part on screen.
   const staged = !isFullTurn(fovDeg);
 
   const fov = staged
@@ -143,7 +142,7 @@ export default function MaplibrePanoramaResult(): ReactElement | null {
       ? Math.round(view.fov)
       : null;
 
-  // Click-through while a mode owns the pointer, as Leaflet's other features.
+  // Click-through while a mode owns the pointer.
   const pointerOwned = useAppSelector(pointerOwnedSelector);
 
   const wedgeHtml = useMemo(

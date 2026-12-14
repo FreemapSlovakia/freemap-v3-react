@@ -44,7 +44,7 @@ const SHAPE_OF = {
 const propsById = new Map<string, MarkerIconProps>();
 
 /**
- * The image a symbol shows for this look, the same `RichMarker` draws;
+ * The image a symbol shows for this look, the same `MarkerIcon` draws;
  * undefined for a look that can't be keyed (`markerIconKey`).
  */
 export function markerImageId(props: MarkerIconProps): string | undefined {
@@ -107,7 +107,7 @@ export function labelAnchorOf(name: MarkerShapeName): [number, number] {
 
 const rasters = new Map<string, Promise<Raster>>();
 
-// Under `RichMarker`'s own key, so both engines share a look's markup.
+// Under the look's own key (`markerIconKey`), so markups are shared per look.
 function markup(id: string, props: MarkerIconProps): Promise<string> {
   return new Promise((resolve) => {
     markerIconMarkup(
@@ -135,7 +135,7 @@ async function rasterize(
 
   const [width] = markerShape(props.markerType).size;
 
-  // As Leaflet lays it out: the icon's width, the height its viewBox gives,
+  // The icon's width, the height its viewBox gives,
   // from the top, which the shape's anchor counts from.
   const [, , vbWidth = 1, vbHeight = 1] = (inner.getAttribute('viewBox') ?? '')
     .split(/[\s,]+/)

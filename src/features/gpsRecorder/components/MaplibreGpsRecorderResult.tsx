@@ -21,9 +21,9 @@ import {
 const SOURCE = 'fm-gps-recorder';
 
 /**
- * `GpsRecorderResult` on the MapLibre map: the live track, a line per segment
- * so a pause shows as a break, its newest fix marked as its head; and, as
- * there, the position feed and the screen wake lock a recording brings.
+ * The live track, a line per segment so a pause shows as a break, its newest
+ * fix marked as its head; and the position feed and the screen wake lock a
+ * recording brings.
  */
 export default function MaplibreGpsRecorderResult(): ReactElement | null {
   const dispatch = useDispatch();

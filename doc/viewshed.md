@@ -10,9 +10,9 @@ part — a square RGBA raster in Web Mercator, centred on the viewpoint and
 transparent where nothing is visible. The full wire contract is the service's
 own `docs/API.md` (in the `dem-pyramid` repo); what matters on this side:
 
-- **`meta.bounds` is `[west, south, east, north]`**, which is what a Leaflet
-  `ImageOverlay` wants. Leaflet stretches the image between the two corners in
-  projected space, which is exactly how the service drew it.
+- **`meta.bounds` is `[west, south, east, north]`**; the map draws it as a
+  MapLibre `image` source on those four corners, stretched in projected space,
+  which is exactly how the service drew it.
 - **`radius` and `scale` are validated together** — the raster is
   `2 × radius / scale` on a side, and the pair must come to no more than 96 M
   pixels (9797 a side). `radius` itself reaches 300 km.
@@ -53,7 +53,8 @@ viewshed can wait behind a panorama and says so.
 ## A layer, not a tool
 
 The overlay is in the layer registry (`v`, `technology: 'viewshed'`) and reaches
-the map through `Layers.tsx` like any other. What it is _of_ lives in the
+the map through `drawnLayers` like any other; `MaplibreViewshedLayer` adds the
+rings and the eye. What it is _of_ lives in the
 feature's own slices, the way the weather radar's does:
 
 - `viewshed` — the viewpoint, the render in flight and the finished

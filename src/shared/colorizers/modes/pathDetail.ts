@@ -47,7 +47,7 @@ type CategoricalSpec = {
   /**
    * Colour of the last category, where the mode means something more definite by
    * it than the router having no value and so must not wear the no-data grey the
-   * default is. Opaque: the Hotline palette carries no alpha.
+   * default is. Opaque: a palette carries no alpha.
    */
   unknownColor?: [r: number, g: number, b: number];
   labels: (cm: ColorizerMessages) => Record<string, string>;

@@ -10,7 +10,7 @@ import { onFrontOfGlobe } from './globe.js';
 import { hitsInteractiveOverlay } from './overlays/overlayInteraction.js';
 import { toMaplibreZoom, toStoreZoom } from './zoom.js';
 
-// A long press as Leaflet's TapHold times it, and how far the finger may move.
+// How long a press is held to count as long, and how far the finger may move.
 const LONG_PRESS_MS = 600;
 
 const LONG_PRESS_TOLERANCE_PX = 15;
@@ -250,8 +250,8 @@ export function maplibreController(
         return undefined;
       }
 
-      // Down onto the step, as Leaflet's `getBoundsZoom` goes: rounded to the
-      // nearer one by the store, the extent might no longer fit.
+      // Down onto the step: rounded to the nearer one by the store, the extent
+      // might no longer fit.
       const step = snap();
 
       const fitted = toStoreZoom(camera.zoom, offset());
@@ -288,8 +288,8 @@ export function maplibreController(
     },
 
     onContextMenu: (fn) => {
-      // A held finger is a long press, as Leaflet's TapHold has it: MapLibre
-      // raises no `contextmenu` for one, and iOS sends none.
+      // A held finger is a long press: MapLibre raises no `contextmenu` for
+      // one, and iOS sends none.
       let timer: number | undefined;
 
       let start: { x: number; y: number } | undefined;

@@ -42,7 +42,7 @@ export function changesetOpacity(
   return ((days - age) / days) * 0.4 + 0.6;
 }
 
-/** The changesets as `ChangesetsResult` draws them, for `PointsOverlay`. */
+/** The changesets as drawn, for `PointsOverlay`. */
 export function changesetFeatures(
   changesets: Changeset[],
   {
@@ -88,7 +88,6 @@ export function changesetFeatures(
   };
 }
 
-/** `ChangesetsResult` on the MapLibre map. */
 export function MaplibreChangesetsResult(): ReactElement | null {
   const changesets = useAppSelector((state) => state.changesets.changesets);
 

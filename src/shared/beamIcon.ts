@@ -34,9 +34,9 @@ export function beamSvg(
   const wedge = (r: number) =>
     `M0 0L${(r * Math.sin(-half)).toFixed(2)} ${(-r * Math.cos(-half)).toFixed(2)}A${r} ${r} 0 ${halfAngle > 90 ? 1 : 0} 1 ${(r * Math.sin(half)).toFixed(2)} ${(-r * Math.cos(half)).toFixed(2)}Z`;
 
-  // `display:block` is load-bearing in Leaflet: inline the svg would sit on the
-  // text baseline, leaving its wrapper taller (`.leaflet-container` sets
-  // `line-height: 1.5`), so rotating about the middle would swing the apex.
+  // `display:block` is load-bearing: inline the svg would sit on the text
+  // baseline, leaving its wrapper taller, so rotating about the middle would
+  // swing the apex.
   //
   // The arc's flags are large-arc then sweep, in that order — past half the
   // circle the short way round is the wrong one, and the two swapped draw a

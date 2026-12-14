@@ -59,7 +59,7 @@ const isLine: ExpressionSpecification = ['==', ['geometry-type'], 'LineString'];
 
 const isDot: ExpressionSpecification = ['==', ['get', 'kind'], 'dot'];
 
-/** `TrackingResult` on the MapLibre map: the tracked devices' tracks. */
+/** The tracked devices' tracks. */
 export function MaplibreTrackingResult(): ReactElement | null {
   const dispatch = useDispatch();
 
@@ -120,7 +120,7 @@ export function MaplibreTrackingResult(): ReactElement | null {
 
   const picked = colorizeBy ? colorizers[colorizeBy] : null;
 
-  // Segmented and colorized once per tracks, mode and zoom, as Leaflet's: the
+  // Segmented and colorized once per tracks, mode and zoom: the
   // windowed smoothing is too costly to repeat on every hover.
   const perTrack = useMemo(
     () =>
@@ -128,7 +128,7 @@ export function MaplibreTrackingResult(): ReactElement | null {
         const segments = splitTrackSegments(track);
 
         // Where the persisted mode has nothing to say about this device, its
-        // own line stands, as in Leaflet.
+        // own line stands.
         const colorizer =
           picked?.needsElevation && !hasElevation(track.trackPoints)
             ? null
@@ -302,8 +302,8 @@ export function MaplibreTrackingResult(): ReactElement | null {
     return null;
   }
 
-  // The selected device's kept, as Leaflet's permanent one, and the hovered
-  // point's beside it.
+  // The selected device's tooltip stays shown, and the hovered point's beside
+  // it.
   const tooltipFor = (id: string | null | undefined) => {
     const { track, point, isLast } = pointOf(resolved, id);
 

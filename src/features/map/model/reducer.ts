@@ -157,7 +157,6 @@ export const mapInitialState: MapState = {
   featureScale: 1,
   zoomSnap: 1,
   pixelExact: false,
-  // Leaflet's own.
   backgroundColor: '#dddddd',
   backgroundCheckerboard: true,
   terrain3dModel: 'dtm',
@@ -177,14 +176,8 @@ export const mapInitialState: MapState = {
 
 /**
  * A zoom on its way into the store, pulled onto the grid the `zoomSnap`
- * preference defines (0 = no grid). Same arithmetic Leaflet's own `_limitZoom`
- * uses, so the two agree on where a zoom belongs.
- *
- * Needed because a zoom can arrive off-grid from outside — a link written under
- * a finer setting, or a saved map. Leaflet would snap the view to the same
- * place, but the `setView` doing so counts as a programmatic move and is
- * therefore not synced back, which would otherwise leave the store and the URL
- * off what is on screen until the next time the user touched the map.
+ * preference defines (0 = no grid), as a zoom can arrive off-grid from outside:
+ * a link written under a finer setting, or a saved map.
  */
 function acceptZoom(state: MapState, zoom: number): number {
   const zoomSnap = effectiveZoomSnap(state);

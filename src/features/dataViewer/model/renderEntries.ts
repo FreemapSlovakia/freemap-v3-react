@@ -12,9 +12,7 @@ import type {
 } from 'geojson';
 
 // Fallback fill opacity, used only when no fill color is resolvable at all
-// (e.g. the user cleared drawingFillColor). Passing an explicit number is
-// required: Leaflet's `setOptions` copies `fillOpacity: undefined` over its own
-// 0.2 default, which renders the fill fully opaque.
+// (e.g. the user cleared drawingFillColor).
 const defaultFillOpacity = 0.2;
 
 /** A line or area as drawn: its stroke and fill, defaults filled in. */

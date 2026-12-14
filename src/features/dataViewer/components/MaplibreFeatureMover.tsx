@@ -36,7 +36,7 @@ const SNAP_DEGREES = 15;
 
 const MIN_SCALE = 0.05;
 
-/** A drag's cursor, by what it does, as Leaflet's `fm-transform-*`. */
+/** A drag's cursor, by what it does. */
 const CURSORS: Record<TransformOp, string> = {
   move: 'move',
   rotate: 'grab',
@@ -51,8 +51,7 @@ type Props = {
 };
 
 /**
- * `FeatureMover` on the MapLibre map: while transforming is armed, an
- * invisible copy of the feature over the rest, dragged to move, turn or resize
+ * While transforming is armed, an invisible copy of the feature over the rest, dragged to move, turn or resize
  * it about its centre, as `op` says, its outcome outlined while dragged.
  */
 export function MaplibreFeatureMover({
@@ -232,7 +231,7 @@ export function MaplibreFeatureMover({
         }}
       />
 
-      {/* The outcome while dragged, dashed as Leaflet's. */}
+      {/* The outcome while dragged, dashed. */}
       <Layer
         id={`${SOURCE}/outline`}
         type="line"

@@ -30,7 +30,7 @@ const PAGE_LOADED = Date.now();
 /** The tiles' path, which `transformRequest` sends a signed-in user's token to. */
 export const GALLERY_TILES_URL = `${process.env['API_URL']}/gallery/picture-tiles/`;
 
-// A marble's outer radius at full size, from Leaflet's zoom 12; three quarters
+// A marble's outer radius at full size, from the store's zoom 12; three quarters
 // of it at 10, where photos crowd.
 const FULL_RADIUS = 4;
 
@@ -126,8 +126,8 @@ export function MaplibreGalleryLayer({
         id={SOURCE}
         type="vector"
         tiles={tiles}
-        // From Leaflet's zoom 10, MapLibre's 9: a vector tile is 512 px, so
-        // its zoom is the map's, one under Leaflet's (`toMaplibreZoom`).
+        // From the store's zoom 10, MapLibre's 9: a vector tile is 512 px, so
+        // its zoom is the map's, one under the store's (`toMaplibreZoom`).
         minzoom={9}
         maxzoom={14}
       >
@@ -137,7 +137,7 @@ export function MaplibreGalleryLayer({
             type="symbol"
             source-layer="pictures"
             beforeId={SLOTS.halo}
-            // Leaflet's zoom 14.
+            // The store's zoom 14.
             minzoom={13}
             filter={['has', 'azimuth']}
             layout={{
@@ -166,7 +166,7 @@ export function MaplibreGalleryLayer({
               MARBLE_IMAGES.panorama,
               MARBLE_IMAGES.circle,
             ],
-            // Sized by Leaflet's zoom, one over the map's.
+            // Sized by the store's zoom, one over the map's.
             'icon-size': [
               'interpolate',
               ['linear'],
@@ -185,7 +185,7 @@ export function MaplibreGalleryLayer({
           paint={{
             'icon-color': fill,
             'icon-halo-color': '#000',
-            // The outline thinner with it, as Leaflet's stroke.
+            // The outline thinner with it.
             'icon-halo-width': [
               'interpolate',
               ['linear'],

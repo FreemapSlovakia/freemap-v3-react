@@ -13,6 +13,10 @@ export const SHADING_COMPONENT_TYPES = [
   'sky-view',
 ] as const;
 
+// TODO: the in-browser renderer isn't drawn on the MapLibre map yet; until it
+// is, the renderer choice is hidden and a stored `shadingOnServer: false` ignored.
+export const BROWSER_SHADING = false;
+
 /** What the shader holds per component (`NUM_STOPS` in `shading.wgsl`). */
 export const MAX_COLOR_STOPS = 16;
 

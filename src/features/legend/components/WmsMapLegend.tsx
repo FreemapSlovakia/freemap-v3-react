@@ -12,7 +12,7 @@ type Props = {
 export function WmsMapLegend({ def }: Props) {
   const { layers, error } = useWmsLayers(def);
 
-  const scale = useAppSelector((state) => leafletZoomToScale(state.map.zoom));
+  const scale = useAppSelector((state) => zoomToScale(state.map.zoom));
 
   return error ? (
     <Alert variant="danger">{error}</Alert>
@@ -59,10 +59,10 @@ export function WmsMapLegend({ def }: Props) {
   }
 }
 
-function leafletZoomToScale(zoom: number): number {
+function zoomToScale(zoom: number): number {
   const earthRadius = 6378137; // in meters (WGS84)
   const earthCircumference = 2 * Math.PI * earthRadius;
-  const tileSize = 256; // Leaflet default
+  const tileSize = 256; // the store's zoom scale
   const resolution = earthCircumference / tileSize / 2 ** zoom;
   return resolution / 0.00028; // WMS standard pixel size = 0.28 mm
 }

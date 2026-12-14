@@ -2,8 +2,8 @@ import { useBsTheme } from '@shared/hooks/useBsTheme.js';
 import { useMemo } from 'react';
 
 /**
- * A Bootstrap color variable as MapLibre takes it, read per theme: Leaflet's
- * SVG resolves `var(--bs-…)` in the page, MapLibre's paint doesn't.
+ * A Bootstrap color variable as MapLibre takes it, read per theme: MapLibre's
+ * paint doesn't resolve `var(--bs-…)`.
  */
 export function useCssColor(variable: string, fallback: string): string {
   const theme = useBsTheme();

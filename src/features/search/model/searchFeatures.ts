@@ -92,7 +92,7 @@ const elementTypeOf = (geometry: Geometry | null) =>
       : 'relation';
 
 /**
- * The search results as `SearchResults` draws them: markers for points, lines
+ * The search results as drawn: markers for points, lines
  * and areas as themselves, and a label on its own point for each line or area.
  */
 export function searchFeatures(
@@ -166,8 +166,8 @@ export function searchFeatures(
 
           const shapes = parts.filter((part) => part.type !== 'Point');
 
-          // One label for the feature, as Leaflet's one tooltip: on its first
-          // marker, or else on its line or area.
+          // One label for the feature: on its first marker, or else on its
+          // line or area.
           let labelled = false;
 
           for (const part of parts) {

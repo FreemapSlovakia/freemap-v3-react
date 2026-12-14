@@ -75,6 +75,7 @@ import {
 import { OsmNotesLayerList } from '@features/osmNotes/components/OsmNotesLayerList.js';
 import { shownOsmNotesSelector } from '@features/osmNotes/model/selectors.js';
 import {
+  BROWSER_SHADING,
   colorToHexa,
   hexaToColor,
   type Shading,
@@ -1155,7 +1156,7 @@ function LayerSettings({
 
   // Rendered on the server, shading edits wait here for Apply.
   const shadingDraft = useAppSelector((state) =>
-    state.map.shadingOnServer
+    state.map.shadingOnServer || !BROWSER_SHADING
       ? state.map.shadingDrafts[target.type]
       : undefined,
   );

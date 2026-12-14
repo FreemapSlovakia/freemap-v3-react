@@ -8,7 +8,7 @@ export function pixelExactScale(dpr = window.devicePixelRatio || 1): number {
   return below < 1 || dpr * dpr > below * (below + 1) ? below + 1 : below;
 }
 
-// Under half a level, or Leaflet would draw the next tile level; null past it.
+// Under half a level, or the next tile level would be drawn; null past it.
 function exactOffset(dpr: number): number | null {
   const offset = Math.log2(pixelExactScale(dpr) / dpr);
 

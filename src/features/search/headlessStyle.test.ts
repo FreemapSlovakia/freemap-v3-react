@@ -5,7 +5,7 @@ import { headlessDrawingStyle } from './headlessStyle.js';
 const base = { ...makeDrawingStyle('#ff00ff', 4), markerType: 'ring' as const };
 
 describe('headlessDrawingStyle', () => {
-  it("takes Leaflet's defaults for what is unset", () => {
+  it('takes the defaults for what is unset', () => {
     expect(headlessDrawingStyle({}, base)).toEqual({
       ...base,
       color: '#3388ff',

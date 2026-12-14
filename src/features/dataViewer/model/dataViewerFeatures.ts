@@ -89,7 +89,7 @@ type Options = {
 };
 
 /**
- * The loaded data as `DataViewerResult` draws it: lines and areas in their own
+ * The loaded data as drawn: lines and areas in their own
  * styles, waypoints as markers, labels on their own points, the selected
  * feature ringed (`halo`), and holes' outlines to be picked by (`hole`). All
  * of a feature share its id, so hovering any part shows its label.

@@ -13,7 +13,6 @@ const SOURCE = 'fm-terrain-overlay';
 
 const ignoreClick = () => {};
 
-/** `TerrainOverlayResult` on the MapLibre map. */
 export function MaplibreTerrainOverlayResult(): ReactElement | null {
   const coordinates = useAppSelector(
     (state) => state.objects.route?.coordinates,
@@ -83,7 +82,7 @@ export function MaplibreTerrainOverlayResult(): ReactElement | null {
           'line-color': danger,
           'line-width': 3,
           'line-opacity': featuresOpacity,
-          // Leaflet's `6 6` in widths.
+          // In line widths: 6 px dashes and gaps.
           'line-dasharray': [2, 2],
         }}
       />

@@ -9,7 +9,7 @@ import {
   loadTileCoverage,
   unknownCoverage,
 } from '@shared/tileCoverage.js';
-import { tileBbox } from '@shared/tileUrl.js';
+import { markDrawnTile, tileBbox, upgradeToHttps } from '@shared/tileUrl.js';
 import { requestWms } from '@shared/wms.js';
 import { addProtocol } from 'maplibre-gl';
 import { premiumPlaceholder } from './premiumPlaceholder.js';
@@ -24,8 +24,7 @@ const EMPTY_TILE = Uint8Array.from(
   (c) => c.charCodeAt(0),
 ).buffer;
 
-// How often a coverage that failed is asked for again, as `CoveragePane` does;
-// meanwhile tiles don't wait for it, and both layers are fetched.
+// How often a coverage that failed is asked for again; meanwhile tiles don't wait for it, and both layers are fetched.
 const RETRY_MS = 60_000;
 
 const lastTry = new Map<string, number>();
@@ -51,26 +50,48 @@ type FetchOptions = {
   signal: AbortSignal;
   referrerPolicy?: ReferrerPolicy | undefined;
   authorization?: string | undefined;
+  /** Marked for the service worker's browse cache, which takes tile maps only. */
+  browsed?: boolean | undefined;
 };
 
 async function fetchTile(
   url: string,
-  { signal, referrerPolicy, authorization }: FetchOptions,
+  { signal, referrerPolicy, authorization, browsed }: FetchOptions,
 ) {
+  const upgraded = upgradeToHttps(url);
+
   // A transport failure as `NetworkError`, which `requestWms` tells apart.
+  // A Referer despite the page's `no-referrer`, as tile servers' usage
+  // policies ask for one.
+  // TODO: the marker breaks a custom map whose server signs its whole query.
   const res = await fetchOrNetworkError(
-    new Request(url, {
+    new Request(browsed ? markDrawnTile(upgraded) : upgraded, {
       signal,
-      ...(referrerPolicy && { referrerPolicy }),
+      referrerPolicy: referrerPolicy ?? 'strict-origin-when-cross-origin',
       ...(authorization && { headers: { Authorization: authorization } }),
     }),
   );
 
   if (!res.ok) {
-    throw new Error(`tile ${res.status}`);
+    // With `status`, which keeps MapLibre from reporting a 404 as a map error.
+    throw Object.assign(new Error(`tile ${res.status}`), {
+      status: res.status,
+    });
   }
 
   return { data: await res.arrayBuffer(), headers: res.headers };
+}
+
+function quadkey(x: number, y: number, z: number) {
+  let key = '';
+
+  for (let i = z; i > 0; i--) {
+    const mask = 1 << (i - 1);
+
+    key += String((x & mask ? 1 : 0) + (y & mask ? 2 : 0));
+  }
+
+  return key;
 }
 
 // Answers `protocolTiles`' URLs: an empty tile where the coverage says to skip
@@ -90,6 +111,15 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
       .replaceAll('{-y}', () => String(2 ** Number(z) - 1 - Number(y)))
       .replaceAll('{bbox-epsg-3857}', () =>
         tileBbox({ x: Number(x), y: Number(y), z: Number(z) }),
+      )
+      // MapLibre's own tokens, which a custom map may use.
+      .replaceAll('{quadkey}', () => quadkey(Number(x), Number(y), Number(z)))
+      .replaceAll(
+        '{prefix}',
+        () => (Number(x) % 16).toString(16) + (Number(y) % 16).toString(16),
+      )
+      .replaceAll('{ratio}', () =>
+        globalThis.devicePixelRatio >= 2 ? '@2x' : '',
       );
 
   const proxyType = params.get('p');
@@ -111,6 +141,7 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
       premiumZoom && params.has('pk') && premiumToken
         ? `Bearer ${premiumToken}`
         : undefined,
+    browsed: params.has('d'),
   };
 
   // A catalog WMS through the API where the page can't reach the service
@@ -121,13 +152,13 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
       proxyType
         ? { type: proxyType, always: Boolean(params.get('pa')) }
         : undefined,
-      // The token is the tile server's, not the proxy's.
+      // The token and the marker are the tile server's, not the proxy's.
       (url) =>
         fetchTile(
           url,
           url === target
             ? fetchOptions
-            : { ...fetchOptions, authorization: undefined },
+            : { ...fetchOptions, authorization: undefined, browsed: false },
         ),
       params.has('pr')
         ? (type) =>
@@ -167,8 +198,8 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
   try {
     tile = await fetchMaybeProxied(fill(params.get('t') ?? ''));
   } catch (err) {
-    // Drawn as nothing, so crediting nothing, as Leaflet leaves an errored
-    // tile out; else the layer's credit would stay unknown while in view.
+    // Drawn as nothing, so crediting nothing; else the layer's credit would
+    // stay unknown while in view.
     if (attribution && !isAbortError(err)) {
       noteTileKeyNoCodes(key);
     }
@@ -180,7 +211,7 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
     const fallback = params.get('f');
 
     // The layer under it was skipped for this tile, so it has to come from
-    // there, or a hole is left; as Leaflet's `fallbackUrl`.
+    // there, or a hole is left.
     if (
       fallback &&
       cover === 'full' &&

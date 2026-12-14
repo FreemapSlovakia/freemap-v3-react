@@ -16,7 +16,7 @@ const pointerLayers = new Set<string>();
 
 /**
  * The topmost of the layers under the point: MapLibre fires each overlay's
- * listener where layers overlap, Leaflet only the top one's.
+ * listener where layers overlap.
  */
 function topmostLayer(
   map: RawMap,
@@ -32,8 +32,8 @@ function topmostLayer(
 
 /**
  * Whether a click here lands on a feature that takes it, which a click on the
- * map itself (deselecting, a tool's point) must then leave alone: Leaflet stops
- * a marker's click from reaching the map, MapLibre fires both.
+ * map itself (deselecting, a tool's point) must then leave alone: MapLibre fires
+ * both.
  */
 export function hitsInteractiveOverlay(map: RawMap, point: PointLike): boolean {
   const layers = [...interactiveLayers].filter((id) => map.getLayer(id));
@@ -160,8 +160,7 @@ export function useOverlayInteraction({
       }
     };
 
-    // Hovered by the tap too, so a touch screen shows its label, as Leaflet
-    // opens a tooltip on click.
+    // Hovered by the tap too, so a touch screen shows its label.
     const onLayerClick = (e: MapLayerMouseEvent) => {
       const feature = topFeature(
         e,

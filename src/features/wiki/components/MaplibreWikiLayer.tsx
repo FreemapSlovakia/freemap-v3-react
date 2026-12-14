@@ -51,7 +51,7 @@ const GLYPH: { d: string; viewBox: string } = (() => {
   return glyph;
 })();
 
-/** `WikiLayer`'s round mark, ringed when selected. */
+/** A wiki point's round mark, ringed when selected. */
 function badgeSvg(selected: boolean, bg: string, fg: string): string {
   const c = BADGE_SIZE / 2;
 
@@ -63,13 +63,12 @@ function badgeSvg(selected: boolean, bg: string, fg: string): string {
 
   const { d, viewBox } = GLYPH;
 
-  // 12 px across, as the Leaflet badge's glyph at its 1em.
   const g = 12;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${BADGE_SIZE}" height="${BADGE_SIZE}">${ring}<circle cx="${c}" cy="${c}" r="${r - 0.5}" fill="${bg}" stroke="${fg}"/><svg x="${c - g / 2}" y="${c - g / 2}" width="${g}" height="${g}" viewBox="${viewBox}"><path fill="${fg}" d="${d}"/></svg></svg>`;
 }
 
-/** The wiki points as `WikiLayer` draws them, for `PointsOverlay`. */
+/** The wiki points as drawn, for `PointsOverlay`. */
 export function wikiFeatures(
   points: WikiPoint[],
   selectedId: string | null,
@@ -102,7 +101,6 @@ export function wikiFeatures(
   };
 }
 
-/** `WikiLayer` on the MapLibre map. */
 export function MaplibreWikiLayer(): ReactElement | null {
   const map = useMap().current?.getMap();
 
@@ -118,7 +116,7 @@ export function MaplibreWikiLayer(): ReactElement | null {
 
   const [images, setImages] = useState<{ plain: string; selected: string }>();
 
-  // The badge in the page's colours, as `WikiLayer.module.css` paints it.
+  // The badge in the page's body colours, per theme.
   useEffect(() => {
     if (!map) {
       return;

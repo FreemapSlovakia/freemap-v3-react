@@ -338,7 +338,7 @@ async function readTileSources(): Promise<void> {
 
     // Only a read that landed starts the window. A failed one leaves the next
     // tile to try again, rather than answering 404 for the next few seconds — an
-    // error tile Leaflet never asks about again.
+    // error tile the map never asks about again.
     tileSourcesReadAt = Date.now();
   } catch {
     // IndexedDB unavailable; the caller finds nothing and draws the error tile

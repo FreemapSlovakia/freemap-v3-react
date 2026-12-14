@@ -135,7 +135,7 @@ function measure(vertices: Position[]) {
 }
 
 /**
- * The editing handles of the edited parts, as `VertexHandles` in Leaflet:
+ * The editing handles of the edited parts:
  * vertices to drag, select and delete, midpoints to drag or click a new vertex
  * out of, and while a part is drawn the preview of its next segment. Drawn by
  * the map, so a long track's thousands of vertices cost nothing as handles; a

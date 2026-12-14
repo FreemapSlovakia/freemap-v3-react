@@ -622,8 +622,6 @@ const zoomKeyDirections: Record<string, 1 | -1> = {
   _: -1,
 };
 
-// Leaflet's own `keyboardPanDelta`, so the step is the size users of the
-// focused map already know.
 const PAN_PX = 80;
 
 const panKeyOffsets: Record<string, [number, number]> = {
@@ -634,11 +632,9 @@ const panKeyOffsets: Record<string, [number, number]> = {
 };
 
 /**
- * Moving the map with `+`/`-` and the arrow keys. Leaflet binds its own on the
- * map container, which only receives keys once the map has been clicked; going
- * through the store instead makes them work anywhere and matches what the
- * on-screen controls do. Holding shift triples an arrow step, as Leaflet does;
- * a zoom step ignores shift, because on most layouts `+` is typed as shift-`=`
+ * Moving the map with `+`/`-` and the arrow keys, anywhere rather than only once
+ * the map has focus, through the store as the on-screen controls do. Holding
+ * shift triples an arrow step; a zoom step ignores shift, because on most layouts `+` is typed as shift-`=`
  * and there is no telling that shift from a deliberate one.
  *
  * Routing a zoom through the store also means the store learns it before the
@@ -713,7 +709,7 @@ export function handleMapKey(event: KeyboardEvent, state: RootState) {
 
 export function attachKeyboardHandler(store: MyStore): void {
   // Capture phase, so the key is claimed before it reaches the map container
-  // and Leaflet's own handler moves the map a second time on top.
+  // and the map's own handler moves the map a second time on top.
   document.addEventListener(
     'keydown',
     (e) => {

@@ -66,9 +66,9 @@ export const feedOf = (frame: RadarFrame): RadarFeed =>
   frame.forecast ? 'forecast' : 'radar';
 
 /**
- * Leaflet URL template for one frame. The tiles sit on the standard slippy grid
+ * URL template for one frame. The tiles sit on the standard slippy grid
  * — verified against a known-standard source — and default to 512×512, a @2x
- * render that Leaflet displays at its usual 256 CSS px.
+ * render of a 256 CSS px tile.
  *
  * `size=256` asks for the 1× render instead, worth about half the bytes: an
  * animation pass fetches every frame over the visible area, so a screen that

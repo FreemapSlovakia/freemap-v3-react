@@ -122,7 +122,7 @@ export type RasterOptions = {
 };
 
 /**
- * A Leaflet tile template in MapLibre's spelling, one URL per `{s}` host, and
+ * The app's tile template in MapLibre's spelling, one URL per `{s}` host, and
  * whether it counts rows from the south.
  */
 export function toMaplibreTiles(
@@ -135,7 +135,7 @@ export function toMaplibreTiles(
     // MapLibre fills `{bbox-epsg-3857}` itself; `{bbox}` is our own token.
     .replaceAll('{bbox}', '{bbox-epsg-3857}')
     .replaceAll('{-y}', '{y}')
-    // Leaflet's retina suffix.
+    // The template's retina suffix.
     .replaceAll('{r}', density > 1 ? '@2x' : '');
 
   return {
@@ -152,8 +152,7 @@ const maxzoomOf = (maxNativeZoom: number | undefined) => maxNativeZoom ?? 22;
 
 /**
  * A layer's premium zooms through the protocol: a premium account's token sent
- * to a server gating them, else all but the teaser quarter a placeholder, as
- * Leaflet's `ScaledTileLayer`.
+ * to a server gating them, else all but the teaser quarter a placeholder.
  */
 function premiumTiles(
   url: string,
@@ -222,7 +221,7 @@ function tileLayers(
     : tiles;
 
   // A catalog map whose server is known to send no CORS, which WebGL needs,
-  // through the API's proxy; the rest load natively, not tile by tile in JS.
+  // through the API's proxy.
   const catalogProxy =
     def.cors === false
       ? wmsProxyOf({
@@ -235,7 +234,7 @@ function tileLayers(
 
   const proxy = catalogProxy && { ...catalogProxy, tile: true, scale };
 
-  // Leaflet falls back to a plain <img>; nothing would draw this here.
+  // MapLibre can't draw tiles served without CORS.
   if (def.cors === false && !proxy && !serverShading) {
     return [];
   }
@@ -249,23 +248,22 @@ function tileLayers(
 
   const premium = premiumTiles(def.url, premiumFromZoom, options);
 
-  const viaProtocol = Boolean(attribution || detail || premium || proxy);
-
+  // Through the protocol always, which alone sets a Referer and marks the tile
+  // for the browse cache.
   const own: RasterLayerSpec = {
     kind: 'raster',
     id: inst.key,
-    tiles: viaProtocol
-      ? protocolTiles(protocolTemplates, {
-          attribution,
-          proxy,
-          // Skipped where the detail covers the tile whole.
-          ...(detail && {
-            coverage: { url: detail.coverageUrl, skip: 'full' },
-          }),
-          premium,
-        })
-      : tiles,
-    scheme: !viaProtocol && southRows ? 'tms' : 'xyz',
+    tiles: protocolTiles(protocolTemplates, {
+      attribution,
+      proxy,
+      browsed: true,
+      // Skipped where the detail covers the tile whole.
+      ...(detail && {
+        coverage: { url: detail.coverageUrl, skip: 'full' },
+      }),
+      premium,
+    }),
+    scheme: 'xyz',
     tileSize,
     minZoom: def.minZoom,
     maxzoom: maxzoomOf(def.maxNativeZoom),
@@ -288,6 +286,7 @@ function tileLayers(
       tiles: protocolTiles(
         toMaplibreTiles(detail.url, undefined, 1, effectiveDpr).tiles,
         {
+          browsed: true,
           coverage: {
             url: detail.coverageUrl,
             skip: 'none',
@@ -318,8 +317,7 @@ function tileLayers(
 /**
  * A WMS map's layer: the API's cached tiles where it keeps them, else the
  * service's own GetMap per tile, through the API's proxy where the page can't
- * reach it. One image per view, as Leaflet draws a map that isn't `tiled`, is
- * tiles here too.
+ * reach it. A map that isn't `tiled` is drawn as tiles too.
  */
 function wmsLayer(
   def: LayerDef & { technology: 'wms' },
@@ -345,7 +343,10 @@ function wmsLayer(
     return {
       kind: 'raster',
       id: inst.key,
-      tiles: [wmsCachedTileUrl(proxy.type, wmsLayers, def.tileClasses)],
+      tiles: protocolTiles(
+        [wmsCachedTileUrl(proxy.type, wmsLayers, def.tileClasses)],
+        {},
+      ),
       scheme: 'xyz',
       tileSize: hdpi ? 128 : 256,
       minZoom: def.minZoom,
@@ -382,7 +383,7 @@ function wmsLayer(
     id: inst.key,
     // WebGL takes no image without CORS, which a catalog map gets by the
     // proxy; another one is asked directly.
-    tiles: proxy ? protocolTiles([template], { proxy }) : [template],
+    tiles: protocolTiles([template], { proxy }),
     scheme: 'xyz',
     tileSize: 256,
     minZoom: def.minZoom,
@@ -392,7 +393,7 @@ function wmsLayer(
 }
 
 /**
- * The maps drawn, bottom first, stacked as Leaflet stacks them: bases under
+ * The maps drawn, bottom first: bases under
  * every overlay, a preset's layers in its place, a layer's detail over its own
  * tiles. Premium tiles past the free zooms, servers without CORS (but catalog
  * WMS) and the gallery and data layers are left out for now;
@@ -476,7 +477,7 @@ export function drawnLayers(
     }
 
     // A preset's layers stack in its place, in their order (the sort is
-    // stable); its opacity fades each, where Leaflet fades its pane as one.
+    // stable); its opacity fades each one separately.
     const zIndex = preset
       ? presetKinds[preset.id] === 'overlay'
         ? (overlayZIndex[presetItem(preset.id)] ?? 1)
@@ -559,7 +560,7 @@ export function drawnLayers(
             id: frame.id,
             tiles: frame.tiles,
             scheme: 'xyz',
-            // @2x renders shown at 256 CSS px, as in Leaflet.
+            // @2x renders shown at 256 CSS px.
             tileSize: 256,
             minZoom: frame.minZoom,
             maxzoom: frame.maxZoom,

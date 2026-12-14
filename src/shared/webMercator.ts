@@ -25,7 +25,7 @@ export function unproject({ x, y }: XY): LatLon {
   };
 }
 
-/** Pixels of the whole world at Leaflet's `zoom`, with 256 px tiles; y grows south. */
+/** Pixels of the whole world at the store's `zoom`, with 256 px tiles; y grows south. */
 export function toWorldPixel(at: LatLon, zoom: number): XY {
   const { x, y } = project(at);
 

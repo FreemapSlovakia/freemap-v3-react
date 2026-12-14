@@ -8,8 +8,8 @@ import { setLocation } from './actions.js';
  * fix. It follows the fix rather than the fix's source, so the GPS recorder
  * feeding `setLocation` moves the map exactly as the browser's own watch does.
  *
- * Grabbing the map ends the following: `mapStateHandler` clears `gpsTracked` on
- * a user drag, and this then leaves the map alone until it is set again.
+ * Grabbing the map ends the following: `MaplibreMap` clears `gpsTracked` on a
+ * drag, a two-finger touch or a zoom toward a point.
  */
 export const followLocationProcessor: Processor<typeof setLocation> = {
   actionCreator: setLocation,

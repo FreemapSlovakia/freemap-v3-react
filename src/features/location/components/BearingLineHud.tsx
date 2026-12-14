@@ -50,15 +50,13 @@ type Props = {
    * screen, which is as true of a minute-old fix as of a fresh one.
    */
   opacity: number;
-  /** While the far end can't be placed honestly (Leaflet's zoom animation). */
-  hideLine?: boolean;
 };
 
 /**
  * How far away what the map is looking at is, and which way to walk to reach
  * it: a crosshair in the middle of the screen, a dotted line to the located
- * position, and the distance and bearing along it. Each engine measures the
- * points (`BearingLine`, `MaplibreBearingLine`).
+ * position, and the distance and bearing along it. `MaplibreBearingLine`
+ * measures the points.
  *
  * The bearing is measured at the fix, pointing at the crosshair — the heading
  * to steer, and the only one comparable with the heading beam, which is drawn
@@ -75,7 +73,6 @@ export function BearingLineHud({
   position,
   center,
   opacity,
-  hideLine,
 }: Props): ReactElement {
   const language = useAppSelector((state) => state.l10n.language);
 
@@ -125,7 +122,7 @@ export function BearingLineHud({
       className={classes.hud}
       style={{ visibility: show ? 'visible' : 'hidden' }}
     >
-      {show && !hideLine && (
+      {show && (
         <svg className={classes.line} style={{ opacity }}>
           <line className={classes.halo} x1={x1} y1={y1} x2={x2} y2={y2} />
 
@@ -158,7 +155,7 @@ export function BearingLineHud({
         </g>
       </svg>
 
-      {show && !hideLine && (
+      {show && (
         <div className={classes.readout} style={{ opacity }}>
           {formatDistance(
             distance(positionCoord, centerCoord, { units: 'meters' }),

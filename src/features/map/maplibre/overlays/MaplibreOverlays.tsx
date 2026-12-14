@@ -35,11 +35,11 @@ import { restoreLabelBoxes } from './labelBox.js';
 import { restoreMarkerImages } from './markerImages.js';
 import { restoreSvgImages } from './rasterizeSvg.js';
 
-/** The features drawn over the maps, as Leaflet's `Results` and `SelectionTool`. */
+/** The features drawn over the maps. */
 export function MaplibreOverlays(): ReactElement {
   const map = useMap().current?.getMap();
 
-  // Each tool's, and the arrow with none, as Leaflet's.
+  // Each tool's cursor, and the arrow with none.
   useMouseCursor(map?.getCanvasContainer());
 
   // Faded to nothing, not drawn.
@@ -53,20 +53,19 @@ export function MaplibreOverlays(): ReactElement {
     Boolean(state.changesetInspector.inspected?.diff),
   );
 
-  // The densified copy, as Leaflet's `Results` draws it.
+  // The densified copy where there is one.
   const trackGeojson = useAppSelector(
     (state) =>
       state.trackViewer.renderTrackGeojson ?? state.trackViewer.trackGeojson,
   );
 
-  // As Leaflet's `Results` mounts these.
   const hasRecording = useAppSelector(
     (state) =>
       state.gpsRecorder.points.length > 0 ||
       (state.gpsRecorder.status?.recording ?? false),
   );
 
-  // As `Results`: a route, or its tool open (map clicks add points).
+  // A route, or its tool open (map clicks add points).
   const showRoutePlanner = useAppSelector(
     (state) =>
       state.routePlanner.points.length > 0 ||
@@ -77,7 +76,7 @@ export function MaplibreOverlays(): ReactElement {
     (state) => state.main.selection?.type === 'weather',
   );
 
-  // A layer of its own (`n`), drawn while on, as Leaflet's `Layers` mounts it.
+  // A layer of its own (`n`), drawn while on.
   const notesOn = useAppSelector((state) => state.map.layers.includes('n'));
 
   // Its rings and eye go with the layer, not with the features' opacity.
@@ -88,7 +87,7 @@ export function MaplibreOverlays(): ReactElement {
     state.map.layers.includes(RADAR_LAYER),
   );
 
-  // As `Results`: the marks belong to the open panel.
+  // The marks belong to the open panel.
   const hasPanorama = useAppSelector(
     (state) =>
       state.panorama.viewpoint !== null && isToolOpen(state, 'panorama'),
@@ -173,10 +172,10 @@ export function MaplibreOverlays(): ReactElement {
 
       <PickingModes />
 
-      {/* Outside the results, as in Leaflet: the features opacity fades it. */}
+      {/* Outside the results: it fades itself by the features opacity. */}
       <MaplibreLocationResult />
 
-      {/* Outside the results too, as in Leaflet. */}
+      {/* Outside the results too. */}
       <MaplibreGalleryResult />
     </>
   );

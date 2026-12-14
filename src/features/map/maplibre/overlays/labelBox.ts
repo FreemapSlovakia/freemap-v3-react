@@ -6,10 +6,10 @@ export const LABEL_FONT = ['Noto Sans Regular'];
 
 export const LABEL_FONT_BOLD = ['Noto Sans Bold'];
 
-/** As Leaflet's tooltip, in CSS pixels. */
+/** In CSS pixels. */
 export const LABEL_SIZE = 12;
 
-// About Leaflet's compact tooltip. Less above than below, as the line box has
+// A compact tooltip's padding. Less above than below, as the line box has
 // room above the capitals: `Í` and `y` sit as far from the edges.
 const PADDING_X = 3;
 
@@ -43,7 +43,7 @@ export const LABEL_ICON_PADDING = new Array(4).fill(LABEL_GAP - MARGIN);
 
 export type LabelColors = { background: string; text: string };
 
-/** Leaflet's tooltip takes the page's body colors, so dark mode carries over. */
+/** The page's body colors, so dark mode carries over. */
 export function labelColors(): LabelColors {
   const style = getComputedStyle(document.documentElement);
 
@@ -171,8 +171,8 @@ export const labelTextOffset = byShape((name) => {
 });
 
 /**
- * A label's text on one line, cut to `max` characters, as Leaflet's tooltips
- * cut theirs to a width with an ellipsis: map text can't be cut to a width.
+ * A label's text on one line, cut to `max` characters with an ellipsis: map
+ * text can't be cut to a width.
  */
 export function truncateLabel(text: string, max: number): string {
   const line = text.replace(/\s+/g, ' ').trim();

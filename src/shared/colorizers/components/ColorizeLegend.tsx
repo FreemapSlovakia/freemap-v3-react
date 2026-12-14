@@ -40,7 +40,7 @@ type Props = {
 
 /**
  * Toggleable legend for the route/track colorization, reusing the active mode's
- * Hotline palette as the gradient bar.
+ * palette as the gradient bar.
  */
 export function ColorizeLegend({ mode, control, features, onClose }: Props) {
   const cm = useColorizerMessages();

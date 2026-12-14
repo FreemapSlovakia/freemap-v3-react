@@ -9,7 +9,7 @@ const MAX_WIDTH = 100;
 // Web Mercator's equator in metres, over a 256 px tile at zoom 0.
 const EQUATOR = 2 * Math.PI * 6_378_137;
 
-/** 1, 2, 3 or 5 times a power of ten, at most `n`, as Leaflet's scale rounds. */
+/** 1, 2, 3 or 5 times a power of ten, at most `n`. */
 export function roundScale(n: number): number {
   const pow10 = 10 ** (`${Math.floor(n)}`.length - 1);
 
@@ -19,7 +19,7 @@ export function roundScale(n: number): number {
 }
 
 /**
- * The scale at the map's center, as Leaflet's control, in the bottom bar
+ * The scale at the map's center, in the bottom bar
  * rather than in a map corner, so the map toolbar wraps around it; follows
  * the map as it moves, the store's view until it does.
  */

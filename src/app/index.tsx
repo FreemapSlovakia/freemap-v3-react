@@ -61,7 +61,7 @@ import {
 window.localStorageFallback = storage;
 
 // Windows has no flag glyphs; the font is listed first in the font stacks
-// (index.scss, leaflet.css) and only loads where flags are missing.
+// (index.scss) and only loads where flags are missing.
 // TODO: a browser that perturbs canvas reads (Brave, anti-fingerprinting
 // extensions) can fail the polyfill's detection and keep letter pairs.
 try {
