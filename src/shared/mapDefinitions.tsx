@@ -426,7 +426,6 @@ export type IsTileLayerDef = HasUrl &
     subdomains?: string | string[];
     tms?: boolean;
     extraScales?: number[];
-    errorTileUrl?: string;
     /** How many zooms up a failed tile is looked for, to show enlarged. */
     // TODO: not read by the MapLibre map; the tile protocol should fetch and
     // crop the ancestor on a 404 (aerial holes at deep zooms outside SK/CZ).
@@ -622,7 +621,6 @@ export const IsTileLayerDefSchema = z.object({
   subdomains: z.union([z.string(), z.array(z.string())]).optional(),
   tms: z.boolean().optional(),
   extraScales: z.array(z.number()).optional(),
-  errorTileUrl: z.string().optional(),
   cors: z.boolean().optional(),
 });
 
@@ -711,7 +709,6 @@ const OldTileCustomLayerDefSchema = z.object({
   subdomains: z.union([z.string(), z.array(z.string())]).optional(),
   tms: z.boolean().optional(),
   extraScales: z.array(z.number()).optional(),
-  errorTileUrl: z.string().optional(),
   cors: z.boolean().optional(),
 });
 

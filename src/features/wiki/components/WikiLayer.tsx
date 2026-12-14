@@ -69,7 +69,7 @@ function badgeSvg(selected: boolean, bg: string, fg: string): string {
 }
 
 /** The wiki points as drawn, for `PointsOverlay`. */
-export function wikiFeatures(
+function wikiFeatures(
   points: WikiPoint[],
   selectedId: string | null,
   images: { plain: string; selected: string },

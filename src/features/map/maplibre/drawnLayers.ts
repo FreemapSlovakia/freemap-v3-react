@@ -40,7 +40,6 @@ export type RasterLayerSpec = {
   kind: 'raster';
   id: string;
   tiles: string[];
-  scheme: 'xyz' | 'tms';
   /** CSS pixels a tile covers. */
   tileSize: number;
   /** The store's zoom the layer shows from. */
@@ -122,32 +121,28 @@ export type RasterOptions = {
 };
 
 /**
- * The app's tile template in MapLibre's spelling, one URL per `{s}` host, and
- * whether it counts rows from the south.
+ * The app's tile template at a scale and density, one URL per `{s}` host; the
+ * tile protocol fills the rest.
  */
-export function toMaplibreTiles(
+export function tileTemplates(
   url: string,
   subdomains: string | string[] | undefined,
   scale: number,
   density: number,
-): { tiles: string[]; tms: boolean } {
-  const template = withTileScale(url, scale)
-    // MapLibre fills `{bbox-epsg-3857}` itself; `{bbox}` is our own token.
-    .replaceAll('{bbox}', '{bbox-epsg-3857}')
-    .replaceAll('{-y}', '{y}')
-    // The template's retina suffix.
-    .replaceAll('{r}', density > 1 ? '@2x' : '');
+): string[] {
+  // The template's retina suffix, in our spelling or MapLibre's.
+  const retina = density > 1 ? '@2x' : '';
 
-  return {
-    tiles: template.includes('{s}')
-      ? tileSubdomains(subdomains).map((s) => template.replaceAll('{s}', s))
-      : [template],
-    tms: url.includes('{-y}'),
-  };
+  const template = withTileScale(url, scale)
+    .replaceAll('{r}', retina)
+    .replaceAll('{ratio}', retina);
+
+  return template.includes('{s}')
+    ? tileSubdomains(subdomains).map((s) => template.replaceAll('{s}', s))
+    : [template];
 }
 
-// The deepest zoom fetched. Premium zooms are the protocol's: a layer that
-// goes to the network directly has none, or a server that doesn't gate them.
+// The deepest zoom fetched.
 const maxzoomOf = (maxNativeZoom: number | undefined) => maxNativeZoom ?? 22;
 
 /**
@@ -203,20 +198,13 @@ function tileLayers(
       featureScale: layerFeatureScale,
     }) ?? pickTileScale(def.extraScales, dpr);
 
-  const { tiles, tms } = toMaplibreTiles(
-    def.url,
-    def.subdomains,
-    scale,
-    effectiveDpr,
-  );
+  const tiles = tileTemplates(def.url, def.subdomains, scale, effectiveDpr);
 
   const tileSize = isHdpi ? 128 : 256 * layerFeatureScale;
 
-  const southRows = Boolean(def.tms || tms);
-
-  // Through the protocol a template keeps `{-y}`, which it fills itself, so
-  // MapLibre, the coverage and the credit's tile keys count rows from the north.
-  const protocolTemplates = southRows
+  // A TMS map's rows as `{-y}`, which the protocol fills, so MapLibre, the
+  // coverage and the credit's tile keys count rows from the north.
+  const protocolTemplates = def.tms
     ? tiles.map((t) => t.replaceAll('{y}', '{-y}'))
     : tiles;
 
@@ -263,7 +251,6 @@ function tileLayers(
       }),
       premium,
     }),
-    scheme: 'xyz',
     tileSize,
     minZoom: def.minZoom,
     maxzoom: maxzoomOf(def.maxNativeZoom),
@@ -284,7 +271,7 @@ function tileLayers(
       ...own,
       id: `${inst.key}/detail`,
       tiles: protocolTiles(
-        toMaplibreTiles(detail.url, undefined, 1, effectiveDpr).tiles,
+        tileTemplates(detail.url, undefined, 1, effectiveDpr),
         {
           browsed: true,
           coverage: {
@@ -307,7 +294,6 @@ function tileLayers(
           ),
         },
       ),
-      scheme: 'xyz',
       maxzoom: maxzoomOf(detail.maxNativeZoom),
       attribution: undefined,
     },
@@ -347,7 +333,6 @@ function wmsLayer(
         [wmsCachedTileUrl(proxy.type, wmsLayers, def.tileClasses)],
         {},
       ),
-      scheme: 'xyz',
       tileSize: hdpi ? 128 : 256,
       minZoom: def.minZoom,
       // The API serves them up to zoom 14.
@@ -376,7 +361,7 @@ function wmsLayer(
     HEIGHT: String(size),
   });
 
-  const template = `${base}${base.includes('?') ? '&' : '?'}${query}&BBOX={bbox-epsg-3857}`;
+  const template = `${base}${base.includes('?') ? '&' : '?'}${query}&BBOX={bbox}`;
 
   return {
     kind: 'raster',
@@ -384,7 +369,6 @@ function wmsLayer(
     // WebGL takes no image without CORS, which a catalog map gets by the
     // proxy; another one is asked directly.
     tiles: protocolTiles([template], { proxy }),
-    scheme: 'xyz',
     tileSize: 256,
     minZoom: def.minZoom,
     maxzoom: def.maxNativeZoom ?? 22,
@@ -395,9 +379,8 @@ function wmsLayer(
 /**
  * The maps drawn, bottom first: bases under
  * every overlay, a preset's layers in its place, a layer's detail over its own
- * tiles. Premium tiles past the free zooms, servers without CORS (but catalog
- * WMS) and the gallery and data layers are left out for now;
- * shading is the server's.
+ * tiles. Servers without CORS (but catalog maps) and the gallery and data
+ * layers are left out; shading is the server's.
  */
 export function drawnLayers(
   instances: LayerInstance[],
@@ -438,7 +421,7 @@ export function drawnLayers(
     } else if (ref.origin === 'custom') {
       def = ref.def;
     } else {
-      // An offline map, as `Layers.tsx` draws it: online it wears its source
+      // An offline map: online it wears its source
       // layer's zoom range and premium gate, the service worker fetching what
       // wasn't downloaded; offline only what was.
       const cm = ref.def;
@@ -559,7 +542,6 @@ export function drawnLayers(
             kind: 'raster',
             id: frame.id,
             tiles: frame.tiles,
-            scheme: 'xyz',
             // @2x renders shown at 256 CSS px.
             tileSize: 256,
             minZoom: frame.minZoom,

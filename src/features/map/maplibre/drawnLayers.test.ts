@@ -2,43 +2,37 @@ import { describe, expect, it } from 'vitest';
 import {
   drawnLayers,
   type RasterOptions,
-  toMaplibreTiles,
+  tileTemplates,
 } from './drawnLayers.js';
 
-describe('toMaplibreTiles', () => {
+describe('tileTemplates', () => {
   it('expands `{s}` into one URL per host', () => {
-    expect(
-      toMaplibreTiles('https://{s}.t/{z}/{x}/{y}.png', 'ab', 1, 1).tiles,
-    ).toEqual(['https://a.t/{z}/{x}/{y}.png', 'https://b.t/{z}/{x}/{y}.png']);
+    expect(tileTemplates('https://{s}.t/{z}/{x}/{y}.png', 'ab', 1, 1)).toEqual([
+      'https://a.t/{z}/{x}/{y}.png',
+      'https://b.t/{z}/{x}/{y}.png',
+    ]);
   });
 
   it('appends the picked `@Nx` variant', () => {
-    expect(toMaplibreTiles('https://t/{z}/{x}/{y}', undefined, 2, 2)).toEqual({
-      tiles: ['https://t/{z}/{x}/{y}@2x'],
-      tms: false,
-    });
+    expect(tileTemplates('https://t/{z}/{x}/{y}', undefined, 2, 2)).toEqual([
+      'https://t/{z}/{x}/{y}@2x',
+    ]);
   });
 
-  it('takes `{-y}` as a TMS row', () => {
+  it('fills `{r}` and `{ratio}` by density', () => {
     expect(
-      toMaplibreTiles('https://t/{z}/{x}/{-y}.png', undefined, 1, 1),
-    ).toEqual({ tiles: ['https://t/{z}/{x}/{y}.png'], tms: true });
-  });
-
-  it('fills `{r}` by density', () => {
-    expect(
-      toMaplibreTiles('https://t/{z}/{x}/{y}{r}.png', undefined, 1, 2).tiles,
+      tileTemplates('https://t/{z}/{x}/{y}{r}.png', undefined, 1, 2),
     ).toEqual(['https://t/{z}/{x}/{y}@2x.png']);
 
     expect(
-      toMaplibreTiles('https://t/{z}/{x}/{y}{r}.png', undefined, 1, 1).tiles,
+      tileTemplates('https://t/{z}/{x}/{y}{ratio}.png', undefined, 1, 1),
     ).toEqual(['https://t/{z}/{x}/{y}.png']);
   });
 
-  it('spells `{bbox}` as MapLibre does', () => {
+  it('leaves `{-y}` and `{bbox}` to the protocol', () => {
     expect(
-      toMaplibreTiles('https://w/?bbox={bbox}', undefined, 1, 1).tiles,
-    ).toEqual(['https://w/?bbox={bbox-epsg-3857}']);
+      tileTemplates('https://w/{-y}?bbox={bbox}', undefined, 1, 1),
+    ).toEqual(['https://w/{-y}?bbox={bbox}']);
   });
 });
 
@@ -148,8 +142,6 @@ describe('drawnLayers', () => {
         } as unknown as Parameters<typeof drawnLayers>[1],
         options,
       );
-
-      expect(layer?.kind === 'raster' && layer.scheme).toBe('xyz');
 
       expect(params([layer!] as ReturnType<typeof draw>)).toMatchObject({
         t: 'https://tiles.example/{z}/{x}/{-y}.png',

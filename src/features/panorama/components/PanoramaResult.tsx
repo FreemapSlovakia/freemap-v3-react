@@ -3,7 +3,7 @@ import { MapPin } from '@features/map/maplibre/overlays/MapPin.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useSwing } from '@features/map/maplibre/overlays/swing.js';
 import { panToUncovered } from '@features/map/panToUncovered.js';
-import { beamSvg } from '@shared/beamIcon.js';
+import { BEAM_GRAB_ATTRIBUTES, beamSvg } from '@shared/beamIcon.js';
 import { ViewpointElevation } from '@shared/components/ViewpointElevation.js';
 import { sameLatLon } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
@@ -67,9 +67,7 @@ const wedgeSvg = (
       innerOpacity: WEDGE_OPACITY,
       gradientId,
     },
-    grabbable
-      ? ' class="fm-beam-grab" style="pointer-events:all;cursor:grab"'
-      : '',
+    grabbable ? BEAM_GRAB_ATTRIBUTES : '',
   );
 
 const line = (from: LatLon, to: LatLon): Feature<LineString> => ({

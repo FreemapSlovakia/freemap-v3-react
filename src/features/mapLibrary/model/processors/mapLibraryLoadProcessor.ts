@@ -93,7 +93,7 @@ export const mapLibraryLoadProcessor: Processor = {
       console.warn('Loading maps failed:', failed);
 
       // Only a map on screen is worth telling about, an offline map's source
-      // included (`Layers` holds that map back); the rest are menu entries.
+      // included (`drawnLayers` holds that map back); the rest are menu entries.
       const { cachedMaps } = getState().map;
 
       const layers = drawnTypesSelector(getState());

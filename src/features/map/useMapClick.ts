@@ -5,7 +5,7 @@ import { mapControllerPromise, type Point } from './mapController.js';
 export type MapClick = { point: Point; at: LatLon; event: MouseEvent };
 
 /**
- * Calls `fn` on a click on the map itself, in either engine, while `enabled`;
+ * Calls `fn` on a click on the map itself while `enabled`;
  * not on one ending a drag (`window.preventMapClick`).
  * Read at the click, so a new `fn` doesn't resubscribe.
  */

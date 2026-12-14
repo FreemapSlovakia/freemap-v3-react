@@ -17,6 +17,10 @@ export const SHADING_COMPONENT_TYPES = [
 // is, the renderer choice is hidden and a stored `shadingOnServer: false` ignored.
 export const BROWSER_SHADING = false;
 
+export const shadingOnServerSelector = (state: {
+  map: { shadingOnServer: boolean };
+}) => !BROWSER_SHADING || state.map.shadingOnServer;
+
 /** What the shader holds per component (`NUM_STOPS` in `shading.wgsl`). */
 export const MAX_COLOR_STOPS = 16;
 

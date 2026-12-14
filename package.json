@@ -88,7 +88,6 @@
     "htm": "^3.1.1",
     "idb-keyval": "^6.3.0",
     "immer": "^11.2.14",
-    "lerc": "^4.3.2",
     "local-storage-fallback": "^5.0.0",
     "maplibre-gl": "^6.22.0",
     "marked": "^18.4.1",

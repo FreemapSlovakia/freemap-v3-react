@@ -206,8 +206,8 @@ export function GalleryLayer({
 }
 
 /**
- * A map click asks for the photos around it, as `GalleryPicker`: the circle
- * under the pointer is how far.
+ * A map click asks for the photos around it: the circle under the pointer is
+ * how far.
  */
 function GalleryPicker(): ReactElement | null {
   const dispatch = useDispatch();

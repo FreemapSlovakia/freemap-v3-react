@@ -23,7 +23,12 @@ import {
   tileRangeIndex,
 } from '@shared/tileEnumeration.js';
 import { licenseSubset, loadTileLicenses } from '@shared/tileLicenses.js';
-import { buildTileUrl, pickSubdomain, withTileScale } from '@shared/tileUrl.js';
+import {
+  buildTileUrl,
+  pickSubdomain,
+  TILE_REFERRER_POLICY,
+  withTileScale,
+} from '@shared/tileUrl.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import type { Dispatch } from 'redux';
 import { putTileResponse } from '../browseCache.js';
@@ -427,9 +432,8 @@ async function downloadTiles(
 
         const response = await fetch(fetchUrl, {
           signal: abortController.signal,
-          // Sends a Referer, which providers such as OSM require, so caching
-          // isn't blocked (and 403s aren't silently counted as downloaded).
-          referrerPolicy: 'strict-origin-when-cross-origin',
+          // 403s aren't silently counted as downloaded.
+          referrerPolicy: TILE_REFERRER_POLICY,
           ...(tileAuth &&
             z >= tileAuth.fromZoom && {
               headers: { authorization: `Bearer ${tileAuth.token}` },

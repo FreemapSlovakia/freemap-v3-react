@@ -425,9 +425,6 @@ export function maplibreController(
       });
     },
 
-    // The movement ends on its own.
-    endPan: () => {},
-
     onMoveEnd: (fn) => {
       map.on('moveend', fn);
 

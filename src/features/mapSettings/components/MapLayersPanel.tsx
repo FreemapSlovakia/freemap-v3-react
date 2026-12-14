@@ -75,11 +75,11 @@ import {
 import { OsmNotesLayerList } from '@features/osmNotes/components/OsmNotesLayerList.js';
 import { shownOsmNotesSelector } from '@features/osmNotes/model/selectors.js';
 import {
-  BROWSER_SHADING,
   colorToHexa,
   hexaToColor,
   type Shading,
   type Color as ShadingColor,
+  shadingOnServerSelector,
 } from '@features/parameterizedShading/model/Shading.js';
 import { useShadingMessages } from '@features/parameterizedShading/translations/useShadingMessages.js';
 import { CustomMapGlyph } from '@shared/components/CustomMapGlyph.js';
@@ -1156,7 +1156,7 @@ function LayerSettings({
 
   // Rendered on the server, shading edits wait here for Apply.
   const shadingDraft = useAppSelector((state) =>
-    state.map.shadingOnServer || !BROWSER_SHADING
+    shadingOnServerSelector(state)
       ? state.map.shadingDrafts[target.type]
       : undefined,
   );

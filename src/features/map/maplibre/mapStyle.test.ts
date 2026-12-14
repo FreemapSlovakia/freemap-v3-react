@@ -26,7 +26,6 @@ const raster = (id: string): RasterLayerSpec => ({
   kind: 'raster',
   id,
   tiles: [`https://${id}/{z}/{x}/{y}`],
-  scheme: 'xyz',
   tileSize: 256,
   minZoom: undefined,
   maxzoom: 19,

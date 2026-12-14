@@ -9,7 +9,12 @@ import {
   loadTileCoverage,
   unknownCoverage,
 } from '@shared/tileCoverage.js';
-import { markDrawnTile, tileBbox, upgradeToHttps } from '@shared/tileUrl.js';
+import {
+  buildTileUrl,
+  markDrawnTile,
+  TILE_REFERRER_POLICY,
+  upgradeToHttps,
+} from '@shared/tileUrl.js';
 import { requestWms } from '@shared/wms.js';
 import { addProtocol } from 'maplibre-gl';
 import { premiumPlaceholder } from './premiumPlaceholder.js';
@@ -48,7 +53,6 @@ export function setPremiumTileToken(token: string | null): void {
 
 type FetchOptions = {
   signal: AbortSignal;
-  referrerPolicy?: ReferrerPolicy | undefined;
   authorization?: string | undefined;
   /** Marked for the service worker's browse cache, which takes tile maps only. */
   browsed?: boolean | undefined;
@@ -56,18 +60,16 @@ type FetchOptions = {
 
 async function fetchTile(
   url: string,
-  { signal, referrerPolicy, authorization, browsed }: FetchOptions,
+  { signal, authorization, browsed }: FetchOptions,
 ) {
   const upgraded = upgradeToHttps(url);
 
   // A transport failure as `NetworkError`, which `requestWms` tells apart.
-  // A Referer despite the page's `no-referrer`, as tile servers' usage
-  // policies ask for one.
   // TODO: the marker breaks a custom map whose server signs its whole query.
   const res = await fetchOrNetworkError(
     new Request(browsed ? markDrawnTile(upgraded) : upgraded, {
       signal,
-      referrerPolicy: referrerPolicy ?? 'strict-origin-when-cross-origin',
+      referrerPolicy: TILE_REFERRER_POLICY,
       ...(authorization && { headers: { Authorization: authorization } }),
     }),
   );
@@ -82,18 +84,6 @@ async function fetchTile(
   return { data: await res.arrayBuffer(), headers: res.headers };
 }
 
-function quadkey(x: number, y: number, z: number) {
-  let key = '';
-
-  for (let i = z; i > 0; i--) {
-    const mask = 1 << (i - 1);
-
-    key += String((x & mask ? 1 : 0) + (y & mask ? 2 : 0));
-  }
-
-  return key;
-}
-
 // Answers `protocolTiles`' URLs: an empty tile where the coverage says to skip
 // it, else the tile itself, its datasets noted for the credit.
 addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
@@ -104,29 +94,9 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
   const params = parsed.searchParams;
 
   const fill = (template: string) =>
-    template
-      .replaceAll('{z}', z)
-      .replaceAll('{x}', x)
-      .replaceAll('{y}', y)
-      .replaceAll('{-y}', () => String(2 ** Number(z) - 1 - Number(y)))
-      .replaceAll('{bbox-epsg-3857}', () =>
-        tileBbox({ x: Number(x), y: Number(y), z: Number(z) }),
-      )
-      // MapLibre's own tokens, which a custom map may use.
-      .replaceAll('{quadkey}', () => quadkey(Number(x), Number(y), Number(z)))
-      .replaceAll(
-        '{prefix}',
-        () => (Number(x) % 16).toString(16) + (Number(y) % 16).toString(16),
-      )
-      .replaceAll('{ratio}', () =>
-        globalThis.devicePixelRatio >= 2 ? '@2x' : '',
-      );
+    buildTileUrl(template, Number(x), Number(y), Number(z));
 
   const proxyType = params.get('p');
-
-  const referrerPolicy = (params.get('r') ?? undefined) as
-    | ReferrerPolicy
-    | undefined;
 
   const tag = params.get('k');
 
@@ -136,7 +106,6 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
 
   const fetchOptions: FetchOptions = {
     signal: abortController.signal,
-    referrerPolicy,
     authorization:
       premiumZoom && params.has('pk') && premiumToken
         ? `Bearer ${premiumToken}`

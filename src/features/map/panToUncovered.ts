@@ -174,14 +174,11 @@ export type KeepGesture = {
   gpsEnded?: boolean;
   /** Following is over for the rest of the gesture. */
   done?: boolean;
-  /** What moved the map by `panTo`, for `endKeep` to sync. */
-  panned?: MapController;
 };
 
 /**
  * A hidden place is glided to the middle of the uncovered area and held there
  * while the map slides under it; with `hold`, one in view is held where it is.
- * Call `endKeep` when the gesture ends.
  */
 export function keepUncovered(
   dispatch: Dispatch,
@@ -274,8 +271,6 @@ export function keepUncovered(
 
   endGpsFollowing(dispatch, gesture);
 
-  gesture.panned = controller;
-
   controller.panTo(centerPlacing(controller, at, gesture.held));
 }
 
@@ -311,13 +306,6 @@ function endGpsFollowing(dispatch: Dispatch, gesture: KeepGesture) {
 
     dispatch(mapRefocus({ gpsTracked: false }));
   }
-}
-
-/** Syncs the store after a `keepUncovered` gesture moved the map. */
-export function endKeep(gesture: KeepGesture): void {
-  gesture.panned?.endPan();
-
-  gesture.panned = undefined;
 }
 
 type UncoveredOptions = {

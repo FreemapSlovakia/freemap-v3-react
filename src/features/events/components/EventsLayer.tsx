@@ -22,7 +22,7 @@ const CALENDAR_ICON = <FaCalendarDay />;
 type Shown = { event: EventSummary; rank: number; color: string };
 
 /** The events as drawn, for `PointsOverlay`. */
-export function eventFeatures(
+function eventFeatures(
   shown: Shown[],
   selectedId: string | null,
 ): PointCollection {

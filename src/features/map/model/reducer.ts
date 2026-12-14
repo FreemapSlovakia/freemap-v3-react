@@ -90,7 +90,7 @@ export interface MapState extends MapStateBase {
   resolutionScale: number | null;
   featureScale: number;
   zoomSnap: number;
-  /** Tiles drawn one tile pixel per device pixel; see `shiftZoomGrid`. */
+  /** Tiles drawn one tile pixel per device pixel; see `zoomGridOffset`. */
   pixelExact: boolean;
   /** Behind every layer, showing wherever none draws. */
   backgroundColor: string;

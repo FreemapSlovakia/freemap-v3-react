@@ -53,6 +53,7 @@ import { SHADING_SOURCE, serverShadingUrl } from '@shared/mapDefinitions.js';
 import { exportedLayer } from '@shared/mapLibrary/exportedLayer.js';
 import { isInvalidInt } from '@shared/numberValidator.js';
 import { countTilesInBbox } from '@shared/tileEnumeration.js';
+import { upgradeToHttps } from '@shared/tileUrl.js';
 import { bboxPolygon } from '@turf/bbox-polygon';
 import type { BBox } from 'geojson';
 import {
@@ -288,9 +289,8 @@ export default function OfflineMapExportModal({
   // screen's DPR; `1` means the plain tile URL
   const exportScale = parseInt(scale, 10) || 1;
 
-  // the server gets the `http:` form, but sampling from this page must stay on
-  // https or the browser blocks it as mixed content
-  const sampleUrl = mapDef?.url.replace(/^http:/, 'https:');
+  // the server gets the `http:` form
+  const sampleUrl = mapDef && upgradeToHttps(mapDef.url);
 
   const { bytes: estimatedSize, sampling } = useTilesSizeEstimate({
     urlTemplate: sampleUrl,

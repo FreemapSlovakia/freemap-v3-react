@@ -160,7 +160,6 @@ export function buildMapStyle(
         type: 'raster',
         tiles: layer.tiles,
         tileSize: layer.tileSize,
-        scheme: layer.scheme,
         maxzoom: layer.maxzoom,
       };
 

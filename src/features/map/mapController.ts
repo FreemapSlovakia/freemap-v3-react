@@ -21,8 +21,8 @@ export type FitOptions = {
 };
 
 /**
- * What code outside the map's components needs of the map, whichever engine
- * draws it. Zooms are the store's; points are container pixels.
+ * What code outside the map's components needs of the map. Zooms are the
+ * store's; points are container pixels.
  */
 export interface MapController {
   container(): HTMLElement;
@@ -78,8 +78,6 @@ export interface MapController {
    * store as the movement ends.
    */
   panTo(center: LatLon): void;
-  /** Syncs the store after `panTo` where the engine waits for it. */
-  endPan(): void;
   /** Calls `fn` whenever a move ends; returns the undo. */
   onMoveEnd(fn: () => void): () => void;
   /** Calls `fn` on every frame of a move, rotation and tilt included; returns the undo. */
@@ -130,7 +128,7 @@ export function onMapController(fn: Listener): () => void {
   };
 }
 
-/** Called by the engine's map as it mounts, and with `undefined` as it goes. */
+/** Called by the map as it mounts, and with `undefined` as it goes. */
 export function setMapController(controller: MapController | undefined): void {
   if (controller === current) {
     return;

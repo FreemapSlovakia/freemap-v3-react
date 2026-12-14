@@ -4,7 +4,12 @@ import {
   type IntegratedLayerDef,
   reportsTileCodes,
 } from '@shared/mapDefinitions.js';
-import { buildTileUrl, markDrawnTile, pickSubdomain } from '@shared/tileUrl.js';
+import {
+  buildTileUrl,
+  markDrawnTile,
+  pickSubdomain,
+  TILE_REFERRER_POLICY,
+} from '@shared/tileUrl.js';
 import { TILE, worldPixels } from './tileGrid.js';
 
 /** Where renderer tiles turn premium at the earliest; textures stay below it. */
@@ -13,10 +18,6 @@ const MAX_ZOOM = 18;
 const MIN_ZOOM = 0;
 
 const CONCURRENCY = 6;
-
-// As the map's tile layers: the app is served `no-referrer`, and providers
-// such as OSM refuse a tile asked for without a Referer.
-const REFERRER_POLICY = 'strict-origin-when-cross-origin';
 
 /** One layer of image tiles, as a library map defines it. */
 interface TileLayer {
@@ -79,7 +80,10 @@ function fill(layer: TileLayer, z: number, x: number, y: number): string {
   const flipped = 2 ** z - 1 - y;
 
   return buildTileUrl(
-    layer.url.replaceAll('{r}', '').replaceAll('{-y}', String(flipped)),
+    layer.url
+      .replaceAll('{r}', '')
+      .replaceAll('{ratio}', '')
+      .replaceAll('{-y}', String(flipped)),
     x,
     layer.tms ? flipped : y,
     z,
@@ -99,7 +103,7 @@ function loadImage(
 
   img.crossOrigin = 'anonymous';
 
-  img.referrerPolicy = REFERRER_POLICY;
+  img.referrerPolicy = TILE_REFERRER_POLICY;
 
   const abort = () => {
     img.src = '';
@@ -224,7 +228,7 @@ export async function mapTexture(
       if (layer.reportsCodes) {
         const res = await fetch(markDrawnTile(url), {
           signal,
-          referrerPolicy: REFERRER_POLICY,
+          referrerPolicy: TILE_REFERRER_POLICY,
         });
 
         if (!res.ok) {

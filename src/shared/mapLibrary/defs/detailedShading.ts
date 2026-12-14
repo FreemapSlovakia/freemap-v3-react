@@ -1,5 +1,4 @@
 import { FM_ATTR, LLS_URL, type MapBody } from '@shared/mapDefinitions.js';
-import white1x1 from '@/images/1x1-white.png';
 
 const def: MapBody<'tile'> = {
   url: 'https://sk-hires-shading.tiles.freemap.sk/{z}/{x}/{y}.jpg',
@@ -13,7 +12,6 @@ const def: MapBody<'tile'> = {
       url: LLS_URL,
     },
   ],
-  errorTileUrl: white1x1,
   scaleWithDpi: true,
   premiumFromZoom: 16,
 };

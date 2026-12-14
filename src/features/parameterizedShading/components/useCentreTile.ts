@@ -14,7 +14,7 @@ export function useCentreTile() {
 
   const dpr = useDevicePixelRatio();
 
-  // A dense screen takes tiles a zoom deeper (`Layers`).
+  // A dense screen takes tiles a zoom deeper (`drawnLayers`).
   const z = Math.min(Math.round(zoom) + (dpr > 1.4 ? 1 : 0), 18);
 
   const rad = (lat * Math.PI) / 180;

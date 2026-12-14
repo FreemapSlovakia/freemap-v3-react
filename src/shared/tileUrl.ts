@@ -46,6 +46,19 @@ export function tileBbox({ x, y, z }: { x: number; y: number; z: number }) {
   return [minX, maxY - size, minX + size, maxY].join(',');
 }
 
+function quadkey(x: number, y: number, z: number) {
+  let key = '';
+
+  for (let i = z; i > 0; i--) {
+    const mask = 1 << (i - 1);
+
+    key += String((x & mask ? 1 : 0) + (y & mask ? 2 : 0));
+  }
+
+  return key;
+}
+
+/** A tile's URL; besides our tokens, MapLibre's `{quadkey}` and `{prefix}`. */
 export function buildTileUrl(
   urlTemplate: string,
   x: number,
@@ -56,10 +69,20 @@ export function buildTileUrl(
   return urlTemplate
     .replaceAll('{x}', String(x))
     .replaceAll('{y}', String(y))
+    .replaceAll('{-y}', () => String(2 ** z - 1 - y))
     .replaceAll('{z}', String(z))
     .replaceAll('{s}', subdomain)
-    .replaceAll('{bbox}', () => tileBbox({ x, y, z }));
+    .replaceAll('{bbox}', () => tileBbox({ x, y, z }))
+    .replaceAll('{quadkey}', () => quadkey(x, y, z))
+    .replaceAll(
+      '{prefix}',
+      () => (x % 16).toString(16) + (y % 16).toString(16),
+    );
 }
+
+/** A tile's request's own, as tile servers' usage policies ask for a Referer the page's `no-referrer` withholds. */
+export const TILE_REFERRER_POLICY: ReferrerPolicy =
+  'strict-origin-when-cross-origin';
 
 /**
  * The `@Nx` variant that a screen of the given DPI gets, or `1` when the layer

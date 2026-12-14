@@ -10,6 +10,7 @@ import { isStaticCacheReady, SHELL_URL } from '@shared/offlineStaticCache.js';
 import {
   stripTileScale,
   TILE_DRAW_PARAM,
+  TILE_REFERRER_POLICY,
   tileSubdomains,
   unmarkDrawnTile,
   withTileScale,
@@ -427,8 +428,7 @@ async function serveCachedTile(event: FetchEvent): Promise<Response> {
         // source layer to send CORS headers. One that does set `crossOrigin`
         // would refuse an opaque response, so it is passed through as-is.
         mode: event.request.mode === 'cors' ? 'cors' : 'no-cors',
-        // as downloadTiles does, for providers that authenticate by `Referer`
-        referrerPolicy: 'strict-origin-when-cross-origin',
+        referrerPolicy: TILE_REFERRER_POLICY,
       });
     } catch {
       // offline after all; the browse cache is the one place left to look

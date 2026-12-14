@@ -23,8 +23,6 @@ export type ProtocolTileOptions = {
    * it (no CORS looks like an outage), or always.
    */
   proxy?: { type: string; always?: boolean; tile?: boolean; scale?: number };
-  /** The request's own, overriding the page's `no-referrer`. */
-  referrerPolicy?: ReferrerPolicy;
   /** Each tile's outcome reported under it (`onTileOutcome`). */
   tag?: string;
   /** A tile map's, marked for the browse cache (`markDrawnTile`). */
@@ -43,20 +41,12 @@ export type ProtocolTileOptions = {
 
 /**
  * Tile URLs that MapLibre asks `tileProtocol.ts` for instead of the network.
- * Each template's `{z}`, `{x}`, `{y}` and `{bbox-epsg-3857}` are filled there;
- * templates count rows from the north, as the coverage does.
+ * Each template is filled there by `buildTileUrl`, MapLibre's `{z}/{x}/{y}`
+ * counting rows from the north, as the coverage does.
  */
 export function protocolTiles(
   templates: string[],
-  {
-    coverage,
-    attribution,
-    proxy,
-    referrerPolicy,
-    tag,
-    browsed,
-    premium,
-  }: ProtocolTileOptions,
+  { coverage, attribution, proxy, tag, browsed, premium }: ProtocolTileOptions,
 ): string[] {
   return templates.map((template) => {
     const params = new URLSearchParams({ t: template });
@@ -93,10 +83,6 @@ export function protocolTiles(
           params.set('ps', String(proxy.scale));
         }
       }
-    }
-
-    if (referrerPolicy) {
-      params.set('r', referrerPolicy);
     }
 
     if (tag) {

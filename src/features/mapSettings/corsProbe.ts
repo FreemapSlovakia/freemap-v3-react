@@ -1,4 +1,8 @@
-import { upgradeToHttps } from '@shared/tileUrl.js';
+import {
+  buildTileUrl,
+  TILE_REFERRER_POLICY,
+  upgradeToHttps,
+} from '@shared/tileUrl.js';
 import type { LatLon } from '@shared/types/common.js';
 import { toWorldPixel } from '@shared/webMercator.js';
 import { wmsBaseUrl } from '@shared/wms.js';
@@ -29,14 +33,15 @@ export function sampleTileUrls(
 
     const y = Math.min(n - 1, Math.max(0, Math.floor(p.y / 256)));
 
-    return upgradeToHttps(template)
-      .replace(/^\/\//, 'https://')
-      .replaceAll('{s}', 'a')
-      .replaceAll('{z}', String(z))
-      .replaceAll('{x}', String(x))
-      .replaceAll('{y}', String(y))
-      .replaceAll('{-y}', String(n - 1 - y))
-      .replaceAll('{r}', '');
+    return buildTileUrl(
+      upgradeToHttps(template)
+        .replace(/^\/\//, 'https://')
+        .replaceAll('{r}', '')
+        .replaceAll('{ratio}', ''),
+      x,
+      y,
+      z,
+    );
   });
 
   return urls.some((url) => /[{}]/.test(url)) ? [] : urls;
@@ -68,7 +73,7 @@ async function probeOne(
   signal: AbortSignal,
 ): Promise<ProbeResult> {
   // With the Referer the map's tiles send, which some servers' keys require.
-  const referrerPolicy = 'strict-origin-when-cross-origin';
+  const referrerPolicy = TILE_REFERRER_POLICY;
 
   try {
     const res = await fetch(url, { signal, referrerPolicy });

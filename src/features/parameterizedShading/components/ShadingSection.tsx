@@ -37,6 +37,7 @@ import {
   MAX_SHADING_COMPONENTS,
   type Shading,
   type ShadingComponentType,
+  shadingOnServerSelector,
 } from '../model/Shading.js';
 import {
   isParameterized,
@@ -91,9 +92,7 @@ export default function ShadingSection({ target }: Props): ReactElement {
   // Unique among the panel's controls.
   const type = setupKey(target);
 
-  const onServer = useAppSelector(
-    (state) => state.map.shadingOnServer || !BROWSER_SHADING,
-  );
+  const onServer = useAppSelector(shadingOnServerSelector);
 
   const shading = draft ?? applied;
 

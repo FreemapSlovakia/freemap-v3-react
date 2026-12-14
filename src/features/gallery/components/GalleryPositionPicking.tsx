@@ -1,5 +1,5 @@
 import { useSwing } from '@features/map/maplibre/overlays/swing.js';
-import { beamSvg } from '@shared/beamIcon.js';
+import { BEAM_GRAB_ATTRIBUTES, beamSvg } from '@shared/beamIcon.js';
 import { PickMarker } from '@shared/components/PickMarker.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import type { LatLon } from '@shared/types/common.js';
@@ -25,10 +25,7 @@ const VIEW_BEAM = {
 
 // Grabbed and swung to aim, as the panorama's wedge.
 const VIEW_SVG = {
-  __html: beamSvg(
-    VIEW_BEAM,
-    ' class="fm-beam-grab" style="pointer-events:all;cursor:grab"',
-  ),
+  __html: beamSvg(VIEW_BEAM, BEAM_GRAB_ATTRIBUTES),
 };
 
 export function GalleryPositionPicking(): ReactElement {

@@ -1,5 +1,9 @@
 import { type TileRange, tileRangesInBbox } from './tileEnumeration.js';
-import { buildTileUrl, withTileScale } from './tileUrl.js';
+import {
+  buildTileUrl,
+  TILE_REFERRER_POLICY,
+  withTileScale,
+} from './tileUrl.js';
 
 /**
  * Tile weight varies by layer, zoom, scale and terrain — a city tile and a
@@ -85,10 +89,8 @@ export async function sampleTilesSize({
           try {
             const response = await fetch(url, {
               signal,
-              // the app is served `no-referrer`, so send the referrer the tile
-              // <img> requests send — providers that authenticate by `Referer`
-              // would otherwise answer 403 and skew the estimate
-              referrerPolicy: 'strict-origin-when-cross-origin',
+              // a 403 would skew the estimate
+              referrerPolicy: TILE_REFERRER_POLICY,
               ...(tileAuth &&
                 range.zoom >= tileAuth.fromZoom && {
                   headers: { authorization: `Bearer ${tileAuth.token}` },

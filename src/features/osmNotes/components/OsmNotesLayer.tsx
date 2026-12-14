@@ -20,7 +20,7 @@ import { useOsmNotesMessages } from '../translations/useOsmNotesMessages.js';
 const NOTE_ICON = <FaStickyNote />;
 
 /** The notes as drawn, for `PointsOverlay`. */
-export function osmNoteFeatures(
+function osmNoteFeatures(
   notes: OsmNote[],
   selectedId: number | undefined,
   labelled: boolean,

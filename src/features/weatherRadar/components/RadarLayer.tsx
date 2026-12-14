@@ -214,11 +214,8 @@ export function RadarLayer(): null {
             frame.forecast ? feed.updatedAt : undefined,
           ),
         ],
-        {
-          // The feeds identify us by `Referer`, which the page withholds.
-          referrerPolicy: 'strict-origin-when-cross-origin',
-          tag: id,
-        },
+        // The protocol sends the `Referer` the feeds identify us by.
+        { tag: id },
       ),
       // TODO below its band the frame is not drawn; it could show the feed's
       // coarsest tiles scaled down.

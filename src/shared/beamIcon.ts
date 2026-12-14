@@ -17,6 +17,9 @@ export interface BeamOptions {
  * north. Used both for where a device is facing and for the slice of horizon a
  * panorama holds — same geometry, different size and colour.
  */
+/** `beamSvg`'s path attributes for a wedge dragged to aim. */
+export const BEAM_GRAB_ATTRIBUTES = ' style="pointer-events:all;cursor:grab"';
+
 export function beamSvg(
   {
     halfAngle,

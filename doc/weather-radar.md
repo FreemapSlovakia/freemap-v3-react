@@ -18,8 +18,9 @@ That rests on one thing which is easy to break:
 
 > **Both feeds authenticate by `Referer`, and the app is served with
 > `Referrer-Policy: no-referrer`.** Every request therefore has to set its own
-> `referrerPolicy` — each frame's tiles in `RadarLayer`, and the status fetch in the
-> processor. A per-request policy overrides the document's;
+> `referrerPolicy` — each frame's tiles through the tile protocol, which sets
+> `TILE_REFERRER_POLICY` on every tile, and the status fetch in the processor.
+> A per-request policy overrides the document's;
 > `strict-origin-when-cross-origin` sends the origin and no path, which is what
 > the server matches on. Drop either and the layer dies with a 401 that looks
 > like a server fault.

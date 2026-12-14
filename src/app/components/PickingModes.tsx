@@ -35,7 +35,7 @@ const panoramaPickingFactory = () =>
     '@features/panorama/components/PanoramaPicking.js'
   );
 
-/** What a picking mode puts on the map and the clicks it takes, in either engine. */
+/** What a picking mode puts on the map and the clicks it takes. */
 export function PickingModes(): ReactElement | null {
   const pickingMode = useAppSelector(pickingModeSelector);
 

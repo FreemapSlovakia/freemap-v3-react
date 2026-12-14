@@ -5,7 +5,6 @@ import { ManualWindowButton } from '@features/documents/components/ManualWindowB
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
 import {
-  endKeep,
   type KeepGesture,
   keepUncovered,
 } from '@features/map/panToUncovered.js';
@@ -711,16 +710,12 @@ export default function ElevationChart(): ReactElement | null {
       setDraftRange(null);
 
       // Nor does the map follow the finger left behind once the pinch ends.
-      endKeep(keepGestureRef.current);
-
       keepGestureRef.current = { done: true };
 
       return;
     }
 
     travelRef.current = 0;
-
-    endKeep(keepGestureRef.current);
 
     keepGestureRef.current = {};
 
@@ -888,8 +883,6 @@ export default function ElevationChart(): ReactElement | null {
         keepUncovered(dispatch, point, keepGestureRef.current);
       }
     }
-
-    endKeep(keepGestureRef.current);
   };
 
   // A gesture the system took away (an OS gesture, a call arriving) completed
@@ -904,8 +897,6 @@ export default function ElevationChart(): ReactElement | null {
     cancelLongPress();
 
     setDraftRange(null);
-
-    endKeep(keepGestureRef.current);
   };
 
   const handlePointerOut = (e: ReactPointerEvent<SVGRectElement>) => {

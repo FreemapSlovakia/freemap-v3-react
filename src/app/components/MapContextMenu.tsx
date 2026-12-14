@@ -157,7 +157,7 @@ export function MapContextMenu(): ReactElement {
       includePoint: true,
     });
 
-  // Whichever engine's map is mounted, and the next one after it.
+  // The map mounted now, and the next one after it.
   useEffect(() => {
     let off: (() => void) | undefined;
 
