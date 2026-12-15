@@ -329,6 +329,18 @@ export default function MapView(): ReactElement {
     ],
   );
 
+  // As Leaflet did: no zooming out past where every drawn map is blank.
+  // Clamped: MapLibre throws on a min zoom past the max (a custom map's may be).
+  const minZoom = layers.length
+    ? Math.max(
+        0,
+        Math.min(
+          maxZoom,
+          ...layers.map((layer) => ('minZoom' in layer && layer.minZoom) || 0),
+        ),
+      )
+    : 0;
+
   // In-browser shading: an edit re-shades the tiles in place in the next frame
   // (`ShadingLayer`), their URLs unchanged.
   const shadingSources = useRef<string[]>([]);
@@ -835,9 +847,12 @@ export default function MapView(): ReactElement {
     const zoomed = Math.abs(newZoom - state.zoom) > EPSILON;
 
     // Clamped as MapLibre clamps it, or an off-grid max zoom eases forever.
-    const snapped = Math.min(
-      snapGestureZoom(newZoom, state.zoom, effectiveZoomSnap(state)),
-      state.maxZoom,
+    const snapped = Math.max(
+      Math.min(
+        snapGestureZoom(newZoom, state.zoom, effectiveZoomSnap(state)),
+        state.maxZoom,
+      ),
+      toStoreZoom(map.getMinZoom(), moveOffset),
     );
 
     if (zoomed && Math.abs(snapped - newZoom) > EPSILON) {
@@ -955,7 +970,7 @@ export default function MapView(): ReactElement {
         pitch,
       }}
       mapStyle={mapStyle}
-      minZoom={toMaplibreZoom(0, offset)}
+      minZoom={toMaplibreZoom(minZoom, offset)}
       maxZoom={toMaplibreZoom(maxZoom, offset)}
       // Tilted by gesture at any time: a right-drag, or two fingers.
       maxPitch={85}

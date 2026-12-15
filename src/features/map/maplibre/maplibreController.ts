@@ -259,6 +259,8 @@ export function maplibreController(
       const zoom = Math.max(
         step ? Math.floor(fitted / step + 1e-6) * step : fitted,
         options?.minZoom ?? Number.NEGATIVE_INFINITY,
+        // MapLibre would raise it anyway, off the center computed for this.
+        toStoreZoom(map.getMinZoom(), offset()),
       );
 
       return { ...centerAt(toMaplibreZoom(zoom, offset())), zoom };
