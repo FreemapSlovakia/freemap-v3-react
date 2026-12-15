@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 const RESTYLE_ID = '__fm_restyle';
 
 /** MapLibre's default paint transition, and a frame to spare. */
-const EASED = 350;
+export const EASED = 350;
 
 let restyles = 0;
 

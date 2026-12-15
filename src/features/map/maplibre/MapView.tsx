@@ -60,6 +60,7 @@ import { maplibreController, viewBounds } from './maplibreController.js';
 import { buildMapStyle } from './mapStyle.js';
 import { keepOverlays } from './overlays/keepOverlays.js';
 import { Overlays } from './overlays/Overlays.js';
+import { EASED } from './overlays/terrainRestyle.js';
 import { attachSteppedWheelZoom } from './steppedWheelZoom.js';
 import { useVectorStyles } from './useVectorStyles.js';
 import { drawnTileKeys, polygonsOverlap, tileKeysInView } from './viewTiles.js';
@@ -617,6 +618,30 @@ export default function MapView(): ReactElement {
       }
     };
   }, [loadedMap]);
+
+  // The map layers' `useTerrainRestyle`: raster sources take no feature state,
+  // so the draped textures are dropped instead, again once the paint has eased.
+  useEffect(() => {
+    if (!loadedMap) {
+      return;
+    }
+
+    const redrape = () => {
+      if (loadedMap.terrain) {
+        loadedMap.terrain.tileManager.releaseAllRTT();
+
+        loadedMap.triggerRepaint();
+      }
+    };
+
+    redrape();
+
+    const timer = window.setTimeout(redrape, EASED);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [loadedMap, mapStyle]);
 
   // `data-idle` on the map's element while MapLibre is idle (every tile in,
   // nothing moving), for scripts that capture the map, such as the manual's.
