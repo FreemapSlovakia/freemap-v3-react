@@ -23,6 +23,20 @@ Lišta otvoreného nástroja sa zobrazí hore na obrazovke. Nástroj zatvoríte 
 - Na telefóne sa dá približovať aj jedným prstom: ťuknite dvakrát, po druhom ťuknutí nechajte prst na displeji a ťahajte nadol na priblíženie alebo nahor na oddialenie.
 - Na klávesnici mapu posúvajú šípky a <kbd>+</kbd> / <kbd>-</kbd> ju približujú a odďaľujú.
 
+## Otáčanie a nakláňanie mapy
+
+![Naklonená mapa](./images/map-3d.sk.webp)
+
+- Myšou mapu otočíte a nakloníte ťahaním pravým tlačidlom (alebo s podržaným <kbd>Ctrl</kbd>). Na telefóne ju otočíte otáčaním dvoch prstov a nakloníte posunutím oboch prstov nahor alebo nadol.
+- :FaLocationArrow: Kompas na lište máp ukazuje na sever. Stlačením kompasu sa mapa natočí na sever, ďalším stlačením sa naklonenie zruší. Kompas sa dá aj ťahať: do strany mapu otáčate, nahor alebo nadol ju nakláňate.
+- Šípka vedľa kompasu otvára menu:
+  - :FaGlobeEurope: **Glóbus** – pri oddialení sa svet zobrazí ako glóbus.
+  - :FaMountain: **3D model** – na čom stojí naklonená mapa: **Žiadny**, **Terén** alebo na Slovensku aj **Povrch ↘ Terén** s lesmi a budovami.
+  - :MdHeight: **Zvýraznenie výšok** – o koľko sa výšky zväčšia.
+- Vo vyhľadávacom poli to isté urobíte cez **Natočiť na sever**, **Zrušiť naklonenie**, **Zobraziť v 3D** a **Glóbus**.
+
+![Menu kompasu](./images/compass-menu.sk.webp)
+
 ## Výber mapy
 
 ![Lišta máp](./images/map-toolbar.sk.webp)
@@ -32,6 +46,7 @@ Na lište máp dole sú mapy, ktoré používate najčastejšie. Stlačením tla
 - :FaEllipsisV: zobrazí ďalšie mapy.
 - :FaLayerGroup: otvára panel **Vrstvy mapy** so zapnutými mapami, kde im môžete zmeniť viditeľnosť alebo ich vypnúť.
 - :FaPlus: a :FaMinus: mapu približujú a odďaľujú.
+- :FaLocationArrow: kompas – pozrite Otáčanie a nakláňanie mapy vyššie.
 - :FaRegDotCircle: **Kde som?** – pozrite nižšie.
 - :FaCog: otvára menu. V tomto menu je :FaLayerGroup: [správca máp](#show=map-manager), kde pridáte mapy z knižnice, odoberiete nepoužívané a vyberiete, ktoré sa zobrazia na lište; ďalej offline mapy a predvoľby.
 
@@ -67,7 +82,7 @@ Kliknite na mapu pravým tlačidlom myši, alebo na telefóne podržte prst na m
 
 ## Všetko je v odkaze
 
-Adresa v paneli prehliadača vždy popisuje to, čo vidíte: mapu, miesto, nakreslené čiary aj naplánovanú trasu. Skopírujte ju a pošlite niekomu – uvidí to isté. Tlačidlom **Späť** v prehliadači sa vrátite k predchádzajúcemu stavu.
+Adresa v paneli prehliadača vždy popisuje to, čo vidíte: mapu, miesto, otočenie a naklonenie mapy, nakreslené čiary aj naplánovanú trasu. Skopírujte ju a pošlite niekomu – uvidí to isté. Tlačidlom **Späť** v prehliadači sa vrátite k predchádzajúcemu stavu.
 
 ## Ďalej
 

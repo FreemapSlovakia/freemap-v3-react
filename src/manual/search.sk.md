@@ -46,7 +46,7 @@ Ako sa výsledky vykresľujú, nastavíte v :FaPaintBrush: **Štýl nálezu** na
 
 Od druhého znaku pole nad miestami ponúka aj:
 
-- **Funkcie** – nástroje a dialógy podľa názvu alebo príbuzného slova, napr. „export“, „trasa“ alebo „počasie“. Výber funkcie urobí to isté ako jej položka v menu.
+- **Funkcie** – nástroje a dialógy podľa názvu alebo príbuzného slova, napr. „export“, „trasa“ alebo „počasie“. Výber funkcie urobí to isté ako jej položka v menu. Patrí sem aj pohľad na mapu: **Natočiť na sever**, **Zrušiť naklonenie**, **Zobraziť v 3D** a **Glóbus**, každá ponúknutá, kým niečo zmení.
 - **Mapy** – výberom mapy ju zapnete.
 - **Príručka** – kapitoly tejto príručky.
 - **Objekty (POI)** – druhy miest, napr. „prameň“ alebo „útulňa“, každý so zaškrtávacím políčkom, ktoré zobrazí všetky také miesta na mape (pozri [Objekty](#show=manual/objects)). Zoznam zostane otvorený, takže ich môžete zaškrtnúť viac.

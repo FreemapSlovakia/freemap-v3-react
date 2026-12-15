@@ -277,7 +277,15 @@ export default function MapLayersPanel(): ReactElement {
   }, [top, onlyWithPage, featuresListed, setPlace]);
 
   return (
-    <Card body className={clsx(classes.panel, 'fm-frosted', 'mt-2 ms-2')}>
+    <Card
+      body
+      className={clsx(
+        classes.panel,
+        'fm-layers-panel',
+        'fm-frosted',
+        'mt-2 ms-2',
+      )}
+    >
       <div ref={setPanel} className="d-flex flex-column">
         {/* The bare icon at the top lines up with the rows' icons. */}
         <div

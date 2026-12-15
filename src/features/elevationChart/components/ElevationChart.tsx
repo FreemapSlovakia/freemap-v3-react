@@ -373,7 +373,7 @@ export default function ElevationChart(): ReactElement | null {
     storageKey: 'fm.elevationChart.window',
     // The axis margins; what's left over between them is the plot.
     chromeHeight: mt + mb,
-    boxClassName: classes.elevationChart,
+    boxClassName: clsx(classes.elevationChart, 'fm-elevation-chart'),
   });
 
   const svgRef = useRef<SVGSVGElement>(null);

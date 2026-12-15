@@ -23,6 +23,20 @@ When a tool is open, its toolbar appears at the top of the screen. You close it 
 - On a phone you can zoom with one finger: tap twice, keep the finger down after the second tap and drag down to zoom in or up to zoom out.
 - On a keyboard, the arrow keys move the map and <kbd>+</kbd> / <kbd>-</kbd> zoom.
 
+## Turning and tilting the map
+
+![A tilted map](./images/map-3d.en.webp)
+
+- With a mouse, drag with the right button (or with <kbd>Ctrl</kbd> held) to turn and tilt the map. On a phone, twist two fingers to turn it, and move both up or down to tilt it.
+- :FaLocationArrow: The compass in the map toolbar points north. Pressing it turns the map north-up; pressing it again lays the map flat. You can also drag it: sideways to turn the map, up or down to tilt it.
+- The arrow beside the compass opens a menu:
+  - :FaGlobeEurope: **Globe** – zoomed out, the world is drawn as a globe.
+  - :FaMountain: **3D model** – what a tilted map stands on: **None**, **Terrain**, or in Slovakia also **Surface ↘ Terrain** with forests and buildings.
+  - :MdHeight: **Height exaggeration** – how much the heights are stretched.
+- In the search box, **Point north**, **Lay flat**, **Show in 3D** and **Globe** do the same.
+
+![The compass menu](./images/compass-menu.en.webp)
+
 ## Choosing a map
 
 ![The map toolbar](./images/map-toolbar.en.webp)
@@ -32,6 +46,7 @@ The map toolbar at the bottom lists the maps you use most. Press one to switch t
 - :FaEllipsisV: lists more maps.
 - :FaLayerGroup: opens the **Map layers** panel with the maps that are on, where you can change their opacity or switch them off.
 - :FaPlus: and :FaMinus: zoom in and out.
+- :FaLocationArrow: the compass – see Turning and tilting the map above.
 - :FaRegDotCircle: **Locate me** – see below.
 - :FaCog: opens a menu with the :FaLayerGroup: [map manager](#show=map-manager), where you add maps from the library, remove the ones you don't use and choose which appear in the toolbar, as well as offline maps and preferences.
 
@@ -67,7 +82,7 @@ Right-click the map, or press and hold it on a phone, to get a menu of actions f
 
 ## Everything is in the link
 
-The address in your browser's address bar always describes what you see: the map, the place, the drawn lines, the planned route. Copy it and send it to someone, and they will see the same. The browser's **Back** button also steps back through your changes.
+The address in your browser's address bar always describes what you see: the map, the place and how it is turned and tilted, the drawn lines, the planned route. Copy it and send it to someone, and they will see the same. The browser's **Back** button also steps back through your changes.
 
 ## More
 

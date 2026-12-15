@@ -618,6 +618,58 @@ export default function MapView(): ReactElement {
     };
   }, [loadedMap]);
 
+  // `data-idle` on the map's element while MapLibre is idle (every tile in,
+  // nothing moving), for scripts that capture the map, such as the manual's.
+  useEffect(() => {
+    if (!loadedMap) {
+      return;
+    }
+
+    const el = loadedMap.getContainer();
+
+    const idle = () => {
+      el.setAttribute('data-idle', '');
+    };
+
+    const busy = () => {
+      el.removeAttribute('data-idle');
+    };
+
+    // Data that lands without a frame to draw it gets no `idle`; one is asked
+    // for while busy.
+    const data = () => {
+      if (!el.hasAttribute('data-idle')) {
+        loadedMap.triggerRepaint();
+      }
+    };
+
+    loadedMap.on('idle', idle);
+
+    loadedMap.on('dataloading', busy);
+
+    loadedMap.on('movestart', busy);
+
+    loadedMap.on('data', data);
+
+    if (loadedMap.loaded() && !loadedMap.isMoving()) {
+      idle();
+    } else {
+      loadedMap.triggerRepaint();
+    }
+
+    return () => {
+      loadedMap.off('idle', idle);
+
+      loadedMap.off('dataloading', busy);
+
+      loadedMap.off('movestart', busy);
+
+      loadedMap.off('data', data);
+
+      busy();
+    };
+  }, [loadedMap]);
+
   // Gone with the map.
   useEffect(
     () => () => {
