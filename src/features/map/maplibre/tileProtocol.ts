@@ -1,4 +1,5 @@
 import { fetchOrNetworkError } from '@app/httpRequest.js';
+import { noteBlankTile } from '@features/parameterizedShading/renderer/shadingStore.js';
 import { isAbortError } from '@shared/isAbortError.js';
 import {
   noteTileKeyCodes,
@@ -76,17 +77,30 @@ async function fetchTile(
 
   if (!res.ok) {
     // With `status`, which keeps MapLibre from reporting a 404 as a map error.
+    // A refused tile (a premium zoom with a stale token) is reported as one
+    // too: a map error each would flood the console while panning.
+    const refused = res.status === 401 || res.status === 403;
+
+    // An unread body holds its stream open until garbage collection; panning
+    // past refused premium tiles piles up enough of them to kill the tab.
+    res.body?.cancel().catch(() => {});
+
     throw Object.assign(new Error(`tile ${res.status}`), {
-      status: res.status,
+      status: refused ? 404 : res.status,
     });
   }
 
   return { data: await res.arrayBuffer(), headers: res.headers };
 }
 
+addProtocol(TILE_PROTOCOL, answerTile);
+
 // Answers `protocolTiles`' URLs: an empty tile where the coverage says to skip
 // it, else the tile itself, its datasets noted for the credit.
-addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
+async function answerTile(
+  { url }: { url: string },
+  abortController: AbortController,
+) {
   const parsed = new URL(url.replace(`${TILE_PROTOCOL}://`, 'http://x/'));
 
   const [z = '', x = '', y = ''] = parsed.pathname.slice(1).split('/');
@@ -147,12 +161,20 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
     return { data: EMPTY_TILE.slice(0) };
   }
 
+  const shadingKey = params.get('sh');
+
+  const coords = { z: Number(z), x: Number(x), y: Number(y) };
+
   // The server passes the web app this quarter without a token.
   if (
     premiumZoom &&
     placeholderText !== null &&
-    (Number(x) + Number(y) * 2) % 4
+    (coords.x + coords.y * 2) % 4
   ) {
+    if (shadingKey) {
+      noteBlankTile(shadingKey, coords);
+    }
+
     return {
       data: await premiumPlaceholder(placeholderText, params.has('pd')),
     };
@@ -162,10 +184,22 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
 
   const key = `${attribution}/${z}/${x}/${y}`;
 
-  let tile: Awaited<ReturnType<typeof fetchTile>>;
+  let tile: { data: ArrayBuffer | ImageBitmap; headers: Headers };
 
   try {
-    tile = await fetchMaybeProxied(fill(params.get('t') ?? ''));
+    tile = shadingKey
+      ? await (
+          await import(
+            '@features/parameterizedShading/renderer/browserShadingTiles.js'
+          )
+        ).renderBrowserShadingTile(
+          shadingKey,
+          fill(params.get('t') ?? ''),
+          coords,
+          abortController.signal,
+          (url) => fetchTile(url, fetchOptions),
+        )
+      : await fetchMaybeProxied(fill(params.get('t') ?? ''));
   } catch (err) {
     // Drawn as nothing, so crediting nothing; else the layer's credit would
     // stay unknown while in view.
@@ -175,6 +209,11 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
 
     if (tag && !isAbortError(err)) {
       noteTileOutcome(tag, false);
+    }
+
+    // Drawn as nothing: an edit must not shade an earlier load's elevation in.
+    if (shadingKey && !isAbortError(err)) {
+      noteBlankTile(shadingKey, coords);
     }
 
     const fallback = params.get('f');
@@ -210,5 +249,14 @@ addProtocol(TILE_PROTOCOL, async ({ url }, abortController) => {
     noteTileOutcome(tag, true);
   }
 
-  return { data: tile.data };
-});
+  // A shaded tile's bitmap holds GPU memory that MapLibre never releases and
+  // that garbage collection hardly sees; MapLibre copies it into the tile's
+  // texture in the promise callbacks that take it, long before this fires.
+  const { data } = tile;
+
+  if (data instanceof ImageBitmap) {
+    setTimeout(() => data.close(), 1000);
+  }
+
+  return { data };
+}

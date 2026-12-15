@@ -5,6 +5,10 @@ const en: ShadingMessages = {
   apply: 'Apply',
   inBrowser: 'In browser',
   onServer: 'On server',
+  inBrowserHint:
+    'Shaded on this device: changes show at once, on 3D terrain too. Downloads about seven times more data.',
+  onServerHint:
+    'Shaded tiles from the server: much less data and no work for this device. Changes show after Apply.',
   model: 'Elevation model',
   modelTerrain: 'Terrain',
   modelSurface: 'Surface',

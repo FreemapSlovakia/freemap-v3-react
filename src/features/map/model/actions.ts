@@ -225,9 +225,9 @@ export const mapSetEsriAttribution = createAction<string[]>(
   'MAP_SET_ESRI_ATTRIBUTION',
 );
 
-/** Whether shading layers are rendered on the server rather than in the browser. */
-export const mapSetShadingOnServer = createAction<boolean>(
-  'MAP_SET_SHADING_ON_SERVER',
+/** Where shading maps are rendered, as the user chose. */
+export const mapSetShadingRenderer = createAction<'server' | 'browser'>(
+  'MAP_SET_SHADING_RENDERER',
 );
 
 /**

@@ -30,6 +30,7 @@ import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useDateTimeFormat } from '@shared/hooks/useDateTimeFormat.js';
 import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
 import { useOnline } from '@shared/hooks/useOnline.js';
+import { lruSet, lruTrim } from '@shared/lru.js';
 import { askBeforeClosing } from '@shared/modalCloseGuard.js';
 import 'pannellum';
 import 'pannellum/build/pannellum.css';
@@ -249,25 +250,15 @@ function modalContentWidth(): number {
       : 470;
 }
 
-/** Insert into the Commons metadata cache, evicting the oldest entries past the
- *  cap (Map keeps insertion order, so the oldest key is always first). */
+/** Insert into the Commons metadata cache, evicting the oldest past the cap. */
 function cachePut(
   cache: Map<string, WikimediaMeta | 'error'>,
   key: string,
   value: WikimediaMeta | 'error',
 ): void {
-  cache.delete(key); // re-insert to refresh recency
-  cache.set(key, value);
+  lruSet(cache, key, value);
 
-  while (cache.size > COMMONS_CACHE_MAX) {
-    const oldest = cache.keys().next().value;
-
-    if (oldest === undefined) {
-      break;
-    }
-
-    cache.delete(oldest);
-  }
+  lruTrim(cache, COMMONS_CACHE_MAX);
 }
 
 export default function GalleryViewerModal({ show }: Props): ReactElement {

@@ -24,7 +24,7 @@ import {
   mapPresetSave,
   mapRefocus,
   mapReplaceLayer,
-  mapSetShadingOnServer,
+  mapSetShadingRenderer,
   mapToggleLayer,
 } from '../actions.js';
 import { accountSettingsOf } from '../reducer.js';
@@ -95,7 +95,7 @@ export const mapSettingsSaveProcessor: Processor<
   | typeof mapRefocus
   | typeof mapReplaceLayer
   | typeof mapsLoaded
-  | typeof mapSetShadingOnServer
+  | typeof mapSetShadingRenderer
 > = {
   actionCreator: [
     mapLayerSettingsChange,
@@ -114,7 +114,7 @@ export const mapSettingsSaveProcessor: Processor<
     mapRefocus,
     mapReplaceLayer,
     mapsLoaded,
-    mapSetShadingOnServer,
+    mapSetShadingRenderer,
   ],
   handle({ action, prevState, getState, dispatch, toastError }) {
     // Most of these change the account's settings only sometimes: an edit of

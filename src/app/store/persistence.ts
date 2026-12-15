@@ -172,7 +172,11 @@ export const PersistedMapSchema = z
     presets: MapPresetArrayCompatSchema.optional().catch(undefined),
     linkPresets: MapPresetArrayCompatSchema.optional().catch(undefined),
     legacyMapWarningSuppressions: z.array(z.string()),
-    shadingOnServer: z.boolean(),
+    shadingRenderer: z
+      .enum(['server', 'browser'])
+      .nullable()
+      .optional()
+      .catch(undefined),
     maxZoom: MaxZoomCompatSchema.optional().catch(undefined),
     resolutionScale: z.number().nullable(),
     featureScale: z.number(),
@@ -210,13 +214,30 @@ const PreSetupsMapSchema = z.object({
   shading: ShadingSchema.optional(),
 });
 
+// The renderer was a stored boolean that defaulted to the server, so `true`
+// was rarely chosen: it becomes "not chosen", and the device decides.
+function withShadingRenderer(raw: object): object {
+  if (!('shadingOnServer' in raw) || 'shadingRenderer' in raw) {
+    return raw;
+  }
+
+  const { shadingOnServer, ...rest } = raw;
+
+  return {
+    ...rest,
+    shadingRenderer: shadingOnServer === false ? 'browser' : null,
+  };
+}
+
 // Accepts the legacy `{ mapType, overlays }` shape, mapping it to `{ layers }`,
 // and a map from before setups: overlay opacities and the shading moved into
 // the setups of their maps.
-const PersistedMapCompatSchema = z.preprocess((raw) => {
-  if (!raw || typeof raw !== 'object') {
-    return raw;
+const PersistedMapCompatSchema = z.preprocess((stored) => {
+  if (!stored || typeof stored !== 'object') {
+    return stored;
   }
+
+  const raw = withShadingRenderer(stored);
 
   const m = LegacyMapSchema.safeParse(raw);
 
@@ -718,7 +739,7 @@ const PERSIST: PersistEntry[] = [
         m.layers.includes(presetItem(p.id)),
       ),
       legacyMapWarningSuppressions: m.legacyMapWarningSuppressions,
-      shadingOnServer: m.shadingOnServer,
+      shadingRenderer: m.shadingRenderer,
       maxZoom: m.maxZoom,
       resolutionScale: m.resolutionScale,
       featureScale: m.featureScale,

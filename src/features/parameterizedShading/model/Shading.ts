@@ -13,18 +13,22 @@ export const SHADING_COMPONENT_TYPES = [
   'sky-view',
 ] as const;
 
-// TODO: the in-browser renderer isn't drawn on the MapLibre map yet; until it
-// is, the renderer choice is hidden and a stored `shadingOnServer: false` ignored.
-export const BROWSER_SHADING = false;
+// Unchosen, a desktop shades in the browser; a phone or a data saver takes the
+// server's tiles, several times lighter than the elevation.
+const browserByDefault =
+  typeof window !== 'undefined' &&
+  window.matchMedia?.('(pointer: fine)').matches === true &&
+  !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
 
-export const shadingOnServerSelector = (state: {
-  map: { shadingOnServer: boolean };
-}) => !BROWSER_SHADING || state.map.shadingOnServer;
+/** The renderer chosen, else the device's default; see `useShadingOnServer`. */
+export const shadingRendererSelector = (state: {
+  map: { shadingRenderer: 'server' | 'browser' | null };
+}) => state.map.shadingRenderer ?? (browserByDefault ? 'browser' : 'server');
 
-/** What the shader holds per component (`NUM_STOPS` in `shading.wgsl`). */
+/** What the shader holds per component (`NUM_STOPS` in `shadingShader.ts`). */
 export const MAX_COLOR_STOPS = 16;
 
-/** What the in-browser shader holds (`components` in `shading.wgsl`). */
+/** What the in-browser shader holds (`NUM_COMPONENTS` in `shadingShader.ts`). */
 export const MAX_SHADING_COMPONENTS = 8;
 
 /** Curvature's neighbourhood, pixels each way: by default 5×5. */
@@ -66,6 +70,24 @@ export function radiusPx(
   return c.radiusUnit === 'px'
     ? c.radius
     : Math.min(Math.max(metresToPx(c.radius, z, y), 1), MAX_RADIUS_PX);
+}
+
+// Elevation borders a tile is fetched with, so a radius change refetches only
+// when it outgrows the one at hand.
+const BORDERS = [2, 8, 16, 32, MAX_RADIUS_PX];
+
+/** A component's radius in pixels at tile `z`/`y`, 0 for one without. */
+export const componentRadius = (c: ShadingComponent, z: number, y: number) =>
+  'radius' in c ? radiusPx(c, z, y) : 0;
+
+/** The border `shading` reads beyond tile `z`/`y`, rounded up to `BORDERS`. */
+export function elevationBorder(shading: Shading, z: number, y: number) {
+  const radius = Math.max(
+    0,
+    ...shading.components.map((c) => componentRadius(c, z, y)),
+  );
+
+  return BORDERS.find((b) => b >= radius) ?? MAX_RADIUS_PX;
 }
 
 export const ColorSchema = z.tuple([

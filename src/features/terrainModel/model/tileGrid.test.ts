@@ -1,22 +1,23 @@
 import type { Bbox } from '@features/mapArea/model/actions.js';
+import type { ElevationTile } from '@shared/elevationTile.js';
 import { describe, expect, it } from 'vitest';
-import { type ElevationTile, neededTiles, sampleGrid } from './tileGrid.js';
+import { neededTiles, sampleGrid } from './tileGrid.js';
 
-const buffer = 2;
+const border = 2;
 
-const side = 256 + 2 * buffer;
+const side = 256 + 2 * border;
 
 /** A tile whose height is the world pixel column at its centre. */
 function rampTile(tx: number): ElevationTile {
-  const data = new Float32Array(side * side);
+  const heights = new Float32Array(side * side);
 
   for (let y = 0; y < side; y++) {
     for (let x = 0; x < side; x++) {
-      data[y * side + x] = tx * 256 + x - buffer + 0.5;
+      heights[y * side + x] = tx * 256 + x - border + 0.5;
     }
   }
 
-  return { data, side, buffer };
+  return { heights, side, border };
 }
 
 // One z1 world is 512 px; this box spans world pixels 128 to 384, across the
@@ -52,13 +53,13 @@ describe('tile sampling', () => {
   it('averages a cell rather than point-sampling it', () => {
     // A cliff between world pixels 191 and 192, under the vertex at 192.
     const cliff = (): ElevationTile => {
-      const data = new Float32Array(side * side);
+      const heights = new Float32Array(side * side);
 
-      for (let i = 0; i < data.length; i++) {
-        data[i] = (i % side) - buffer < 192 ? 0 : 100;
+      for (let i = 0; i < heights.length; i++) {
+        heights[i] = (i % side) - border < 192 ? 0 : 100;
       }
 
-      return { data, side, buffer };
+      return { heights, side, border };
     };
 
     const h = sampleGrid(bbox, 5, 5, 1, (x) =>
@@ -89,13 +90,13 @@ describe('tile sampling', () => {
   it('spaces rows evenly in latitude, not in Mercator', () => {
     // A tile whose height is the world pixel row at its centre.
     const rowRamp = (ty: number): ElevationTile => {
-      const data = new Float32Array(side * side);
+      const heights = new Float32Array(side * side);
 
-      for (let i = 0; i < data.length; i++) {
-        data[i] = ty * 256 + Math.floor(i / side) - buffer + 0.5;
+      for (let i = 0; i < heights.length; i++) {
+        heights[i] = ty * 256 + Math.floor(i / side) - border + 0.5;
       }
 
-      return { data, side, buffer };
+      return { heights, side, border };
     };
 
     // 0° to 60° in three rows: the middle one is at 30°, world row 211.2 at

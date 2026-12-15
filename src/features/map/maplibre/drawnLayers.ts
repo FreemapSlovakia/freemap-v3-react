@@ -8,6 +8,7 @@ import { withMemberKind } from '@features/map/model/layerKind.js';
 import {
   DEFAULT_SHADING,
   elevationModelPrefix,
+  withElevationModel,
 } from '@features/map/model/layerSetup.js';
 import {
   type LayerKinds,
@@ -17,6 +18,7 @@ import {
 import type { LayerInstance } from '@features/map/model/selectors.js';
 import { forcedTileScale } from '@features/map/tileScale.js';
 import type { MapRef } from '@features/mapLibrary/model/selectors.js';
+import type { Shading } from '@features/parameterizedShading/model/Shading.js';
 import { colorToHexa } from '@features/parameterizedShading/model/Shading.js';
 import type { RadarPoolFrame } from '@features/weatherRadar/radarPool.js';
 import {
@@ -49,6 +51,8 @@ export type RasterLayerSpec = {
   opacity: number;
   /** The map type its tiles name their datasets for, in the credit. */
   attribution?: string;
+  /** Shaded in the browser by this, which the map hands the tile protocol. */
+  shading?: Shading;
 };
 
 /** A MapLibre style, its sources and layers drawn among the others. */
@@ -118,6 +122,8 @@ export type RasterOptions = {
   premiumOnlyText?: string;
   /** The radar frames built, each its own source; see `RadarLayer`. */
   radarFrames?: RadarPoolFrame[];
+  /** Shading maps drawn in the browser rather than by the terrain service. */
+  browserShading?: boolean;
 };
 
 /**
@@ -168,8 +174,9 @@ function premiumTiles(
 
 /**
  * A tile map's layers: its own tiles, and its detail over them.
- * `serverShading`: the terrain service's shading, which follows the display's
- * density alone and names its datasets by that service's dictionary.
+ * `serverShading`: shading tiles, which follow the display's density alone and
+ * name their datasets by the terrain service's dictionary; with `shading`,
+ * elevation tiles shaded in the browser.
  */
 function tileLayers(
   def: LayerDef & { technology: 'tile' },
@@ -178,6 +185,7 @@ function tileLayers(
   options: RasterOptions,
   fixedScale: number | undefined,
   serverShading = false,
+  shading?: Shading,
 ): DrawnLayer[] {
   const { dpr, effectiveDpr, featureScale } = options;
 
@@ -250,12 +258,14 @@ function tileLayers(
         coverage: { url: detail.coverageUrl, skip: 'full' },
       }),
       premium,
+      ...(shading && { shading: inst.key }),
     }),
     tileSize,
     minZoom: def.minZoom,
     maxzoom: maxzoomOf(def.maxNativeZoom),
     opacity,
     attribution,
+    ...(shading && { shading }),
   };
 
   if (!detail) {
@@ -296,6 +306,7 @@ function tileLayers(
       ),
       maxzoom: maxzoomOf(detail.maxNativeZoom),
       attribution: undefined,
+      shading: undefined,
     },
   ];
 }
@@ -398,6 +409,7 @@ export function drawnLayers(
     integratedLayerDefMap = {},
     viewshedImage,
     radarFrames = [],
+    browserShading = false,
   } = options;
 
   const layers = instances.flatMap((inst): [number, DrawnLayer][] => {
@@ -504,26 +516,33 @@ export function drawnLayers(
         return layer ? at([layer]) : [];
       }
 
-      case 'parametricShading':
-        // Rendered on the server: tiles of the applied shading, drafts unseen.
+      case 'parametricShading': {
+        const shading = inst.setup.shading ?? DEFAULT_SHADING;
+
+        // On the server, tiles of the applied shading, drafts unseen; in the
+        // browser, the elevation tiles, shaded as edited.
         return at(
           tileLayers(
             {
               ...def,
               technology: 'tile',
-              url: serverShadingUrl(
-                inst.setup.shading ?? DEFAULT_SHADING,
-                undefined,
-                elevationModelPrefix(inst.setup.elevationModel),
-              ),
+              url: browserShading
+                ? withElevationModel(def.url, inst.setup.elevationModel)
+                : serverShadingUrl(
+                    shading,
+                    undefined,
+                    elevationModelPrefix(inst.setup.elevationModel),
+                  ),
             },
             inst,
             opacity,
             options,
             undefined,
             true,
+            browserShading ? shading : undefined,
           ),
         );
+      }
 
       case 'viewshed':
         return viewshedImage

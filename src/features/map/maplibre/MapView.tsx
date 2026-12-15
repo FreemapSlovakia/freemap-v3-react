@@ -28,6 +28,8 @@ import {
   presetByIdSelector,
   presetKindsSelector,
 } from '@features/mapLibrary/model/selectors.js';
+import { setBrowserShading } from '@features/parameterizedShading/renderer/shadingStore.js';
+import { useShadingOnServer } from '@features/parameterizedShading/useShadingOnServer.js';
 import { isPremium } from '@features/premium/premium.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useDevicePixelRatio } from '@shared/hooks/useDevicePixelRatio.js';
@@ -38,9 +40,11 @@ import {
   type MapEvent,
   Map as MaplibreGlMap,
   type MapRef,
+  type MapStyleDataEvent,
   type ViewStateChangeEvent,
 } from '@vis.gl/react-maplibre';
 import type { MapSourceDataEvent, Map as RawMap } from 'maplibre-gl';
+import { syncShadingLayers } from './shadingLayer.js';
 // Imported for its side effect: answers the `fmtile://` tiles of `protocolTiles`.
 import { setPremiumTileToken } from './tileProtocol.js';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -277,6 +281,8 @@ export default function MapView(): ReactElement {
 
   const radarFrames = useRadarPool();
 
+  const browserShading = !useShadingOnServer();
+
   const layers = useMemo(
     () =>
       drawnLayers(instances, mapById, {
@@ -297,6 +303,7 @@ export default function MapView(): ReactElement {
         radarFrames,
         premium,
         premiumOnlyText,
+        browserShading,
       }),
     [
       instances,
@@ -317,8 +324,39 @@ export default function MapView(): ReactElement {
       radarFrames,
       premium,
       premiumOnlyText,
+      browserShading,
     ],
   );
+
+  // In-browser shading: an edit re-shades the tiles in place in the next frame
+  // (`ShadingLayer`), their URLs unchanged.
+  const shadingSources = useRef<string[]>([]);
+
+  useEffect(() => {
+    const map = ref.current?.getMap();
+
+    let changed = false;
+
+    const sources: string[] = [];
+
+    for (const layer of layers) {
+      if (layer.kind === 'raster' && layer.shading) {
+        sources.push(layer.id);
+
+        changed = setBrowserShading(layer.id, layer.shading) || changed;
+      }
+    }
+
+    shadingSources.current = sources;
+
+    if (map) {
+      syncShadingLayers(map, sources);
+    }
+
+    if (changed) {
+      map?.triggerRepaint();
+    }
+  }, [layers]);
 
   const vectorStyles = useVectorStyles(
     layers.flatMap((layer) => (layer.kind === 'vector' ? [layer.url] : [])),
@@ -789,6 +827,11 @@ export default function MapView(): ReactElement {
     }
   }
 
+  // A new or reordered style moves or drops the shading layers.
+  function handleStyleData(e: MapStyleDataEvent) {
+    syncShadingLayers(e.target, shadingSources.current);
+  }
+
   function handleLoad(e: MapEvent) {
     setLoadedMap(e.target);
 
@@ -868,6 +911,7 @@ export default function MapView(): ReactElement {
       }}
       onLoad={handleLoad}
       onRender={handleRender}
+      onStyleData={handleStyleData}
       onResize={handleViewport}
     >
       <Overlays />

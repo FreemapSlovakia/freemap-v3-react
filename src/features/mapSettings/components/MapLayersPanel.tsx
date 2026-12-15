@@ -79,9 +79,9 @@ import {
   hexaToColor,
   type Shading,
   type Color as ShadingColor,
-  shadingOnServerSelector,
 } from '@features/parameterizedShading/model/Shading.js';
 import { useShadingMessages } from '@features/parameterizedShading/translations/useShadingMessages.js';
+import { useShadingOnServer } from '@features/parameterizedShading/useShadingOnServer.js';
 import { CustomMapGlyph } from '@shared/components/CustomMapGlyph.js';
 import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
 import {
@@ -1155,10 +1155,10 @@ function LayerSettings({
   const canSave = useCanSaveSettings();
 
   // Rendered on the server, shading edits wait here for Apply.
+  const onServer = useShadingOnServer();
+
   const shadingDraft = useAppSelector((state) =>
-    shadingOnServerSelector(state)
-      ? state.map.shadingDrafts[target.type]
-      : undefined,
+    onServer ? state.map.shadingDrafts[target.type] : undefined,
   );
 
   if (!def) {

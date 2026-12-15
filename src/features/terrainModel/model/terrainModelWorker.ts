@@ -1,19 +1,18 @@
-import { decompress, init } from '@bokuweb/zstd-wasm';
-import { decodeSteps } from '@shared/elevationTile.js';
+import {
+  decodeElevationTile,
+  type ElevationTile,
+} from '@shared/elevationTile.js';
 import { NoElevationDataError } from './errors.js';
 import { landcoverImage } from './landcover.js';
 import { paintGrid } from './paint.js';
 import { buildMesh } from './stl.js';
 import { meshTo3mf } from './threeMf.js';
-import { type ElevationTile, neededTiles, sampleGrid } from './tileGrid.js';
+import { neededTiles, sampleGrid } from './tileGrid.js';
 import type {
   GridRequest,
   WorkerRequest,
   WorkerResponse,
 } from './workerProtocol.js';
-
-// On the first tile: a 3MF job never decodes one.
-let initPromise: Promise<void> | undefined;
 
 const CONCURRENCY = 6;
 
@@ -66,11 +65,7 @@ async function fetchTile(
     attributions.add(attribution);
   }
 
-  const { side, heights } = decodeSteps(
-    decompress(new Uint8Array(await res.arrayBuffer())),
-  );
-
-  return { data: heights, side, buffer: (side - 256) / 2 };
+  return decodeElevationTile(new Uint8Array(await res.arrayBuffer()));
 }
 
 async function fetchTiles(
@@ -148,10 +143,6 @@ self.onmessage = async (evt: MessageEvent<WorkerRequest>) => {
 
       return;
     }
-
-    initPromise ??= init();
-
-    await initPromise;
 
     let zoom = r.zoom;
 

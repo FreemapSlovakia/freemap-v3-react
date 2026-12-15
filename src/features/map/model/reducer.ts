@@ -47,7 +47,7 @@ import {
   mapSetFeaturesOpacity,
   mapSetLocalPrefs,
   mapSetShadingDraft,
-  mapSetShadingOnServer,
+  mapSetShadingRenderer,
   mapSuppressLegacyMapWarning,
   mapToggleLayer,
   type SetupTarget,
@@ -110,7 +110,8 @@ export interface MapState extends MapStateBase {
   brightness: number;
   /** Edits of shading maps' setups not applied yet, while the server renders them. */
   shadingDrafts: Record<string, Shading>;
-  shadingOnServer: boolean;
+  /** Where shading maps are rendered, as chosen; null leaves it to the device. */
+  shadingRenderer: 'server' | 'browser' | null;
   presets: MapPreset[];
   /** Presets a link or a document brought, until saved as the account's own. */
   linkPresets: MapPreset[];
@@ -164,7 +165,7 @@ export const mapInitialState: MapState = {
   globe: false,
   brightness: 0,
   shadingDrafts: {},
-  shadingOnServer: true,
+  shadingRenderer: null,
   presets: [],
   linkPresets: [],
   catalogMaps: [],
@@ -1070,14 +1071,16 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
         delete state.shadingDrafts[payload.type];
       }
     })
-    .addCase(mapSetShadingOnServer, (state, action) => {
-      state.shadingOnServer = action.payload;
+    .addCase(mapSetShadingRenderer, (state, action) => {
+      state.shadingRenderer = action.payload;
 
       // The browser draws every edit as it is made, so the drafts are simply taken.
-      if (!action.payload) {
+      if (action.payload === 'browser') {
         for (const [type, shading] of Object.entries(state.shadingDrafts)) {
           setSetup(state, type, { ...state.layerSetups[type], shading });
         }
+
+        state.shadingDrafts = {};
       }
     })
     .addCase(mapSetLocalPrefs, (state, { payload }) => {

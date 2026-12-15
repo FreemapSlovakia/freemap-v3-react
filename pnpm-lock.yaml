@@ -140,6 +140,9 @@ importers:
       immer:
         specifier: ^11.2.14
         version: 11.2.14
+      lerc:
+        specifier: ^4.3.2
+        version: 4.3.2
       local-storage-fallback:
         specifier: ^5.0.0
         version: 5.0.0
@@ -3151,6 +3154,9 @@ packages:
 
   klaw-sync@6.0.0:
     resolution: {integrity: sha512-nIeuVSzdCCs6TDPTqI8w1Yre34sSq7AkZ4B3sfOBbI2CgVSB4Du4aLQijFU2+lhAFCwt9+42Hel6lQNIv6AntQ==}
+
+  lerc@4.3.2:
+    resolution: {integrity: sha512-XsE1jdXtHx0peVFWUMluAXUTyefaIf2XAupjaXyPkw8+3AzN3iFFr1cJJ37ftRwXEMPlIUh5WeBhgC6wk4jUAA==}
 
   levn@0.4.1:
     resolution: {integrity: sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ==}
@@ -7157,6 +7163,8 @@ snapshots:
   klaw-sync@6.0.0:
     dependencies:
       graceful-fs: 4.2.12
+
+  lerc@4.3.2: {}
 
   levn@0.4.1:
     dependencies:

@@ -1,4 +1,5 @@
 import type { Bbox } from '@features/mapArea/model/actions.js';
+import type { ElevationTile } from '@shared/elevationTile.js';
 
 export const TILE = 256;
 
@@ -14,14 +15,6 @@ export function worldPixels(zoom: number) {
       return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * world;
     },
   };
-}
-
-/** A decoded terrain-tiles `/elevation` tile: heights in metres, `NaN` for no data. */
-export interface ElevationTile {
-  data: Float32Array;
-  /** 256 + 2 × buffer. */
-  side: number;
-  buffer: number;
 }
 
 /**
@@ -161,9 +154,9 @@ function averaged(
     const tile = tileAt(tx, ty);
 
     return tile
-      ? tile.data[
-          (iy - ty * TILE + tile.buffer) * tile.side +
-            (ix - tx * TILE + tile.buffer)
+      ? tile.heights[
+          (iy - ty * TILE + tile.border) * tile.side +
+            (ix - tx * TILE + tile.border)
         ]!
       : Number.NaN;
   };
@@ -242,15 +235,15 @@ function interpolated(
         continue;
       }
 
-      const { data, side, buffer } = tile;
+      const { heights, side, border } = tile;
 
       const i =
-        (iy - tileY * TILE + buffer) * side + (ix - tileX * TILE + buffer);
+        (iy - tileY * TILE + border) * side + (ix - tileX * TILE + border);
 
-      const a = data[i]!;
-      const b = data[i + 1]!;
-      const c = data[i + side]!;
-      const d = data[i + side + 1]!;
+      const a = heights[i]!;
+      const b = heights[i + 1]!;
+      const c = heights[i + side]!;
+      const d = heights[i + side + 1]!;
 
       let h =
         a * (1 - tx) * (1 - ty) +

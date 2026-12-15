@@ -6,6 +6,10 @@ const sk: DeepPartialWithRequiredObjects<ShadingMessages> = {
   apply: 'Použiť',
   inBrowser: 'V prehliadači',
   onServer: 'Na serveri',
+  inBrowserHint:
+    'Tieňuje sa v tomto zariadení: zmeny sa prejavia hneď, aj na 3D teréne. Sťahuje asi sedemkrát viac dát.',
+  onServerHint:
+    'Tieňované dlaždice zo servera: oveľa menej dát a žiadna práca pre toto zariadenie. Zmeny sa prejavia po Použiť.',
   model: 'Výškový model',
   modelTerrain: 'Terén',
   modelSurface: 'Povrch',

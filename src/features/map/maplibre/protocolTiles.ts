@@ -28,6 +28,11 @@ export type ProtocolTileOptions = {
   /** A tile map's, marked for the browse cache (`markDrawnTile`). */
   browsed?: boolean;
   /**
+   * Elevation tiles shaded in the browser by the shading set under this key
+   * (`setBrowserShading`).
+   */
+  shading?: string;
+  /**
    * From this URL zoom up: with `token`, the premium account's sent
    * (`setPremiumTileToken`); with `placeholder`, all but the teaser quarter
    * drawn as that text.
@@ -46,7 +51,15 @@ export type ProtocolTileOptions = {
  */
 export function protocolTiles(
   templates: string[],
-  { coverage, attribution, proxy, tag, browsed, premium }: ProtocolTileOptions,
+  {
+    coverage,
+    attribution,
+    proxy,
+    tag,
+    browsed,
+    shading,
+    premium,
+  }: ProtocolTileOptions,
 ): string[] {
   return templates.map((template) => {
     const params = new URLSearchParams({ t: template });
@@ -91,6 +104,10 @@ export function protocolTiles(
 
     if (browsed) {
       params.set('d', '1');
+    }
+
+    if (shading) {
+      params.set('sh', shading);
     }
 
     if (premium) {
