@@ -18,7 +18,7 @@ import {
   upgradeToHttps,
 } from '@shared/tileUrl.js';
 import { requestWms } from '@shared/wms.js';
-import { addProtocol } from 'maplibre-gl';
+import { addProtocol, setMaxParallelImageRequests } from 'maplibre-gl';
 import { premiumPlaceholder } from './premiumPlaceholder.js';
 import { TILE_PROTOCOL } from './protocolTiles.js';
 import { noteTileOutcome } from './tileOutcomes.js';
@@ -186,6 +186,10 @@ async function enlargedAncestor(
 }
 
 addProtocol(TILE_PROTOCOL, answerTile);
+
+// A tile holds one of these through its fetch and its decode, even from the
+// cache: at the default 16, a dense screen's tiles come in waves.
+setMaxParallelImageRequests(64);
 
 // Answers `protocolTiles`' URLs: an empty tile where the coverage says to skip
 // it, else the tile itself, its datasets noted for the credit.
