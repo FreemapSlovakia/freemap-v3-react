@@ -47,6 +47,7 @@ import type { MapSourceDataEvent, Map as RawMap } from 'maplibre-gl';
 import { syncShadingLayers } from './shadingLayer.js';
 // Imported for its side effect: answers the `fmtile://` tiles of `protocolTiles`.
 import { setPremiumTileToken } from './tileProtocol.js';
+import './glyphProtocol.js';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { usePremiumMessages } from '@features/premium/translations/usePremiumMessages.js';
 import { getViewshedImageUrl } from '@features/viewshed/renderHolder.js';

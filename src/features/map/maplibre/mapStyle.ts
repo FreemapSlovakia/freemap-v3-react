@@ -5,6 +5,12 @@ import type {
   StyleSpecification,
 } from 'maplibre-gl';
 import type { DrawnLayer } from './drawnLayers.js';
+import {
+  GLYPHS_URL,
+  glyphsIndex,
+  prefixFonts,
+  prefixFormatFonts,
+} from './glyphs.js';
 import { slotLayers } from './overlays/slots.js';
 import { toMaplibreZoom } from './zoom.js';
 
@@ -79,8 +85,9 @@ function resolveUrl(url: string, base: string): string {
 
 /**
  * A vector style's layer as drawn here: under its own id and source, from the
- * map's min zoom, labelled in the language, faded by the map's opacity. An
- * opacity given by an expression is left as is.
+ * map's min zoom, labelled in the language and in fonts from its glyphs
+ * template, faded by the map's opacity. An opacity given by an expression is
+ * left as is.
  */
 function vectorLayer(
   layer: LayerSpecification,
@@ -88,6 +95,7 @@ function vectorLayer(
   minZoom: number | undefined,
   opacity: number,
   language: string | null,
+  fontsIndex: number | undefined,
 ): LayerSpecification {
   const out = structuredClone(layer) as LayerSpecification & {
     source?: string;
@@ -113,6 +121,20 @@ function vectorLayer(
     }
   }
 
+  if (
+    fontsIndex !== undefined &&
+    layer.type === 'symbol' &&
+    out.layout &&
+    'text-field' in out.layout
+  ) {
+    out.layout['text-font'] = prefixFonts(out.layout['text-font'], fontsIndex);
+
+    out.layout['text-field'] = prefixFormatFonts(
+      out.layout['text-field'],
+      fontsIndex,
+    );
+  }
+
   if (opacity < 1) {
     for (const prop of OPACITY_PROPS[layer.type] ?? []) {
       const value = out.paint?.[prop] ?? 1;
@@ -129,8 +151,8 @@ function vectorLayer(
 /**
  * The map's whole style: every drawn layer in order, a vector map's sources and
  * layers under its own id. A vector map whose style hasn't arrived is left out.
- * A style holds one glyphs URL, the lowest vector map's, and finds unprefixed
- * icons in the lowest map's sprite only.
+ * Each vector map's fonts come from its own glyphs server (see `glyphs.ts`); a
+ * style finds unprefixed icons in the lowest map's sprite only.
  */
 export function buildMapStyle(
   layers: DrawnLayer[],
@@ -141,7 +163,7 @@ export function buildMapStyle(
 
   const out: LayerSpecification[] = [];
 
-  let glyphs: string | undefined;
+  let hasGlyphs = false;
 
   const sprites: { id: string; url: string }[] = [];
 
@@ -251,7 +273,7 @@ export function buildMapStyle(
     // say) is left out rather than taking the map down with it.
     let merged: {
       sources: Record<string, SourceSpecification>;
-      glyphs: string | undefined;
+      glyphs: boolean;
       sprites: { id: string; url: string }[];
       layers: LayerSpecification[];
     };
@@ -265,6 +287,10 @@ export function buildMapStyle(
           : (style.sprite ?? []);
 
       const minZoom = minZoomOf(layer.minZoom);
+
+      const glyphs = style.glyphs
+        ? glyphsIndex(resolve(style.glyphs))
+        : undefined;
 
       merged = {
         sources: Object.fromEntries(
@@ -283,13 +309,20 @@ export function buildMapStyle(
             } as SourceSpecification,
           ]),
         ),
-        glyphs: style.glyphs ? resolve(style.glyphs) : undefined,
+        glyphs: glyphs !== undefined,
         sprites: own.map((sprite) => ({
           id: sprites.length ? `${layer.id}/${sprite.id}` : sprite.id,
           url: resolve(sprite.url),
         })),
         layers: style.layers.map((styleLayer) =>
-          vectorLayer(styleLayer, layer.id, minZoom, layer.opacity, language),
+          vectorLayer(
+            styleLayer,
+            layer.id,
+            minZoom,
+            layer.opacity,
+            language,
+            glyphs,
+          ),
         ),
       };
     } catch (err) {
@@ -300,7 +333,7 @@ export function buildMapStyle(
 
     Object.assign(sources, merged.sources);
 
-    glyphs ??= merged.glyphs;
+    hasGlyphs ||= merged.glyphs;
 
     sprites.push(...merged.sprites);
 
@@ -319,7 +352,7 @@ export function buildMapStyle(
 
   return {
     version: 8,
-    ...(glyphs && { glyphs }),
+    ...(hasGlyphs && { glyphs: GLYPHS_URL }),
     ...(sprites.length && { sprite: sprites }),
     sources,
     layers: [...out, ...slotLayers],

@@ -6,6 +6,7 @@ import type {
   RasterLayerSpec,
   VectorLayerSpec,
 } from './drawnLayers.js';
+import { glyphSourceUrl, LABEL_GLYPHS, prefixFonts } from './glyphs.js';
 import { buildMapStyle } from './mapStyle.js';
 import { SLOTS, slotLayers } from './overlays/slots.js';
 
@@ -78,6 +79,25 @@ const style: StyleSpecification = {
 };
 
 const styles = { 'https://v/style.json': style };
+
+/** The URL MapLibre asks for a layer's first font stack, as it builds it. */
+const glyphRequest = (
+  out: StyleSpecification,
+  layerId: string,
+  range: string,
+) => {
+  const font = out.layers.find((l) => l.id === layerId)?.layout?.[
+    'text-font' as never
+  ] as unknown;
+
+  const fonts = (
+    Array.isArray(font) && font[0] === 'literal' ? font[1] : font
+  ) as string[];
+
+  return out
+    .glyphs!.replace('{fontstack}', fonts.join(','))
+    .replace('{range}', range);
+};
 
 describe('buildMapStyle', () => {
   it('samples a pixel-exact raster smoothly where its last tiles are enlarged', () => {
@@ -175,14 +195,112 @@ describe('buildMapStyle', () => {
       options,
     );
 
-    expect(out.glyphs).toBe('https://v/fonts/{fontstack}/{range}.pbf');
+    expect(glyphSourceUrl(glyphRequest(out, 'VO/names', '0-255'))).toBe(
+      'https://v/fonts/Open%20Sans%20Regular,Arial%20Unicode%20MS%20Regular/0-255.pbf',
+    );
 
     expect(out.sources['VO/omt']).toMatchObject({
       url: 'https://v/tiles.json',
     });
   });
 
-  it("takes the lowest map's glyphs and finds its icons by plain name", () => {
+  it("takes each map's fonts from its own glyphs, the overlays' elsewhere", () => {
+    const other: StyleSpecification = {
+      ...style,
+      glyphs: 'https://w/glyphs/{fontstack}/{range}.pbf',
+      layers: [
+        {
+          id: 'names',
+          type: 'symbol',
+          source: 'omt',
+          'source-layer': 'place',
+          layout: {
+            'text-field': '{name}',
+            'text-font': ['literal', ['noto_sans_regular']],
+          },
+        },
+      ],
+    };
+
+    const out = buildMapStyle(
+      [
+        vector('A', 'https://v/style.json'),
+        vector('B', 'https://w/style.json'),
+        vector('C', 'https://v/style.json'),
+      ],
+      { ...styles, 'https://w/style.json': other },
+      options,
+    );
+
+    expect(glyphSourceUrl(glyphRequest(out, 'B/names', '256-511'))).toBe(
+      'https://w/glyphs/noto_sans_regular/256-511.pbf',
+    );
+
+    expect(glyphRequest(out, 'C/names', '0-255')).toBe(
+      glyphRequest(out, 'A/names', '0-255'),
+    );
+
+    expect(
+      glyphSourceUrl(
+        out
+          .glyphs!.replace('{fontstack}', 'Noto Sans Bold')
+          .replace('{range}', '0-255'),
+      ),
+    ).toBe(
+      LABEL_GLYPHS.replace('{fontstack}', 'Noto%20Sans%20Bold').replace(
+        '{range}',
+        '0-255',
+      ),
+    );
+
+    // Another server joining must not reload every label.
+    expect(
+      buildMapStyle([vector('A', 'https://v/style.json')], styles, options)
+        .glyphs,
+    ).toBe(out.glyphs);
+  });
+
+  it("routes the fonts of a label's format sections", () => {
+    const formatted: StyleSpecification = {
+      ...style,
+      glyphs: 'https://f/glyphs/{fontstack}/{range}.pbf',
+      layers: [
+        {
+          id: 'names',
+          type: 'symbol',
+          source: 'omt',
+          'source-layer': 'place',
+          layout: {
+            'text-field': [
+              'format',
+              ['get', 'ref'],
+              { 'text-font': ['literal', ['noto_sans_bold']] },
+            ],
+          },
+        },
+      ],
+    };
+
+    const out = buildMapStyle(
+      [vector('F', 'https://f/style.json')],
+      { 'https://f/style.json': formatted },
+      options,
+    );
+
+    const field = out.layers.find((l) => l.id === 'F/names')?.layout?.[
+      'text-field' as never
+    ] as unknown as [string, unknown, { 'text-font': [string, string[]] }];
+
+    expect(
+      glyphSourceUrl(
+        out
+          .glyphs!.replace('{fontstack}', field[2]['text-font'][1].join(','))
+          .replace('{range}', '0-255'),
+      ),
+    ).toBe('https://f/glyphs/noto_sans_bold/0-255.pbf');
+  });
+
+  it("finds a map's icons by plain name only in the lowest's sprite", () => {
     const out = buildMapStyle(
       [
         vector('A', 'https://v/style.json'),
@@ -248,6 +366,8 @@ describe('buildMapStyle', () => {
           'case',
           ['has', 'name:sk'],
           ['get', 'name:sk'],
+          ['has', 'name_sk'],
+          ['get', 'name_sk'],
           ['get', 'name'],
         ],
       },
@@ -379,13 +499,42 @@ describe('localizedTextField', () => {
       ),
     ).toEqual([
       'format',
-      ['case', ['has', 'name:sk'], ['get', 'name:sk'], ['get', 'name']],
+      [
+        'case',
+        ['has', 'name:sk'],
+        ['get', 'name:sk'],
+        ['has', 'name_sk'],
+        ['get', 'name_sk'],
+        ['get', 'name'],
+      ],
       {},
       '\n',
       {},
       ['get', 'ele'],
       {},
     ]);
+  });
+
+  it('reads two joined names as one', () => {
+    expect(
+      localizedTextField(
+        ['concat', ['get', 'name:latin'], '\n', ['get', 'name:nonlatin']],
+        'sk',
+      ),
+    ).toEqual([
+      'case',
+      ['has', 'name:sk'],
+      ['get', 'name:sk'],
+      ['has', 'name_sk'],
+      ['get', 'name_sk'],
+      ['get', 'name'],
+    ]);
+  });
+
+  it('routes the fonts of a legacy zoom function', () => {
+    expect(
+      prefixFonts({ base: 1, stops: [[0, ['Open Sans Regular']]] }, 2),
+    ).toEqual({ base: 1, stops: [[0, ['fm2-Open Sans Regular']]] });
   });
 
   it('keeps refs, house numbers and labels without a name', () => {

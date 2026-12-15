@@ -52,7 +52,7 @@ Pre-defined map layers.
 
 #### Layer registry
 
-Mirrors `src/shared/mapLibrary/mapIndex.tsx`. A blank cell means the field is not set in the definition (worldwide / default / not applicable). ⇧ denotes Shift. Public transport (ÖPNV) and the four Vector maps start uninstalled, as do on freemap.eu the maps whose only country is sk; they are added from **Available maps** (see [Manage maps](/llms-manage-maps.md)).
+Mirrors `src/shared/mapLibrary/mapIndex.tsx`. A blank cell means the field is not set in the definition (worldwide / default / not applicable). ⇧ denotes Shift. Public transport (ÖPNV), the four MapTiler Vector maps, and the three VersaTiles maps start uninstalled, as do on freemap.eu the maps whose only country is sk; they are added from **Available maps** (see [Manage maps](/llms-manage-maps.md)).
 
 **Base layers**
 
@@ -68,6 +68,12 @@ Mirrors `src/shared/mapLibrary/mapIndex.tsx`. A blank cell means the field is no
 | Public transport (ÖPNV) | d | tile | 0 | 18 |  |  |  | q |  | © MeMoMaps, OSM |
 | Detailed terrain shading | 7 | tile | 0 | 20 | 15 | 1000 |  | ⇧h | sk | © Freemap; LLS DMR © ÚGKK SR |
 | Parametric terrain shading | h | parametricShading |  | 18 | 15 |  |  | h |  | Shaded with the shading settings of its row in the Map layers panel, on the server or in the browser; national terrain models (so far SK, CZ, AT, CH, DE, NL, BE, LU, SI, HR, PL, IT, ES, FR, NO, SE, FI, DK, England and Wales) and the 30 m GEDTM30 elsewhere in Europe, each credited when the tiles on screen use it; © Freemap |
+| OpenFreeMap Liberty | FL | maplibre |  |  |  |  |  | v |  | OSM data; OpenFreeMap, OpenMapTiles |
+| OpenFreeMap Positron | FP | maplibre |  |  |  |  |  | b |  | OSM data; OpenFreeMap, OpenMapTiles; light grey |
+| OpenFreeMap Dark | FD | maplibre |  |  |  |  |  | n |  | OSM data; OpenFreeMap, OpenMapTiles |
+| VersaTiles Colorful | UC | maplibre |  |  |  |  |  | c |  | OSM data; VersaTiles |
+| VersaTiles Gray | UG | maplibre |  |  |  |  |  |  |  | OSM data; VersaTiles |
+| VersaTiles Dark | UD | maplibre |  |  |  |  |  |  |  | OSM data; VersaTiles |
 | OpenStreetMap Vector | VO | maplibre |  |  |  |  |  |  |  | OSM data; MapTiler |
 | Streets Vector | VS | maplibre |  |  |  |  |  |  |  | OSM data; MapTiler |
 | Dataviz Vector | VD | maplibre |  |  |  |  |  |  |  | OSM data; MapTiler |

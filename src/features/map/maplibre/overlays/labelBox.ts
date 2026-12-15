@@ -1,7 +1,7 @@
 import type { Map as RawMap } from 'maplibre-gl';
 import { byShape, labelAnchorOf } from './markerImages.js';
 
-/** Fonts MapTiler serves too: with a vector map shown, its glyphs URL applies. */
+/** Fonts `LABEL_GLYPHS` serves, which draws them while a vector map is shown. */
 export const LABEL_FONT = ['Noto Sans Regular'];
 
 export const LABEL_FONT_BOLD = ['Noto Sans Bold'];

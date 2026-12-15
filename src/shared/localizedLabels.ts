@@ -13,25 +13,34 @@ export function localizedTextField(
   textField: unknown,
   language: string,
 ): ExpressionSpecification | undefined {
+  // `name:xx` in OpenMapTiles, `name_xx` in Shortbread.
   const localized: ExpressionSpecification = [
     'case',
     ['has', `name:${language}`],
     ['get', `name:${language}`],
+    ['has', `name_${language}`],
+    ['get', `name_${language}`],
     ['get', 'name'],
   ];
 
   let found = false;
+
+  const isNameGet = (value: unknown) =>
+    Array.isArray(value) &&
+    value[0] === 'get' &&
+    value.length === 2 &&
+    typeof value[1] === 'string' &&
+    NAME_KEY.test(value[1]);
 
   function walk(value: unknown): unknown {
     if (!Array.isArray(value)) {
       return value;
     }
 
+    // Two names joined (`name:latin` + `name:nonlatin`) would read the same name twice.
     if (
-      value[0] === 'get' &&
-      value.length === 2 &&
-      typeof value[1] === 'string' &&
-      NAME_KEY.test(value[1])
+      isNameGet(value) ||
+      (value[0] === 'concat' && value.filter(isNameGet).length > 1)
     ) {
       found = true;
 
