@@ -647,7 +647,9 @@ export function SearchMenu({ hidden, preventShortcut }: Props): ReactElement {
         if (match) {
           trackMatomo(['trackEvent', 'Search', 'command', id]);
 
-          dispatch(match.command.action);
+          for (const action of [match.command.action].flat()) {
+            dispatch(action);
+          }
         }
 
         spendQuery();

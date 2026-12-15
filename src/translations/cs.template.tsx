@@ -357,6 +357,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Žádná data z kompasu. Vaše zařízení ho nemusí mít, nebo je přístup k němu zablokován.',
     resetNorth: 'Natočit na sever',
     layFlat: 'Zrušit naklonění',
+    showIn3d: 'Zobrazit ve 3D',
     compassDrag: 'Tažením mapu otočíte a nakloníte',
     zoomIn: 'Přiblížit mapu',
     zoomOut: 'Oddálit mapu',
@@ -459,6 +460,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'clear-map-features': 'vyčistit, smazat vše, vymazat mapu',
         'weather-forecast':
           'meteo, teplota, déšť, sníh, vítr, bouřka, srážky, forecast',
+        'view-north':
+          'sever, kompas, otočit, otočení, natočení, azimut, zrušit otočení, rotate',
+        'view-flat': 'naklonění, naklonit, 2d, shora, vyrovnat, tilt',
+        'view-3d':
+          'naklonění, perspektiva, reliéf, terén, hory, výška, převýšení, zveličení, 3d model, tilt',
+        'view-globe': 'zeměkoule, glóbus, svět, projekce, plochá mapa, globe',
         'layer-X': 'turistika, cyklo, běžky, jezdectví, koně, freemap',
         'layer-XK': 'turistické trasy, značky, kst',
         'layer-O': 'osm, mapnik, standardní',
