@@ -116,9 +116,15 @@ OSM element ids, bounding boxes, tile numbers, pasted GeoJSON; POIs by category
 **Maps and shading** — **parametric terrain shading** of all Europe, designed from
 layers (hillshade, slope, colour relief, contours, …) or presets (Swiss style,
 hypsometric tints, watercolour, night, …), rendered on the server or in the browser
-(WebGPU, experimental). A map library: the built-in maps plus **1,442 Editor Layer
+(WebGL2, shown as it is edited). A map library: the built-in maps plus **1,442 Editor Layer
 Index maps** (aerial and historic imagery, historic and national maps) and 21 curated
 ones; custom TMS/WMS/vector maps; presets; any map as base or overlay with opacity.
+
+**Map view** — the map turns and tilts (gestures, a draggable compass); tilted, it
+stands on **3D terrain** from the terrain service, in Slovakia optionally the surface
+model with forest and buildings, with adjustable height exaggeration, every map and
+the shading draped over it; a globe at low zooms. Turn and tilt travel in links.
+Without premium the 3D relief stops at zoom 15.
 
 **Photos** — **743,465 community photos** (583 uploaders, 2,236 360° panoramas) and
 **32.2 million geotagged Wikimedia Commons photos**, worldwide, re-imported monthly
@@ -158,7 +164,8 @@ offline; saving works offline and syncs later.
 PDF/SVG/PNG/JPEG documents with server-rendered contour/relief/trail overlays; targets
 include file, share sheet, Google Drive, Dropbox, **Garmin Connect** courses.
 
-**Unusual-to-unique:** 360° **panorama** rendered server-side from the terrain model
+**Unusual-to-unique:** **3D terrain** with the user's own parametric shading draped
+live; 360° **panorama** rendered server-side from the terrain model
 with automatically named peaks scored by prominence; **viewshed** overlay; **toposcope**
 (printable/engravable SVG orientation dial); **animated weather radar**; **isochrones**;
 **embeddable iframe**; **WebMCP agent tools** so a browser AI agent can drive the app;
@@ -175,7 +182,7 @@ outdoor map only. Reuse these texts; recheck the figures before quoting them.
 
 **Short** (meta description, under 160 characters):
 
-> Free OpenStreetMap map of Europe: route planner, hiking and cycling map with relief,
+> Free OpenStreetMap map of Europe: route planner, hiking and cycling map with 3D relief,
 > weather, photos, events, drawing, measuring, GPX and offline maps.
 
 **Paragraph** (forums, wikis):
@@ -189,7 +196,7 @@ outdoor map only. Reuse these texts; recheck the figures before quoting them.
 > upcoming hikes and rides from club calendars. Whatever you put on the map you can save
 > as your own map, open on any device and share or edit with others. For the outdoors it
 > has its own detailed map of 46 European countries with waymarked trails and relief
-> from national terrain models, elevation profiles, panoramas, GPS track recording, live
+> from national terrain models, which a tilted map shows in 3D, elevation profiles, panoramas, GPS track recording, live
 > tracking you can share with others, and offline maps. Those who want more get tools
 > close to a GIS: terrain shading you design yourself, drawing and measuring, editing
 > and converting GPX, KML, GeoJSON and Shapefile, your own WMS and tile maps plus a library of over
@@ -210,6 +217,7 @@ outdoor map only. Reuse these texts; recheck the figures before quoting them.
   tracks also by speed, heart rate or power, with a matching elevation profile; sharing
   or opening the place in Google or Apple Maps; saved places.
 - **Outdoors** — the Outdoor map with trails in their waymark colours; terrain shading;
+  the map tilted onto 3D terrain, or drawn as a globe;
   panorama, toposcope, viewshed; GPS track recording in the web app on Android;
   offline maps; maps and files for Garmin, Locus, OsmAnd and OruxMaps; the mobile app
   with offline routing on the phone.
