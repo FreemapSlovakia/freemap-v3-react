@@ -126,6 +126,8 @@ export function GalleryLayer({
         id={SOURCE}
         type="vector"
         tiles={tiles}
+        // Else MapLibre, fading between zooms, takes a photo for another nearby.
+        promoteId="id"
         // From the store's zoom 10, MapLibre's 9: a vector tile is 512 px, so
         // its zoom is the map's, one under the store's (`toMaplibreZoom`).
         minzoom={9}
