@@ -14,45 +14,19 @@ import {
   currentBrowserShading,
   type DrawnTile,
   drawnTile,
+  type ElevationEntry,
   forgetBrowserShading,
-  type ShadedTile,
 } from '@features/parameterizedShading/renderer/shadingStore.js';
+import { markShadingUnsupported } from '@features/parameterizedShading/renderer/shadingSupport.js';
 import type { ElevationTile } from '@shared/elevationTile.js';
 import { lruSet, lruTrim } from '@shared/lru.js';
-import type { CustomLayerInterface, Map as RawMap } from 'maplibre-gl';
+import type { CustomLayerInterface, Map as RawMap, Tile } from 'maplibre-gl';
 
-// MapLibre internals: a source's tiles and their textures. Nothing public
-// reaches them; if they change shape, edits fall back to reloading the tiles.
-type TileTexture = {
-  texture: WebGLTexture;
-  size: [number, number];
-  useMipmap: boolean;
+type Due = {
+  texture: NonNullable<Tile['texture']>;
+  entry: ElevationEntry;
+  coords: TileCoords;
 };
-
-type InternalTile = { texture?: TileTexture };
-
-type InternalTileManager = {
-  getVisibleCoordinates(): { canonical: TileCoords }[];
-  getTile(id: { canonical: TileCoords }): InternalTile | undefined;
-};
-
-function tileManager(
-  map: RawMap,
-  sourceId: string,
-): InternalTileManager | undefined {
-  const manager = (
-    map as unknown as {
-      style?: { tileManagers?: Record<string, InternalTileManager> };
-    }
-  ).style?.tileManagers?.[sourceId];
-
-  return typeof manager?.getVisibleCoordinates === 'function' &&
-    typeof manager.getTile === 'function'
-    ? manager
-    : undefined;
-}
-
-type Due = { tile: InternalTile; entry: ShadedTile; coords: TileCoords };
 
 // Elevation textures kept on the GPU beyond those a frame draws, by the
 // decoded tile they hold.
@@ -67,10 +41,13 @@ type Gl = {
 };
 
 /**
- * Shades an in-browser shading source's tiles again in place, in the map's own
- * context, as its shading is edited: one frame redraws every tile in view. It
- * draws nothing itself; it sits right after the source's raster layer, so a new
- * `terrainTileRevision` redraws the terrain tiles that drape it.
+ * Shades an in-browser shading source's tiles in place, in the map's own
+ * context: the protocol answers each blank, and this shades it before it shows
+ * and again on every edit. It reaches MapLibre internals (`style.tileManagers`,
+ * `tile.texture`), typed by MapLibre's own declarations, so an upgrade changing
+ * them fails `tsc`. It draws nothing itself; it sits right after the source's
+ * raster layer, so a new `terrainTileRevision` redraws the terrain tiles that
+ * drape it.
  */
 class ShadingLayer implements CustomLayerInterface {
   readonly type = 'custom';
@@ -83,11 +60,15 @@ class ShadingLayer implements CustomLayerInterface {
 
   private glState: Gl | undefined;
 
-  // The shading each tile's texture holds, and the drawing it came from: weakly,
-  // as MapLibre may keep far more tiles than their elevation could fit in memory.
+  // Each tile's texture as shaded, with the shading and the load it came from:
+  // weakly, as MapLibre may keep far more tiles than their elevation could fit.
   private shaded = new WeakMap<
-    InternalTile,
-    { ref: WeakRef<DrawnTile> | undefined; shading: Shading }
+    Tile,
+    {
+      texture: Due['texture'];
+      ref: WeakRef<DrawnTile> | undefined;
+      shading: Shading;
+    }
   >();
 
   constructor(
@@ -107,8 +88,13 @@ class ShadingLayer implements CustomLayerInterface {
         elevation: new Map(),
       };
     } catch (err) {
-      // Edits then reload the tiles instead.
       console.error(err);
+
+      // A lost context is rebuilt with the style, this layer re-added.
+      // TODO: unless MapLibre lost it with no style; the tiles then stay blank.
+      if (!gl.isContextLost()) {
+        markShadingUnsupported();
+      }
     }
   }
 
@@ -140,11 +126,13 @@ class ShadingLayer implements CustomLayerInterface {
 
     const shading = currentBrowserShading(this.sourceId);
 
-    if (!map || !shading) {
+    if (!map || !shading || !this.glState) {
       return;
     }
 
-    const manager = tileManager(map, this.sourceId);
+    // Every tile, not only those drawn: one loaded for later shows shaded.
+    const tiles =
+      map.style?.tileManagers[this.sourceId]?._inViewTiles.getAllTiles() ?? [];
 
     const due: Due[] = [];
 
@@ -152,63 +140,58 @@ class ShadingLayer implements CustomLayerInterface {
 
     let redrape = false;
 
-    for (const id of manager?.getVisibleCoordinates() ?? []) {
-      const tile = manager?.getTile(id);
+    for (const tile of tiles) {
+      const { texture } = tile;
 
-      if (!tile?.texture) {
+      if (!texture) {
         continue;
       }
 
-      const coords = id.canonical;
+      const coords = tile.tileID.canonical;
 
+      // Read every frame, which keeps the tiles in view in the store.
+      const stored = drawnTile(this.sourceId, coords);
+
+      // MapLibre gives every load a texture of its own, a new one blank.
       const last = this.shaded.get(tile);
 
-      const lastEntry = last?.ref?.deref();
+      const held = last?.texture === texture ? last : undefined;
 
-      // The drawing behind the texture: a new one from the store, else the one
-      // linked to the tile while not yet reclaimed, so a tile back in view is
-      // shaded again before it shows rather than reloaded.
-      const entry = drawnTile(this.sourceId, coords) ?? lastEntry;
-
-      // A new drawing holds the shading it was drawn with.
-      const holds = last && lastEntry === entry ? last.shading : entry?.shading;
-
-      const remember = () =>
-        this.shaded.set(tile, {
-          ref: entry && new WeakRef(entry),
-          shading,
-        });
-
-      if (holds === shading) {
-        if (lastEntry !== entry) {
-          remember();
-
-          // A reload landed in a tile 3D terrain has draped already, under the
-          // same key, so its cached terrain tile would keep the old image.
-          redrape ||= last !== undefined;
-        }
-
+      if (held?.shading === shading) {
         continue;
       }
 
-      remember();
+      // A reload 3D terrain may have draped already, under the same key, so
+      // its cached terrain tile would keep the old image even if not shaded.
+      redrape ||= last !== undefined && !held;
+
+      // The elevation behind the texture: a new load's from the store; an
+      // older one's as linked, the store maybe holding a later load's by now.
+      const entry = held ? (held.ref?.deref() ?? stored) : stored;
+
+      this.shaded.set(tile, {
+        texture,
+        ref: entry && new WeakRef(entry),
+        shading,
+      });
+
+      if (!entry) {
+        reload.push(coords);
+
+        continue;
+      }
 
       // A placeholder: nothing to shade.
-      if (entry && !entry.tile) {
+      if (!entry.tile) {
         continue;
       }
 
-      // No elevation at hand, or a border narrower than the new shading asks
-      // (than the one fetched asked, as the server may cap it): drawn anew.
-      if (
-        !entry?.tile ||
-        !this.glState ||
-        elevationBorder(shading, coords.z, coords.y) >
-          elevationBorder(entry.shading, coords.z, coords.y)
-      ) {
+      // Shaded from what's at hand even if its border is narrower than the
+      // shading asks, then loaded anew: not left blank meanwhile.
+      due.push({ texture, entry, coords });
+
+      if (elevationBorder(shading, coords.z, coords.y) > entry.border) {
         reload.push(coords);
-      } else {
-        due.push({ tile, entry, coords });
       }
     }
 
@@ -251,20 +234,12 @@ class ShadingLayer implements CustomLayerInterface {
     gl.colorMask(true, true, true, true);
     gl.bindFramebuffer(gl.FRAMEBUFFER, s.fbo);
 
-    for (const { tile, entry, coords } of due) {
-      const target = tile.texture;
-
-      if (!target) {
-        continue;
-      }
-
-      const [size] = target.size;
-
+    for (const { texture, entry, coords } of due) {
       gl.framebufferTexture2D(
         gl.FRAMEBUFFER,
         gl.COLOR_ATTACHMENT0,
         gl.TEXTURE_2D,
-        target.texture,
+        texture.texture,
         0,
       );
 
@@ -276,12 +251,11 @@ class ShadingLayer implements CustomLayerInterface {
         shading,
         coords,
         entry.tile.border,
-        size,
-        false,
+        texture.size[0],
       );
 
-      if (target.useMipmap) {
-        gl.bindTexture(gl.TEXTURE_2D, target.texture);
+      if (texture.useMipmap) {
+        gl.bindTexture(gl.TEXTURE_2D, texture.texture);
 
         gl.generateMipmap(gl.TEXTURE_2D);
       }
@@ -325,7 +299,8 @@ const SUFFIX = '/shade';
 
 /**
  * Keeps a `ShadingLayer` right after each in-browser shading source's raster
- * layer, and none for any other.
+ * layer, and none for any other; a style rebuilt after a lost context gets
+ * them anew through its `styledata`.
  */
 export function syncShadingLayers(map: RawMap, sourceIds: string[]): void {
   // Not gated on `isStyleLoaded`, false while any tile loads; a style not

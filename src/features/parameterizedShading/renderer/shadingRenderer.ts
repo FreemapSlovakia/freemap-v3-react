@@ -12,7 +12,6 @@ import {
   SHADING_FRAGMENT_SHADER,
   SHADING_VERTEX_SHADER,
 } from './shadingShader.js';
-import { markShadingUnsupported, shadingSupported } from './shadingSupport.js';
 
 /** The elevation tile's own XYZ, rows from the north. */
 export type TileCoords = { z: number; x: number; y: number };
@@ -122,11 +121,10 @@ export type ShadingProgram = {
   program: WebGLProgram;
   ubo: WebGLBuffer;
   outSizeLocation: WebGLUniformLocation;
-  flipYLocation: WebGLUniformLocation | null;
   elevLocation: WebGLUniformLocation | null;
 };
 
-/** The shading program and its uniform buffer, in this renderer's context or the map's. */
+/** The shading program and its uniform buffer, in the map's context. */
 export function createShadingProgram(
   gl: WebGL2RenderingContext,
 ): ShadingProgram {
@@ -183,7 +181,6 @@ export function createShadingProgram(
     program,
     ubo,
     outSizeLocation,
-    flipYLocation: gl.getUniformLocation(program, 'flipY'),
     elevLocation: gl.getUniformLocation(program, 'elev'),
   };
 }
@@ -233,9 +230,8 @@ export function uploadElevation(
 }
 
 /**
- * Draws one tile of `shading` (`outSize` px square) into the bound
- * framebuffer, from the elevation bound to unit 0; `flipY` for a canvas read
- * as an image, not for a texture drawn into.
+ * Draws one tile of `shading` (`outSize` px square) into the texture bound
+ * as the framebuffer, from the elevation bound to unit 0.
  */
 export function drawShading(
   gl: WebGL2RenderingContext,
@@ -244,14 +240,11 @@ export function drawShading(
   coords: TileCoords,
   border: number,
   outSize: number,
-  flipY: boolean,
 ): void {
   // biome-ignore lint/correctness/useHookAtTopLevel: WebGL, not a React hook
   gl.useProgram(p.program);
 
   gl.uniform1i(p.elevLocation, 0);
-
-  gl.uniform1f(p.flipYLocation, flipY ? 1 : 0);
 
   gl.uniform1f(p.outSizeLocation, outSize);
 
@@ -268,104 +261,4 @@ export function drawShading(
   gl.viewport(0, 0, outSize, outSize);
 
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-}
-
-type GlState = {
-  canvas: OffscreenCanvas;
-  gl: WebGL2RenderingContext;
-  program: ShadingProgram;
-  texture: WebGLTexture;
-};
-
-let state: GlState | undefined;
-
-function init(): GlState {
-  const canvas = new OffscreenCanvas(256, 256);
-
-  // The shader writes premultiplied colour.
-  const gl = canvas.getContext('webgl2', {
-    alpha: true,
-    premultipliedAlpha: true,
-    antialias: false,
-    depth: false,
-    stencil: false,
-    preserveDrawingBuffer: false,
-  });
-
-  if (!gl) {
-    markShadingUnsupported();
-
-    throw new Error('WebGL2 is not supported');
-  }
-
-  try {
-    return {
-      canvas,
-      gl,
-      program: createShadingProgram(gl),
-      texture: createElevationTexture(gl),
-    };
-  } catch (err) {
-    // A lost context fails any build; the next tile starts over. Otherwise for
-    // good, and the context released: retried per tile, each new context would
-    // push out an older one, the map's own among them.
-    if (!gl.isContextLost()) {
-      markShadingUnsupported();
-
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-    }
-
-    throw err;
-  }
-}
-
-function draw(
-  tile: ElevationTile,
-  coords: TileCoords,
-  shading: Shading,
-  outSize: number,
-): ImageBitmap | undefined {
-  if (!shadingSupported()) {
-    throw new Error('Shading in the browser is not supported here');
-  }
-
-  if (state?.gl.isContextLost()) {
-    state = undefined;
-  }
-
-  state ??= init();
-
-  const { gl, canvas, program, texture } = state;
-
-  if (canvas.width !== outSize) {
-    canvas.width = outSize;
-
-    canvas.height = outSize;
-  }
-
-  uploadElevation(gl, texture, tile);
-
-  drawShading(gl, program, shading, coords, tile.border, outSize, true);
-
-  // A context lost mid-draw yields a blank bitmap.
-  return gl.isContextLost() ? undefined : canvas.transferToImageBitmap();
-}
-
-/** One tile of `shading`, `outSize` px square, as an ImageBitmap. */
-export function renderShadingTile(
-  tile: ElevationTile,
-  coords: TileCoords,
-  shading: Shading,
-  outSize: number,
-): ImageBitmap {
-  // Once more on a fresh context: MapLibre would keep a blank bitmap as the tile.
-  const bitmap =
-    draw(tile, coords, shading, outSize) ??
-    draw(tile, coords, shading, outSize);
-
-  if (!bitmap) {
-    throw new Error('WebGL context lost');
-  }
-
-  return bitmap;
 }

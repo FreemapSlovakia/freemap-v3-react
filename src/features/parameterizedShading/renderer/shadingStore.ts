@@ -4,8 +4,8 @@ import type { Shading } from '../model/Shading.js';
 import type { TileCoords } from './shadingRenderer.js';
 
 /**
- * Each in-browser shading map's current shading, by its layer key: the tile
- * protocol reads it at render, so an edit refreshes tiles without a new URL.
+ * Each in-browser shading map's current shading, by its layer key: the map
+ * shades with it, the tile protocol sizes the elevation border by it.
  */
 const shadings = new Map<string, Shading>();
 
@@ -32,11 +32,11 @@ export function currentBrowserShading(key: string): Shading | undefined {
   return shadings.get(key);
 }
 
-/** A tile drawn by the protocol: the elevation it came from, and how shaded. */
-export type ShadedTile = { tile: ElevationTile; shading: Shading };
+/** A tile's elevation as loaded, and the border it was fetched with. */
+export type ElevationEntry = { tile: ElevationTile; border: number };
 
-/** A shaded tile, or one answered otherwise (a premium placeholder). */
-export type DrawnTile = ShadedTile | { tile: null; shading: null };
+/** A tile's elevation, or none for one answered otherwise (a placeholder). */
+export type DrawnTile = ElevationEntry | { tile: null };
 
 // The decoded elevation kept, by bytes, as a tile takes ~0.27 MB with the usual
 // 2 px border and ~0.6 MB with the widest: some 350 tiles, beyond what a tilted
@@ -44,6 +44,10 @@ export type DrawnTile = ShadedTile | { tile: null; shading: null };
 const DRAWN_BYTES = 96 * 2 ** 20;
 
 const drawn = new Map<string, DrawnTile>();
+
+// Noted but not yet read by the map: never evicted, or a tile would show blank
+// and load again.
+const unread = new Set<string>();
 
 let drawnBytes = 0;
 
@@ -64,9 +68,15 @@ export function noteDrawnTile(
 
   lruSet(drawn, id, entry);
 
+  unread.add(id);
+
   for (const [old, oldEntry] of drawn) {
     if (drawnBytes <= DRAWN_BYTES) {
       break;
+    }
+
+    if (unread.has(old)) {
+      continue;
     }
 
     drawn.delete(old);
@@ -75,9 +85,9 @@ export function noteDrawnTile(
   }
 }
 
-/** A tile answered without shading: nothing for an edit to redraw. */
+/** A tile answered without elevation: nothing for the map to shade. */
 export function noteBlankTile(key: string, coords: TileCoords): void {
-  noteDrawnTile(key, coords, { tile: null, shading: null });
+  noteDrawnTile(key, coords, { tile: null });
 }
 
 /**
@@ -94,6 +104,8 @@ export function drawnTile(
 
   if (entry) {
     lruSet(drawn, id, entry);
+
+    unread.delete(id);
   }
 
   return entry;
@@ -106,6 +118,8 @@ export function forgetBrowserShading(key: string): void {
   for (const [id, entry] of drawn) {
     if (id.startsWith(`${key}/`)) {
       drawn.delete(id);
+
+      unread.delete(id);
 
       drawnBytes -= bytesOf(entry);
     }

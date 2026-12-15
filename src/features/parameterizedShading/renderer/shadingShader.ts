@@ -62,9 +62,6 @@ uniform highp sampler2D elev;
 // Output side in pixels; may differ from the tile's 256 texels.
 uniform float outSize;
 
-// 1 into a canvas read as an image (rows from the top), 0 into a texture.
-uniform float flipY;
-
 out vec4 fragColor;
 
 ivec2 texSize;
@@ -271,14 +268,9 @@ void main() {
 
   float texelsPerPixel = float(texSize.y - 2 * border) / outSize;
 
-  // gl_FragCoord counts rows from the bottom; texture rows run from the north.
-  // Each pixel takes the texel it falls in: a 256 px render upscaled nearest.
-  vec2 frag = vec2(
-    gl_FragCoord.x,
-    flipY > 0.5 ? outSize - gl_FragCoord.y : gl_FragCoord.y
-  );
-
-  ivec2 pos2 = ivec2(floor(frag * texelsPerPixel)) + border;
+  // Drawn into a texture, row 0 (gl_FragCoord's bottom) is its first, the
+  // north, as elevation rows run. Each pixel takes the texel it falls in.
+  ivec2 pos2 = ivec2(floor(gl_FragCoord.xy * texelsPerPixel)) + border;
 
   float elevation = getElev(pos2);
 

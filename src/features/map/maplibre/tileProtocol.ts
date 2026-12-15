@@ -192,7 +192,7 @@ async function answerTile(
           await import(
             '@features/parameterizedShading/renderer/browserShadingTiles.js'
           )
-        ).renderBrowserShadingTile(
+        ).loadBrowserShadingTile(
           shadingKey,
           fill(params.get('t') ?? ''),
           coords,
@@ -249,14 +249,5 @@ async function answerTile(
     noteTileOutcome(tag, true);
   }
 
-  // A shaded tile's bitmap holds GPU memory that MapLibre never releases and
-  // that garbage collection hardly sees; MapLibre copies it into the tile's
-  // texture in the promise callbacks that take it, long before this fires.
-  const { data } = tile;
-
-  if (data instanceof ImageBitmap) {
-    setTimeout(() => data.close(), 1000);
-  }
-
-  return { data };
+  return { data: tile.data };
 }

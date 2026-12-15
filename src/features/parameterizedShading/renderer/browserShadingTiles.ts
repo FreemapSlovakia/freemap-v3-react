@@ -3,12 +3,8 @@ import type { ElevationTile } from '@shared/elevationTile.js';
 import { TERRAIN_TILES_URL } from '@shared/mapDefinitions.js';
 import { createWorkerPool, type WorkerPool } from '@shared/workerPool.js';
 import { elevationBorder } from '../model/Shading.js';
-import { renderShadingTile, type TileCoords } from './shadingRenderer.js';
-import {
-  browserShadingOf,
-  currentBrowserShading,
-  noteDrawnTile,
-} from './shadingStore.js';
+import type { TileCoords } from './shadingRenderer.js';
+import { browserShadingOf, noteDrawnTile } from './shadingStore.js';
 
 let pool: WorkerPool | undefined;
 
@@ -20,25 +16,17 @@ function decode(bytes: Uint8Array) {
   return pool.addJob<ElevationTile>(() => [bytes, [bytes.buffer]]);
 }
 
+// The texture the map shades into; MapLibre only reads it, so one serves all.
+let blank: Promise<ImageBitmap> | undefined;
+
 type Fetched = { data: ArrayBuffer; headers: Headers };
 
-async function load(
-  url: string,
-  fetchElevation: (url: string) => Promise<Fetched>,
-): Promise<{ tile: ElevationTile; headers: Headers }> {
-  // TODO: a 404 draws nothing, not the background; the service answers the sea
-  // and beyond its coverage with a no-data tile, so none comes now.
-  const { data, headers } = await fetchElevation(url);
-
-  return { tile: await decode(new Uint8Array(data)), headers };
-}
-
 /**
- * Tile `coords` of elevation `url` shaded by the shading under `key`, and the
- * headers it came with. `fetchElevation` fetches as the tile protocol does,
- * with the request's own signal.
+ * Loads tile `coords` of elevation `url` for the shading under `key` and
+ * answers a blank tile, which the map's `ShadingLayer` shades before it shows.
+ * `fetchElevation` fetches as the tile protocol does, with the request's signal.
  */
-export async function renderBrowserShadingTile(
+export async function loadBrowserShadingTile(
   key: string,
   url: string,
   coords: TileCoords,
@@ -48,37 +36,34 @@ export async function renderBrowserShadingTile(
   // MapLibre frees a request's slot only once its promise settles, so this
   // wait, which never settles for a layer gone before its shading was set,
   // must end with the request.
-  let shading = await abortable(browserShadingOf(key), signal);
+  const shading = await abortable(browserShadingOf(key), signal);
 
-  for (;;) {
-    const border = elevationBorder(shading, coords.z, coords.y);
+  const border = elevationBorder(shading, coords.z, coords.y);
 
-    // Only the terrain service widens its tiles.
-    const target =
-      border > 2 && url.startsWith(`${TERRAIN_TILES_URL}/`)
-        ? `${url}${url.includes('?') ? '&' : '?'}buffer=${border}`
-        : url;
+  // Only the terrain service widens its tiles.
+  const target =
+    border > 2 && url.startsWith(`${TERRAIN_TILES_URL}/`)
+      ? `${url}${url.includes('?') ? '&' : '?'}buffer=${border}`
+      : url;
 
-    const { tile, headers } = await load(target, fetchElevation);
+  // TODO: a 404 draws nothing, not the background; the service answers the sea
+  // and beyond its coverage with a no-data tile, so none comes now.
+  const { data, headers } = await fetchElevation(target);
 
-    // The worker decodes past an abort; a dropped tile must not be recorded
-    // over a newer one.
-    signal.throwIfAborted();
+  const tile = await decode(new Uint8Array(data));
 
-    // As edited meanwhile, unless that reads past the border fetched.
-    const edited = currentBrowserShading(key) ?? shading;
+  // The worker decodes past an abort; a dropped tile must not be recorded
+  // over a newer one.
+  signal.throwIfAborted();
 
-    if (elevationBorder(edited, coords.z, coords.y) > border) {
-      shading = edited;
+  noteDrawnTile(key, coords, { tile, border });
 
-      continue;
-    }
+  blank ??= createImageBitmap(new ImageData(256, 256)).catch((err) => {
+    // Tried again by the next tile.
+    blank = undefined;
 
-    const data = renderShadingTile(tile, coords, edited, 256);
+    throw err;
+  });
 
-    // For the map to shade it again in place as edited.
-    noteDrawnTile(key, coords, { tile, shading: edited });
-
-    return { data, headers };
-  }
+  return { data: await blank, headers };
 }
