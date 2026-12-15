@@ -427,8 +427,6 @@ export type IsTileLayerDef = HasUrl &
     tms?: boolean;
     extraScales?: number[];
     /** How many zooms up a failed tile is looked for, to show enlarged. */
-    // TODO: not read by the MapLibre map; the tile protocol should fetch and
-    // crop the ancestor on a 404 (aerial holes at deep zooms outside SK/CZ).
     overzoomOnError?: number;
     cors?: boolean;
   };

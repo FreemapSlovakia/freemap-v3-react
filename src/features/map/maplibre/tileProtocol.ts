@@ -1,6 +1,7 @@
 import { fetchOrNetworkError } from '@app/httpRequest.js';
 import { noteBlankTile } from '@features/parameterizedShading/renderer/shadingStore.js';
 import { isAbortError } from '@shared/isAbortError.js';
+import { lruSet, lruTrim } from '@shared/lru.js';
 import {
   noteTileKeyCodes,
   noteTileKeyNoCodes,
@@ -91,6 +92,97 @@ async function fetchTile(
   }
 
   return { data: await res.arrayBuffer(), headers: res.headers };
+}
+
+// Ancestors fetched once for the tiles under them: unaborted, as other tiles
+// may wait on them. A failure, which the browser doesn't cache, is kept a
+// minute, as a 404 and an outage look alike (no CORS on Esri's 404).
+const ancestors = new Map<
+  string,
+  Promise<{ data: ArrayBuffer; headers: Headers }>
+>();
+
+function fetchAncestor(url: string, options: FetchOptions) {
+  let pending = ancestors.get(url);
+
+  if (!pending) {
+    const fetched = fetchTile(url, {
+      ...options,
+      signal: new AbortController().signal,
+    });
+
+    fetched.catch(() =>
+      setTimeout(() => {
+        if (ancestors.get(url) === fetched) {
+          ancestors.delete(url);
+        }
+      }, 60_000),
+    );
+
+    pending = fetched;
+  }
+
+  lruSet(ancestors, url, pending);
+
+  lruTrim(ancestors, 64);
+
+  return pending;
+}
+
+/**
+ * Tile `coords` as the matching part of its nearest ancestor up to `levels`
+ * zooms up, enlarged, or `failure` rethrown if none answers either. Any failure
+ * counts: Esri's 404 carries no CORS header, so it reads as a network error.
+ */
+async function enlargedAncestor(
+  template: string,
+  { z, x, y }: { z: number; x: number; y: number },
+  levels: number,
+  options: FetchOptions,
+  failure: unknown,
+): Promise<{ data: ImageBitmap; headers: Headers }> {
+  for (let up = 1; up <= Math.min(levels, z); up++) {
+    const ancestor = await fetchAncestor(
+      buildTileUrl(template, x >> up, y >> up, z - up),
+      options,
+    ).catch(() => undefined);
+
+    options.signal.throwIfAborted();
+
+    if (!ancestor) {
+      continue;
+    }
+
+    const image = await createImageBitmap(new Blob([ancestor.data]));
+
+    const side = image.width / 2 ** up;
+
+    const mask = 2 ** up - 1;
+
+    try {
+      const data = await createImageBitmap(
+        image,
+        (x & mask) * side,
+        (y & mask) * side,
+        side,
+        side,
+        {
+          resizeWidth: image.width,
+          resizeHeight: image.height,
+          resizeQuality: 'high',
+        },
+      );
+
+      // MapLibre copies it into the tile's texture at once, and never closes it.
+      setTimeout(() => data.close(), 1000);
+
+      return { data, headers: ancestor.headers };
+    } finally {
+      image.close();
+    }
+  }
+
+  throw failure;
 }
 
 addProtocol(TILE_PROTOCOL, answerTile);
@@ -199,7 +291,17 @@ async function answerTile(
           abortController.signal,
           (url) => fetchTile(url, fetchOptions),
         )
-      : await fetchMaybeProxied(fill(params.get('t') ?? ''));
+      : await fetchMaybeProxied(fill(params.get('t') ?? '')).catch((err) =>
+          params.has('o') && !isAbortError(err)
+            ? enlargedAncestor(
+                params.get('t') ?? '',
+                coords,
+                Number(params.get('o')),
+                fetchOptions,
+                err,
+              )
+            : Promise.reject(err),
+        );
   } catch (err) {
     // Drawn as nothing, so crediting nothing; else the layer's credit would
     // stay unknown while in view.

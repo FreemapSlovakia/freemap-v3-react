@@ -259,6 +259,9 @@ function tileLayers(
       }),
       premium,
       ...(shading && { shading: inst.key }),
+      ...('overzoomOnError' in def && {
+        overzoom: def.overzoomOnError,
+      }),
     }),
     tileSize,
     minZoom: def.minZoom,

@@ -32,6 +32,8 @@ export type ProtocolTileOptions = {
    * (`setBrowserShading`).
    */
   shading?: string;
+  /** A tile that fails is drawn as its nearest ancestor up to this many zooms up, enlarged. */
+  overzoom?: number;
   /**
    * From this URL zoom up: with `token`, the premium account's sent
    * (`setPremiumTileToken`); with `placeholder`, all but the teaser quarter
@@ -58,6 +60,7 @@ export function protocolTiles(
     tag,
     browsed,
     shading,
+    overzoom,
     premium,
   }: ProtocolTileOptions,
 ): string[] {
@@ -108,6 +111,10 @@ export function protocolTiles(
 
     if (shading) {
       params.set('sh', shading);
+    }
+
+    if (overzoom) {
+      params.set('o', String(overzoom));
     }
 
     if (premium) {
