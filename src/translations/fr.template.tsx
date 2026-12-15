@@ -370,6 +370,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Aucune donnée de boussole. Votre appareil n’en a peut-être pas, ou l’accès est bloqué.',
     resetNorth: 'Orienter au nord',
     layFlat: 'Annuler l’inclinaison',
+    showIn3d: 'Afficher en 3D',
+    compassDrag: 'Faites glisser pour tourner et incliner la carte',
     zoomIn: 'Zoom avant',
     zoomOut: 'Zoom arrière',
     copyright: 'Droits d’auteur',
@@ -550,6 +552,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'aide, impression 3d, imprimer, imprimante, stl, 3mf, relief, maquette, bambu',
         'manual-weather-forecast':
           'aide, météo, température, neige, vent, rafales, nébulosité, orage, horaire',
+        'view-north':
+          'boussole, rotation, tourner, orientation, azimut, cap, réinitialiser la rotation, rotate',
+        'view-flat': 'incliner, 2d, vue de dessus, redresser, tilt',
+        'view-3d':
+          'inclinaison, perspective, relief, terrain, montagnes, altitude, exagération, modèle 3d, tilt',
+        'view-globe': 'terre, sphère, monde, projection, carte plate',
       },
     },
     inProgress: 'Recherche…',
@@ -680,13 +688,26 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     zoomSnap: 'Pas du zoom',
     zoomSnapFree: 'Libre',
     terrain3dExaggeration: 'Exagération',
+    terrain3dModel: 'Modèle 3D',
+    terrain3dModelNone: 'Aucun',
+    terrain3dModelNoneHint: 'Pas de relief : la carte inclinée reste plate.',
+    terrain3dModelTerrain: 'Terrain',
+    terrain3dModelTerrainHint: 'Le sol nu, partout.',
+    terrain3dModelSurface: 'Surface',
+    terrain3dModelSurfaceHint:
+      'La surface avec la forêt et les bâtiments en Slovaquie, le sol nu ailleurs.',
+    globe: 'Globe',
+    globeHelp:
+      'Aux faibles zooms, le monde est dessiné comme un globe ; en zoomant, la carte devient plate.',
+    zoomSnapWhen:
+      'Uniquement pour les cartes raster ; les cartes vectorielles, la 3D et le globe zooment librement.',
     prefSections: {
       zoom: 'Zoom',
       display: 'Affichage',
       location: 'Position',
     },
     zoomSnapHelp:
-      'Le plus petit changement de zoom sur lequel le zoom à la molette, au pincement et au rectangle peut s’arrêter. 1 maintient la carte sur des niveaux entiers, une fraction lui permet de s’arrêter aussi entre deux d’entre eux, et Libre n’importe où. Les boutons et les touches + et – vont toujours au niveau entier suivant.',
+      'Le plus petit changement de zoom sur lequel le zoom à la molette, au pincement et au rectangle peut s’arrêter : 1 garde des niveaux entiers, Libre s’arrête n’importe où. + et – vont toujours au niveau entier suivant.',
     forcedScale: 'Résolution forcée',
     resolutionScale: 'Échelle de résolution',
     resolutionScaleAuto: 'Auto (valeur par défaut de l’appareil)',

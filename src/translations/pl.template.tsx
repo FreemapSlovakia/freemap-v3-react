@@ -351,6 +351,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Brak danych kompasu. Urządzenie może go nie mieć lub dostęp jest zablokowany.',
     resetNorth: 'Obróć na północ',
     layFlat: 'Wyłącz pochylenie',
+    showIn3d: 'Pokaż w 3D',
+    compassDrag: 'Przeciąganie obraca i pochyla mapę',
     zoomIn: 'Powiększ',
     zoomOut: 'Pomniejsz',
     devInfo: () => (
@@ -549,6 +551,13 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'pomoc, druk 3d, drukowanie, drukarka, stl, 3mf, relief, makieta, bambu',
         'manual-weather-forecast':
           'pomoc, meteo, pogoda, temperatura, śnieg, wiatr, porywy, zachmurzenie, burza, godzinowa',
+        'view-north':
+          'kompas, obrót, obrócić, obracanie, azymut, resetuj obrót, rotate',
+        'view-flat': 'pochylić, 2d, z góry, wyprostuj, tilt',
+        'view-3d':
+          'pochylenie, perspektywa, rzeźba terenu, teren, góry, wysokość, przewyższenie, model 3d, tilt',
+        'view-globe':
+          'kula ziemska, świat, odwzorowanie, projekcja, płaska mapa, globe',
       },
     },
   },
@@ -649,13 +658,27 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     zoomSnap: 'Krok powiększenia',
     zoomSnapFree: 'Swobodnie',
     terrain3dExaggeration: 'Przewyższenie',
+    terrain3dModel: 'Model 3D',
+    terrain3dModelNone: 'Brak',
+    terrain3dModelNoneHint:
+      'Bez rzeźby terenu: pochylona mapa pozostaje płaska.',
+    terrain3dModelTerrain: 'Teren',
+    terrain3dModelTerrainHint: 'Goły teren, wszędzie.',
+    terrain3dModelSurface: 'Powierzchnia',
+    terrain3dModelSurfaceHint:
+      'Powierzchnia z lasem i budynkami na Słowacji, gdzie indziej goły teren.',
+    globe: 'Globus',
+    globeHelp:
+      'Przy małym powiększeniu świat jest rysowany jako globus; po przybliżeniu mapa staje się płaska.',
+    zoomSnapWhen:
+      'Tylko dla map rastrowych; mapy wektorowe, 3D i globus powiększają się swobodnie.',
     prefSections: {
       zoom: 'Powiększenie',
       display: 'Wyświetlanie',
       location: 'Lokalizacja',
     },
     zoomSnapHelp:
-      'Najmniejsza zmiana powiększenia, na której może zatrzymać się powiększanie kółkiem, gestem i prostokątem. 1 utrzymuje mapę na pełnych poziomach, ułamek pozwala jej zatrzymać się także pomiędzy nimi, a Swobodnie w dowolnym miejscu. Przyciski i klawisze + oraz – zawsze przechodzą do następnego pełnego poziomu.',
+      'Najmniejsza zmiana powiększenia, na której może zatrzymać się powiększanie kółkiem, gestem i prostokątem: 1 trzyma pełne poziomy, Swobodnie zatrzymuje się w dowolnym miejscu. + i – zawsze przechodzą do następnego pełnego poziomu.',
     forcedScale: 'Wymuszona rozdzielczość',
     resolutionScale: 'Skala rozdzielczości',
     resolutionScaleAuto: 'Automatycznie (domyślna urządzenia)',

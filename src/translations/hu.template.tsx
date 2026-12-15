@@ -360,6 +360,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Nincsenek iránytűadatok. Lehet, hogy az eszközén nincs iránytű, vagy a hozzáférés blokkolva van.',
     resetNorth: 'Északra fordítás',
     layFlat: 'Döntés megszüntetése',
+    showIn3d: 'Megjelenítés 3D-ben',
+    compassDrag: 'Húzással forgathatja és döntheti a térképet',
     zoomIn: 'Nagyítás',
     zoomOut: 'Kicsinyítés',
 
@@ -564,6 +566,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'súgó, 3d nyomtatás, nyomtatás, nyomtató, stl, 3mf, domborzat, domborzati modell, terepmodell, bambu',
         'manual-weather-forecast':
           'súgó, meteo, időjárás, hőmérséklet, hó, szél, széllökés, felhőzet, zivatar, óránkénti',
+        'view-north':
+          'iránytű, forgatás, elforgatás, tájolás, azimut, forgatás visszaállítása, rotate',
+        'view-flat': 'dőlés, 2d, felülnézet, kiegyenesítés, tilt',
+        'view-3d':
+          'döntés, perspektíva, domborzat, terep, hegyek, magasság, túlzás, 3d modell, tilt',
+        'view-globe': 'glóbusz, világ, vetület, sík térkép, globe',
       },
     },
   },
@@ -669,13 +677,26 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     zoomSnap: 'Nagyítási lépték',
     zoomSnapFree: 'Szabad',
     terrain3dExaggeration: 'Túlzás',
+    terrain3dModel: '3D modell',
+    terrain3dModelNone: 'Nincs',
+    terrain3dModelNoneHint: 'Domborzat nélkül: a megdöntött térkép sík marad.',
+    terrain3dModelTerrain: 'Terep',
+    terrain3dModelTerrainHint: 'A csupasz terep, mindenhol.',
+    terrain3dModelSurface: 'Felszín',
+    terrain3dModelSurfaceHint:
+      'A felszín erdővel és épületekkel Szlovákiában, máshol a csupasz terep.',
+    globe: 'Földgömb',
+    globeHelp:
+      'Kis nagyításnál a világ földgömbként jelenik meg; ráközelítve a térkép síkká válik.',
+    zoomSnapWhen:
+      'Csak raszteres térképeknél; a vektoros térképek, a 3D és a földgömb szabadon nagyítható.',
     prefSections: {
       zoom: 'Nagyítás',
       display: 'Megjelenítés',
       location: 'Helyzet',
     },
     zoomSnapHelp:
-      'A legkisebb nagyításváltozás, amelyen az egérgörgővel, csippentéssel és területkijelöléssel végzett nagyítás megállhat. Az 1 egész nagyítási szinteken tartja a térképet, a törtérték engedi köztük is megállni, a Szabad pedig bárhol. A + és – gombok és billentyűk mindig a következő egész szintre lépnek.',
+      'A legkisebb nagyításváltozás, amelyen az egérgörgővel, csippentéssel és területkijelöléssel végzett nagyítás megállhat: az 1 egész szinteken tart, a Szabad bárhol megáll. A + és – mindig a következő egész szintre lép.',
     forcedScale: 'Kényszerített felbontás',
     resolutionScale: 'Felbontás skála',
     resolutionScaleAuto: 'Automatikus (eszköz alapértelmezett)',

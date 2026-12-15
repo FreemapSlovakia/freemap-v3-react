@@ -88,6 +88,18 @@ const it: DeepPartialWithRequiredObjects<ShadingMessages> = {
     contours: 'Curve di livello',
     'sky-view': 'Vista del cielo / apertura',
   },
+  inBrowserHint:
+    'Ombreggiatura calcolata su questo dispositivo: le modifiche si vedono subito, anche sul terreno 3D. Scarica circa sette volte più dati.',
+  onServerHint:
+    'Tasselli ombreggiati dal server: molti meno dati e nessun lavoro per questo dispositivo. Le modifiche si vedono dopo Applica.',
+  model: 'Modello altimetrico',
+  modelTerrain: 'Terreno',
+  modelSurface: 'Superficie',
+  modelTerrainHint: 'Il terreno nudo, ovunque.',
+  modelSurfaceHint:
+    'La superficie con boschi ed edifici; solo la Slovacchia, altrove niente.',
+  modelSurfaceTerrainHint:
+    'La superficie con boschi ed edifici in Slovacchia, altrove il terreno nudo.',
 };
 
 export default it;

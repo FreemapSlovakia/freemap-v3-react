@@ -88,6 +88,18 @@ const es: DeepPartialWithRequiredObjects<ShadingMessages> = {
     contours: 'Curvas de nivel',
     'sky-view': 'Visión del cielo / apertura',
   },
+  inBrowserHint:
+    'Sombreado en este dispositivo: los cambios se ven al instante, también en el terreno 3D. Descarga unas siete veces más datos.',
+  onServerHint:
+    'Teselas sombreadas del servidor: muchos menos datos y ningún trabajo para este dispositivo. Los cambios se ven tras Aplicar.',
+  model: 'Modelo de elevación',
+  modelTerrain: 'Terreno',
+  modelSurface: 'Superficie',
+  modelTerrainHint: 'El suelo desnudo, en todas partes.',
+  modelSurfaceHint:
+    'La superficie con bosques y edificios; solo Eslovaquia, nada en otros lugares.',
+  modelSurfaceTerrainHint:
+    'La superficie con bosques y edificios en Eslovaquia; en otros lugares, el suelo desnudo.',
 };
 
 export default es;

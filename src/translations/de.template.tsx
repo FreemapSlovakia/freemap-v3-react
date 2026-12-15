@@ -363,6 +363,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Keine Kompassdaten. Ihr Gerät hat möglicherweise keinen Kompass, oder der Zugriff darauf ist blockiert.',
     resetNorth: 'Nach Norden ausrichten',
     layFlat: 'Neigung aufheben',
+    showIn3d: 'In 3D anzeigen',
+    compassDrag: 'Ziehen, um die Karte zu drehen und zu neigen',
     zoomIn: 'Vergrößern',
     zoomOut: 'Verkleinern',
     devInfo: () => (
@@ -566,6 +568,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'hilfe, 3d-druck, drucken, drucker, stl, 3mf, relief, reliefmodell, bambu',
         'manual-weather-forecast':
           'hilfe, wetter, meteo, temperatur, schnee, wind, böen, bewölkung, gewitter, stündlich',
+        'view-north':
+          'kompass, drehen, drehung, ausrichtung, azimut, drehung aufheben, rotate',
+        'view-flat': 'neigen, 2d, von oben, gerade, tilt',
+        'view-3d':
+          'neigung, perspektive, relief, gelände, berge, höhe, überhöhung, 3d-modell, tilt',
+        'view-globe': 'erdkugel, globus, welt, projektion, flache karte, globe',
       },
     },
   },
@@ -670,13 +678,26 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     zoomSnap: 'Zoomschritt',
     zoomSnapFree: 'Stufenlos',
     terrain3dExaggeration: 'Überhöhung',
+    terrain3dModel: '3D-Modell',
+    terrain3dModelNone: 'Keines',
+    terrain3dModelNoneHint: 'Kein Relief: Die geneigte Karte bleibt flach.',
+    terrain3dModelTerrain: 'Gelände',
+    terrain3dModelTerrainHint: 'Das bloße Gelände, überall.',
+    terrain3dModelSurface: 'Oberfläche',
+    terrain3dModelSurfaceHint:
+      'Die Oberfläche mit Wald und Gebäuden in der Slowakei, anderswo das bloße Gelände.',
+    globe: 'Globus',
+    globeHelp:
+      'Bei kleinen Zoomstufen wird die Welt als Globus gezeichnet; beim Hineinzoomen wird die Karte flach.',
+    zoomSnapWhen:
+      'Nur für Rasterkarten; Vektorkarten, 3D und der Globus zoomen stufenlos.',
     prefSections: {
       zoom: 'Zoom',
       display: 'Darstellung',
       location: 'Standort',
     },
     zoomSnapHelp:
-      'Die kleinste Zoomänderung, auf der Mausrad-, Pinch- und Rahmenzoom stehen bleiben können. 1 hält die Karte auf ganzen Zoomstufen, ein Bruchteil lässt sie auch dazwischen halten, und Stufenlos überall. Die Tasten und Schaltflächen + und – gehen immer zur nächsten ganzen Stufe.',
+      'Die kleinste Zoomänderung, auf der Mausrad-, Pinch- und Rahmenzoom stehen bleiben können: 1 hält ganze Stufen, Stufenlos hält überall. + und – gehen immer zur nächsten ganzen Stufe.',
     forcedScale: 'Erzwungene Auflösung',
     resolutionScale: 'Auflösungsskala',
     resolutionScaleAuto: 'Automatisch (Gerätestandard)',

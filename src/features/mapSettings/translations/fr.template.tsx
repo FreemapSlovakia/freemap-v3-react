@@ -110,6 +110,23 @@ const fr: DeepPartialWithRequiredObjects<MapSettingsMessages> = {
     'Ses couches se modifient sur la carte : ouvrez le préréglage dans le panneau Couches de la carte. Chaque changement est enregistré aussitôt.',
   baseMaps: 'Cartes de base',
   overlays: 'Couches de superposition',
+  customMapNoCors: (
+    <>
+      Ce serveur ne permet pas à d’autres sites web de dessiner ses images (il
+      n’envoie pas d’en-têtes CORS), la carte ne s’affichera donc pas. Si la
+      carte est publique, écrivez-nous à{' '}
+      <a href="mailto:freemap@freemap.sk">freemap@freemap.sk</a> et nous
+      l’ajouterons à la bibliothèque de cartes, qui sait l’afficher. Le serveur
+      peut aussi refuser la requête : vérifiez l’URL et l’éventuelle clé qu’elle
+      contient.
+    </>
+  ),
+  customMapStatus: (status) =>
+    `Le serveur a répondu à une image d’essai par une erreur (${status}). Vérifiez l’URL, ou si le serveur exige une clé ou une connexion.`,
+  customMapUnreachable:
+    'Le serveur n’a pas répondu à une image d’essai. Vérifiez l’URL ou réessayez plus tard.',
+  customMapNotFound:
+    'Le serveur n’a pas d’images aux points d’essai de cette vue (404). Vérifiez l’URL ; la carte ne couvre peut-être pas non plus cette zone.',
 };
 
 export default fr;

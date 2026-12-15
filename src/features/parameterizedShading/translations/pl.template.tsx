@@ -88,6 +88,18 @@ const pl: DeepPartialWithRequiredObjects<ShadingMessages> = {
     contours: 'Warstwice',
     'sky-view': 'Widoczność nieba / otwartość',
   },
+  inBrowserHint:
+    'Cieniowanie na tym urządzeniu: zmiany widać od razu, także na terenie 3D. Pobiera około siedem razy więcej danych.',
+  onServerHint:
+    'Cieniowane kafelki z serwera: znacznie mniej danych i żadnej pracy dla tego urządzenia. Zmiany widać po Zastosuj.',
+  model: 'Model wysokościowy',
+  modelTerrain: 'Teren',
+  modelSurface: 'Powierzchnia',
+  modelTerrainHint: 'Goły teren, wszędzie.',
+  modelSurfaceHint:
+    'Powierzchnia z lasem i budynkami; tylko Słowacja, gdzie indziej nic.',
+  modelSurfaceTerrainHint:
+    'Powierzchnia z lasem i budynkami na Słowacji, gdzie indziej goły teren.',
 };
 
 export default pl;

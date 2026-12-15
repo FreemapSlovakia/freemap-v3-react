@@ -359,6 +359,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'No hay datos de brújula. Puede que el dispositivo no tenga brújula o que el acceso esté bloqueado.',
     resetNorth: 'Orientar al norte',
     layFlat: 'Quitar la inclinación',
+    showIn3d: 'Mostrar en 3D',
+    compassDrag: 'Arrastre para girar e inclinar el mapa',
     zoomIn: 'Acercar',
     zoomOut: 'Alejar',
     devInfo: () => (
@@ -478,6 +480,14 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'ayuda, lluvia, precipitación, tiempo, meteo, pronóstico, tormenta, animación',
         'manual-weather-forecast':
           'ayuda, meteo, tiempo, temperatura, nieve, viento, rachas, nubes, nubosidad, tormenta, por horas',
+        'view-north':
+          'brújula, girar, giro, rotación, orientación, rumbo, azimut, restablecer giro, rotate',
+        'view-flat':
+          'inclinar, 2d, vista cenital, desde arriba, enderezar, tilt',
+        'view-3d':
+          'inclinación, perspectiva, relieve, terreno, montañas, altitud, exageración, modelo 3d, tilt',
+        'view-globe':
+          'tierra, esfera, mundo, globo terráqueo, proyección, mapa plano, globe',
         'manual-panorama':
           'ayuda, 360, vista, picos, cumbres, horizonte, renderizado del terreno',
         'manual-viewshed':
@@ -695,13 +705,26 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     zoomSnap: 'Paso del zoom',
     zoomSnapFree: 'Libre',
     terrain3dExaggeration: 'Exageración vertical',
+    terrain3dModel: 'Modelo 3D',
+    terrain3dModelNone: 'Ninguno',
+    terrain3dModelNoneHint: 'Sin relieve: el mapa inclinado queda plano.',
+    terrain3dModelTerrain: 'Terreno',
+    terrain3dModelTerrainHint: 'El suelo desnudo, en todas partes.',
+    terrain3dModelSurface: 'Superficie',
+    terrain3dModelSurfaceHint:
+      'La superficie con bosques y edificios en Eslovaquia; en otros lugares, el suelo desnudo.',
+    globe: 'Globo',
+    globeHelp:
+      'Con poco zoom, el mundo se dibuja como un globo; al acercarse, el mapa se vuelve plano.',
+    zoomSnapWhen:
+      'Solo para mapas ráster; los mapas vectoriales, el 3D y el globo hacen zoom libremente.',
     prefSections: {
       zoom: 'Zoom',
       display: 'Visualización',
       location: 'Ubicación',
     },
     zoomSnapHelp:
-      'El cambio de zoom más pequeño en el que pueden detenerse la rueda del ratón, el gesto de pellizcar y el zoom de recuadro. 1 mantiene el mapa en niveles enteros; una fracción le permite detenerse entre ellos, y Libre, en cualquier punto. Los botones y las teclas + y – siempre van al siguiente nivel entero.',
+      'El cambio de zoom más pequeño en el que pueden detenerse la rueda del ratón, el gesto de pellizcar y el zoom de recuadro: 1 mantiene niveles enteros; Libre se detiene en cualquier punto. + y – siempre van al siguiente nivel entero.',
     forcedScale: 'Escala forzada',
     resolutionScale: 'Escala de resolución',
     resolutionScaleAuto: 'Automática (predeterminada del dispositivo)',

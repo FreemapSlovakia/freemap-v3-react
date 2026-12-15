@@ -367,6 +367,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Nessun dato dalla bussola. Il dispositivo potrebbe non averla, oppure l’accesso è bloccato.',
     resetNorth: 'Orienta a nord',
     layFlat: 'Annulla inclinazione',
+    showIn3d: 'Mostra in 3D',
+    compassDrag: 'Trascini per ruotare e inclinare la mappa',
     zoomIn: 'Zoom avanti',
     zoomOut: 'Zoom indietro',
     devInfo: () => (
@@ -568,6 +570,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'aiuto, stampa 3d, stampa, stampante, stl, 3mf, rilievo, plastico, bambu',
         'manual-weather-forecast':
           'aiuto, meteo, temperatura, neve, vento, raffiche, nuvolosità, temporale, orario',
+        'view-north':
+          'bussola, ruotare, rotazione, orientamento, azimut, annulla rotazione, rotate',
+        'view-flat': 'inclinare, 2d, dall’alto, raddrizzare, tilt',
+        'view-3d':
+          'inclinazione, prospettiva, rilievo, terreno, montagne, altitudine, quota, esagerazione, modello 3d, tilt',
+        'view-globe': 'terra, sfera, mondo, proiezione, mappa piatta, globe',
       },
     },
   },
@@ -670,13 +678,26 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     zoomSnap: 'Passo dello zoom',
     zoomSnapFree: 'Libero',
     terrain3dExaggeration: 'Esagerazione',
+    terrain3dModel: 'Modello 3D',
+    terrain3dModelNone: 'Nessuno',
+    terrain3dModelNoneHint: 'Nessun rilievo: la mappa inclinata resta piatta.',
+    terrain3dModelTerrain: 'Terreno',
+    terrain3dModelTerrainHint: 'Il terreno nudo, ovunque.',
+    terrain3dModelSurface: 'Superficie',
+    terrain3dModelSurfaceHint:
+      'La superficie con boschi ed edifici in Slovacchia, altrove il terreno nudo.',
+    globe: 'Globo',
+    globeHelp:
+      'Agli zoom bassi il mondo è disegnato come un globo; ingrandendo, la mappa diventa piatta.',
+    zoomSnapWhen:
+      'Solo per le mappe raster; le mappe vettoriali, il 3D e il globo si ingrandiscono liberamente.',
     prefSections: {
       zoom: 'Zoom',
       display: 'Visualizzazione',
       location: 'Posizione',
     },
     zoomSnapHelp:
-      'La variazione di zoom più piccola su cui possono fermarsi lo zoom con rotellina, pizzico e rettangolo. 1 tiene la mappa sui livelli interi, una frazione le permette di fermarsi anche tra due di essi e Libero in qualsiasi punto. I pulsanti e i tasti + e – vanno sempre al livello intero successivo.',
+      'La variazione di zoom più piccola su cui possono fermarsi lo zoom con rotellina, pizzico e rettangolo: 1 tiene i livelli interi, Libero si ferma in qualsiasi punto. + e – vanno sempre al livello intero successivo.',
     forcedScale: 'Risoluzione forzata',
     resolutionScale: 'Scala di risoluzione',
     resolutionScaleAuto: 'Automatica (predefinita del dispositivo)',

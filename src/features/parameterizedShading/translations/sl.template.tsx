@@ -88,6 +88,17 @@ const sl: DeepPartialWithRequiredObjects<ShadingMessages> = {
     contours: 'Plastnice',
     'sky-view': 'Vidnost neba / odprtost',
   },
+  inBrowserHint:
+    'Senči se na tej napravi: spremembe so vidne takoj, tudi na 3D terenu. Prenese približno sedemkrat več podatkov.',
+  onServerHint:
+    'Senčene ploščice s strežnika: veliko manj podatkov in nobenega dela za to napravo. Spremembe so vidne po Uporabi.',
+  model: 'Višinski model',
+  modelTerrain: 'Teren',
+  modelSurface: 'Površje',
+  modelTerrainHint: 'Gola tla, povsod.',
+  modelSurfaceHint: 'Površje z gozdom in stavbami; samo Slovaška, drugje nič.',
+  modelSurfaceTerrainHint:
+    'Površje z gozdom in stavbami na Slovaškem, drugje gola tla.',
 };
 
 export default sl;

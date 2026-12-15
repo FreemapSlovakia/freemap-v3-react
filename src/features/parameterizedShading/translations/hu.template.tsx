@@ -88,6 +88,18 @@ const hu: DeepPartialWithRequiredObjects<ShadingMessages> = {
     contours: 'Szintvonalak',
     'sky-view': 'Égbolt-láthatóság / nyitottság',
   },
+  inBrowserHint:
+    'Az árnyalás ezen az eszközön történik: a változások azonnal látszanak, a 3D terepen is. Körülbelül hétszer több adatot tölt le.',
+  onServerHint:
+    'Árnyalt csempék a szerverről: sokkal kevesebb adat, és ennek az eszköznek nincs vele munkája. A változások az Alkalmaz után látszanak.',
+  model: 'Magassági modell',
+  modelTerrain: 'Terep',
+  modelSurface: 'Felszín',
+  modelTerrainHint: 'A csupasz terep, mindenhol.',
+  modelSurfaceHint:
+    'A felszín erdővel és épületekkel; csak Szlovákia, máshol semmi.',
+  modelSurfaceTerrainHint:
+    'A felszín erdővel és épületekkel Szlovákiában, máshol a csupasz terep.',
 };
 
 export default hu;

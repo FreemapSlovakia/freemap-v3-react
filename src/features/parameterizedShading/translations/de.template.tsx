@@ -88,6 +88,18 @@ const de: DeepPartialWithRequiredObjects<ShadingMessages> = {
     contours: 'Höhenlinien',
     'sky-view': 'Himmelssicht / Offenheit',
   },
+  inBrowserHint:
+    'Wird auf diesem Gerät schattiert: Änderungen sind sofort sichtbar, auch auf dem 3D-Gelände. Lädt etwa siebenmal mehr Daten.',
+  onServerHint:
+    'Schattierte Kacheln vom Server: viel weniger Daten und keine Arbeit für dieses Gerät. Änderungen werden nach „Anwenden“ sichtbar.',
+  model: 'Höhenmodell',
+  modelTerrain: 'Gelände',
+  modelSurface: 'Oberfläche',
+  modelTerrainHint: 'Das bloße Gelände, überall.',
+  modelSurfaceHint:
+    'Die Oberfläche mit Wald und Gebäuden; nur die Slowakei, anderswo nichts.',
+  modelSurfaceTerrainHint:
+    'Die Oberfläche mit Wald und Gebäuden in der Slowakei, anderswo das bloße Gelände.',
 };
 
 export default de;

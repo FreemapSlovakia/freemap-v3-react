@@ -362,6 +362,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Ni podatkov kompasa. Vaša naprava ga morda nima ali pa je dostop do njega blokiran.',
     resetNorth: 'Obrni proti severu',
     layFlat: 'Odpravi nagib',
+    showIn3d: 'Prikaži v 3D',
+    compassDrag: 'Povlecite, da zasukate in nagnete zemljevid',
     zoomIn: 'Približaj',
     zoomOut: 'Oddalji',
     devInfo: () => (
@@ -557,6 +559,13 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'pomoč, 3d tisk, tiskanje, tiskalnik, stl, 3mf, relief, bambu',
         'manual-weather-forecast':
           'pomoč, meteo, vreme, temperatura, sneg, veter, sunki, oblačnost, nevihta, urna',
+        'view-north':
+          'kompas, zasuk, zasukati, vrtenje, azimut, ponastavi zasuk, rotate',
+        'view-flat': 'nagniti, 2d, od zgoraj, poravnaj, tilt',
+        'view-3d':
+          'nagib, perspektiva, relief, teren, gore, višina, povečanje višin, 3d model, tilt',
+        'view-globe':
+          'zemeljska obla, svet, projekcija, ploski zemljevid, globe',
       },
     },
   },
@@ -671,13 +680,26 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     zoomSnap: 'Korak povečave',
     zoomSnapFree: 'Prosto',
     terrain3dExaggeration: 'Povečanje višin',
+    terrain3dModel: '3D model',
+    terrain3dModelNone: 'Brez',
+    terrain3dModelNoneHint: 'Brez reliefa: nagnjeni zemljevid ostane raven.',
+    terrain3dModelTerrain: 'Teren',
+    terrain3dModelTerrainHint: 'Gola tla, povsod.',
+    terrain3dModelSurface: 'Površje',
+    terrain3dModelSurfaceHint:
+      'Površje z gozdom in stavbami na Slovaškem, drugje gola tla.',
+    globe: 'Globus',
+    globeHelp:
+      'Pri majhni povečavi je svet narisan kot globus; ob približanju se zemljevid poravna.',
+    zoomSnapWhen:
+      'Samo za rastrske zemljevide; vektorski zemljevidi, 3D in globus se povečujejo prosto.',
     prefSections: {
       zoom: 'Povečava',
       display: 'Prikaz',
       location: 'Lokacija',
     },
     zoomSnapHelp:
-      'Najmanjša sprememba povečave, na kateri se lahko ustavi povečevanje s kolescem, ščipom in pravokotnikom. 1 ohranja zemljevid na celih stopnjah, ulomek mu dovoli, da se ustavi tudi med njima, Prosto pa kjer koli. Gumba in tipki + in – vedno preskočita na naslednjo celo stopnjo.',
+      'Najmanjša sprememba povečave, na kateri se lahko ustavi povečevanje s kolescem, ščipom in pravokotnikom: 1 ohranja cele stopnje, Prosto se ustavi kjer koli. + in – vedno preskočita na naslednjo celo stopnjo.',
     forcedScale: 'Vsiljena ločljivost',
     resolutionScale: 'Lestvica ločljivosti',
     resolutionScaleAuto: 'Samodejno (privzeto za napravo)',

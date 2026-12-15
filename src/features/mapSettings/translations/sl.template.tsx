@@ -105,6 +105,21 @@ const sl: DeepPartialWithRequiredObjects<MapSettingsMessages> = {
     'Njene sloje urejate na zemljevidu: odprite prednastavitev v plošči Sloji zemljevida. Vsaka sprememba se shrani takoj.',
   baseMaps: 'Osnovni zemljevidi',
   overlays: 'Prekrivni sloji',
+  customMapNoCors: (
+    <>
+      Ta strežnik drugim spletnim mestom ne dovoli risati svojih slik (ne
+      pošilja glav CORS), zato se zemljevid ne prikaže. Če je zemljevid javen,
+      nam pišite na <a href="mailto:freemap@freemap.sk">freemap@freemap.sk</a>{' '}
+      in dodali ga bomo v knjižnico zemljevidov, ki ga zna prikazati. Strežnik
+      lahko zahtevo tudi zavrača: preverite URL in morebitni ključ v njem.
+    </>
+  ),
+  customMapStatus: (status) =>
+    `Strežnik je na vzorčno sliko odgovoril z napako (${status}). Preverite URL oziroma ali strežnik ne zahteva ključa ali prijave.`,
+  customMapUnreachable:
+    'Strežnik se na vzorčno sliko ni odzval. Preverite URL ali poskusite znova pozneje.',
+  customMapNotFound:
+    'Strežnik nima slik na vzorčnih mestih tega pogleda (404). Preverite URL; zemljevid morda tudi ne pokriva tega območja.',
 };
 
 export default sl;
