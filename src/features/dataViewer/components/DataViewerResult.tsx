@@ -642,16 +642,21 @@ export default function DataViewerResult({
           }}
         />
 
-        {/* A thin line, or a hole's outline, takes a click within 4 px of it. */}
+        {/* A thin line, or a hole's outline, takes a click within 4 px of it;
+            so does a colorized area's, which has no fill to take it. */}
         <Layer
           id={layer('hit')}
           source={SOURCE}
           type="line"
           beforeId={SLOTS.lines}
           filter={[
-            'all',
-            ['==', ['geometry-type'], 'LineString'],
-            kindIs('line', 'hole', 'halo'),
+            'any',
+            [
+              'all',
+              ['==', ['geometry-type'], 'LineString'],
+              kindIs('line', 'hole', 'halo'),
+            ],
+            ['all', kindIs('area'), isColorized],
           ]}
           paint={{
             'line-width': ['+', ['coalesce', ['get', 'width'], 4], 8],
