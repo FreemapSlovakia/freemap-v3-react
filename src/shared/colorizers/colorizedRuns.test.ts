@@ -65,6 +65,28 @@ describe('colorizedRuns', () => {
     expect(noData.features.map((f) => f.properties.index)).toEqual([0]);
   });
 
+  it('gives a line of one color the stop MapLibre asks for', () => {
+    const { runs } = colorizedRuns(
+      [
+        [
+          { lat: 0, lon: 0, color: 0.5 },
+          { lat: 0, lon: 1, color: 0.5 },
+        ],
+      ],
+      palette,
+    );
+
+    const color = runs[0]?.gradient[2];
+
+    expect(runs[0]?.gradient).toEqual([
+      'step',
+      ['line-progress'],
+      color,
+      1,
+      color,
+    ]);
+  });
+
   it('gives no run for a line without a value or without a length', () => {
     const { runs } = colorizedRuns(
       [

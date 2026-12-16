@@ -128,7 +128,8 @@ export function colorizedRuns(
         'step',
         ['line-progress'],
         colorOf(0, 0),
-        ...stops,
+        // MapLibre refuses a step without a stop, as a line of one color has.
+        ...(stops.length ? stops : [1, color]),
       ] as ExpressionSpecification,
     });
   }
