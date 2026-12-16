@@ -1,3 +1,5 @@
+import type { Map as RawMap } from 'maplibre-gl';
+
 /**
  * MapLibre counts zoom on a 512 px world, the store on a 256 px one (as tile
  * URLs do), so the same view is one level lower in MapLibre. Links keep the store's.
@@ -34,4 +36,9 @@ export function snapGestureZoom(
 export function toStoreZoom(maplibreZoom: number, offset = 0): number {
   // Rounded so float error can't read as a zoom change.
   return Math.round((maplibreZoom + 1 - offset) * 1e9) / 1e9;
+}
+
+/** The least zoom the map can reach now: where the world fills the screen. */
+export function lowestStoreZoom(map: RawMap, offset: number): number {
+  return toStoreZoom(map.getMinZoom(true), offset);
 }

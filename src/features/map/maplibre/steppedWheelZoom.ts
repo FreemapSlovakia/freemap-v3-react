@@ -93,6 +93,11 @@ export function attachSteppedWheelZoom(
         { originalEvent: e },
       ),
     );
+
+    // Reduced motion ends the ease at once, its `moveend` taken for the app's.
+    if (!map.isMoving()) {
+      map.fire('moveend', { originalEvent: e });
+    }
   }
 
   map.scrollZoom.disable();

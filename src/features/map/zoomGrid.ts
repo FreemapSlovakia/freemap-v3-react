@@ -38,6 +38,18 @@ export function tileDensity(
     : (resolutionScale ?? dpr);
 }
 
+/**
+ * The zoom a map zoomed out all the way rests at: `lowest`, where the world
+ * fills the screen, or the step the store rounds it up to.
+ */
+export function restingLowestZoom(
+  lowest: number,
+  snap: number,
+  max = Number.POSITIVE_INFINITY,
+): number {
+  return Math.max(lowest, Math.min(snapZoom(lowest, snap, 0), max));
+}
+
 /** `zoom` pulled onto the `snap` grid (0 = none) shifted by `offset`. */
 export function snapZoom(zoom: number, snap: number, offset: number): number {
   return snap ? Math.round((zoom - offset) / snap) * snap + offset : zoom;

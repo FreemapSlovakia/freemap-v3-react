@@ -1,12 +1,8 @@
-import { useMessages } from '@features/l10n/l10nInjector.js';
 import type { MapRef } from '@features/mapLibrary/model/selectors.js';
-import { mapEntryOf } from '@features/mapLibrary/model/selectors.js';
-import { toastsAdd } from '@features/toasts/model/actions.js';
-import { layerName } from '@shared/layerName.js';
 import { useEffect, useRef } from 'react';
-import { useDispatch } from 'react-redux';
 import type { DrawnLayer } from './drawnLayers.js';
 import { onTileOutcome } from './tileOutcomes.js';
+import { useServerFailureToast } from './useServerFailureToast.js';
 
 // A tile arriving this soon after a failed one means the server is up.
 const GRACE_MS = 2000;
@@ -53,19 +49,11 @@ export function useWmsFailureToast(
   layers: DrawnLayer[],
   mapById: Readonly<Record<string, MapRef>>,
 ): void {
-  const m = useMessages();
-
-  const dispatch = useDispatch();
-
-  const latest = useRef({ mapById, m });
+  const tellFailure = useServerFailureToast(mapById);
 
   // Each drawn WMS layer's stop, by its id: kept while other maps come and go,
   // or what it knows of its server would be lost.
   const watches = useRef(new Map<string, () => void>());
-
-  useEffect(() => {
-    latest.current = { mapById, m };
-  }, [mapById, m]);
 
   useEffect(() => {
     const types = new Map(
@@ -90,32 +78,12 @@ export function useWmsFailureToast(
       }
 
       const stop = watchTiles(id, () => {
-        // Offline, it says nothing about the server.
-        if (!navigator.onLine) {
-          return;
-        }
-
-        const { mapById, m } = latest.current;
-
-        dispatch(
-          toastsAdd({
-            // Per map, so its notice is replaced rather than stacked.
-            id: `wms-${type}`,
-            style: 'warning',
-            timeout: 5000,
-            messageKey: 'mapLayers.serverNotResponding',
-            messageParams: {
-              name:
-                layerName(mapEntryOf(mapById[type]) ?? { type }, m) ??
-                `{${type}}`,
-            },
-          }),
-        );
+        tellFailure(type);
       });
 
       watches.current.set(id, stop);
     }
-  }, [layers, dispatch]);
+  }, [layers, tellFailure]);
 
   useEffect(() => {
     const all = watches.current;

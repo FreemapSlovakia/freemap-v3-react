@@ -4,6 +4,7 @@ import '@app/maplibreWorker.js';
 import type { RootState } from '@app/store/store.js';
 import { hasRole } from '@features/auth/model/types.js';
 import { brightnessRange } from '@features/map/brightness.js';
+import { setLowestZoom } from '@features/map/lowestZoom.js';
 import { mapBackgroundStyle } from '@features/map/mapBackground.js';
 import { mapRefocus, mapSetBounds } from '@features/map/model/actions.js';
 import {
@@ -16,6 +17,7 @@ import {
   isProgrammaticMove,
 } from '@features/map/moveOrigin.js';
 import {
+  restingLowestZoom,
   snapZoom,
   tileDensity,
   zoomGridOffset,
@@ -76,7 +78,12 @@ import { attachSteppedWheelZoom } from './steppedWheelZoom.js';
 import { useVectorStyles } from './useVectorStyles.js';
 import { useWmsFailureToast } from './useWmsFailureToast.js';
 import { drawnTileKeys, polygonsOverlap, tileKeysInView } from './viewTiles.js';
-import { snapGestureZoom, toMaplibreZoom, toStoreZoom } from './zoom.js';
+import {
+  lowestStoreZoom,
+  snapGestureZoom,
+  toMaplibreZoom,
+  toStoreZoom,
+} from './zoom.js';
 
 const EPSILON = 1e-9;
 
@@ -413,9 +420,7 @@ export default function MapView(): ReactElement {
     }
   }, [layers]);
 
-  const vectorStyles = useVectorStyles(
-    layers.flatMap((layer) => (layer.kind === 'vector' ? [layer.url] : [])),
-  );
+  const vectorStyles = useVectorStyles(layers, mapById);
 
   const language = useAppSelector((state) => state.l10n.language);
 
@@ -816,6 +821,30 @@ export default function MapView(): ReactElement {
     return () => setMapController(undefined);
   }, [loadedMap, store]);
 
+  // For the zoom-out button. `idle` comes after a new projection is in.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `minZoom` and `offset` move the limit
+  useEffect(() => {
+    if (!loadedMap) {
+      return;
+    }
+
+    const update = () => {
+      setLowestZoom(lowestStoreZoom(loadedMap, offsetNow(store)));
+    };
+
+    update();
+
+    loadedMap.on('moveend', update);
+
+    loadedMap.on('idle', update);
+
+    return () => {
+      loadedMap.off('moveend', update);
+
+      loadedMap.off('idle', update);
+    };
+  }, [loadedMap, minZoom, offset, store]);
+
   // MapLibre's wheel would stop off a shifted grid and leave the rest to
   // `handleMoveEnd`, a second motion after a pause.
   useEffect(
@@ -933,8 +962,8 @@ export default function MapView(): ReactElement {
     // syncs. A pan keeps any zoom.
     const zoomed = Math.abs(newZoom - state.zoom) > EPSILON;
 
-    // The least zoom the world fills the screen at, mostly off the grid.
-    const lowest = toStoreZoom(map.getMinZoom(true), moveOffset);
+    // Mostly off the grid.
+    const lowest = lowestStoreZoom(map, moveOffset);
 
     const step = effectiveZoomSnap(state);
 
@@ -942,7 +971,7 @@ export default function MapView(): ReactElement {
     // the lowest zoom, only up to the step the store would round it to.
     const snapped =
       newZoom <= lowest + 1e-6
-        ? Math.max(newZoom, Math.min(snapZoom(newZoom, step, 0), state.maxZoom))
+        ? restingLowestZoom(newZoom, step, state.maxZoom)
         : Math.max(
             Math.min(snapGestureZoom(newZoom, state.zoom, step), state.maxZoom),
             lowest,

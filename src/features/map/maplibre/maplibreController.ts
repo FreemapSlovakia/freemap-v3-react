@@ -6,9 +6,10 @@ import {
   type Map as RawMap,
 } from 'maplibre-gl';
 import type { Bbox, MapController } from '../mapController.js';
+import { restingLowestZoom } from '../zoomGrid.js';
 import { onFrontOfGlobe } from './globe.js';
 import { hitsInteractiveOverlay } from './overlays/overlayInteraction.js';
-import { toMaplibreZoom, toStoreZoom } from './zoom.js';
+import { lowestStoreZoom, toMaplibreZoom, toStoreZoom } from './zoom.js';
 
 // How long a press is held to count as long, and how far the finger may move.
 const LONG_PRESS_MS = 600;
@@ -128,7 +129,7 @@ export function maplibreController(
 
     pitch: () => map.getPitch(),
 
-    minZoom: () => toStoreZoom(map.getMinZoom(), offset()),
+    minZoom: () => lowestStoreZoom(map, offset()),
 
     maxZoom: () => toStoreZoom(map.getMaxZoom(), offset()),
 
@@ -279,7 +280,7 @@ export function maplibreController(
         step ? Math.floor(fitted / step + 1e-6) * step : fitted,
         options?.minZoom ?? Number.NEGATIVE_INFINITY,
         // MapLibre would raise it anyway, off the center computed for this.
-        toStoreZoom(map.getMinZoom(), offset()),
+        restingLowestZoom(lowestStoreZoom(map, offset()), step),
       );
 
       return { ...centerAt(toMaplibreZoom(zoom, offset())), zoom };

@@ -1,6 +1,9 @@
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { ensureCompassPermission } from '@features/location/ensureCompassPermission.js';
+import { useLowestZoom } from '@features/map/lowestZoom.js';
 import { type MapViewState, mapRefocus } from '@features/map/model/actions.js';
+import { effectiveZoomSnap } from '@features/map/model/zoomSnap.js';
+import { restingLowestZoom } from '@features/map/zoomGrid.js';
 import { steppedZoom } from '@features/map/zoomStep.js';
 import { useMapLayersPanel } from '@features/mapSettings/mapLayersPanelStore.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
@@ -103,6 +106,10 @@ export function MapControls(): ReactElement | null {
   // The map's own limits, as the store keeps them.
   const maxZoom = useAppSelector((state) => state.map.maxZoom);
 
+  const zoomSnap = useAppSelector((state) => effectiveZoomSnap(state.map));
+
+  const minZoom = restingLowestZoom(useLowestZoom(), zoomSnap);
+
   const layersPanel = useMapLayersPanel();
 
   const fullscreen = useFullscreen();
@@ -156,9 +163,11 @@ export function MapControls(): ReactElement | null {
             <Button
               variant="secondary"
               onClick={() => {
-                onMapRefocus({ zoom: steppedZoom(zoom, -1) });
+                onMapRefocus({
+                  zoom: Math.max(minZoom, steppedZoom(zoom, -1)),
+                });
               }}
-              disabled={zoom <= 0}
+              disabled={zoom <= minZoom + 1e-6}
               {...props}
             >
               <FaMinus />

@@ -69,7 +69,7 @@ test('tells once when no tile arrives', () => {
   expect(dispatch).toHaveBeenCalledTimes(1);
 
   expect(dispatch.mock.calls[0]?.[0].payload).toMatchObject({
-    id: 'wms-X',
+    id: 'server-X',
     messageParams: { name: '{X}' },
   });
 });

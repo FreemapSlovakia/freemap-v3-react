@@ -40,6 +40,7 @@ const vector = (
 ): DrawnLayer => ({
   kind: 'vector',
   id,
+  type: id,
   url,
   minZoom: undefined,
   opacity: 1,

@@ -66,6 +66,8 @@ export type RasterLayerSpec = {
 export type VectorLayerSpec = {
   kind: 'vector';
   id: string;
+  /** The map drawn, by its type. */
+  type: string;
   /** The style JSON's URL. */
   url: string;
   /** The store's zoom the layer shows from. */
@@ -534,6 +536,7 @@ export function drawnLayers(
           {
             kind: 'vector',
             id: inst.key,
+            type: inst.type,
             url: def.url,
             minZoom: def.minZoom,
             opacity,
