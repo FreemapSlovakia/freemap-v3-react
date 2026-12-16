@@ -474,7 +474,7 @@ photos in one canvas layer, tinted by source (and a `source` colorize mode); the
 Commons photos ride the shared id space as negative ids (`-pageId`) via
 `pictureIdToPath`, open in the gallery viewer (image + author/license/description
 fetched straight from Commons via `wikimediaMeta.ts`), and support
-rating/comments but not edit/delete. Legacy `#show=wmc/<pageId>` and
+rating/comments and deletion by a moderator, but not edit. Legacy `#show=wmc/<pageId>` and
 `#wmc=<pageId>` links remap to the merged viewer.
 
 Server side: `wikimediaPicture`/`wikimediaRating`/`wikimediaComment` schema in
@@ -498,7 +498,9 @@ handlers include wikimedia unless a filter it can't satisfy is set.
   gallery detail also carries `source:'gallery'`. Client fetches title, image
   URL, author, license and description from the Commons API by pageId.
 - Rating/comment `POST /gallery/pictures/w<pageId>/{rating,comments}` supported
-  (no premium gating); `PUT`/`DELETE`/`/image`/upload are gallery-only.
+  (no premium gating); `PUT`/`/image`/upload are gallery-only. `DELETE` takes a
+  `galleryModerator` and is remembered in `wikimediaDeleted`, which the importer
+  leaves out.
 
 **Importer perf notes** (learned running it live): the load is disk-bound, not
 network — insert via one connection with big transactions (commit every ~200k
