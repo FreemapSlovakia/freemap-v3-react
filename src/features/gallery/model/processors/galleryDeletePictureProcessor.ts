@@ -1,6 +1,7 @@
 import { httpRequest } from '@app/httpRequest.js';
 import type { Processor } from '@app/store/middleware/processorMiddleware.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
+import { pictureIdToPath } from '../../pictureIdPath.js';
 import { loadGalleryMessages } from '../../translations/loadGalleryMessages.js';
 import {
   galleryClear,
@@ -27,7 +28,7 @@ export const galleryDeletePictureProcessor: Processor = {
       await httpRequest({
         getState,
         method: 'DELETE',
-        url: `/gallery/pictures/${id}`,
+        url: `/gallery/pictures/${pictureIdToPath(id)}`,
         expectedStatus: 204,
       });
     } catch (err) {

@@ -627,15 +627,25 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
     }
   }, []);
 
+  const canDelete = Boolean(
+    image &&
+      (hasRole(user, 'galleryModerator') ||
+        (!isWikimedia && user?.id === image.user?.id)),
+  );
+
+  // Wikimedia photos can't be edited here, only deleted by a moderator.
+  const canEdit = canDelete && !isWikimedia;
+
   // Deletes the stored record, so only when it is the one on screen — also
   // after the prompt, during which the arrow keys still switch photos.
   const handleDelete = useCallback(async () => {
     if (
+      canDelete &&
       image &&
       image === liveImage &&
       (await confirm({
         title: gm?.viewer.deleteTitle,
-        message: gm?.viewer.deletePrompt(image.title),
+        message: gm?.viewer.deletePrompt(displayTitle),
         confirmLabel: m?.general.delete,
         confirmStyle: 'danger',
       })) &&
@@ -643,7 +653,17 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
     ) {
       dispatch(galleryDeletePicture());
     }
-  }, [dispatch, confirm, m, gm, image, liveImage, store]);
+  }, [
+    dispatch,
+    confirm,
+    m,
+    gm,
+    canDelete,
+    displayTitle,
+    image,
+    liveImage,
+    store,
+  ]);
 
   useEffect(() => {
     function handler(e: KeyboardEvent) {
@@ -846,13 +866,6 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
 
   // Leaving the photo drops the comment typed for it.
   const dismiss = () => askBeforeClosing(close);
-
-  // Wikimedia photos are read-only here (no local edit/delete/tags).
-  const canEdit = Boolean(
-    image &&
-      !isWikimedia &&
-      (hasRole(user, 'galleryModerator') || user?.id === image.user?.id),
-  );
 
   const handleTagAdd = (tag: TagRef) => {
     dispatch(galleryQuickAddTag(tag));
@@ -1529,7 +1542,7 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
             </LongPressTooltip>
           ))}
 
-        {canEdit && (
+        {canDelete && (
           <LongPressTooltip breakpoint="sm" label={m?.general.delete}>
             {({ label, labelClassName, props }) => (
               <Button
