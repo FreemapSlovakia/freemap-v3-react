@@ -10,12 +10,16 @@ import {
 } from '@features/map/maplibre/overlays/dragState.js';
 import { mapRefocus, mapSetLocalPrefs } from '@features/map/model/actions.js';
 import { showIn3d } from '@features/map/showIn3d.js';
+import { PremiumGem } from '@features/premium/components/PremiumGem.js';
+import { useBecomePremium } from '@features/premium/hooks/useBecomePremium.js';
+import { usePremiumMessages } from '@features/premium/translations/usePremiumMessages.js';
 import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import { trackOnCommit } from '@shared/trackOnCommit.js';
+import clsx from 'clsx';
 import { type PointerEvent, type ReactElement, useEffect, useRef } from 'react';
 import {
   Button,
@@ -24,7 +28,12 @@ import {
   Form,
   ToggleButton,
 } from 'react-bootstrap';
-import { FaGlobeEurope, FaLocationArrow, FaMountain } from 'react-icons/fa';
+import {
+  FaGem,
+  FaGlobeEurope,
+  FaLocationArrow,
+  FaMountain,
+} from 'react-icons/fa';
 import { GoArrowDownRight } from 'react-icons/go';
 import { MdHeight } from 'react-icons/md';
 import { useDispatch } from 'react-redux';
@@ -99,12 +108,21 @@ export function MapViewButton(): ReactElement {
       state.map.countries.includes('sk'),
   );
 
+  // undefined when the user is already premium
+  const becomePremium = useBecomePremium();
+
+  const prm = usePremiumMessages();
+
   const compassDrag = useCompassDrag();
 
   const nf = useNumberFormat({
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
+
+  // The relief is free down to a zoom only, which its look doesn't tell.
+  const offersPremium =
+    becomePremium !== undefined && pitch !== 0 && model !== 'none';
 
   return (
     <Dropdown as={ButtonGroup} drop="up-centered" autoClose="outside">
@@ -154,6 +172,7 @@ export function MapViewButton(): ReactElement {
               }
             }}
             {...props}
+            className={clsx(offersPremium && 'pe-1 border-end-0 fm-btn-joined')}
           >
             {/* Its needle points where north is, lying back as the map is
                 tilted, frame by frame (`compassRef`). */}
@@ -168,6 +187,31 @@ export function MapViewButton(): ReactElement {
           </Button>
         )}
       </LongPressTooltip>
+
+      {offersPremium && (
+        <LongPressTooltip
+          label={
+            <>
+              {prm?.detailedTerrain3d} {prm?.clickToActivate}
+            </>
+          }
+        >
+          {({ props }) => (
+            <Button
+              variant="secondary"
+              onClick={(e) => {
+                trackMatomo(['trackEvent', 'Premium', 'open', 'terrain3d']);
+
+                becomePremium(e);
+              }}
+              {...props}
+              className="fm-btn-joined border-start-0 ps-1"
+            >
+              <FaGem className="text-warning" />
+            </Button>
+          )}
+        </LongPressTooltip>
+      )}
 
       <Dropdown.Toggle split variant="secondary" />
 
@@ -199,6 +243,8 @@ export function MapViewButton(): ReactElement {
               <FaMountain />
 
               <Text k="mapLayers.terrain3dModel" />
+
+              {becomePremium && <PremiumGem hint={prm?.detailedTerrain3d} />}
             </div>
 
             <ButtonGroup size="sm" className="d-flex">

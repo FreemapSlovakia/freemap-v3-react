@@ -24,6 +24,12 @@ export type PremiumMessages = {
   higherPrecisionElevation: string;
   /** Why the finer quality tiers of a render are premium's. */
   higherDetail: string;
+  /** What the gem by the 3D terrain offers. */
+  detailedTerrain3d: string;
+  /** What the gem on a map offers at its premium zooms. */
+  higherResolutionTiles: string;
+  /** Written across the map tiles drawn without premium's detail. */
+  moreDetailOnly: string;
   alreadyPremium: string;
   alreadySubscribed: string;
   premiumUser: string;

@@ -32,10 +32,17 @@ export function currentBrowserShading(key: string): Shading | undefined {
   return shadings.get(key);
 }
 
-/** A tile's elevation as loaded, and the border it was fetched with. */
-export type ElevationEntry = { tile: ElevationTile; border: number };
+/**
+ * A tile's elevation as loaded, and the border it was fetched with; `text`,
+ * with its haze, is drawn over the shaded tile (`lockedMarks`).
+ */
+export type ElevationEntry = {
+  tile: ElevationTile;
+  border: number;
+  text?: string | undefined;
+};
 
-/** A tile's elevation, or none for one answered otherwise (a placeholder). */
+/** A tile's elevation, or none for one answered otherwise (a failure). */
 export type DrawnTile = ElevationEntry | { tile: null };
 
 // The decoded elevation kept, by bytes, as a tile takes ~0.27 MB with the usual

@@ -124,15 +124,12 @@ export type ShadingProgram = {
   elevLocation: WebGLUniformLocation | null;
 };
 
-/** The shading program and its uniform buffer, in the map's context. */
-export function createShadingProgram(
-  gl: WebGL2RenderingContext,
-): ShadingProgram {
+function link(gl: WebGL2RenderingContext, fragmentShader: string) {
   const program = gl.createProgram();
 
   const shaders = [
     compile(gl, gl.VERTEX_SHADER, SHADING_VERTEX_SHADER),
-    compile(gl, gl.FRAGMENT_SHADER, SHADING_FRAGMENT_SHADER),
+    compile(gl, gl.FRAGMENT_SHADER, fragmentShader),
   ];
 
   for (const shader of shaders) {
@@ -148,6 +145,15 @@ export function createShadingProgram(
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     throw new Error(`Shader link failed: ${gl.getProgramInfoLog(program)}`);
   }
+
+  return program;
+}
+
+/** The shading program and its uniform buffer, in the map's context. */
+export function createShadingProgram(
+  gl: WebGL2RenderingContext,
+): ShadingProgram {
+  const program = link(gl, SHADING_FRAGMENT_SHADER);
 
   const blockIndex = gl.getUniformBlockIndex(program, 'Shading');
 
@@ -183,6 +189,61 @@ export function createShadingProgram(
     outSizeLocation,
     elevLocation: gl.getUniformLocation(program, 'elev'),
   };
+}
+
+const IMAGE_FRAGMENT_SHADER = `#version 300 es
+precision highp float;
+
+uniform sampler2D image;
+
+out vec4 fragColor;
+
+void main() {
+  fragColor = texelFetch(image, ivec2(gl_FragCoord.xy), 0);
+}
+`;
+
+/** Draws an image as large as the framebuffer over what it holds. */
+export function createImageProgram(gl: WebGL2RenderingContext): WebGLProgram {
+  return link(gl, IMAGE_FRAGMENT_SHADER);
+}
+
+/** `canvas` as a texture `createImageProgram` draws, bound to unit 0. */
+export function createImageTexture(
+  gl: WebGL2RenderingContext,
+  canvas: OffscreenCanvas,
+): WebGLTexture {
+  gl.activeTexture(gl.TEXTURE0);
+
+  // Unfiltered, as `texelFetch` reads it.
+  const texture = createElevationTexture(gl);
+
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+
+  return texture;
+}
+
+/** Draws the texture bound to unit 0 over the shaded tile in the framebuffer. */
+export function drawImage(
+  gl: WebGL2RenderingContext,
+  program: WebGLProgram,
+): void {
+  // biome-ignore lint/correctness/useHookAtTopLevel: WebGL, not a React hook
+  gl.useProgram(program);
+
+  gl.enable(gl.BLEND);
+
+  gl.blendEquation(gl.FUNC_ADD);
+
+  // Premultiplied, as the shading is.
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  gl.disable(gl.BLEND);
 }
 
 /** A texture for elevation, filled by `uploadElevation`. */

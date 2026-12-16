@@ -80,6 +80,11 @@ const fr: DeepPartialWithRequiredObjects<PremiumMessages> = {
   higherPrecisionElevation:
     'Des données d’altitude plus précises sont disponibles avec l’accès premium.',
   higherDetail: 'Un rendu plus fin est disponible avec l’accès premium.',
+  detailedTerrain3d:
+    'Un relief 3D plus détaillé est disponible uniquement avec l’accès premium.',
+  higherResolutionTiles:
+    'Les tuiles de carte en plus haute résolution sont disponibles uniquement avec l’accès premium.',
+  moreDetailOnly: 'Plus de détails uniquement avec l’accès premium.',
   alreadyPremium: 'Vous avez déjà l’accès premium.',
   alreadySubscribed: 'Vous avez déjà un abonnement actif.',
   premiumUser: 'Utilisateur avec accès premium',

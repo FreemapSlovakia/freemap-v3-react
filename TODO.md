@@ -296,6 +296,11 @@ licensing mean safe premium = our own compute/infra or power-user limits; avoid
 third-party data (license risk — see Strava) and community content (CC-BY-SA
 can't be made exclusive + optics). Keep the free/open core intact.
 
+- [ ] **Show what premium improves** in the premium modal: before/after pictures
+      of one view in free and in premium quality, compared by a slider — 3D
+      terrain, aerial imagery, parametric and detailed shading, the panorama,
+      the viewshed, the 3D model for printing, the elevation profile.
+
 ## Drawing (`src/features/drawing/`, see [`doc/drawing-export-mapping.md`](./doc/drawing-export-mapping.md))
 
 Bugs and feature requests are issues under `area: drawing`.

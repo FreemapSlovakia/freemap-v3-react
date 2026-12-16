@@ -62,13 +62,16 @@ describe('drawnLayers', () => {
       },
     };
 
-    const layers = drawnLayers(
-      [{ key: 'S', type: 'S', setup: {} }],
-      { S: { origin: 'custom', def } } as unknown as Parameters<
-        typeof drawnLayers
-      >[1],
-      options,
-    );
+    const draw = (premium: boolean, tiltedZoom?: number) =>
+      drawnLayers(
+        [{ key: 'S', type: 'S', setup: {} }],
+        { S: { origin: 'custom', def } } as unknown as Parameters<
+          typeof drawnLayers
+        >[1],
+        { ...options, premium, tiltedZoom },
+      );
+
+    const layers = draw(false);
 
     expect(layers.map((l) => l.id)).toEqual(['S', 'S/detail']);
 
@@ -79,6 +82,21 @@ describe('drawnLayers', () => {
     );
 
     expect(layers[1]).toMatchObject({ maxzoom: 20 });
+
+    // Without premium its premium zooms are the free ones enlarged.
+    expect(layers[1]?.kind === 'raster' && layers[1].tiles[0]).toMatch(
+      /&pz=20&pl=1&pt=[^&]*&pm=1$/,
+    );
+
+    const tilted = draw(false, 19)[1];
+
+    expect(tilted).toMatchObject({ maxzoom: 19, locked: undefined });
+
+    expect(tilted?.kind === 'raster' && tilted.tiles[0]).not.toMatch(/&pz=/);
+
+    expect(
+      draw(true).every((l) => l.kind === 'raster' && !/&pl=/.test(l.tiles[0]!)),
+    ).toBe(true);
 
     expect(layers[1]?.kind === 'raster' && layers[1].tiles[0]).toMatch(
       /^fmtile:\/\/\{z\}\/\{x\}\/\{y\}\?t=https%3A%2F%2Fortho.+&s=none/,
@@ -155,20 +173,20 @@ describe('drawnLayers', () => {
   });
 
   describe('premium zooms', () => {
-    const premiumDef = (url: string) => ({
+    const premiumDef = (url: string, layer = 'base') => ({
       type: 'O',
-      layer: 'base',
+      layer,
       technology: 'tile',
       url,
       maxNativeZoom: 20,
       premiumFromZoom: 19,
     });
 
-    const draw = (url: string, extra: Partial<RasterOptions>) =>
+    const draw = (url: string, extra: Partial<RasterOptions>, layer?: string) =>
       drawnLayers(
         [{ key: 'O', type: 'O', setup: {} }],
         {
-          O: { origin: 'custom', def: premiumDef(url) },
+          O: { origin: 'custom', def: premiumDef(url, layer) },
         } as unknown as Parameters<typeof drawnLayers>[1],
         { ...options, ...extra },
       )[0];
@@ -178,7 +196,7 @@ describe('drawnLayers', () => {
         layer?.kind === 'raster' ? layer.tiles[0]?.split('?')[1] : '',
       );
 
-    it('are placeholders but for the teaser without premium', () => {
+    it('are marked but for the teaser without premium', () => {
       const layer = draw('https://ortofoto.tiles.freemap.sk/{z}/{x}/{y}', {
         premiumOnlyText: 'Premium only',
       });
@@ -188,6 +206,38 @@ describe('drawnLayers', () => {
       expect(Object.fromEntries(params(layer))).toMatchObject({
         pz: '19',
         pt: 'Premium only',
+      });
+    });
+
+    it('are unmarked in an overlay', () => {
+      const layer = draw(
+        'https://outdoor.tiles.freemap.sk/{z}/{x}/{y}',
+        { premiumOnlyText: 'Premium only' },
+        'overlay',
+      );
+
+      expect(layer).not.toHaveProperty('locked');
+
+      expect(params(layer).get('pl')).toBe('1');
+
+      expect(params(layer).has('pt')).toBe(false);
+    });
+
+    it('are the deepest free tiles enlarged on a tilted map near them', () => {
+      const url = 'https://ortofoto.tiles.freemap.sk/{z}/{x}/{y}';
+
+      const near = draw(url, { tiltedZoom: 17 });
+
+      expect(near).toMatchObject({ maxzoom: 18 });
+
+      expect(near).not.toHaveProperty('locked');
+
+      expect(params(near).has('pz')).toBe(false);
+
+      expect(draw(url, { tiltedZoom: 16 })).toMatchObject({ maxzoom: 20 });
+
+      expect(draw(url, { tiltedZoom: 17, premium: true })).toMatchObject({
+        maxzoom: 20,
       });
     });
 

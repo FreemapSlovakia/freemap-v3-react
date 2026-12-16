@@ -4,7 +4,10 @@ import {
 } from '@features/parameterizedShading/model/Shading.js';
 import {
   createElevationTexture,
+  createImageProgram,
+  createImageTexture,
   createShadingProgram,
+  drawImage,
   drawShading,
   type ShadingProgram,
   type TileCoords,
@@ -21,6 +24,7 @@ import { markShadingUnsupported } from '@features/parameterizedShading/renderer/
 import type { ElevationTile } from '@shared/elevationTile.js';
 import { lruSet, lruTrim } from '@shared/lru.js';
 import type { CustomLayerInterface, Map as RawMap, Tile } from 'maplibre-gl';
+import { lockedMarks } from './lockedTile.js';
 
 type Due = {
   texture: NonNullable<Tile['texture']>;
@@ -32,12 +36,17 @@ type Due = {
 // decoded tile they hold.
 const ELEVATION_TEXTURES = 64;
 
+/** The side of the blank tiles shaded, which the marks are drawn for. */
+const TILE_PX = 256;
+
 type Gl = {
   gl: WebGL2RenderingContext;
   program: ShadingProgram;
   fbo: WebGLFramebuffer;
   vao: WebGLVertexArrayObject;
   elevation: Map<ElevationTile, WebGLTexture>;
+  imageProgram: WebGLProgram;
+  marks?: { text: string; texture: WebGLTexture };
 };
 
 /**
@@ -86,6 +95,7 @@ class ShadingLayer implements CustomLayerInterface {
         fbo: gl.createFramebuffer(),
         vao: gl.createVertexArray(),
         elevation: new Map(),
+        imageProgram: createImageProgram(gl),
       };
     } catch (err) {
       console.error(err);
@@ -110,6 +120,11 @@ class ShadingLayer implements CustomLayerInterface {
       s.gl.deleteFramebuffer(s.fbo);
       s.gl.deleteVertexArray(s.vao);
       s.gl.deleteProgram(s.program.program);
+      s.gl.deleteProgram(s.imageProgram);
+
+      if (s.marks) {
+        s.gl.deleteTexture(s.marks.texture);
+      }
     }
 
     this.glState = undefined;
@@ -181,7 +196,7 @@ class ShadingLayer implements CustomLayerInterface {
         continue;
       }
 
-      // A placeholder: nothing to shade.
+      // A failed tile: nothing to shade.
       if (!entry.tile) {
         continue;
       }
@@ -254,6 +269,12 @@ class ShadingLayer implements CustomLayerInterface {
         texture.size[0],
       );
 
+      if (entry.text !== undefined && texture.size[0] === TILE_PX) {
+        this.bindMarks(s, entry.text);
+
+        drawImage(gl, s.imageProgram);
+      }
+
       if (texture.useMipmap) {
         gl.bindTexture(gl.TEXTURE_2D, texture.texture);
 
@@ -276,6 +297,30 @@ class ShadingLayer implements CustomLayerInterface {
     lruTrim(s.elevation, Math.max(ELEVATION_TEXTURES, due.length), (texture) =>
       gl.deleteTexture(texture),
     );
+  }
+
+  private bindMarks(s: Gl, text: string) {
+    const { gl } = s;
+
+    const last = s.marks;
+
+    // The same for every tile of the layer, until the language changes.
+    if (last?.text === text) {
+      gl.activeTexture(gl.TEXTURE0);
+
+      gl.bindTexture(gl.TEXTURE_2D, last.texture);
+
+      return;
+    }
+
+    if (last) {
+      gl.deleteTexture(last.texture);
+    }
+
+    s.marks = {
+      text,
+      texture: createImageTexture(gl, lockedMarks(text, TILE_PX)),
+    };
   }
 
   private bindElevation({ gl, elevation }: Gl, tile: ElevationTile) {

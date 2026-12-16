@@ -87,8 +87,12 @@ export function elevationBorder(shading: Shading, z: number, y: number) {
     ...shading.components.map((c) => componentRadius(c, z, y)),
   );
 
-  return BORDERS.find((b) => b >= radius) ?? MAX_RADIUS_PX;
+  return roundBorder(radius);
 }
+
+/** A border rounded up to `BORDERS`. */
+export const roundBorder = (border: number) =>
+  BORDERS.find((b) => b >= border) ?? MAX_RADIUS_PX;
 
 export const ColorSchema = z.tuple([
   z.number(),

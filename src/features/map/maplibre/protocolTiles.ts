@@ -36,13 +36,17 @@ export type ProtocolTileOptions = {
   overzoom?: number;
   /**
    * From this URL zoom up: with `token`, the premium account's sent
-   * (`setPremiumTileToken`); with `placeholder`, all but the teaser quarter
-   * drawn as that text.
+   * (`setPremiumTileToken`); with `locked`, all but the teaser quarter
+   * drawn as the deepest free tile's part, marked by that text if any
+   * (`lockedTile`).
    */
   premium?: {
     fromZoom: number;
     token?: boolean;
-    placeholder?: { text: string; opaque?: boolean };
+    locked?: {
+      text?: string | undefined;
+      masked?: boolean;
+    };
   };
 };
 
@@ -124,11 +128,15 @@ export function protocolTiles(
         params.set('pk', '1');
       }
 
-      if (premium.placeholder) {
-        params.set('pt', premium.placeholder.text);
+      if (premium.locked) {
+        params.set('pl', '1');
 
-        if (premium.placeholder.opaque) {
-          params.set('pd', '1');
+        if (premium.locked.text !== undefined) {
+          params.set('pt', premium.locked.text);
+        }
+
+        if (premium.locked.masked) {
+          params.set('pm', '1');
         }
       }
     }

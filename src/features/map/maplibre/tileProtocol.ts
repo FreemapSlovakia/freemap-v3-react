@@ -1,5 +1,6 @@
 import { fetchOrNetworkError } from '@app/httpRequest.js';
 import { noteBlankTile } from '@features/parameterizedShading/renderer/shadingStore.js';
+import { abortable } from '@shared/abortable.js';
 import { isAbortError } from '@shared/isAbortError.js';
 import { lruSet, lruTrim } from '@shared/lru.js';
 import {
@@ -19,7 +20,7 @@ import {
 } from '@shared/tileUrl.js';
 import { requestWms } from '@shared/wms.js';
 import { addProtocol, setMaxParallelImageRequests } from 'maplibre-gl';
-import { premiumPlaceholder } from './premiumPlaceholder.js';
+import { isTeaserTile, lockedTile } from './lockedTile.js';
 import { TILE_PROTOCOL } from './protocolTiles.js';
 import { noteTileOutcome } from './tileOutcomes.js';
 
@@ -185,6 +186,73 @@ async function enlargedAncestor(
   throw failure;
 }
 
+/**
+ * Premium tile `coords` as its part of the free tile at `freeZoom`; for a map
+ * shaded in the browser, of its elevation. A dropped tile stops waiting at once,
+ * giving its request slot back; the free tile, shared, loads on.
+ */
+async function loadLockedTile(
+  template: string,
+  coords: { z: number; x: number; y: number },
+  freeZoom: number,
+  text: string | undefined,
+  masked: boolean,
+  shadingKey: string | null,
+  options: FetchOptions,
+): Promise<{ data: ImageBitmap; headers: Headers }> {
+  const up = coords.z - freeZoom;
+
+  const url = buildTileUrl(template, coords.x >> up, coords.y >> up, freeZoom);
+
+  if (shadingKey) {
+    const { loadBrowserShadingTile } = await import(
+      '@features/parameterizedShading/renderer/browserShadingTiles.js'
+    );
+
+    return loadBrowserShadingTile(
+      shadingKey,
+      url,
+      coords,
+      options.signal,
+      async (url) => {
+        const { data, headers } = await abortable(
+          fetchAncestor(url, options),
+          options.signal,
+        );
+
+        // A copy, as decoding takes the buffer away.
+        return { data: data.slice(0), headers };
+      },
+      { up, text },
+    );
+  }
+
+  const { data, headers } = await abortable(
+    fetchAncestor(url, options),
+    options.signal,
+  );
+
+  const image = await createImageBitmap(new Blob([data]));
+
+  try {
+    const parts = 2 ** up;
+
+    const tile = lockedTile(
+      image,
+      { x: coords.x % parts, y: coords.y % parts, parts },
+      text,
+      masked,
+    );
+
+    // As `enlargedAncestor`'s.
+    setTimeout(() => tile.close(), 1000);
+
+    return { data: tile, headers };
+  } finally {
+    image.close();
+  }
+}
+
 addProtocol(TILE_PROTOCOL, answerTile);
 
 // A tile holds one of these through its fetch and its decode, even from the
@@ -211,8 +279,6 @@ async function answerTile(
   const tag = params.get('k');
 
   const premiumZoom = params.has('pz') && Number(z) >= Number(params.get('pz'));
-
-  const placeholderText = params.get('pt');
 
   const fetchOptions: FetchOptions = {
     signal: abortController.signal,
@@ -261,51 +327,53 @@ async function answerTile(
 
   const coords = { z: Number(z), x: Number(x), y: Number(y) };
 
-  // The server passes the web app this quarter without a token.
-  if (
-    premiumZoom &&
-    placeholderText !== null &&
-    (coords.x + coords.y * 2) % 4
-  ) {
-    if (shadingKey) {
-      noteBlankTile(shadingKey, coords);
-    }
-
-    return {
-      data: await premiumPlaceholder(placeholderText, params.has('pd')),
-    };
-  }
-
   const attribution = params.get('a');
 
   const key = `${attribution}/${z}/${x}/${y}`;
 
   let tile: { data: ArrayBuffer | ImageBitmap; headers: Headers };
 
+  const locked =
+    premiumZoom && params.has('pl') && !isTeaserTile(coords.x, coords.y);
+
+  const freeZoom = Number(params.get('pz')) - 1;
+
   try {
-    tile = shadingKey
-      ? await (
-          await import(
-            '@features/parameterizedShading/renderer/browserShadingTiles.js'
+    if (locked) {
+      tile = await loadLockedTile(
+        params.get('t') ?? '',
+        coords,
+        freeZoom,
+        params.get('pt') ?? undefined,
+        params.has('pm'),
+        shadingKey,
+        fetchOptions,
+      );
+    } else {
+      tile = shadingKey
+        ? await (
+            await import(
+              '@features/parameterizedShading/renderer/browserShadingTiles.js'
+            )
+          ).loadBrowserShadingTile(
+            shadingKey,
+            fill(params.get('t') ?? ''),
+            coords,
+            abortController.signal,
+            (url) => fetchTile(url, fetchOptions),
           )
-        ).loadBrowserShadingTile(
-          shadingKey,
-          fill(params.get('t') ?? ''),
-          coords,
-          abortController.signal,
-          (url) => fetchTile(url, fetchOptions),
-        )
-      : await fetchMaybeProxied(fill(params.get('t') ?? '')).catch((err) =>
-          params.has('o') && !isAbortError(err)
-            ? enlargedAncestor(
-                params.get('t') ?? '',
-                coords,
-                Number(params.get('o')),
-                fetchOptions,
-                err,
-              )
-            : Promise.reject(err),
-        );
+        : await fetchMaybeProxied(fill(params.get('t') ?? '')).catch((err) =>
+            params.has('o') && !isAbortError(err)
+              ? enlargedAncestor(
+                  params.get('t') ?? '',
+                  coords,
+                  Number(params.get('o')),
+                  fetchOptions,
+                  err,
+                )
+              : Promise.reject(err),
+          );
+    }
   } catch (err) {
     // Drawn as nothing, so crediting nothing; else the layer's credit would
     // stay unknown while in view.
@@ -326,22 +394,30 @@ async function answerTile(
 
     // The layer under it was skipped for this tile, so it has to come from
     // there, or a hole is left.
-    if (
-      fallback &&
-      cover === 'full' &&
-      Number(z) <= Number(params.get('fz')) &&
-      !isAbortError(err)
-    ) {
-      return {
-        // The layer under's own host: the detail's token isn't its to send.
-        // TODO a gated layer under a detail gets no token here.
-        data: (
-          await fetchTile(fill(fallback), {
-            ...fetchOptions,
-            authorization: undefined,
-          })
-        ).data,
-      };
+    if (fallback && cover === 'full' && !isAbortError(err)) {
+      const deepest = Number(params.get('fz'));
+
+      // The layer under's own host: the detail's token isn't its to send.
+      // TODO a gated layer under a detail gets no token here.
+      const options = { ...fetchOptions, authorization: undefined };
+
+      if (locked) {
+        const { data } = await loadLockedTile(
+          fallback,
+          coords,
+          Math.min(freeZoom, deepest),
+          params.get('pt') ?? undefined,
+          false,
+          null,
+          options,
+        );
+
+        return { data };
+      }
+
+      if (coords.z <= deepest) {
+        return { data: (await fetchTile(fill(fallback), options)).data };
+      }
     }
 
     throw err;
