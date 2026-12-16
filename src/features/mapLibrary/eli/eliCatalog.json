@@ -170,26 +170,6 @@
       }
     },
     {
-      "type": "09R52",
-      "layer": "overlay",
-      "name": "GeoSphere historical geological map 1:500 000 (Vetters)",
-      "countries": ["at"],
-      "bbox": [9.1, 45.5, 17.9, 49.5],
-      "category": "historicmap",
-      "technology": "wms",
-      "body": {
-        "url": "https://gis.geosphere.at/images/services/geologie/karte_historisch_500_vetters/ImageServer/WMSServer",
-        "layers": ["karte_historisch_500_vetters"],
-        "attribution": [
-          {
-            "type": "map",
-            "name": "© GeoSphere Austria",
-            "url": "https://www.geosphere.at/"
-          }
-        ]
-      }
-    },
-    {
       "type": "0AJT2",
       "layer": "overlay",
       "name": "swisstopo slope classes over 30 degrees",
@@ -1358,28 +1338,6 @@
       }
     },
     {
-      "type": "1JYTU",
-      "layer": "overlay",
-      "name": "ISPRA geological map 1:25 000 (CARG)",
-      "countries": ["it"],
-      "bbox": [6.6, 35.5, 18.6, 47.1],
-      "category": "other",
-      "technology": "wms",
-      "body": {
-        "url": "https://sgi2.isprambiente.it/arcgis/services/servizi/Geologia25k/MapServer/WMSServer",
-        "layers": ["3", "1", "2", "0"],
-        "minZoom": 9,
-        "proxy": true,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "© ISPRA – Servizio Geologico d'Italia (CC BY 4.0)",
-            "url": "https://www.isprambiente.gov.it/"
-          }
-        ]
-      }
-    },
-    {
       "type": "1KI1X",
       "layer": "base",
       "name": "NOAA NGS Gulf Coast Imagery, West (2023)",
@@ -1810,7 +1768,11 @@
       "layer": "base",
       "name": "Ontario Orthophotography Mosaic 2018-2022 (CIR)",
       "countries": ["ca"],
-      "bbox": [-90.329, 41.5754, -74.1928, 50.5743],
+      "bbox": [-90.001, 41.587, -74.2871, 50.2542],
+      "bboxes": [
+        [-90.001, 41.587, -74.2871, 50.2542],
+        [-95.1681, 48.5073, -91.2844, 50.1442]
+      ],
       "category": "photo",
       "technology": "wms",
       "body": {
@@ -4522,26 +4484,6 @@
             "type": "map",
             "name": "Manatee County GIS",
             "url": "https://www.mymanatee.org/departments/information_technology_services/geographic_information_systems"
-          }
-        ]
-      }
-    },
-    {
-      "type": "4PB5S",
-      "layer": "base",
-      "name": "Official Serbia OSM (cyr)",
-      "countries": ["rs"],
-      "bbox": [18.8088, 41.8477, 23.0163, 46.1999],
-      "category": "osmbasedmap",
-      "body": {
-        "url": "https://tiles.openstreetmap.rs/cir/{z}/{x}/{y}.png",
-        "minZoom": 8,
-        "maxNativeZoom": 20,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "openstreetmap.rs",
-            "url": "https://openstreetmap.rs/o-mapi/"
           }
         ]
       }
@@ -7279,7 +7221,11 @@
       "layer": "base",
       "name": "Ontario Orthophotography Mosaic 2018-2022 (RGB)",
       "countries": ["ca"],
-      "bbox": [-90.329, 41.5754, -74.1928, 50.5743],
+      "bbox": [-90.001, 41.587, -74.2871, 50.2542],
+      "bboxes": [
+        [-90.001, 41.587, -74.2871, 50.2542],
+        [-95.1681, 48.5073, -91.2844, 50.1442]
+      ],
       "category": "photo",
       "technology": "wms",
       "body": {
@@ -8562,6 +8508,7 @@
       "body": {
         "url": "https://gismaps.kingcounty.gov/arcgis/rest/services/BaseMaps/KingCo_Aerial_2023/MapServer/WMTS/tile/1.0.0/BaseMaps_KingCo_Aerial_2023/default/default028mm/{z}/{y}/{x}",
         "maxNativeZoom": 20,
+        "cors": false,
         "scaleWithDpi": true,
         "attribution": [
           {
@@ -9028,26 +8975,6 @@
             "type": "map",
             "name": "© Freie und Hansestadt Hamburg, Behörde für Umwelt und Energie, dl-de/by-2-0",
             "url": "https://www.geoportal-hamburg.de/"
-          }
-        ]
-      }
-    },
-    {
-      "type": "9U2ML",
-      "layer": "base",
-      "name": "Official Serbia OSM (lat)",
-      "countries": ["rs"],
-      "bbox": [18.8088, 41.8477, 23.0163, 46.1999],
-      "category": "osmbasedmap",
-      "body": {
-        "url": "https://tiles.openstreetmap.rs/lat/{z}/{x}/{y}.png",
-        "minZoom": 8,
-        "maxNativeZoom": 20,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "openstreetmap.rs",
-            "url": "https://openstreetmap.rs/o-mapi/"
           }
         ]
       }
@@ -11048,6 +10975,7 @@
       "body": {
         "url": "https://gismaps.kingcounty.gov/arcgis/rest/services/BaseMaps/KingCo_Aerial_2025/MapServer/WMTS/tile/1.0.0/BaseMaps_KingCo_Aerial_2025/default/default028mm/{z}/{y}/{x}",
         "maxNativeZoom": 20,
+        "cors": false,
         "scaleWithDpi": true,
         "attribution": [
           {
@@ -12444,28 +12372,6 @@
             "type": "map",
             "name": "© Federal Office for the Environment FOEN",
             "url": "https://www.geo.admin.ch"
-          }
-        ]
-      }
-    },
-    {
-      "type": "DVXWC",
-      "layer": "overlay",
-      "name": "GeoSphere historical geological map 1:75 000",
-      "countries": ["at"],
-      "bbox": [8.5, 42, 20, 50.5],
-      "category": "historicmap",
-      "technology": "wms",
-      "body": {
-        "url": "https://gis.geosphere.at/images/services/geologie/karte_historisch_75/ImageServer/WMSServer",
-        "layers": ["karte_historisch_75"],
-        "minZoom": 6,
-        "maxNativeZoom": 19,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "© GeoSphere Austria",
-            "url": "https://www.geosphere.at/"
           }
         ]
       }
@@ -16815,7 +16721,7 @@
       "layer": "base",
       "name": "Ontario Orthophotography Mosaic 2023-2027 (RGB)",
       "countries": ["ca"],
-      "bbox": [-83.3074, 41.5754, -74.1928, 46.5834],
+      "bbox": [-83.2369, 41.587, -74.2871, 46.3104],
       "category": "photo",
       "technology": "wms",
       "body": {
@@ -18416,28 +18322,6 @@
       }
     },
     {
-      "type": "KZNUJ",
-      "layer": "overlay",
-      "name": "GeoSphere geological map 1:50 000",
-      "countries": ["at"],
-      "bbox": [9.53, 46.37, 17.16, 49.0201],
-      "category": "map",
-      "technology": "wms",
-      "body": {
-        "url": "https://gis.geosphere.at/images/services/geologie/karte_50/ImageServer/WMSServer",
-        "layers": ["karte_50"],
-        "minZoom": 7,
-        "maxNativeZoom": 17,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "© GeoSphere Austria",
-            "url": "https://www.geosphere.at/"
-          }
-        ]
-      }
-    },
-    {
       "type": "L19OW",
       "layer": "base",
       "name": "Miami County Orthoimagery (2023)",
@@ -19733,31 +19617,6 @@
             "type": "map",
             "name": "© ČÚZK (CC BY 4.0)",
             "url": "https://www.cuzk.gov.cz/"
-          }
-        ]
-      }
-    },
-    {
-      "type": "MIHW6",
-      "layer": "base",
-      "name": "GST Cadastral Parcels Map INSPIRE",
-      "countries": ["dk"],
-      "bbox": [8.0185, 54.4681, 12.9793, 57.8229],
-      "bboxes": [
-        [8.0185, 54.4681, 12.9793, 57.8229],
-        [14.6317, 54.9757, 15.31, 55.364]
-      ],
-      "category": "other",
-      "technology": "wms",
-      "body": {
-        "url": "https://api.dataforsyningen.dk/wms/cp_inspire",
-        "layers": ["CP.CadastralParcel"],
-        "maxNativeZoom": 19,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "(CC BY 4.0) Geodatastyrelsen",
-            "url": "https://dataforsyningen.dk/data/2185"
           }
         ]
       }
@@ -22957,6 +22816,7 @@
       "body": {
         "url": "https://gismaps.kingcounty.gov/arcgis/rest/services/BaseMaps/KingCo_Aerial_2021/MapServer/WMTS/tile/1.0.0/BaseMaps_KingCo_Aerial_2021/default/default028mm/{z}/{y}/{x}",
         "maxNativeZoom": 20,
+        "cors": false,
         "scaleWithDpi": true,
         "attribution": [
           {
@@ -22977,6 +22837,7 @@
       "body": {
         "url": "https://gismaps.kingcounty.gov/arcgis/rest/services/BaseMaps/KingCo_Aerial_2019/MapServer/WMTS/tile/1.0.0/BaseMaps_KingCo_Aerial_2019/default/default028mm/{z}/{y}/{x}",
         "maxNativeZoom": 20,
+        "cors": false,
         "scaleWithDpi": true,
         "attribution": [
           {
@@ -23253,7 +23114,7 @@
       "layer": "base",
       "name": "Oregon DOGAMI Lidar",
       "countries": ["us"],
-      "bbox": [-124.6196, 41.7794, -116.4547, 47.3869],
+      "bbox": [-124.7152, 41.9977, -116.4804, 46.5036],
       "category": "elevation",
       "technology": "wms",
       "body": {
@@ -24680,28 +24541,6 @@
             "type": "map",
             "name": "© Agentschap Natuur en Bos",
             "url": "https://www.natuurenbos.be/"
-          }
-        ]
-      }
-    },
-    {
-      "type": "SMKRZ",
-      "layer": "overlay",
-      "name": "GeoSphere GEOFAST provisional geological map 1:50 000",
-      "countries": ["at"],
-      "bbox": [9.53, 46.37, 17.16, 49.0201],
-      "category": "map",
-      "technology": "wms",
-      "body": {
-        "url": "https://gis.geosphere.at/images/services/geologie/karte_geofast_50/ImageServer/WMSServer",
-        "layers": ["karte_geofast_50"],
-        "minZoom": 6,
-        "maxNativeZoom": 19,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "© GeoSphere Austria",
-            "url": "https://www.geosphere.at/"
           }
         ]
       }
@@ -27257,7 +27096,6 @@
         "layers": ["0", "1", "2"],
         "minZoom": 14,
         "maxNativeZoom": 19,
-        "proxy": true,
         "attribution": [
           {
             "type": "map",

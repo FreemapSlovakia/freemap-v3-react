@@ -141,7 +141,7 @@ In an app that lets you add your own online map (XYZ tiles), enter one of these 
 - **No bulk downloading.** Without an agreement, do not prefetch tiles, download whole areas, or fetch them through your own server (proxy, cache). An offline map in an app may contain only the area the user chose.
 - **Larger projects.** If you develop an app or website that uses these tiles, or for commercial use or regular larger traffic, contact [freemap@freemap.sk](mailto:freemap@freemap.sk) in advance. Larger volumes may be charged.
 - **No guarantee.** Tile availability is not guaranteed.
-- Requests that do not follow these rules may receive a tile with a notice instead of the map.
+- **From 19 January 2027**, requests without identification receive a tile with a notice instead of the map. Requests that break the other rules may be limited or receive the notice too.
 
 ## Garmin Map <img alt="Garmin" src="../static/garmin-logo.svg" style="height:0.9em;vertical-align:baseline">
 

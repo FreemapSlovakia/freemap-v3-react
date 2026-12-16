@@ -139,7 +139,7 @@ In un'applicazione che consente di aggiungere una propria mappa online (tile XYZ
 - **Nessuno scaricamento massivo.** Senza un accordo non scarichi tile in anticipo né intere aree, e non li richieda tramite un proprio server (proxy, cache). Una mappa offline in un'applicazione può contenere solo l'area scelta dall'utente.
 - **Progetti più grandi.** Se sviluppa un'applicazione o un sito che usa questi tile, oppure per un uso commerciale o un traffico regolare più consistente, ci contatti in anticipo a [freemap@freemap.sk](mailto:freemap@freemap.sk). Volumi maggiori possono essere a pagamento.
 - **Nessuna garanzia.** La disponibilità dei tile non è garantita.
-- Le richieste che non rispettano queste regole possono ricevere, al posto della mappa, un tile con un avviso.
+- **Dal 19 gennaio 2027** le richieste senza identificazione ricevono, al posto della mappa, un tile con un avviso. Le richieste che violano le altre regole possono essere limitate o ricevere anch'esse l'avviso.
 
 ## Mappe Garmin <img alt="Garmin" src="../static/garmin-logo.svg" style="height:0.9em;vertical-align:baseline">
 
