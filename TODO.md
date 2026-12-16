@@ -686,6 +686,11 @@ weighed and set aside:
 
 ## Terrain shading (`terrain.tiles.freemap.sk`)
 
+- [ ] **Bound the unread elevation of browser shading.** `shadingStore.ts`
+      never evicts a tile the map hasn't read yet (`unread`), and only tiles in
+      view are read, so one that loads and leaves the view between two frames
+      stays (0.27–0.6 MB) until the layer goes. Long fast panning can so pass
+      `DRAWN_BYTES`. Evict the oldest unread ones past a cap.
 - [ ] **Keep shading exports off the interactive workers.** An offline export
       of `h` (freemap-v3-api `downloadMap`) renders every tile on the same
       per-CPU pool as on-screen shading, 8 at a time, so a large export slows
