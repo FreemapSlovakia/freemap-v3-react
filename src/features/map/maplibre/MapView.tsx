@@ -824,7 +824,7 @@ export default function MapView(): ReactElement {
         ? attachSteppedWheelZoom(loadedMap, () => ({
             step: zoomSnap,
             offset,
-            minZoom: loadedMap.getMinZoom(),
+            minZoom: loadedMap.getMinZoom(true),
             maxZoom: loadedMap.getMaxZoom(),
           }))
         : undefined,
@@ -933,14 +933,20 @@ export default function MapView(): ReactElement {
     // syncs. A pan keeps any zoom.
     const zoomed = Math.abs(newZoom - state.zoom) > EPSILON;
 
-    // Clamped as MapLibre clamps it, or an off-grid max zoom eases forever.
-    const snapped = Math.max(
-      Math.min(
-        snapGestureZoom(newZoom, state.zoom, effectiveZoomSnap(state)),
-        state.maxZoom,
-      ),
-      toStoreZoom(map.getMinZoom(), moveOffset),
-    );
+    // The least zoom the world fills the screen at, mostly off the grid.
+    const lowest = toStoreZoom(map.getMinZoom(true), moveOffset);
+
+    const step = effectiveZoomSnap(state);
+
+    // Clamped as MapLibre clamps it, or an off-grid limit eases forever. From
+    // the lowest zoom, only up to the step the store would round it to.
+    const snapped =
+      newZoom <= lowest + 1e-6
+        ? Math.max(newZoom, Math.min(snapZoom(newZoom, step, 0), state.maxZoom))
+        : Math.max(
+            Math.min(snapGestureZoom(newZoom, state.zoom, step), state.maxZoom),
+            lowest,
+          );
 
     if (zoomed && Math.abs(snapped - newZoom) > EPSILON) {
       map.easeTo({
