@@ -148,7 +148,7 @@ export function MapViewButton(): ReactElement {
             // North first, keeping the tilt; once north-up, flat; from there,
             // 3D. Not after a drag, whose release clicks.
             onClick={() => {
-              if (compassDrag.dragged()) {
+              if (compassDrag.takeDragged()) {
                 return;
               }
 
@@ -440,6 +440,13 @@ function useCompassDrag() {
       }
     },
 
-    dragged: () => draggedRef.current,
+    /** Whether this click is a drag's release; told once, as a key clicks too. */
+    takeDragged() {
+      const dragged = draggedRef.current;
+
+      draggedRef.current = false;
+
+      return dragged;
+    },
   };
 }
