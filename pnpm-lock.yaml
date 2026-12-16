@@ -29,6 +29,9 @@ importers:
       '@mapbox/tilebelt':
         specifier: ^2.0.3
         version: 2.0.3
+      '@maplibre/maplibre-gl-style-spec':
+        specifier: ^27.2.0
+        version: 27.2.0
       '@polar-sh/checkout':
         specifier: ^0.6.1
         version: 0.6.1(@stripe/react-stripe-js@5.6.1(@stripe/stripe-js@8.11.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@stripe/stripe-js@8.11.0)(react@19.3.1)

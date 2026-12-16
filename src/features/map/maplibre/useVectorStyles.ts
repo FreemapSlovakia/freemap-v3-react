@@ -12,7 +12,7 @@ function fetchStyle(url: string): Promise<StyleSpecification> {
         throw new Error(`style ${url}: HTTP ${res.status}`);
       }
 
-      return res.json().then((json: unknown) => {
+      return res.json().then(async (json: unknown) => {
         // A custom map's URL may name anything, a TileJSON say.
         if (
           typeof json !== 'object' ||
@@ -23,7 +23,13 @@ function fetchStyle(url: string): Promise<StyleSpecification> {
           throw new Error(`style ${url}: not a style`);
         }
 
-        return json as StyleSpecification;
+        // The validator is large, and only vector maps need it.
+        const { validParts } = await import(
+          /* webpackChunkName: "style-validator" */
+          './validParts.js'
+        );
+
+        return validParts(json as StyleSpecification);
       });
     });
 

@@ -50,6 +50,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
     "@mapbox/tilebelt": "^2.0.3",
+    "@maplibre/maplibre-gl-style-spec": "^27.2.0",
     "@polar-sh/checkout": "^0.6.1",
     "@popperjs/core": "^2.11.8",
     "@reduxjs/toolkit": "^2.16.0",
