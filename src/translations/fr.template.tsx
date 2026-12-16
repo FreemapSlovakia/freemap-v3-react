@@ -739,6 +739,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         Le serveur de la carte <b>{name}</b> ne répond pas.
       </>
     ),
+    noWebGl:
+      'Impossible d’afficher la carte, car WebGL2 n’est pas disponible dans ce navigateur. Activez l’accélération graphique (matérielle) dans les paramètres du navigateur ou mettez-le à jour, puis rechargez la page.',
     offlineMaps: 'Cartes hors ligne',
     browseCache: 'Mise en cache pendant la navigation',
     legacy: 'obsolète',

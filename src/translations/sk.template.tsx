@@ -760,6 +760,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         Server mapy <b>{name}</b> neodpovedá.
       </>
     ),
+    noWebGl:
+      'Mapu nie je možné zobraziť, pretože v tomto prehliadači nie je dostupné WebGL2. Zapnite v nastaveniach prehliadača grafickú (hardvérovú) akceleráciu alebo prehliadač aktualizujte a potom stránku načítajte znova.',
     offlineMaps: 'Offline mapy',
     browseCache: 'Ukladanie pri prehliadaní',
     legacy: 'zastaralá',

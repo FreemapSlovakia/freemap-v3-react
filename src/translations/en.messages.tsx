@@ -723,6 +723,8 @@ const messages: Messages = {
         No answer from the server of the map <b>{name}</b>.
       </>
     ),
+    noWebGl:
+      'The map can’t be displayed because WebGL2 is not available in this browser. Turn on graphics (hardware) acceleration in the browser’s settings, or update the browser, then reload the page.',
     offlineMaps: 'Offline maps',
     browseCache: 'Caching while browsing',
     legacy: 'legacy',

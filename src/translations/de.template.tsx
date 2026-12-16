@@ -743,6 +743,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         Der Server der Karte <b>{name}</b> antwortet nicht.
       </>
     ),
+    noWebGl:
+      'Die Karte kann nicht angezeigt werden, weil WebGL2 in diesem Browser nicht verfügbar ist. Aktivieren Sie in den Browsereinstellungen die Grafikbeschleunigung (Hardwarebeschleunigung) oder aktualisieren Sie den Browser und laden Sie die Seite dann neu.',
     offlineMaps: 'Offline-Karten',
     browseCache: 'Zwischenspeichern beim Stöbern',
     legacy: 'veraltet',

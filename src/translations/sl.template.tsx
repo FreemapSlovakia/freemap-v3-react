@@ -731,6 +731,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         Strežnik zemljevida <b>{name}</b> se ne odziva.
       </>
     ),
+    noWebGl:
+      'Zemljevida ni mogoče prikazati, ker WebGL2 v tem brskalniku ni na voljo. V nastavitvah brskalnika vklopite grafično (strojno) pospeševanje ali posodobite brskalnik, nato pa znova naložite stran.',
     offlineMaps: 'Zemljevidi brez povezave',
     browseCache: 'Shranjevanje med brskanjem',
     legacy: 'zastarela',

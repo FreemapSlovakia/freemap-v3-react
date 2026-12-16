@@ -724,6 +724,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         Serwer mapy <b>{name}</b> nie odpowiada.
       </>
     ),
+    noWebGl:
+      'Nie można wyświetlić mapy, ponieważ WebGL2 nie jest dostępne w tej przeglądarce. Należy włączyć akcelerację graficzną (sprzętową) w ustawieniach przeglądarki lub zaktualizować przeglądarkę, a następnie ponownie wczytać stronę.',
     offlineMaps: 'Mapy offline',
     browseCache: 'Zapisywanie podczas przeglądania',
     legacy: 'przestarzała',

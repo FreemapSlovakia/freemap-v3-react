@@ -452,6 +452,7 @@ export type Messages = {
     resetAppConfirm: string;
     loadWmsLayers: string;
     serverNotResponding: (props: { name: string }) => JSX.Element;
+    noWebGl: string;
     offlineMaps: string;
     browseCache: string;
     legacy: string;

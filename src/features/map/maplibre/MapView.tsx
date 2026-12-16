@@ -43,7 +43,11 @@ import {
   type MapStyleDataEvent,
   type ViewStateChangeEvent,
 } from '@vis.gl/react-maplibre';
-import type { MapSourceDataEvent, Map as RawMap } from 'maplibre-gl';
+import {
+  GPUInitializationError,
+  type MapSourceDataEvent,
+  type Map as RawMap,
+} from 'maplibre-gl';
 import {
   refreshPremiumTiles,
   usePremiumTileClick,
@@ -53,10 +57,12 @@ import { syncShadingLayers } from './shadingLayer.js';
 import { setPremiumTileToken, setTilesTilted } from './tileProtocol.js';
 import './glyphProtocol.js';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { useMessages } from '@features/l10n/l10nInjector.js';
 import { usePremiumMessages } from '@features/premium/translations/usePremiumMessages.js';
 import { getViewshedImageUrl } from '@features/viewshed/renderHolder.js';
 import { useRadarPool } from '@features/weatherRadar/radarPool.js';
 import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert } from 'react-bootstrap';
 import { useDispatch, useStore } from 'react-redux';
 import type { Store } from 'redux';
 import { type Bbox, setMapController } from '../mapController.js';
@@ -68,6 +74,7 @@ import { Overlays } from './overlays/Overlays.js';
 import { EASED } from './overlays/terrainRestyle.js';
 import { attachSteppedWheelZoom } from './steppedWheelZoom.js';
 import { useVectorStyles } from './useVectorStyles.js';
+import { useWmsFailureToast } from './useWmsFailureToast.js';
 import { drawnTileKeys, polygonsOverlap, tileKeysInView } from './viewTiles.js';
 import { snapGestureZoom, toMaplibreZoom, toStoreZoom } from './zoom.js';
 
@@ -362,6 +369,8 @@ export default function MapView(): ReactElement {
     ],
   );
 
+  useWmsFailureToast(layers, mapById);
+
   // As Leaflet did: no zooming out past where every drawn map is blank.
   // Clamped: MapLibre throws on a min zoom past the max (a custom map's may be).
   const minZoom = layers.length
@@ -539,7 +548,7 @@ export default function MapView(): ReactElement {
     }
   }, [lat, lon, zoom, bearing, pitch, offset, dispatch, store]);
 
-  // Set on load, as the effects below need the map itself.
+  // Set once its first style is in, its tiles maybe still loading.
   const [loadedMap, setLoadedMap] = useState<RawMap>();
 
   usePremiumTileClick(loadedMap, layers, !tilted);
@@ -1003,25 +1012,40 @@ export default function MapView(): ReactElement {
     resizeTimer.current = window.setTimeout(settleBounds, RESIZE_SETTLE_MS);
   }
 
-  const boundsSentRef = useRef(false);
+  const m = useMessages();
 
-  // `load` waits for the first view's every tile; what needs the bounds (the
-  // countries the credit depends on) is asked for from the first frame.
-  function handleRender(e: MapEvent) {
-    if (!boundsSentRef.current) {
-      boundsSentRef.current = true;
+  const [noWebGl, setNoWebGl] = useState(false);
 
-      setBounds(e.target, dispatch);
+  // Every error of the map's comes here; without a handler react-maplibre logs
+  // them itself.
+  function handleError({ error }: { error: Error }) {
+    console.error(error);
+
+    if (error instanceof GPUInitializationError) {
+      setNoWebGl(true);
     }
   }
 
-  // A new or reordered style moves or drops the shading layers.
+  const startedMapRef = useRef<RawMap>(undefined);
+
   function handleStyleData(e: MapStyleDataEvent) {
+    // The map is usable from its first style on; `load` waits for the first
+    // view's every tile, which a hanging server holds up.
+    if (startedMapRef.current !== e.target) {
+      startedMapRef.current = e.target;
+
+      handleStart(e);
+    }
+
+    // A new or reordered style moves or drops the shading layers.
     syncShadingLayers(e.target, shadingSources.current);
   }
 
-  function handleLoad(e: MapEvent) {
+  function handleStart(e: MapEvent) {
     setLoadedMap(e.target);
+
+    // A map made anew (`mapKey`) may succeed where the last one failed.
+    setNoWebGl(false);
 
     // react-maplibre hands every new style to `setStyle` with no say in it;
     // the overlays it adds at runtime would be diffed away and blink back.
@@ -1057,54 +1081,72 @@ export default function MapView(): ReactElement {
   }
 
   return (
-    <MaplibreGlMap
-      ref={ref}
-      key={mapKey}
-      initialViewState={{
-        latitude: lat,
-        longitude: lon,
-        zoom: toMaplibreZoom(zoom, offset),
-        bearing,
-        pitch,
-      }}
-      mapStyle={mapStyle}
-      minZoom={toMaplibreZoom(minZoom, offset)}
-      maxZoom={toMaplibreZoom(maxZoom, offset)}
-      // Tilted by gesture at any time: a right-drag, or two fingers.
-      maxPitch={85}
-      onPitch={(e: ViewStateChangeEvent) => setTilted(e.target.getPitch() > 0)}
-      transformRequest={transformRequest}
-      // Only the starting value; the effect above carries later changes.
-      zoomSnap={maplibreZoomSnap}
-      // Pixel-exact draws at the screen's own density, as it ignores the
-      // resolution scale.
-      pixelRatio={pixelExact ? dpr : (resolutionScale ?? undefined)}
-      attributionControl={false}
-      style={{
-        position: 'absolute',
-        inset: 0,
-        zIndex: 1,
-        ...mapBackgroundStyle(backgroundColor, checkerboard),
-      }}
-      onMoveEnd={handleMoveEnd}
-      onDragStart={handleDragStart}
-      onRotateEnd={handleRotateEnd}
-      onZoom={handleZoom}
-      onZoomStart={(e: ViewStateChangeEvent) => {
-        zoomAround.current = undefined;
-
-        // A gesture's own start only: the snap ease after it must not take
-        // the place of where the gesture began.
-        if (e.originalEvent) {
-          centerBeforeZoom.current = e.target.getCenter().wrap();
+    <>
+      <MaplibreGlMap
+        ref={ref}
+        key={mapKey}
+        initialViewState={{
+          latitude: lat,
+          longitude: lon,
+          zoom: toMaplibreZoom(zoom, offset),
+          bearing,
+          pitch,
+        }}
+        mapStyle={mapStyle}
+        minZoom={toMaplibreZoom(minZoom, offset)}
+        maxZoom={toMaplibreZoom(maxZoom, offset)}
+        // Tilted by gesture at any time: a right-drag, or two fingers.
+        maxPitch={85}
+        onPitch={(e: ViewStateChangeEvent) =>
+          setTilted(e.target.getPitch() > 0)
         }
-      }}
-      onLoad={handleLoad}
-      onRender={handleRender}
-      onStyleData={handleStyleData}
-      onResize={handleResize}
-    >
-      <Overlays />
-    </MaplibreGlMap>
+        transformRequest={transformRequest}
+        // Only the starting value; the effect above carries later changes.
+        zoomSnap={maplibreZoomSnap}
+        // Pixel-exact draws at the screen's own density, as it ignores the
+        // resolution scale.
+        pixelRatio={pixelExact ? dpr : (resolutionScale ?? undefined)}
+        attributionControl={false}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          zIndex: 1,
+          ...mapBackgroundStyle(backgroundColor, checkerboard),
+        }}
+        onMoveEnd={handleMoveEnd}
+        onDragStart={handleDragStart}
+        onRotateEnd={handleRotateEnd}
+        onZoom={handleZoom}
+        onZoomStart={(e: ViewStateChangeEvent) => {
+          zoomAround.current = undefined;
+
+          // A gesture's own start only: the snap ease after it must not take
+          // the place of where the gesture began.
+          if (e.originalEvent) {
+            centerBeforeZoom.current = e.target.getCenter().wrap();
+          }
+        }}
+        onStyleData={handleStyleData}
+        onResize={handleResize}
+        onError={handleError}
+      >
+        <Overlays />
+      </MaplibreGlMap>
+
+      {noWebGl && (
+        <div
+          className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3 pe-none"
+          style={{ zIndex: 1 }}
+        >
+          <Alert
+            variant="danger"
+            className="m-0 pe-auto"
+            style={{ maxWidth: '30rem' }}
+          >
+            {m?.mapLayers.noWebGl}
+          </Alert>
+        </div>
+      )}
+    </>
   );
 }

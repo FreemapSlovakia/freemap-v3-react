@@ -742,6 +742,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         A(z) <b>{name}</b> térkép kiszolgálója nem válaszol.
       </>
     ),
+    noWebGl:
+      'A térkép nem jeleníthető meg, mert a WebGL2 nem érhető el ebben a böngészőben. Kapcsolja be a grafikus (hardveres) gyorsítást a böngésző beállításaiban, vagy frissítse a böngészőt, majd töltse be újra az oldalt.',
     offlineMaps: 'Offline térképek',
     browseCache: 'Gyorsítótárazás böngészés közben',
     legacy: 'elavult',

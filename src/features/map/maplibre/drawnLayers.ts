@@ -51,6 +51,8 @@ export type RasterLayerSpec = {
   opacity: number;
   /** The map type its tiles name their datasets for, in the credit. */
   attribution?: string;
+  /** A WMS map's type, its tiles' outcomes told under the layer's id. */
+  wms?: string;
   /** Shaded in the browser by this, which the map hands the tile protocol. */
   shading?: Shading;
   /**
@@ -379,8 +381,9 @@ function wmsLayer(
       id: inst.key,
       tiles: protocolTiles(
         [wmsCachedTileUrl(proxy.type, wmsLayers, def.tileClasses)],
-        {},
+        { tag: inst.key },
       ),
+      wms: inst.type,
       tileSize: hdpi ? 128 : 256,
       minZoom: def.minZoom,
       // The API serves them up to zoom 14.
@@ -416,7 +419,8 @@ function wmsLayer(
     id: inst.key,
     // WebGL takes no image without CORS, which a catalog map gets by the
     // proxy; another one is asked directly.
-    tiles: protocolTiles([template], { proxy }),
+    tiles: protocolTiles([template], { proxy, tag: inst.key }),
+    wms: inst.type,
     tileSize: 256,
     minZoom: def.minZoom,
     maxzoom: def.maxNativeZoom ?? 22,

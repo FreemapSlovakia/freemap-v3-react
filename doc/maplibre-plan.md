@@ -1,6 +1,6 @@
 # MapLibre migration plan
 
-The map is MapLibre GL, for 3D terrain, rotation, and vector layers styled and switched in the browser. Left before the branch ships: the manual's screenshot script, and the user-facing descriptions (step 10).
+The map is MapLibre GL, for 3D terrain, rotation, and vector layers styled and switched in the browser. Left before the branch ships: the open items of step 10.
 
 ## Decisions
 
@@ -55,7 +55,6 @@ The map is MapLibre GL, for 3D terrain, rotation, and vector layers styled and s
 - Label fonts: without a glyphs URL (raster maps only) MapLibre draws label text with the system's sans-serif. With vector maps shown, a style has one glyphs URL, so it is a constant `fmglyphs://` one (`glyphs.ts`, answered by `glyphProtocol.ts`; a changed URL makes MapLibre reload every label): `buildMapStyle` writes each map's fonts, `format` sections' too, `fm<i>-<font>` (a valid CSS family, as MapLibre draws CJK and complex scripts locally with the name unquoted), `i` its glyph server's index in an append-only registry, sending them to its own server (VersaTiles names them `noto_sans_regular`, OpenFreeMap and MapTiler `Noto Sans Regular`, neither serves the other's, and no server takes a mixed stack), and the overlays' unprefixed `Noto Sans` go to OpenFreeMap's. A style's `font-faces` with our own font files would make the labels look the same everywhere.
 - 3D terrain over the surface: _3D terrain_ in Map preferences (`terrain3dModel`, persisted) — _Terrain_ or _Surface ↘ Terrain_ (`/dsm-dtm/terrarium/…`); the surface alone would leave holes outside Slovakia. Offered where Slovakia is in view, and while chosen.
 - More vector maps in the library from free services without a key (OpenFreeMap's OpenMapTiles styles, others): their terms, attribution and request limits, each as a library entry (`doc/map-library.md`, `llms-layers.md`).
-- WebGL on low-end phones: frame rate and memory with several raster layers.
 
 ## Steps
 
@@ -108,8 +107,14 @@ The map is MapLibre GL, for 3D terrain, rotation, and vector layers styled and s
 
 - [x] Leaflet, react-leaflet, react-leaflet-hotline and maplibre-gl-leaflet removed with every component that drew through them.
 - [x] `scripts/manual-screenshots.mjs` on MapLibre: it waits for the map's `data-idle` (set by `MapView` from `loaded()` and `isMoving()`), and clicks and crops at points projected from the `map=` view (`project`, `cropAlso`).
-- [ ] A WMS map whose server is down stays blank without a word: nothing raises the `mapLayers.serverNotResponding` toast. Tag WMS layers in `protocolTiles` and listen with `onTileOutcome`.
-- [ ] User-facing descriptions of the MapLibre map (turn and tilt, the compass and its menu, 3D terrain, globe, exaggeration, `map=` with bearing and pitch): `src/static/llms.txt` and the parts it lists (`llms-interface.md`, `llms-views.md`, `llms-layers.md` and the others naming map behaviour), the manual (entry in `doc/manual-backlog.md`), finder rows with keywords in `commandDefinitions.tsx` for turning north, laying flat, 3D terrain, globe and exaggeration, the OSM wiki page [Freemap Slovakia](https://wiki.openstreetmap.org/wiki/Freemap_Slovakia) (prepared here, saved by Martin), a backlog entry in `doc/announcement-log.md` once it ships, and the app descriptions CLAUDE.md lists (3D terrain is worth naming: `product-and-market.md` §3/§3a, the meta descriptions in `<lang>-shared.ts`, `appDescription` in `rspack.config.ts`, README, `getting-started`, and a hub page in `sitemap-generator/hubs.ts` if 3D terrain deserves one).
+- [x] A WMS map whose server is down says so: its tiles are tagged with the layer's id, and `useWmsFailureToast` raises the `mapLayers.serverNotResponding` toast when one fails and none arrived in the minute before or the 2 s after, so a single failed tile among good ones stays silent.
+- [x] User-facing descriptions of the MapLibre map (turn and tilt, the compass and its menu, 3D terrain, globe, exaggeration, `map=` with bearing and pitch): `llms.txt` and its parts, the finder rows with their keywords, `product-and-market.md`, the meta descriptions, the manual (its leftovers are in `doc/manual-backlog.md`).
+- [ ] A lead entry in `doc/announcement-log.md` for 3D terrain, turning and tilting, and the globe; the backlog has only the smaller things that ship with the map.
+- [ ] The OSM wiki page [Freemap Slovakia](https://wiki.openstreetmap.org/wiki/Freemap_Slovakia): check it describes the 3D map (prepared here, saved by Martin).
+- [ ] A hub page for 3D terrain in `sitemap-generator/hubs.ts`; may follow the release.
+- [ ] `main` merged in once more, right before the release.
+- [x] No WebGL2: `MapView` says so in the map's place (`mapLayers.noWebGl`), on MapLibre's `GPUInitializationError` through `onError`. What awaits `mapControllerPromise` then waits forever.
+- [ ] Rollback: pushing `main` deploys and the branch has no Leaflet, so going back means reverting the merge; decide whether a public beta address comes first.
 - [x] A failed tile shown as its ancestor enlarged (`overzoomOnError`, the aerial map's 404s past Esri's imagery): the tile protocol (`o=`) fetches the nearest ancestor that answers and crops it, enlarged (`enlargedAncestor`).
 - [x] Browser shading in the map's context only: the protocol answers a blank tile and notes its elevation, and `ShadingLayer` shades every tile (new ones too), so the offscreen context, `renderShadingTile` and the copy of each tile across contexts go. Every tile then rests on MapLibre internals (`style.tileManagers`, `tile.texture`): no server fallback, a test that fails when their shape changes, fixed on upgrade. Also: re-create the layer's GL objects after MapLibre restores a lost context, and shade a tile loaded but not yet among the visible ones before it shows.
 - [ ] Before the release, the encyclopedia's `freemap-snapshot` server must run its branch `search-style-in-url`: it hides the UI and styles the result itself (`search-style`), works with the Leaflet site too, and waits for the map's `data-idle`.

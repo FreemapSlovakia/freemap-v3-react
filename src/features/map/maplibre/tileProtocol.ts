@@ -440,7 +440,11 @@ async function answerTile(
   }
 
   if (tag) {
-    noteTileOutcome(tag, true);
+    // A WMS may report its failure as XML or a page with a 200.
+    noteTileOutcome(
+      tag,
+      !/^text\/|xml|json/i.test(tile.headers.get('Content-Type') ?? ''),
+    );
   }
 
   return { data: tile.data };
