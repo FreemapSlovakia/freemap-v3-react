@@ -35,7 +35,7 @@ export async function loadBrowserShadingTile(
   coords: TileCoords,
   signal: AbortSignal,
   fetchElevation: (url: string) => Promise<Fetched>,
-  enlarge?: { up: number; text?: string | undefined },
+  enlarge?: { up: number; text: () => string | undefined },
 ): Promise<{ data: ImageBitmap; headers: Headers }> {
   // MapLibre frees a request's slot only once its promise settles, so this
   // wait, which never settles for a layer gone before its shading was set,
@@ -70,7 +70,7 @@ export async function loadBrowserShadingTile(
   // over a newer one.
   signal.throwIfAborted();
 
-  noteDrawnTile(key, coords, { tile, border, text: enlarge?.text });
+  noteDrawnTile(key, coords, { tile, border, text: enlarge?.text() });
 
   blank ??= createImageBitmap(new ImageData(256, 256)).catch((err) => {
     // Tried again by the next tile.

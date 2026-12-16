@@ -62,13 +62,13 @@ describe('drawnLayers', () => {
       },
     };
 
-    const draw = (premium: boolean, tiltedZoom?: number) =>
+    const draw = (premium: boolean) =>
       drawnLayers(
         [{ key: 'S', type: 'S', setup: {} }],
         { S: { origin: 'custom', def } } as unknown as Parameters<
           typeof drawnLayers
         >[1],
-        { ...options, premium, tiltedZoom },
+        { ...options, premium },
       );
 
     const layers = draw(false);
@@ -87,12 +87,6 @@ describe('drawnLayers', () => {
     expect(layers[1]?.kind === 'raster' && layers[1].tiles[0]).toMatch(
       /&pz=20&pl=1&pt=[^&]*&pm=1$/,
     );
-
-    const tilted = draw(false, 19)[1];
-
-    expect(tilted).toMatchObject({ maxzoom: 19, locked: undefined });
-
-    expect(tilted?.kind === 'raster' && tilted.tiles[0]).not.toMatch(/&pz=/);
 
     expect(
       draw(true).every((l) => l.kind === 'raster' && !/&pl=/.test(l.tiles[0]!)),
@@ -221,24 +215,6 @@ describe('drawnLayers', () => {
       expect(params(layer).get('pl')).toBe('1');
 
       expect(params(layer).has('pt')).toBe(false);
-    });
-
-    it('are the deepest free tiles enlarged on a tilted map near them', () => {
-      const url = 'https://ortofoto.tiles.freemap.sk/{z}/{x}/{y}';
-
-      const near = draw(url, { tiltedZoom: 17 });
-
-      expect(near).toMatchObject({ maxzoom: 18 });
-
-      expect(near).not.toHaveProperty('locked');
-
-      expect(params(near).has('pz')).toBe(false);
-
-      expect(draw(url, { tiltedZoom: 16 })).toMatchObject({ maxzoom: 20 });
-
-      expect(draw(url, { tiltedZoom: 17, premium: true })).toMatchObject({
-        maxzoom: 20,
-      });
     });
 
     it('send the token with premium, to a server gating them only', () => {

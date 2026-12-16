@@ -54,6 +54,16 @@ export function setPremiumTileToken(token: string | null): void {
   premiumToken = token;
 }
 
+let tilted = false;
+
+/**
+ * Whether the map is tilted, where a marked tile's text is unreadable over the
+ * relief: it is drawn unmarked then, the teaser quarter like the rest.
+ */
+export function setTilesTilted(on: boolean): void {
+  tilted = on;
+}
+
 type FetchOptions = {
   signal: AbortSignal;
   authorization?: string | undefined;
@@ -223,7 +233,7 @@ async function loadLockedTile(
         // A copy, as decoding takes the buffer away.
         return { data: data.slice(0), headers };
       },
-      { up, text },
+      { up, text: () => (tilted ? undefined : text) },
     );
   }
 
@@ -240,7 +250,7 @@ async function loadLockedTile(
     const tile = lockedTile(
       image,
       { x: coords.x % parts, y: coords.y % parts, parts },
-      text,
+      tilted ? undefined : text,
       masked,
     );
 
@@ -334,7 +344,9 @@ async function answerTile(
   let tile: { data: ArrayBuffer | ImageBitmap; headers: Headers };
 
   const locked =
-    premiumZoom && params.has('pl') && !isTeaserTile(coords.x, coords.y);
+    premiumZoom &&
+    params.has('pl') &&
+    (!isTeaserTile(coords.x, coords.y) || (tilted && params.has('pt')));
 
   const freeZoom = Number(params.get('pz')) - 1;
 

@@ -123,12 +123,6 @@ export type RasterOptions = {
   viewshedImage?: Pick<ImageLayerSpec, 'url' | 'bounds'> | null;
   /** The user may see premium zooms; see `premiumTiles`. */
   premium?: boolean;
-  /**
-   * The store's zoom, rounded down, of a tilted map; undefined when flat.
-   * Tilted, premium zooms are the deepest free tiles enlarged and unmarked, as
-   * the text is unreadable over a relief.
-   */
-  tiltedZoom?: number;
   /** What a premium zoom's tile says to anyone else. */
   premiumOnlyText?: string;
   /** The radar frames built, each its own source; see `RadarLayer`. */
@@ -163,55 +157,34 @@ export function tileTemplates(
 const maxzoomOf = (maxNativeZoom: number | undefined) => maxNativeZoom ?? 22;
 
 /**
- * How far from the premium zoom a tilted layer stops at the free ones: a zoom
- * for `tiltedZoom`'s rounding, one for the tiles nearest the camera, deeper
- * than the view's. Not from further, as the switch reloads the layer.
- */
-const SOFTEN_AHEAD = 2;
-
-/**
  * A layer's premium zooms: a premium account's token sent to a server gating
  * them; else all but the teaser quarter are the deepest free tiles enlarged and
- * marked, or, tilted, every tile, unmarked. An overlay's are unmarked too, as
- * marks would cover the map under it. `coverageUrl`: a detail's.
+ * marked. An overlay's are unmarked, as marks would cover the map under it.
+ * `coverageUrl`: a detail's.
  */
 function premiumTiles(
   url: string,
   fromZoom: number | undefined,
-  tileSize: number,
-  maxzoom: number,
-  { premium, premiumOnlyText = '', tiltedZoom }: RasterOptions,
+  { premium, premiumOnlyText = '' }: RasterOptions,
   { layer }: Pick<LayerDef, 'layer'>,
   coverageUrl?: string,
 ): {
-  maxzoom: number;
   premium?: ProtocolTileOptions['premium'];
   locked?: RasterLayerSpec['locked'];
 } {
   if (fromZoom === undefined) {
-    return { maxzoom };
+    return {};
   }
 
   if (premium) {
-    return {
-      maxzoom,
-      ...(gatesPremiumTiles(url) && { premium: { fromZoom, token: true } }),
-    };
-  }
-
-  if (
-    tiltedZoom !== undefined &&
-    tiltedZoom + Math.log2(256 / tileSize) + SOFTEN_AHEAD >= fromZoom
-  ) {
-    return { maxzoom: Math.min(maxzoom, fromZoom - 1) };
+    return gatesPremiumTiles(url) ? { premium: { fromZoom, token: true } } : {};
   }
 
   if (layer === 'overlay') {
-    return { maxzoom, premium: { fromZoom, locked: {} } };
+    return { premium: { fromZoom, locked: {} } };
   }
 
   return {
-    maxzoom,
     premium: {
       fromZoom,
       locked: {
@@ -293,11 +266,9 @@ function tileLayers(
 
   const detail = 'detail' in def ? def.detail : undefined;
 
-  const { premium, maxzoom, locked } = premiumTiles(
+  const { premium, locked } = premiumTiles(
     def.url,
     premiumFromZoom,
-    tileSize,
-    maxzoomOf(def.maxNativeZoom),
     options,
     def,
   );
@@ -323,7 +294,7 @@ function tileLayers(
     }),
     tileSize,
     minZoom: def.minZoom,
-    maxzoom,
+    maxzoom: maxzoomOf(def.maxNativeZoom),
     opacity,
     attribution,
     ...(shading && { shading }),
@@ -337,8 +308,6 @@ function tileLayers(
   const detailPremium = premiumTiles(
     detail.url,
     detail.premiumFromZoom,
-    tileSize,
-    maxzoomOf(detail.maxNativeZoom),
     options,
     def,
     detail.coverageUrl,
@@ -371,7 +340,7 @@ function tileLayers(
           premium: detailPremium.premium,
         },
       ),
-      maxzoom: detailPremium.maxzoom,
+      maxzoom: maxzoomOf(detail.maxNativeZoom),
       attribution: undefined,
       shading: undefined,
       locked: detailPremium.locked,

@@ -71,12 +71,40 @@ export function isPremiumTileAt(
 }
 
 /**
+ * Loads the marked layers' premium tiles anew, as the map's tilt changes how
+ * they are drawn; those out of view are dropped. It reaches MapLibre internals
+ * (`style.tileManagers`), typed by its own declarations.
+ */
+export function refreshPremiumTiles(map: RawMap, layers: DrawnLayer[]): void {
+  for (const layer of layers) {
+    const manager = map.style?.tileManagers[layer.id];
+
+    if (layer.kind !== 'raster' || !layer.locked || !manager) {
+      continue;
+    }
+
+    const { fromZoom } = layer.locked;
+
+    manager._outOfViewCache.reset();
+
+    map.refreshTiles(
+      layer.id,
+      manager._inViewTiles
+        .getAllTiles()
+        .map((tile) => tile.tileID.canonical)
+        .filter(({ z }) => z >= fromZoom),
+    );
+  }
+}
+
+/**
  * A click on a tile marked as premium's opens the purchase, the pointer saying
- * so; not while a tool takes the map's clicks, nor a selection, which one ends.
+ * so; not on a tilted map, which has no marks, nor while a tool takes the map's clicks, nor a selection, which one ends.
  */
 export function usePremiumTileClick(
   map: RawMap | undefined,
   layers: DrawnLayer[],
+  flat: boolean,
 ): void {
   const becomePremium = useBecomePremium();
 
@@ -104,6 +132,7 @@ export function usePremiumTileClick(
   );
 
   const enabled =
+    flat &&
     map !== undefined &&
     becomePremium !== undefined &&
     !taken &&

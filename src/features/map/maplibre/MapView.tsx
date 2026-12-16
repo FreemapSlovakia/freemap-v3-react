@@ -44,10 +44,13 @@ import {
   type ViewStateChangeEvent,
 } from '@vis.gl/react-maplibre';
 import type { MapSourceDataEvent, Map as RawMap } from 'maplibre-gl';
-import { usePremiumTileClick } from './premiumTileClick.js';
+import {
+  refreshPremiumTiles,
+  usePremiumTileClick,
+} from './premiumTileClick.js';
 import { syncShadingLayers } from './shadingLayer.js';
 // Imported for its side effect: answers the `fmtile://` tiles of `protocolTiles`.
-import { setPremiumTileToken } from './tileProtocol.js';
+import { setPremiumTileToken, setTilesTilted } from './tileProtocol.js';
 import './glyphProtocol.js';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { usePremiumMessages } from '@features/premium/translations/usePremiumMessages.js';
@@ -296,23 +299,8 @@ export default function MapView(): ReactElement {
   const premiumOnlyText = usePremiumMessages()?.moreDetailOnly;
 
   // Tilted by gesture or the compass, live: the store has it only as a move
-  // ends, and the relief must come as a tilt starts, not after it. Whole zooms
-  // only, so a zoom gesture rebuilds the layers once per level.
-  const [tiltedZoom, setTiltedZoom] = useState(() => {
-    const { pitch, zoom } = store.getState().map;
-
-    return pitch > 0 ? Math.floor(zoom) : undefined;
-  });
-
-  const tilted = tiltedZoom !== undefined;
-
-  function updateTiltedZoom(map: RawMap) {
-    setTiltedZoom(
-      map.getPitch() > 0
-        ? Math.floor(toStoreZoom(map.getZoom(), currentOffset()))
-        : undefined,
-    );
-  }
+  // ends, and the relief must come as a tilt starts, not after it.
+  const [tilted, setTilted] = useState(() => store.getState().map.pitch > 0);
 
   const viewshedRender = useAppSelector((state) => state.viewshed.render);
 
@@ -328,9 +316,6 @@ export default function MapView(): ReactElement {
   const radarFrames = useRadarPool();
 
   const browserShading = !useShadingOnServer();
-
-  // Matters without premium only, so a premium user's zoom rebuilds nothing.
-  const lockedTiltedZoom = premium ? undefined : tiltedZoom;
 
   const layers = useMemo(
     () =>
@@ -352,7 +337,6 @@ export default function MapView(): ReactElement {
         radarFrames,
         premium,
         premiumOnlyText,
-        tiltedZoom: lockedTiltedZoom,
         browserShading,
       }),
     [
@@ -374,7 +358,6 @@ export default function MapView(): ReactElement {
       radarFrames,
       premium,
       premiumOnlyText,
-      lockedTiltedZoom,
       browserShading,
     ],
   );
@@ -559,7 +542,23 @@ export default function MapView(): ReactElement {
   // Set on load, as the effects below need the map itself.
   const [loadedMap, setLoadedMap] = useState<RawMap>();
 
-  usePremiumTileClick(loadedMap, layers);
+  usePremiumTileClick(loadedMap, layers, !tilted);
+
+  const tiltedRef = useRef(tilted);
+
+  // Their sources stay, so only the premium tiles load anew, the old ones shown
+  // until then.
+  useEffect(() => {
+    setTilesTilted(tilted);
+
+    if (tiltedRef.current !== tilted) {
+      tiltedRef.current = tilted;
+
+      if (loadedMap) {
+        refreshPremiumTiles(loadedMap, layers);
+      }
+    }
+  }, [tilted, loadedMap, layers]);
 
   // The layers whose tiles name their datasets, and the types credited last.
   const creditedLayersRef = useRef<RasterLayerSpec[]>([]);
@@ -852,8 +851,6 @@ export default function MapView(): ReactElement {
   }, [loadedMap, store, dispatch]);
 
   function handleZoom(e: ViewStateChangeEvent) {
-    updateTiltedZoom(e.target);
-
     const event = e.originalEvent;
 
     if (!event) {
@@ -1046,7 +1043,7 @@ export default function MapView(): ReactElement {
 
     setNorthUp(Math.abs(e.target.getBearing()) < EPSILON);
 
-    updateTiltedZoom(e.target);
+    setTilted(e.target.getPitch() > 0);
   }
 
   function handleDragStart() {
@@ -1075,7 +1072,7 @@ export default function MapView(): ReactElement {
       maxZoom={toMaplibreZoom(maxZoom, offset)}
       // Tilted by gesture at any time: a right-drag, or two fingers.
       maxPitch={85}
-      onPitch={(e: ViewStateChangeEvent) => updateTiltedZoom(e.target)}
+      onPitch={(e: ViewStateChangeEvent) => setTilted(e.target.getPitch() > 0)}
       transformRequest={transformRequest}
       // Only the starting value; the effect above carries later changes.
       zoomSnap={maplibreZoomSnap}
