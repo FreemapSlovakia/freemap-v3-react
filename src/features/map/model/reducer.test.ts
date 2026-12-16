@@ -1,6 +1,7 @@
 import { authLogout, authSetUser } from '@features/auth/model/actions.js';
 import { processGeoipResult } from '@features/geoip/model/actions.js';
 import { mapLibraryCatalogMapsLoaded } from '@features/mapLibrary/model/actions.js';
+import { mapsLoaded } from '@features/myMaps/model/actions.js';
 import { describe, expect, it } from 'vitest';
 import {
   mapCustomLayerDelete,
@@ -744,6 +745,33 @@ describe('mapReducer — presets across sign-in', () => {
         signIn({ presets: [], layerSetups: { X: { kind: 'overlay' } } }),
       ).layers,
     ).toEqual(['xh']);
+  });
+});
+
+describe('mapReducer — mapsLoaded', () => {
+  const tilted = { ...mapInitialState, bearing: 40, pitch: 50 };
+
+  const load = (map: object) =>
+    mapReducer(
+      tilted,
+      mapsLoaded({ data: { map } } as Parameters<typeof mapsLoaded>[0]),
+    );
+
+  it("takes the document's turn and tilt", () => {
+    expect(
+      load({ lat: 48, lon: 19, zoom: 12, bearing: 90, pitch: 60 }),
+    ).toMatchObject({ bearing: 90, pitch: 60 });
+  });
+
+  it('lies flat for a document without them', () => {
+    expect(load({ lat: 48, lon: 19, zoom: 12 })).toMatchObject({
+      bearing: 0,
+      pitch: 0,
+    });
+  });
+
+  it('keeps them where the view is not loaded', () => {
+    expect(load({})).toMatchObject({ bearing: 40, pitch: 50 });
   });
 });
 

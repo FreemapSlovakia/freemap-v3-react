@@ -1001,6 +1001,13 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
 
       state.lon = map.lon ?? state.lon;
 
+      // A document with a view but no turn or tilt is flat and north-up.
+      if (map.lat !== undefined) {
+        state.bearing = map.bearing ?? 0;
+
+        state.pitch = map.pitch ?? 0;
+      }
+
       // Added to the account's own, never replacing them: they are the
       // account's settings, saved with it.
       for (const def of map.customLayers ?? []) {
@@ -1047,7 +1054,7 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
             : layers;
       }
 
-      // After the layers, which decide the step.
+      // After the layers and the tilt, which decide the step.
       if (map.zoom !== undefined) {
         state.zoom = acceptZoom(state, map.zoom);
       }

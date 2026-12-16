@@ -63,6 +63,8 @@ export const mapsLoadProcessor: Processor = {
           delete data.map.lat;
           delete data.map.lon;
           delete data.map.zoom;
+          delete data.map.bearing;
+          delete data.map.pitch;
         }
 
         if (loadMeta.ignoreLayers) {

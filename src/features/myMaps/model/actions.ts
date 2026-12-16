@@ -69,6 +69,8 @@ export interface MapData<LT = Line, PT = DrawingPoint> {
       | 'lat'
       | 'lon'
       | 'zoom'
+      | 'bearing'
+      | 'pitch'
       | 'layers'
       | 'customLayers'
       | 'layerSetups'

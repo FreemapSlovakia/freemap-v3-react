@@ -112,6 +112,8 @@ export function getMapDataFromState(state: RootState): MapData {
       lat: map.lat,
       lon: map.lon,
       zoom: map.zoom,
+      bearing: map.bearing,
+      pitch: map.pitch,
       customLayers: map.customLayers,
       ...documentLayers(map),
     },
