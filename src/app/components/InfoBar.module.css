@@ -13,6 +13,17 @@
       background-color: #653;
       color: #ffa;
     }
+
+    /* Apart from the promotional bars, which users learn to ignore. */
+    &.account {
+      background-color: #b02a37;
+      color: white;
+
+      --bs-link-color: white;
+      --bs-link-color-rgb: 255, 255, 255;
+      --bs-link-hover-color: white;
+      --bs-link-hover-color-rgb: 255, 255, 255;
+    }
   }
 
   @media print {
