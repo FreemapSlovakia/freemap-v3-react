@@ -195,6 +195,21 @@ describe('galleryReducer — upload error gating', () => {
   });
 });
 
+describe('galleryReducer — closing the dialog', () => {
+  it('drops the items and ends the batch', () => {
+    const state = {
+      ...galleryInitialState,
+      uploadingId: 1,
+      items: [item({ id: 1 }), item({ id: 2 })],
+    };
+
+    const next = galleryReducer(state, setActiveModal(null));
+
+    expect(next.items).toEqual([]);
+    expect(next.uploadingId).toBeNull();
+  });
+});
+
 describe('galleryReducer — refused duplicates', () => {
   const duplicates = [
     {

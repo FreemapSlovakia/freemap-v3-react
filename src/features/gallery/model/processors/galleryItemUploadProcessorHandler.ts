@@ -71,6 +71,17 @@ const handle: ProcessorHandler = async ({ getState, dispatch }) => {
     }),
   );
 
+  // Closing the dialog ends the batch; what went up has yet to show on the map.
+  const endedByClosing = () => {
+    if (getState().gallery.uploadingId === item.id) {
+      return false;
+    }
+
+    dispatch(gallerySetLayerDirty());
+
+    return true;
+  };
+
   try {
     await httpRequest({
       getState,
@@ -81,10 +92,18 @@ const handle: ProcessorHandler = async ({ getState, dispatch }) => {
       cancelActions: [setActiveModal], // if upload modal is closed
     });
 
+    if (endedByClosing()) {
+      return;
+    }
+
     dispatch(galleryRemoveItem(item.id));
 
     dispatch(galleryUpload());
   } catch (err) {
+    if (endedByClosing()) {
+      return;
+    }
+
     const duplicates = getDuplicates(err);
 
     dispatch(

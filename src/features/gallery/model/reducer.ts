@@ -316,6 +316,8 @@ export const galleryReducer = createReducer(galleryInitialState, (builder) =>
       if (action.payload === null) {
         state.items = [];
 
+        state.uploadingId = null;
+
         state.pickingPositionForId = null;
       } else {
         // The viewer is a modal too, and `show=` names only one: what opens
