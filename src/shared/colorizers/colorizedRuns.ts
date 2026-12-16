@@ -88,11 +88,16 @@ export function colorizedRuns(
       });
     }
 
-    if (total <= 0 || !lengths.some((_, i) => colorOf(i, 0) !== TRANSPARENT)) {
+    // Where a category changes, two points share a place: no stretch to color.
+    const stretches = [...lengths.keys()].filter((i) => lengths[i]! > 0);
+
+    if (!stretches.some((i) => colorOf(i, 0) !== TRANSPARENT)) {
       continue;
     }
 
-    let color = colorOf(0, 0);
+    const first = colorOf(stretches[0]!, 0);
+
+    let color = first;
 
     const stops: (number | string)[] = [];
 
@@ -100,7 +105,7 @@ export function colorizedRuns(
 
     let lastStop = 0;
 
-    for (let i = 0; i < lengths.length; i++) {
+    for (const i of stretches) {
       for (let step = 0; step < SUBSTEPS; step++) {
         const next = colorOf(i, step);
 
@@ -127,7 +132,7 @@ export function colorizedRuns(
       gradient: [
         'step',
         ['line-progress'],
-        colorOf(0, 0),
+        first,
         // MapLibre refuses a step without a stop, as a line of one color has.
         ...(stops.length ? stops : [1, color]),
       ] as ExpressionSpecification,

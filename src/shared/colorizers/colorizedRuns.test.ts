@@ -42,6 +42,29 @@ describe('colorizedRuns', () => {
     expect(stops.at(-2)).toBeCloseTo(2 / 3);
   });
 
+  it('changes color at once where two points share a place', () => {
+    const { runs } = colorizedRuns(
+      [
+        [
+          { lat: 0, lon: 0, color: 1 },
+          { lat: 0, lon: 0, color: 0 },
+          { lat: 0, lon: 1, color: 0 },
+          { lat: 0, lon: 1, color: 1 },
+          { lat: 0, lon: 2, color: 1 },
+        ],
+      ],
+      palette,
+    );
+
+    expect(runs[0]?.gradient).toEqual([
+      'step',
+      ['line-progress'],
+      'rgb(0 0 0)',
+      0.5,
+      'rgb(200 100 0)',
+    ]);
+  });
+
   it('draws a gap transparent, and gives it to the no-data lines', () => {
     const { runs, noData } = colorizedRuns(
       [
