@@ -17,32 +17,12 @@ export const IsoDateSchema = z
 
 export type LatLon = z.infer<typeof LatLonSchema>;
 
-/**
- * The search result style `freemap-snapshot` sets, under its documented option
- * names; `headlessDrawingStyle` fills in the defaults.
- */
-export type HeadlessPathStyle = {
-  stroke?: boolean;
-  color?: string;
-  weight?: number;
-  opacity?: number;
-  fill?: boolean;
-  fillColor?: string;
-  fillOpacity?: number;
-  dashArray?: string | number[];
-  lineCap?: 'butt' | 'round' | 'square';
-  lineJoin?: 'miter' | 'round' | 'bevel';
-};
-
 declare global {
   interface Window {
     fbAsyncInit?: () => void;
     preventMapClick?: boolean;
     fmEmbedded: boolean;
     isRobot: boolean;
-    fmHeadless?: {
-      searchResultStyle?: HeadlessPathStyle;
-    };
     Sentry?: Pick<
       typeof Sentry,
       'captureException' | 'captureMessage' | 'flush' | 'lastEventId'

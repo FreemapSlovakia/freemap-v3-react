@@ -16,8 +16,6 @@ import {
 
 // Style for displayed search / map-details geometry. A dedicated, persisted
 // settings slice (not the transient results), so it survives map clears.
-// `window.fmHeadless.searchResultStyle` still takes precedence in the headless
-// render.
 export interface SearchSettingsState {
   resultStyle: DrawingStyle;
   labelVisibility: LabelVisibility;

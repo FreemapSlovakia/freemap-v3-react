@@ -594,12 +594,6 @@ Bugs and feature requests are issues under `area: maps-layers`.
 
 ## Search / Photon geocoder (see [`doc/photon-geocoder.md`](./doc/photon-geocoder.md))
 
-- [ ] **Drop `window.fmHeadless.searchResultStyle`.** It exists only for
-      `freemap-snapshot`, whose API takes Leaflet-style path options. The snapshot service
-      could translate them itself and put the style in the URL as `#search-style=`
-      (the style codec in `doc/url-params.md`); then `HeadlessPathStyle`,
-      `headlessStyle.ts` and the headless branches in the search results go
-      (`doc/maplibre-plan.md` step 10).
 - [ ] **Report the duplicate hits upstream.** Photon answers with one OSM element
       more than once, and with a settlement twice over. Both come from Nominatim's
       model rather than from our index — komoot's own instance shows the same — so
