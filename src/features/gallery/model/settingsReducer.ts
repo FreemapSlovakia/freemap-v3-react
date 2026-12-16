@@ -42,7 +42,7 @@ export const gallerySettingsInitialState: GallerySettingsState = {
   colorizeBy: null,
   recentTags: [],
   showDirection: true,
-  showThumbnails: false,
+  showThumbnails: true,
   showLegend: true,
   premium: true,
   license: DEFAULT_PHOTO_LICENSE,

@@ -7,6 +7,7 @@ import { type ReactElement, useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import type { thinOrder } from '../galleryStyle.js';
 import { galleryClear, galleryRequestImage } from '../model/actions.js';
+import { pictureIdToPath } from '../pictureIdPath.js';
 import {
   compareThumbnails,
   pickThumbnails,
@@ -84,9 +85,13 @@ export function GalleryThumbnails({
     const compare = compareThumbnails(order, myUserId);
 
     const urlOf = (id: number) =>
-      `${process.env['API_URL']}/gallery/pictures/${id}/thumbnail` +
+      `${process.env['API_URL']}/gallery/pictures/${pictureIdToPath(id)}/thumbnail` +
       // past the browser's copy of the unrotated image
       (savedRotations[id] ? `?t=${savedRotations[id].at}` : '');
+
+    // The photos in view, the first to get a thumbnail first. Kept until the map
+    // or its tiles change: a place may have tens of thousands.
+    let inView: ThumbnailCandidate[] | undefined;
 
     let picked: ThumbnailCandidate[] = [];
 
@@ -107,32 +112,19 @@ export function GalleryThumbnails({
       });
     };
 
-    const pick = () => {
-      // Picked from part of the tiles, they would change as the rest comes.
-      if (
-        map.getZoom() < MIN_ZOOM ||
-        !map.getSource(photosSource) ||
-        !map.isSourceLoaded(photosSource)
-      ) {
-        return;
-      }
-
+    const findInView = () => {
       const { clientWidth, clientHeight } = map.getContainer();
 
       const candidates = new Map<number, ThumbnailCandidate>();
 
       for (const { properties, geometry } of map.querySourceFeatures(
         photosSource,
-        { sourceLayer: 'pictures', filter: ['==', ['get', 'source'], 0] },
+        { sourceLayer: 'pictures' },
       )) {
         const id = Number(properties['id']);
 
         // A photo near a tile's edge is in both.
-        if (
-          geometry.type !== 'Point' ||
-          candidates.has(id) ||
-          images.isMissing(urlOf(id))
-        ) {
+        if (geometry.type !== 'Point' || candidates.has(id)) {
           continue;
         }
 
@@ -150,8 +142,23 @@ export function GalleryThumbnails({
         }
       }
 
+      return [...candidates.values()].sort(compare);
+    };
+
+    const pick = () => {
+      // Picked from part of the tiles, they would change as the rest comes.
+      if (
+        map.getZoom() < MIN_ZOOM ||
+        !map.getSource(photosSource) ||
+        !map.isSourceLoaded(photosSource)
+      ) {
+        return;
+      }
+
+      inView = inView ?? findInView();
+
       picked = pickThumbnails(
-        [...candidates.values()].sort(compare),
+        inView.filter(({ id }) => !images.isMissing(urlOf(id))),
         THUMBNAIL_WIDTH,
         THUMBNAIL_HEIGHT,
         MAX_THUMBNAILS,
@@ -178,13 +185,19 @@ export function GalleryThumbnails({
       }
     };
 
+    const onChange = () => {
+      inView = undefined;
+
+      schedule();
+    };
+
     const onSourceData = (e: { sourceId?: string }) => {
       if (e.sourceId === photosSource) {
-        schedule();
+        onChange();
       }
     };
 
-    map.on('moveend', schedule);
+    map.on('moveend', onChange);
 
     map.on('sourcedata', onSourceData);
 
@@ -195,7 +208,7 @@ export function GalleryThumbnails({
 
       window.clearTimeout(timer);
 
-      map.off('moveend', schedule);
+      map.off('moveend', onChange);
 
       map.off('sourcedata', onSourceData);
     };

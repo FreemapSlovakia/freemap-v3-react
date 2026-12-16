@@ -39,6 +39,12 @@ export const THUMBNAIL_PADDING = [-PAD, -PAD, -TIP_HEIGHT, -PAD];
 // Kept past the shown ones, so going back loads nothing.
 const MAX_IMAGES = 250;
 
+// Wikimedia, where the Commons ones come from, may refuse a burst.
+const MAX_LOADS = 8;
+
+// A failed one is let be this long, in ms.
+const RETRY_AFTER = 30_000;
+
 /** The photo cropped to a square in a white frame. */
 function drawThumbnail(photo: ImageBitmap, pixelRatio: number): ImageData {
   const canvas = document.createElement('canvas');
@@ -99,8 +105,15 @@ export function createThumbnailImages(map: RawMap) {
 
   const loading = new Map<string, AbortController>();
 
-  // Those the API has none for; not asked again.
-  const missing = new Set<string>();
+  // Wanted, waiting for a load to end; the first first.
+  let queue: string[] = [];
+
+  // Until when not to ask: for good those the API has none for, for a while
+  // those that failed.
+  const unavailable = new Map<string, number>();
+
+  const isMissing = (url: string) =>
+    (unavailable.get(url) ?? 0) > performance.now();
 
   const add = (id: string) => {
     const image = images.get(id.slice(PREFIX.length));
@@ -132,10 +145,12 @@ export function createThumbnailImages(map: RawMap) {
       const res = await fetch(url, { signal: controller.signal });
 
       if (res.status === 404) {
-        missing.add(url);
+        unavailable.set(url, Number.POSITIVE_INFINITY);
 
         settled = true;
-      } else if (res.ok) {
+      } else if (!res.ok) {
+        unavailable.set(url, performance.now() + RETRY_AFTER);
+      } else {
         const photo = await createImageBitmap(await res.blob());
 
         if (!controller.signal.aborted) {
@@ -154,17 +169,34 @@ export function createThumbnailImages(map: RawMap) {
         photo.close();
       }
     } catch {
-      // Offline, or given up.
+      // Offline, refused without CORS headers, or given up.
+      if (!controller.signal.aborted) {
+        unavailable.set(url, performance.now() + RETRY_AFTER);
+      }
     }
 
     if (loading.get(url) === controller) {
       loading.delete(url);
+
+      loadNext();
     }
 
-    // Not after a failure, which the caller would ask for again at once, over
-    // and over; it does as the map next moves.
+    // Not after a failure: offline, the caller would go through every photo
+    // there is for one to take its place.
     if (settled) {
       notify();
+    }
+  }
+
+  function loadNext() {
+    while (loading.size < MAX_LOADS) {
+      const url = queue.shift();
+
+      if (url === undefined) {
+        return;
+      }
+
+      void load(url);
     }
   }
 
@@ -173,9 +205,12 @@ export function createThumbnailImages(map: RawMap) {
 
     has: (url: string) => images.has(url),
 
-    isMissing: (url: string) => missing.has(url),
+    isMissing,
 
-    /** Loads those of the URLs not here yet, giving up loads of any others. */
+    /**
+     * Loads those of the URLs not here yet, in their order, giving up loads of
+     * any others.
+     */
     want(urls: string[], onSettled: () => void) {
       notify = onSettled;
 
@@ -189,6 +224,8 @@ export function createThumbnailImages(map: RawMap) {
         }
       }
 
+      queue = [];
+
       for (const url of wanted) {
         const image = images.get(url);
 
@@ -196,10 +233,12 @@ export function createThumbnailImages(map: RawMap) {
           images.delete(url);
 
           images.set(url, image);
-        } else if (!loading.has(url) && !missing.has(url)) {
-          void load(url);
+        } else if (!loading.has(url) && !isMissing(url)) {
+          queue.push(url);
         }
       }
+
+      loadNext();
 
       for (const url of images.keys()) {
         if (images.size <= MAX_IMAGES || wanted.has(url)) {
@@ -216,6 +255,8 @@ export function createThumbnailImages(map: RawMap) {
 
     dispose() {
       map.off('styleimagemissing', onMissing);
+
+      queue = [];
 
       for (const controller of loading.values()) {
         controller.abort();

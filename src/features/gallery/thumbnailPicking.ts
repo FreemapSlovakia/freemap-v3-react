@@ -1,4 +1,5 @@
 import type { thinOrder } from './galleryStyle.js';
+import { isWikimediaId } from './pictureIdPath.js';
 
 /** A photo as its vector tile carries it, with where it is on the screen. */
 export type ThumbnailCandidate = {
@@ -16,7 +17,8 @@ export type ThumbnailCandidate = {
 
 /**
  * Which photos get a thumbnail where not all fit: as the dots are stacked by
- * the colouring, then the better rated, then the newer.
+ * the colouring, then own ones before Wikimedia's, then the better rated, then
+ * the newer.
  */
 export function compareThumbnails(
   order: ReturnType<typeof thinOrder>,
@@ -25,7 +27,6 @@ export function compareThumbnails(
   const rank = (p: ThumbnailCandidate): number => {
     switch (order) {
       case 'own':
-        // Only own photos have a thumbnail.
         return 0;
       case 'mine':
         return p.userId === myUserId ? 1 : 0;
@@ -37,7 +38,10 @@ export function compareThumbnails(
   };
 
   return (a, b) =>
-    rank(b) - rank(a) || (b.rating ?? 0) - (a.rating ?? 0) || b.id - a.id;
+    rank(b) - rank(a) ||
+    Number(isWikimediaId(a.id)) - Number(isWikimediaId(b.id)) ||
+    (b.rating ?? 0) - (a.rating ?? 0) ||
+    Math.abs(b.id) - Math.abs(a.id);
 }
 
 /** The first of the candidates, in their order, whose boxes don't overlap. */

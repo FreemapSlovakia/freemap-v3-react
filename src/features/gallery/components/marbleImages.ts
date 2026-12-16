@@ -1,4 +1,4 @@
-import type { Map as RawMap } from 'maplibre-gl';
+import type { ExpressionSpecification, Map as RawMap } from 'maplibre-gl';
 
 // A marble's radius in its image, in CSS px; drawn at `MARBLE_SIZE` of it.
 export const MARBLE_RADIUS = 10;
@@ -22,7 +22,47 @@ export const MARBLE_IMAGES = {
   panorama: 'fm-gallery-panorama',
 } as const;
 
-export const WEDGE_IMAGE = 'fm-gallery-wedge';
+// The unknown wedge fades out this many degrees off its middle.
+const UNKNOWN_HALF_ANGLE = 60;
+
+const WEDGE_IMAGE = 'fm-gallery-wedge';
+
+// A wedge image per this many degrees of the field of view.
+const WEDGE_STEP = 10;
+
+const MAX_WEDGE = 150;
+
+const WEDGES = new Map<string, number | null>([
+  [WEDGE_IMAGE, null],
+  ...Array.from({ length: MAX_WEDGE / WEDGE_STEP }, (_, i) => {
+    const fov = (i + 1) * WEDGE_STEP;
+
+    return [`${WEDGE_IMAGE}-${fov}`, fov] as const;
+  }),
+]);
+
+/** The wedge as wide as the photo looks (`fov`), or fading where unknown. */
+export const wedgeImageExpression: ExpressionSpecification = [
+  'case',
+  ['has', 'fov'],
+  [
+    'concat',
+    `${WEDGE_IMAGE}-`,
+    [
+      'to-string',
+      [
+        'max',
+        WEDGE_STEP,
+        [
+          'min',
+          MAX_WEDGE,
+          ['*', WEDGE_STEP, ['round', ['/', ['get', 'fov'], WEDGE_STEP]]],
+        ],
+      ],
+    ],
+  ],
+  WEDGE_IMAGE,
+];
 
 type Shape = keyof typeof MARBLE_IMAGES;
 
@@ -79,27 +119,53 @@ function sdfImage(shape: Shape): ImageData {
   return new ImageData(data, width, height);
 }
 
-/** The view direction, a quarter circle pointing north from the image's centre. */
-function wedgeImage(): ImageData {
+/**
+ * How opaque a wedge is so many degrees off its middle, of 255: one `fov` wide
+ * evenly, the narrower the stronger, or fading to the sides where it is unknown.
+ */
+export function wedgeAlpha(fov: number | null, off: number): number {
+  if (fov === null) {
+    return Math.max(0, 72 * (1 - off / UNKNOWN_HALF_ANGLE));
+  }
+
+  return off <= fov / 2 ? Math.min(110, 32 * Math.sqrt(90 / fov)) : 0;
+}
+
+/** The view direction, pointing north from the image's centre. */
+function wedgeImage(fov: number | null): ImageData {
   const size = Math.ceil(2 * WEDGE_RADIUS * PIXEL_RATIO);
 
-  // Not an OffscreenCanvas, which Safari has only from 16.4.
-  const canvas = document.createElement('canvas');
+  const data = new Uint8ClampedArray(size * size * 4);
 
-  canvas.width = canvas.height = size;
+  // Each pixel the mean of its samples, for smooth edges.
+  const SAMPLES = 4;
 
-  const ctx = canvas.getContext('2d')!;
+  for (let py = 0; py < size; py++) {
+    for (let px = 0; px < size; px++) {
+      let alpha = 0;
 
-  const c = size / 2;
+      for (let s = 0; s < SAMPLES ** 2; s++) {
+        const x = px + ((s % SAMPLES) + 0.5) / SAMPLES - size / 2;
 
-  ctx.beginPath();
-  ctx.moveTo(c, c);
-  ctx.arc(c, c, c, -0.75 * Math.PI, -0.25 * Math.PI);
-  ctx.closePath();
-  ctx.fillStyle = '#0000ff20';
-  ctx.fill();
+        const y = py + (Math.floor(s / SAMPLES) + 0.5) / SAMPLES - size / 2;
 
-  return ctx.getImageData(0, 0, size, size);
+        if (Math.hypot(x, y) <= size / 2) {
+          alpha += wedgeAlpha(
+            fov,
+            (Math.abs(Math.atan2(x, -y)) * 180) / Math.PI,
+          );
+        }
+      }
+
+      const i = (py * size + px) * 4;
+
+      data[i + 2] = 255;
+
+      data[i + 3] = alpha / SAMPLES ** 2;
+    }
+  }
+
+  return new ImageData(data, size, size);
 }
 
 /** Keeps the gallery's images in the map's style, whatever replaces it. */
@@ -113,16 +179,18 @@ export function attachMarbleImages(map: RawMap): () => void {
       (key) => MARBLE_IMAGES[key] === id,
     );
 
+    const fov = WEDGES.get(id);
+
     if (shape) {
       map.addImage(id, sdfImage(shape), { sdf: true, pixelRatio: PIXEL_RATIO });
-    } else if (id === WEDGE_IMAGE) {
-      map.addImage(id, wedgeImage(), { pixelRatio: PIXEL_RATIO });
+    } else if (fov !== undefined) {
+      map.addImage(id, wedgeImage(fov), { pixelRatio: PIXEL_RATIO });
     }
   };
 
   const onMissing = ({ id }: { id: string }) => add(id);
 
-  for (const id of [...Object.values(MARBLE_IMAGES), WEDGE_IMAGE]) {
+  for (const id of [...Object.values(MARBLE_IMAGES), ...WEDGES.keys()]) {
     add(id);
   }
 

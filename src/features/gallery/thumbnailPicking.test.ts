@@ -54,6 +54,22 @@ describe('compareThumbnails', () => {
     expect(ids([photo(1), photo(2)], 'own', null)).toEqual([2, 1]);
   });
 
+  it('puts own photos before Wikimedia ones, unless the colouring differs', () => {
+    expect(
+      ids([photo(-9, { rating: 5 }), photo(-10), photo(1)], 'own', null),
+    ).toEqual([1, -9, -10]);
+
+    expect(ids([photo(-9), photo(-10)], 'own', null)).toEqual([-10, -9]);
+
+    expect(
+      ids(
+        [photo(1, { takenAt: 1 }), photo(-9, { takenAt: 2 })],
+        'takenAt',
+        null,
+      ),
+    ).toEqual([-9, 1]);
+  });
+
   it('puts what the colouring puts on top before the rating', () => {
     expect(
       ids([photo(1, { rating: 5 }), photo(2, { userId: 7 })], 'mine', 7),

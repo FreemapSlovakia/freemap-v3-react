@@ -19,7 +19,7 @@ import {
   attachMarbleImages,
   MARBLE_IMAGES,
   MARBLE_RADIUS,
-  WEDGE_IMAGE,
+  wedgeImageExpression,
 } from './marbleImages.js';
 
 const SOURCE = 'fm-gallery';
@@ -85,6 +85,8 @@ export function GalleryLayer({
     sp.append('fields', 'pano');
 
     sp.append('fields', 'azimuth');
+
+    sp.append('fields', 'fov');
 
     const field = colorizeField(colorizeBy);
 
@@ -155,7 +157,7 @@ export function GalleryLayer({
             minzoom={13}
             filter={['has', 'azimuth']}
             layout={{
-              'icon-image': WEDGE_IMAGE,
+              'icon-image': wedgeImageExpression,
               'icon-rotate': ['get', 'azimuth'],
               'icon-rotation-alignment': 'map',
               'icon-overlap': 'cooperative',
