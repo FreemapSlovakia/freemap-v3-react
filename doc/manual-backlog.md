@@ -6,6 +6,7 @@ One entry per change, newest first: what changed for the user, the chapters it t
 
 ## Pending
 
+- **No direction from phones with a bad compass.** A photo uploaded from some phones (Google Pixel, Lenovo and a few others) no longer takes its shooting direction from the phone, as it is mostly wrong there; one set by hand at upload stays. Chapter: `photos` (says the direction is filled in when the photo carries it).
 - **Email strip is red.** The strip at the top of the page about an unconfirmed or missing email address is red instead of yellow. Chapter: `account` (says "yellow strip" / "žltý pásik", twice).
 - **Deleting Wikimedia Commons photos.** A photo moderator has **Delete** / **Zmazať** in the viewer of a Wikimedia Commons photo too; it removes the photo from Freemap only, for good. Moderators only, so the manual may skip it. Chapter: `photos`.
 - **Shading over the surface model; Surface shading removed.** The shading section of the Map layers panel has a **Terrain** / **Surface** / **Surface ↘ Terrain** (**Terén** / **Povrch** / **Povrch ↘ Terén**) switch, shown when Slovakia is in view or a surface option is chosen, each option explained in its tooltip: the surface model includes forest and buildings and covers Slovakia only; the third option uses the terrain where the surface is missing. The **Surface shading** / **Tieňovanie povrchu** map is gone; a link to it opens the shading map over the surface. Chapter: `shading` (the list of shading maps and the shading settings). Screenshots of the shading section are out of date.
