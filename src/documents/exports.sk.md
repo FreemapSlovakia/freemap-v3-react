@@ -139,7 +139,7 @@ Do aplikácie, ktorá vie pridať vlastnú online mapu (dlaždice XYZ), zadajte 
 - **Žiadne hromadné sťahovanie.** Bez dohody nesťahujte dlaždice do zásoby, celé územia ani cez vlastný server (proxy, cache). Offline mapa v aplikácii môže obsahovať len oblasť, ktorú si vybral používateľ.
 - **Väčšie projekty.** Ak vyvíjate aplikáciu alebo web, ktorý tieto dlaždice používa, alebo pri komerčnom použití či pravidelnej väčšej prevádzke sa vopred ozvite na [freemap@freemap.sk](mailto:freemap@freemap.sk). Väčší objem môže byť spoplatnený.
 - **Bez záruky.** Dostupnosť dlaždíc negarantujeme.
-- Požiadavky, ktoré tieto pravidlá nedodržiavajú, môžu namiesto mapy dostať dlaždicu s upozornením.
+- **Od 19. januára 2027** dostanú požiadavky bez identifikácie namiesto mapy dlaždicu s upozornením. Požiadavky, ktoré porušujú ostatné pravidlá, môžu byť obmedzené alebo tiež dostať upozornenie.
 
 ## Garmin mapa <img alt="Garmin" src="../static/garmin-logo.svg" style="height:0.9em;vertical-align:baseline">
 
