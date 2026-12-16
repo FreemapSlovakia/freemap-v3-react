@@ -18,6 +18,7 @@ import {
 } from '@features/map/model/actions.js';
 import type { LayerKind } from '@features/map/model/layerKind.js';
 import type { MapPreset } from '@features/map/model/mapPreset.js';
+import { showIn3d } from '@features/map/showIn3d.js';
 import { weatherForecastSetPicking } from '@features/weatherForecast/model/actions.js';
 import type { UnknownAction } from '@reduxjs/toolkit';
 import { Chord } from '@shared/components/Chord.js';
@@ -330,12 +331,7 @@ export function getCommands(ctx: CommandContext): Command[] {
         kind: 'function',
         icon: <FaMountain />,
         label: m.main.showIn3d,
-        action: [
-          ...(ctx.terrain3dModel === 'none'
-            ? [mapSetLocalPrefs({ terrain3dModel: 'dtm' })]
-            : []),
-          ...(ctx.pitch === 0 ? [mapRefocus({ pitch: 60 })] : []),
-        ],
+        action: showIn3d(ctx),
       });
     }
 

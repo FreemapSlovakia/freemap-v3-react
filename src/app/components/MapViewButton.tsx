@@ -9,6 +9,7 @@ import {
   setMapDragging,
 } from '@features/map/maplibre/overlays/dragState.js';
 import { mapRefocus, mapSetLocalPrefs } from '@features/map/model/actions.js';
+import { showIn3d } from '@features/map/showIn3d.js';
 import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
@@ -67,11 +68,10 @@ function compassRef(el: HTMLSpanElement | null) {
 }
 
 /**
- * The compass, turning north and laying the map flat, and in its menu how the
- * map is drawn: the globe, the relief a tilted map stands on (none, the
- * terrain or the surface) and how much its heights are exaggerated, each
- * applied as it is changed. The map tilts by gesture: a right-drag, or two
- * fingers.
+ * The compass, turning north, laying the map flat and, once flat, tilting it
+ * into 3D; and in its menu how the map is drawn: the globe, the relief a
+ * tilted map stands on (none, the terrain or the surface) and how much its
+ * heights are exaggerated, each applied as it is changed.
  */
 export function MapViewButton(): ReactElement {
   const m = useMessages();
@@ -114,8 +114,9 @@ export function MapViewButton(): ReactElement {
             ? m?.main.resetNorth
             : pitch !== 0
               ? m?.main.layFlat
-              : m?.main.compassDrag
+              : m?.main.showIn3d
         }
+        hint={m?.main.compassDrag}
       >
         {({ props }) => (
           <Button
@@ -126,8 +127,8 @@ export function MapViewButton(): ReactElement {
             onPointerMove={compassDrag.move}
             onPointerUp={compassDrag.up}
             onPointerCancel={compassDrag.up}
-            // North first, keeping the tilt; once north-up, flat. Not after a
-            // drag, whose release clicks.
+            // North first, keeping the tilt; once north-up, flat; from there,
+            // 3D. Not after a drag, whose release clicks.
             onClick={() => {
               if (compassDrag.dragged()) {
                 return;
@@ -141,6 +142,15 @@ export function MapViewButton(): ReactElement {
                 trackMatomo(['trackEvent', 'Map', 'layFlat']);
 
                 dispatch(mapRefocus({ pitch: 0 }));
+              } else {
+                trackMatomo(['trackEvent', 'Map', 'showIn3d']);
+
+                for (const action of showIn3d({
+                  pitch,
+                  terrain3dModel: model,
+                })) {
+                  dispatch(action);
+                }
               }
             }}
             {...props}

@@ -14,7 +14,7 @@ At the bottom middle of the screen: the featured and user-chosen maps as buttons
 - **One-finger zoom** on a touch screen: double-tap, hold the second tap and drag — down zooms in, up out, about the place tapped. A plain double-tap zooms a level in.
 - **Turning and tilting**: a right-button drag (or <kbd>ctrl</kbd> + drag), or two fingers — twisting turns, moving both up or down tilts, up to 85°. A tilted map zooms freely, whatever the **Zoom step** preference says.
 
-The **compass** button's needle points north and lies back as the map tilts. Pressed, it turns the map north-up, keeping the tilt; pressed again, it lays the map flat; dragged, it turns the map by the sideways move and tilts it by the vertical one. Its menu (the arrow beside it) sets how the map is drawn, applied at once and remembered on the device:
+The **compass** button's needle points north and lies back as the map tilts. Pressed, it turns the map north-up, keeping the tilt; pressed again, it lays the map flat; pressed on a flat, north-up map, it shows it in 3D (tilts it, turning the 3D model on if it is off); dragged, it turns the map by the sideways move and tilts it by the vertical one. Its menu (the arrow beside it) sets how the map is drawn, applied at once and remembered on the device:
 
 - **Globe** — at low zooms the world is drawn as a globe, turning flat as it zooms in. Off by default.
 - **3D model** — what a tilted map stands on: **None** (it stays flat), **Terrain** (bare ground, everywhere; the default) or **Surface ↘ Terrain** (forest and buildings in Slovakia, bare ground elsewhere; offered while Slovakia is in view). Without premium the relief stops at zoom 15, so close up it is smoother.
