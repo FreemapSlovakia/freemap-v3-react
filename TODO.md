@@ -528,6 +528,11 @@ Remaining work is issues under `area: gallery`, plus a backend-repo item:
 
 Bugs and feature requests are issues under `area: maps-layers`.
 
+- [ ] **MapLibre: photo thumbnails stacked by depth.** They cover every marker
+      and permanent label, nearer ones too, as layers don't sort among each
+      other. Split them in two layers, over and under the markers: on each pick,
+      a thumbnail overlapping a marker or label whose point is lower on the
+      screen goes under, the rest over. The same rule in 2D and 3D.
 - [ ] **MapLibre: permanent labels hiding other markers.** A label collides only
       with labels, so it may cover a marker (hover and click still reach it). An
       `avoidMarkers` option on `PointsOverlay`: an invisible copy of each marker on

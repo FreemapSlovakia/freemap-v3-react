@@ -63,12 +63,12 @@ describe('keepOverlays', () => {
     expect(ids(out)).toEqual([
       'O',
       SLOTS.halo,
-      SLOTS.photoThumbnails,
       SLOTS.lines,
       SLOTS.permanentLabels,
       SLOTS.lowPoints,
       'fm-objects/markers',
       SLOTS.points,
+      SLOTS.photoThumbnails,
       'fm-objects/labels',
       SLOTS.labels,
     ]);

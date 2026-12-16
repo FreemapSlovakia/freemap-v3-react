@@ -7,14 +7,14 @@ import type { LayerSpecification } from 'maplibre-gl';
  */
 export const SLOTS = {
   halo: 'fm-slot-halo',
-  /** Over the photos' dots, under the user's features. */
-  photoThumbnails: 'fm-slot-photo-thumbnails',
   lines: 'fm-slot-lines',
   /** Labels shown always, under every marker so none hides one. */
   permanentLabels: 'fm-slot-permanent-labels',
   /** Markers under the others' (events). */
   lowPoints: 'fm-slot-low-points',
   points: 'fm-slot-points',
+  /** Over every marker, under the hovered one's label. */
+  photoThumbnails: 'fm-slot-photo-thumbnails',
   labels: 'fm-slot-labels',
 } as const;
 

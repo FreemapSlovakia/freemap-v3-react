@@ -159,11 +159,11 @@ describe('buildMapStyle', () => {
 
     expect(out.layers.slice(-7).map((l) => l.id)).toEqual([
       SLOTS.halo,
-      SLOTS.photoThumbnails,
       SLOTS.lines,
       SLOTS.permanentLabels,
       SLOTS.lowPoints,
       SLOTS.points,
+      SLOTS.photoThumbnails,
       SLOTS.labels,
     ]);
   });
