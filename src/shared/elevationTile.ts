@@ -61,8 +61,32 @@ let zstdReady: Promise<void> | undefined;
 
 let lercReady: Promise<void> | undefined;
 
+/** Fetches the WASM itself, as Lerc keeps a failed load for good. */
+async function loadLerc() {
+  const res = await fetch(lercWasm);
+
+  if (!res.ok) {
+    throw new Error(`lerc-wasm.wasm: HTTP ${res.status}`);
+  }
+
+  const url = URL.createObjectURL(
+    new Blob([await res.arrayBuffer()], { type: 'application/wasm' }),
+  );
+
+  try {
+    await Lerc.load({ locateFile: () => url });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 async function decodeLerc(data: Uint8Array): Promise<Float32Array> {
-  lercReady ??= Lerc.load({ locateFile: () => lercWasm });
+  // A failure is tried again with the next tile.
+  lercReady ??= loadLerc().catch((err) => {
+    lercReady = undefined;
+
+    throw err;
+  });
 
   await lercReady;
 
@@ -95,7 +119,11 @@ async function decodeLerc(data: Uint8Array): Promise<Float32Array> {
 export async function decodeElevationTile(
   compressed: Uint8Array,
 ): Promise<ElevationTile> {
-  zstdReady ??= initZstd();
+  zstdReady ??= initZstd().catch((err) => {
+    zstdReady = undefined;
+
+    throw err;
+  });
 
   await zstdReady;
 
