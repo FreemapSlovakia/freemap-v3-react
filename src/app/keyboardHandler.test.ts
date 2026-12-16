@@ -23,7 +23,6 @@ import {
 import { routePlannerSetPickMode } from '@features/routePlanner/model/actions.js';
 import { toposcopeSetPickingCenter } from '@features/toposcope/model/actions.js';
 import { viewshedSetPickingViewpoint } from '@features/viewshed/model/actions.js';
-import type { LatLon } from '@shared/types/common.js';
 import { fromWorldPixel, toWorldPixel } from '@shared/webMercator.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { handleEvent, handleMapKey } from './keyboardHandler.js';
@@ -45,14 +44,16 @@ const MIN_ZOOM = 5;
 const MAX_ZOOM = 19;
 
 beforeAll(() => {
-  // Container points as world pixels: only their differences matter here.
   setMapController({
     center: () => ({ lat: CENTER.lat, lon: CENTER.lng }),
     zoom: () => ZOOM,
     minZoom: () => MIN_ZOOM,
     maxZoom: () => MAX_ZOOM,
-    toPoint: (at: LatLon) => toWorldPixel(at, ZOOM),
-    toLatLon: (px: { x: number; y: number }) => fromWorldPixel(px, ZOOM),
+    centerMovedBy: (by: { x: number; y: number }) => {
+      const { x, y } = toWorldPixel({ lat: CENTER.lat, lon: CENTER.lng }, ZOOM);
+
+      return fromWorldPixel({ x: x + by.x, y: y + by.y }, ZOOM);
+    },
   } as unknown as MapController);
 });
 

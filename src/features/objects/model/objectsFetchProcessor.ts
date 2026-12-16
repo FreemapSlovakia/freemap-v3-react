@@ -115,11 +115,16 @@ export const objectsChangePredicateProcessor: Processor = {
   },
 };
 
-/** What the objects are fetched for; a fetch is superseded when it changes. */
+/**
+ * What the objects are fetched for; a fetch is superseded when it changes. The
+ * bounds, as turning, tilting and resizing the map change them too.
+ */
 const objectsKey = (state: RootState) =>
-  [state.map.lat, state.map.lon, state.map.zoom, ...state.objects.active].join(
-    '\n',
-  );
+  [
+    state.map.bounds?.join(),
+    state.map.zoom < minZoom,
+    ...state.objects.active,
+  ].join('\n');
 
 export const objectsFetchProcessor: Processor = {
   stateChangePredicate: objectsKey,
@@ -175,7 +180,14 @@ export const objectsFetchProcessor: Processor = {
         return;
       }
 
-      const [west, south, east, north] = (await mapControllerPromise).bounds();
+      const { bounds } = getState().map;
+
+      // The map isn't up yet; its first bounds fetch.
+      if (!bounds) {
+        return;
+      }
+
+      const [west, south, east, north] = bounds;
 
       const limit = objectLimit();
 

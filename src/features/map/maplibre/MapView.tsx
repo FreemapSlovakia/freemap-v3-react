@@ -86,6 +86,8 @@ const TERRAIN_ZOOM = new RegExp(
   `^${TERRAIN_TILES_URL?.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/(?:[a-z-]+/)?terrarium/(\\d+)/`,
 );
 
+const RESIZE_SETTLE_MS = 200;
+
 function setBounds(map: RawMap, dispatch: ReturnType<typeof useDispatch>) {
   dispatch(mapSetBounds(viewBounds(map)));
 }
@@ -135,18 +137,40 @@ function viewOf(map: RawMap, offset: number): View {
   };
 }
 
-/** Moves the map to the store's view. */
+/**
+ * Moves the map to the store's view, or where `keep` says the store's center or
+ * zoom didn't change, to the map's own: gliding, the map is ahead of the store,
+ * which would throw it back.
+ */
 function showView(
   map: RawMap,
-  view: View,
+  stored: View,
   offset: number,
   dispatch: ReturnType<typeof useDispatch>,
+  keep?: { center: boolean; zoom: boolean },
 ) {
+  const live = viewOf(map, offset);
+
+  const view = {
+    ...stored,
+    ...(keep?.center && { lat: live.lat, lon: live.lon }),
+    ...(keep?.zoom && { zoom: live.zoom }),
+  };
+
   const over = isOver(map, view, offset);
 
   if (over && isOriented(map, view)) {
     return;
   }
+
+  // MapLibre clamps the zoom, the latitude and the pitch and wraps the
+  // longitude, and a `moveend` fired during the call is skipped: tell the store
+  // where the map landed.
+  const sync = () => {
+    if (!isOver(map, stored, offset) || !isOriented(map, stored)) {
+      dispatch(mapRefocus(viewOf(map, offset)));
+    }
+  };
 
   // Only turned or tilted (the compass, the 3D toggle): eased, the ease's own
   // `moveend` telling the store where it ended, a tilt past `maxPitch` clamped.
@@ -154,6 +178,11 @@ function showView(
     duringProgrammaticMove(() =>
       map.easeTo({ bearing: view.bearing, pitch: view.pitch }),
     );
+
+    // Reduced motion ends the ease at once.
+    if (!map.isMoving()) {
+      sync();
+    }
 
     return;
   }
@@ -167,12 +196,7 @@ function showView(
     }),
   );
 
-  // MapLibre clamps the zoom, the latitude and the pitch and wraps the
-  // longitude, and `jumpTo`'s own `moveend` is skipped: tell the store where it
-  // landed.
-  if (!isOver(map, view, offset) || !isOriented(map, view)) {
-    dispatch(mapRefocus(viewOf(map, offset)));
-  }
+  sync();
 }
 
 /** Pixel-exact where it applies: on a screen of fractional density. */
@@ -489,13 +513,33 @@ export default function MapView(): ReactElement {
     }
   }, [zoomSnap, store, dispatch]);
 
+  const shownRef = useRef<{
+    lat: number;
+    lon: number;
+    zoom: number;
+    offset: number;
+  }>(undefined);
+
   useEffect(() => {
     const map = ref.current?.getMap();
 
+    const shown = shownRef.current;
+
+    shownRef.current = { lat, lon, zoom, offset };
+
     if (map) {
-      showView(map, { lat, lon, zoom, bearing, pitch }, offset, dispatch);
+      // Following, the store owns the center.
+      const center =
+        shown?.lat === lat &&
+        shown.lon === lon &&
+        !store.getState().map.gpsTracked;
+
+      showView(map, { lat, lon, zoom, bearing, pitch }, offset, dispatch, {
+        center,
+        zoom: center && shown?.zoom === zoom && shown.offset === offset,
+      });
     }
-  }, [lat, lon, zoom, bearing, pitch, offset, dispatch]);
+  }, [lat, lon, zoom, bearing, pitch, offset, dispatch, store]);
 
   // Set on load, as the effects below need the map itself.
   const [loadedMap, setLoadedMap] = useState<RawMap>();
@@ -510,7 +554,7 @@ export default function MapView(): ReactElement {
   function updateCredits(map: RawMap) {
     const bounds = viewBounds(map);
 
-    // The map's own: `handleMoveEnd` calls this before the store has it.
+    // The map's own: the store's may be ahead of it.
     const storeZoom = toStoreZoom(map.getZoom(), currentOffset());
 
     // Turned or tilted, the bounds take in tiles off screen, which MapLibre
@@ -814,6 +858,15 @@ export default function MapView(): ReactElement {
     }
   }
 
+  /** Tells the store the bounds, unless the map moves: its end will. */
+  function settleBounds() {
+    const map = ref.current?.getMap();
+
+    if (map && !map.isMoving()) {
+      setBounds(map, dispatch);
+    }
+  }
+
   function handleMoveEnd(e: ViewStateChangeEvent) {
     // A compass drag syncs once, as it ends, not on each of its moves.
     if (isCompassTurning()) {
@@ -822,14 +875,22 @@ export default function MapView(): ReactElement {
 
     const map = e.target;
 
-    setBounds(map, dispatch);
-
-    updateCredits(map);
-
     if (isProgrammaticMove()) {
+      // Once the call is done: it may only have cut a move short to start
+      // another, whose own end tells the bounds.
+      queueMicrotask(settleBounds);
+    } else if (!syncStore(map)) {
       return;
+    } else if (!resizingRef.current) {
+      // After the zoom, which what is fetched for the bounds reads.
+      setBounds(map, dispatch);
     }
 
+    updateCredits(map);
+  }
+
+  /** Tells the store where a move ended; `false` where a zoom snap follows. */
+  function syncStore(map: RawMap): boolean {
     const state = store.getState().map;
 
     const moveOffset = currentOffset();
@@ -863,7 +924,7 @@ export default function MapView(): ReactElement {
         ...(around && { around: map.unproject(around) }),
       });
 
-      return;
+      return false;
     }
 
     const { lat: newLat, lng: newLon } = map.getCenter().wrap();
@@ -896,16 +957,34 @@ export default function MapView(): ReactElement {
         );
       }
 
-      return;
+      return true;
     }
 
     if (!isOver(map, state, moveOffset) || !isOriented(map, state)) {
       dispatch(mapRefocus(viewOf(map, moveOffset)));
     }
+
+    return true;
   }
 
-  function handleViewport(e: MapEvent) {
-    setBounds(e.target, dispatch);
+  const resizeTimer = useRef<number>(undefined);
+
+  useEffect(() => () => window.clearTimeout(resizeTimer.current), []);
+
+  // MapLibre fires a `moveend` right after each `resize`.
+  const resizingRef = useRef(false);
+
+  // The bounds once the size settles, as they are fetched for.
+  function handleResize() {
+    resizingRef.current = true;
+
+    queueMicrotask(() => {
+      resizingRef.current = false;
+    });
+
+    window.clearTimeout(resizeTimer.current);
+
+    resizeTimer.current = window.setTimeout(settleBounds, RESIZE_SETTLE_MS);
   }
 
   const boundsSentRef = useRef(false);
@@ -1005,7 +1084,7 @@ export default function MapView(): ReactElement {
       onLoad={handleLoad}
       onRender={handleRender}
       onStyleData={handleStyleData}
-      onResize={handleViewport}
+      onResize={handleResize}
     >
       <Overlays />
     </MaplibreGlMap>

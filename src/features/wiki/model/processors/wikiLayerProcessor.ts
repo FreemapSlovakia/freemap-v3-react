@@ -51,9 +51,9 @@ let shownKey: string | undefined;
 let fetchingKey: string | undefined;
 
 /** The view whose points are wanted, or `off`. A fetch is superseded when it changes. */
-function wikiKey({ map: { layers, lat, lon, zoom } }: RootState): string {
-  return layers.includes(WIKI_LAYER) && zoom >= 8
-    ? `${lat},${lon},${zoom}`
+function wikiKey({ map: { layers, bounds, zoom } }: RootState): string {
+  return layers.includes(WIKI_LAYER) && bounds && zoom >= 8
+    ? bounds.join()
     : 'off';
 }
 

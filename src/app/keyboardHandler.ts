@@ -689,11 +689,9 @@ export function handleMapKey(event: KeyboardEvent, state: RootState) {
 
     // Panning starts from where the map actually is, not from the store, which
     // while following runs ahead of it.
-    const center = map.toPoint(map.center());
-
-    const { lat, lon } = map.toLatLon({
-      x: center.x + panOffset[0] * step,
-      y: center.y + panOffset[1] * step,
+    const { lat, lon } = map.centerMovedBy({
+      x: panOffset[0] * step,
+      y: panOffset[1] * step,
     });
 
     return mapRefocus({ lat, lon });

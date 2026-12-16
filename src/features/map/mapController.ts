@@ -39,6 +39,11 @@ export interface MapController {
   toPoint(at: LatLon): Point;
   toLatLon(point: Point): LatLon;
   /**
+   * The center moved by screen pixels as if the map lay flat: tilted, the point
+   * itself may be past the horizon, where `toLatLon` answers nonsense.
+   */
+  centerMovedBy(by: Point): LatLon;
+  /**
    * Whether `at` is on screen; unlike `bounds()`, which on a rotated map takes
    * in the corners around the screen.
    */

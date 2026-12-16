@@ -101,6 +101,16 @@ export function maplibreController(
     lat,
   ];
 
+  // An offset turned from screen into world pixels by the bearing.
+  const turned = (x: number, y: number) => {
+    const bearing = (map.getBearing() * Math.PI) / 180;
+
+    return {
+      x: x * Math.cos(bearing) - y * Math.sin(bearing),
+      y: x * Math.sin(bearing) + y * Math.cos(bearing),
+    };
+  };
+
   return {
     container: () => map.getContainer(),
 
@@ -136,6 +146,21 @@ export function maplibreController(
 
     toLatLon: ({ x, y }) => {
       const { lat, lng } = map.unproject([x, y]);
+
+      return { lat, lon: lng };
+    },
+
+    centerMovedBy: ({ x, y }) => {
+      const worldSize = 512 * 2 ** map.getZoom();
+
+      const c = MercatorCoordinate.fromLngLat(map.getCenter());
+
+      const by = turned(x, y);
+
+      const { lat, lng } = new MercatorCoordinate(
+        c.x + by.x / worldSize,
+        Math.min(1, Math.max(0, c.y + by.y / worldSize)),
+      ).toLngLat();
 
       return { lat, lon: lng };
     },
@@ -208,21 +233,15 @@ export function maplibreController(
 
         const worldSize = 512 * 2 ** mlZoom;
 
-        // The area's middle off the container's, turned from screen into
-        // world pixels by the bearing.
-        const dx = area.x + area.width / 2 - width / 2;
-
-        const dy = area.y + area.height / 2 - height / 2;
-
-        const bearing = (map.getBearing() * Math.PI) / 180;
-
-        const wx = dx * Math.cos(bearing) - dy * Math.sin(bearing);
-
-        const wy = dx * Math.sin(bearing) + dy * Math.cos(bearing);
+        // The area's middle off the container's.
+        const by = turned(
+          area.x + area.width / 2 - width / 2,
+          area.y + area.height / 2 - height / 2,
+        );
 
         const { lat, lng } = new MercatorCoordinate(
-          (sw.x + ne.x) / 2 - wx / worldSize,
-          (sw.y + ne.y) / 2 - wy / worldSize,
+          (sw.x + ne.x) / 2 - by.x / worldSize,
+          (sw.y + ne.y) / 2 - by.y / worldSize,
         ).toLngLat();
 
         return { lat, lon: lng };

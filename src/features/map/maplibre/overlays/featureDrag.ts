@@ -31,7 +31,7 @@ type Options = {
   /** With the pointer's event, for its modifier keys. */
   onMove: (id: string, at: DragAt, event: MouseEvent | TouchEvent) => void;
   onDrop: (id: string, at: DragAt) => void;
-  /** The drag ends without a drop, as when the hook goes mid-drag. */
+  /** The drag ends without a drop: a second finger came, or the hook went. */
   onCancel?: () => void;
   /** Drags while a mode owns the pointer, being that mode's own. */
   owned?: boolean;
@@ -130,7 +130,24 @@ export function useFeatureDrag(options: Options): void {
     ) => {
       let last: DragAt | undefined;
 
+      // A second finger calls the drag off: `point` is then the middle of all.
+      const handleTouches = (e: MapTouchEvent) => {
+        if (e.originalEvent.touches.length > 1) {
+          end(true);
+        }
+      };
+
       const handleMove = (e: MapMouseEvent | MapTouchEvent) => {
+        // One put down outside the map sends it no `touchstart`.
+        if (
+          'touches' in e.originalEvent &&
+          e.originalEvent.touches.length > 1
+        ) {
+          end(true);
+
+          return;
+        }
+
         if (
           !last &&
           Math.hypot(e.point.x - from.x, e.point.y - from.y) < DRAG_SLOP_PX
@@ -158,6 +175,8 @@ export function useFeatureDrag(options: Options): void {
         map.off('mousemove', handleMove);
 
         map.off('touchmove', handleMove);
+
+        map.off('touchstart', handleTouches);
 
         map.off('mouseup', handleUp);
 
@@ -203,6 +222,8 @@ export function useFeatureDrag(options: Options): void {
       map.on('mousemove', handleMove);
 
       map.on('touchmove', handleMove);
+
+      map.on('touchstart', handleTouches);
 
       map.on('mouseup', handleUp);
 
