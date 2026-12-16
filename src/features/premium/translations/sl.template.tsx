@@ -84,7 +84,7 @@ const sl: DeepPartialWithRequiredObjects<PremiumMessages> = {
     'Podrobnejši 3D-teren je na voljo samo s premium dostopom.',
   higherResolutionTiles:
     'Ploščice zemljevida v višji ločljivosti so na voljo samo s premium dostopom.',
-  moreDetailOnly: 'Podrobneje samo s premium dostopom.',
+  moreDetailOnly: 'Podrobneje samo s\xa0premium dostopom.',
   alreadyPremium: 'Premium dostop že imate.',
   alreadySubscribed: 'Aktivno naročnino že imate.',
   premiumUser: 'Uporabnik s premium dostopom',

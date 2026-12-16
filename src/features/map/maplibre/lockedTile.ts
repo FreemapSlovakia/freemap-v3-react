@@ -112,7 +112,8 @@ function wrap(
 
   let line = '';
 
-  for (const word of text.split(/\s+/)) {
+  // Not at a non-breaking space, which `\s` takes in.
+  for (const word of text.split(/ +/)) {
     const next = line ? `${line} ${word}` : word;
 
     if (line && ctx.measureText(next).width > max) {
