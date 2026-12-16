@@ -112,6 +112,12 @@ export const GalleryUploadItem = memo(function GalleryUploadItem({
     });
   }, [file, id, onPreview]);
 
+  const [used, setUsed] = useState(false);
+
+  const handleUse = () => {
+    setUsed(true);
+  };
+
   const [previewRequested, setPreviewRequested] = useState(showPreview);
 
   // The item remounts after a position is picked on the map; its loaded preview stays.
@@ -141,7 +147,13 @@ export const GalleryUploadItem = memo(function GalleryUploadItem({
   }, [file]);
 
   return (
-    <div key={id}>
+    // Pointer too: Safari does not focus a clicked toggle.
+    <div
+      key={id}
+      data-used={used || undefined}
+      onFocusCapture={handleUse}
+      onPointerDownCapture={handleUse}
+    >
       {!previewSupported ? (
         <Button className="mb-3 d-block mx-auto" disabled>
           <Text m={gm} k="uploadModal.loadPreview" />
