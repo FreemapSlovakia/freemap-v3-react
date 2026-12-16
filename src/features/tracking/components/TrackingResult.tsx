@@ -181,7 +181,7 @@ export function TrackingResult(): ReactElement | null {
             },
             properties: {
               // Hovered as a line, no point's: the tooltip stays where it is.
-              id: `${track.token}#line`,
+              id: `${deviceId(track.token)}#line`,
               shape: 'none',
               ...({
                 color,
@@ -202,7 +202,7 @@ export function TrackingResult(): ReactElement | null {
             type: 'Feature',
             geometry: { type: 'Point', coordinates: [tp.lon, tp.lat] },
             properties: {
-              id: `${track.token}/${tp.id}`,
+              id: `${deviceId(track.token)}/${tp.id}`,
               shape: 'none',
               ...({ kind: 'dot', color, width } as object),
             },
@@ -228,7 +228,7 @@ export function TrackingResult(): ReactElement | null {
           type: 'Feature',
           geometry: { type: 'Point', coordinates: [last.lon, last.lat] },
           properties: {
-            id: track.token,
+            id: deviceId(track.token),
             icon,
             shape: 'pin',
             selected: isSelected,
@@ -244,7 +244,7 @@ export function TrackingResult(): ReactElement | null {
   const [hovered, setHovered] = useState<string | null>(null);
 
   const handleClick = (id: string, event: MouseEvent) => {
-    const [token = ''] = id.split(/[/#]/);
+    const token = decodeURIComponent(id.split(/[/#]/)[0] ?? '');
 
     if (!event.shiftKey) {
       dispatch(selectFeature({ type: 'tracking', id: token }));
@@ -301,6 +301,8 @@ export function TrackingResult(): ReactElement | null {
   if (resolved.length === 0) {
     return null;
   }
+
+  const selectedId = selected == null ? null : deviceId(selected);
 
   // The selected device's tooltip stays shown, and the hovered point's beside
   // it.
@@ -458,9 +460,9 @@ export function TrackingResult(): ReactElement | null {
           )),
         )}
 
-      {tooltipFor(selected)}
+      {tooltipFor(selectedId)}
 
-      {hovered !== selected && tooltipFor(hovered)}
+      {hovered !== selectedId && tooltipFor(hovered)}
     </>
   );
 }
@@ -487,14 +489,17 @@ function circleAround(
   };
 }
 
+/** A device's feature id: its token, free text, without `/` and `#`. */
+const deviceId = (token: string) => encodeURIComponent(token);
+
 /**
- * A device's last fix, or (`<token>/<point id>`) one of its points; nothing
- * for its line (`<token>#line`).
+ * A device's last fix, or (`<device id>/<point id>`) one of its points; nothing
+ * for its line (`<device id>#line`).
  */
 function pointOf(tracks: Track[], id: string | null | undefined) {
-  const [token, pointId] = id?.includes('#') ? [] : (id?.split('/') ?? []);
+  const [device, pointId] = id?.includes('#') ? [] : (id?.split('/') ?? []);
 
-  const track = tracks.find((t) => t.token === token);
+  const track = tracks.find((t) => deviceId(t.token) === device);
 
   return {
     track,
