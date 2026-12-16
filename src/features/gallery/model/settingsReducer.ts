@@ -17,6 +17,7 @@ import {
   galleryToggleDirection,
   galleryToggleLegend,
   galleryTogglePremium,
+  galleryToggleThumbnails,
 } from './actions.js';
 
 // Persisted gallery preferences, the filter among them; never reset by a map
@@ -25,6 +26,7 @@ export interface GallerySettingsState {
   colorizeBy: GalleryColorizeBy | null;
   recentTags: TagRef[];
   showDirection: boolean;
+  showThumbnails: boolean;
   showLegend: boolean;
   // Default premium flag for newly added upload items; mirrors the user's last
   // premium toggle in the upload modal.
@@ -40,6 +42,7 @@ export const gallerySettingsInitialState: GallerySettingsState = {
   colorizeBy: null,
   recentTags: [],
   showDirection: true,
+  showThumbnails: false,
   showLegend: true,
   premium: true,
   license: DEFAULT_PHOTO_LICENSE,
@@ -55,6 +58,9 @@ export const gallerySettingsReducer = createReducer(
       })
       .addCase(galleryToggleDirection, (state, action) => {
         state.showDirection = action.payload ?? !state.showDirection;
+      })
+      .addCase(galleryToggleThumbnails, (state, action) => {
+        state.showThumbnails = action.payload ?? !state.showThumbnails;
       })
       .addCase(galleryToggleLegend, (state, action) => {
         state.showLegend = action.payload ?? !state.showLegend;

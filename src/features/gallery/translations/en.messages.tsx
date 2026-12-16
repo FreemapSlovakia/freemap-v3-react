@@ -35,6 +35,7 @@ const en: GalleryMessages = {
   colorizeBy: 'Colorize by',
   noColorize: 'None',
   showDirection: 'Show shooting direction',
+  showThumbnails: 'Show thumbnails when zoomed in',
   c: {
     mine: 'Differ mine',
     userId: 'Author',

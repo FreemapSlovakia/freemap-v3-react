@@ -38,6 +38,7 @@ const it: DeepPartialWithRequiredObjects<GalleryMessages> = {
   colorizeBy: 'Colora in base',
   noColorize: 'Nessuno',
   showDirection: 'Mostra la direzione dello scatto',
+  showThumbnails: 'Mostra le miniature da vicino',
 
   legendCategory: {
     mine: 'Mie',

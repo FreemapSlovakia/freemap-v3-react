@@ -1,0 +1,238 @@
+import type { Map as RawMap } from 'maplibre-gl';
+
+const PREFIX = 'fm-gallery-thumbnail:';
+
+/** The photo's side, in CSS px as all here. */
+const PHOTO_SIZE = 64;
+
+const BORDER = 2;
+
+const RADIUS = 4;
+
+// The tip pointing at the photo's dot.
+const TIP_HEIGHT = 6;
+
+const TIP_HALF_WIDTH = 6;
+
+// Room for the shadow, but below the tip.
+const PAD = 3;
+
+// The dot's radius with its outline.
+const DOT_RADIUS = 5;
+
+const BOX = PHOTO_SIZE + 2 * BORDER;
+
+/** What a thumbnail takes on the map, a gap to the next one included. */
+export const THUMBNAIL_WIDTH = BOX + 4;
+
+export const THUMBNAIL_HEIGHT = BOX + TIP_HEIGHT + 4;
+
+/** `icon-offset` for an image anchored `bottom`: the tip on the dot's edge. */
+export const THUMBNAIL_OFFSET: [number, number] = [0, -DOT_RADIUS];
+
+/**
+ * `icon-padding` cutting what takes the clicks to the frame, without the shadow
+ * and the strip beside the tip, where other photos' dots show.
+ */
+export const THUMBNAIL_PADDING = [-PAD, -PAD, -TIP_HEIGHT, -PAD];
+
+// Kept past the shown ones, so going back loads nothing.
+const MAX_IMAGES = 250;
+
+/** The photo cropped to a square in a white frame. */
+function drawThumbnail(photo: ImageBitmap, pixelRatio: number): ImageData {
+  const canvas = document.createElement('canvas');
+
+  canvas.width = Math.ceil((BOX + 2 * PAD) * pixelRatio);
+
+  canvas.height = Math.ceil((PAD + BOX + TIP_HEIGHT) * pixelRatio);
+
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.scale(pixelRatio, pixelRatio);
+
+  ctx.translate(PAD, PAD);
+
+  ctx.beginPath();
+  ctx.moveTo(RADIUS, 0);
+  ctx.arcTo(BOX, 0, BOX, BOX, RADIUS);
+  ctx.arcTo(BOX, BOX, 0, BOX, RADIUS);
+  ctx.lineTo(BOX / 2 + TIP_HALF_WIDTH, BOX);
+  ctx.lineTo(BOX / 2, BOX + TIP_HEIGHT);
+  ctx.lineTo(BOX / 2 - TIP_HALF_WIDTH, BOX);
+  ctx.arcTo(0, BOX, 0, 0, RADIUS);
+  ctx.arcTo(0, 0, BOX, 0, RADIUS);
+  ctx.closePath();
+
+  ctx.shadowColor = '#0008';
+  ctx.shadowBlur = PAD * pixelRatio;
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+
+  const side = Math.min(photo.width, photo.height);
+
+  ctx.imageSmoothingQuality = 'high';
+
+  ctx.drawImage(
+    photo,
+    (photo.width - side) / 2,
+    (photo.height - side) / 2,
+    side,
+    side,
+    BORDER,
+    BORDER,
+    PHOTO_SIZE,
+    PHOTO_SIZE,
+  );
+
+  return ctx.getImageData(0, 0, canvas.width, canvas.height);
+}
+
+/**
+ * The thumbnails' images in the map's style, by their URLs; drawn ones are put
+ * back when a style rebuilt whole drops them.
+ */
+export function createThumbnailImages(map: RawMap) {
+  // The least recently wanted first.
+  const images = new Map<string, { data: ImageData; pixelRatio: number }>();
+
+  const loading = new Map<string, AbortController>();
+
+  // Those the API has none for; not asked again.
+  const missing = new Set<string>();
+
+  const add = (id: string) => {
+    const image = images.get(id.slice(PREFIX.length));
+
+    if (image && !map.hasImage(id)) {
+      map.addImage(id, image.data, { pixelRatio: image.pixelRatio });
+    }
+  };
+
+  const onMissing = ({ id }: { id: string }) => {
+    if (id.startsWith(PREFIX)) {
+      add(id);
+    }
+  };
+
+  map.on('styleimagemissing', onMissing);
+
+  // The latest caller's: a load may be wanted again by another meanwhile.
+  let notify = () => {};
+
+  async function load(url: string) {
+    const controller = new AbortController();
+
+    loading.set(url, controller);
+
+    let settled = false;
+
+    try {
+      const res = await fetch(url, { signal: controller.signal });
+
+      if (res.status === 404) {
+        missing.add(url);
+
+        settled = true;
+      } else if (res.ok) {
+        const photo = await createImageBitmap(await res.blob());
+
+        if (!controller.signal.aborted) {
+          const pixelRatio = map.getPixelRatio();
+
+          images.set(url, {
+            data: drawThumbnail(photo, pixelRatio),
+            pixelRatio,
+          });
+
+          add(PREFIX + url);
+
+          settled = true;
+        }
+
+        photo.close();
+      }
+    } catch {
+      // Offline, or given up.
+    }
+
+    if (loading.get(url) === controller) {
+      loading.delete(url);
+    }
+
+    // Not after a failure, which the caller would ask for again at once, over
+    // and over; it does as the map next moves.
+    if (settled) {
+      notify();
+    }
+  }
+
+  return {
+    idOf: (url: string) => PREFIX + url,
+
+    has: (url: string) => images.has(url),
+
+    isMissing: (url: string) => missing.has(url),
+
+    /** Loads those of the URLs not here yet, giving up loads of any others. */
+    want(urls: string[], onSettled: () => void) {
+      notify = onSettled;
+
+      const wanted = new Set(urls);
+
+      for (const [url, controller] of loading) {
+        if (!wanted.has(url)) {
+          controller.abort();
+
+          loading.delete(url);
+        }
+      }
+
+      for (const url of wanted) {
+        const image = images.get(url);
+
+        if (image) {
+          images.delete(url);
+
+          images.set(url, image);
+        } else if (!loading.has(url) && !missing.has(url)) {
+          void load(url);
+        }
+      }
+
+      for (const url of images.keys()) {
+        if (images.size <= MAX_IMAGES || wanted.has(url)) {
+          break;
+        }
+
+        images.delete(url);
+
+        if (map.hasImage(PREFIX + url)) {
+          map.removeImage(PREFIX + url);
+        }
+      }
+    },
+
+    dispose() {
+      map.off('styleimagemissing', onMissing);
+
+      for (const controller of loading.values()) {
+        controller.abort();
+      }
+
+      // A map replaced whole is removed before this, its style with it.
+      if (!map.style) {
+        return;
+      }
+
+      for (const url of images.keys()) {
+        if (map.hasImage(PREFIX + url)) {
+          map.removeImage(PREFIX + url);
+        }
+      }
+    },
+  };
+}
+
+export type ThumbnailImages = ReturnType<typeof createThumbnailImages>;

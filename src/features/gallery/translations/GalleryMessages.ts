@@ -34,6 +34,7 @@ export type GalleryMessages = {
   // The "no colorize" dropdown entry (own vs. Wikimedia is shown by shape).
   noColorize: string;
   showDirection: string;
+  showThumbnails: string;
   c: Record<GalleryColorizeBy, string>;
   // Legend swatch labels for the categorical colorize modes.
   legendCategory: {

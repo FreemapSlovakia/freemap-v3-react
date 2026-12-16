@@ -36,6 +36,7 @@ const sl: DeepPartialWithRequiredObjects<GalleryMessages> = {
   colorizeBy: 'Obarvaj po',
   noColorize: 'Brez',
   showDirection: 'Prikaži smer fotografiranja',
+  showThumbnails: 'Prikaži sličice ob približanju',
   legendCategory: {
     mine: 'Moje',
     notMine: 'Drugih',

@@ -37,6 +37,7 @@ const cs: DeepPartialWithRequiredObjects<GalleryMessages> = {
   colorizeBy: 'Vybarvit podle',
   noColorize: 'Žádné',
   showDirection: 'Ukaž směr focení',
+  showThumbnails: 'Zobrazit náhledy při přiblížení',
   legendCategory: {
     mine: 'Moje',
     notMine: 'Ostatní',

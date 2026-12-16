@@ -14,6 +14,7 @@ import {
 } from '../galleryStyle.js';
 import { createFilter, GALLERY_SOURCES } from '../galleryUtils.js';
 import { galleryRequestImages } from '../model/actions.js';
+import { GalleryThumbnails } from './GalleryThumbnails.js';
 import {
   attachMarbleImages,
   MARBLE_IMAGES,
@@ -54,6 +55,12 @@ export function GalleryLayer({
     (state) => state.gallerySettings.showDirection,
   );
 
+  const showThumbnails = useAppSelector(
+    (state) => state.gallerySettings.showThumbnails,
+  );
+
+  const opensThumbnails = useAppSelector(showGalleryPickerSelector);
+
   const dirtySeq = useAppSelector((state) => state.gallery.dirtySeq);
 
   const myUserId = useAppSelector((state) => state.auth.user?.id ?? null);
@@ -85,6 +92,11 @@ export function GalleryLayer({
       sp.append('fields', field);
     }
 
+    // The better rated get a thumbnail first.
+    if (showThumbnails && field !== 'rating') {
+      sp.append('fields', 'rating');
+    }
+
     // A dense tile would pass MapLibre's 32767 icons a layer and tile, and
     // most of its photos are hidden under others anyway.
     sp.set('thin', thinOrder(colorizeBy));
@@ -96,7 +108,7 @@ export function GalleryLayer({
     sp.set('u', String(myUserId ?? ''));
 
     return [`${GALLERY_TILES_URL}{z}/{x}/{y}.mvt?${sp}`];
-  }, [filter, colorizeBy, dirtySeq, myUserId]);
+  }, [filter, colorizeBy, showThumbnails, dirtySeq, myUserId]);
 
   // A Date per render would restyle the layer on every one.
   const [now] = useState(() => Date.now() / 1000);
@@ -201,6 +213,15 @@ export function GalleryLayer({
           }}
         />
       </Source>
+
+      {showThumbnails && (
+        <GalleryThumbnails
+          photosSource={SOURCE}
+          order={thinOrder(colorizeBy)}
+          opacity={alpha}
+          interactive={opensThumbnails}
+        />
+      )}
 
       <GalleryPicker />
     </>

@@ -45,6 +45,7 @@ import {
   FaPalette,
   FaRegCheckSquare,
   FaRegComment,
+  FaRegImage,
   FaRegImages,
   FaRegSquare,
   FaStar,
@@ -71,6 +72,7 @@ import {
   galleryList,
   galleryToggleDirection,
   galleryToggleLegend,
+  galleryToggleThumbnails,
 } from '../model/actions.js';
 import { useGalleryMessages } from '../translations/useGalleryMessages.js';
 import { PictureLegend, pictureLegendApplies } from './PictureLegend.js';
@@ -114,6 +116,10 @@ export default function GalleryMenu() {
 
   const showDirection = useAppSelector(
     (state) => state.gallerySettings.showDirection,
+  );
+
+  const showThumbnails = useAppSelector(
+    (state) => state.gallerySettings.showThumbnails,
   );
 
   const showLegend = useAppSelector(
@@ -215,6 +221,12 @@ export default function GalleryMenu() {
       );
     } else if (eventKey === 'direction') {
       dispatch(galleryToggleDirection());
+    } else if (eventKey === 'thumbnails') {
+      if (!showThumbnails) {
+        trackMatomo(['trackEvent', 'Gallery', 'showThumbnails']);
+      }
+
+      dispatch(galleryToggleThumbnails());
     }
   };
 
@@ -458,6 +470,14 @@ export default function GalleryMenu() {
                       </>
                     ) : (
                       <>
+                        <Dropdown.Item as="button" eventKey="thumbnails">
+                          <Checkbox value={showThumbnails} />
+                          <FaRegImage />
+                          <MenuLabel>
+                            <Text m={gm} k="showThumbnails" />
+                          </MenuLabel>
+                        </Dropdown.Item>
+
                         <Dropdown.Item as="button" eventKey="direction">
                           <Checkbox value={showDirection} />
                           <FaLocationArrow />

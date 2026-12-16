@@ -351,6 +351,10 @@ export const galleryToggleDirection = createAction<boolean | undefined>(
   'GALLERY_TOGGLE_DIRECTION',
 );
 
+export const galleryToggleThumbnails = createAction<boolean | undefined>(
+  'GALLERY_TOGGLE_THUMBNAILS',
+);
+
 export const galleryToggleLegend = createAction<boolean | undefined>(
   'GALLERY_TOGGLE_LEGEND',
 );

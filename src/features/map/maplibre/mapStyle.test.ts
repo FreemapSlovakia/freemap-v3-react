@@ -157,8 +157,9 @@ describe('buildMapStyle', () => {
   it('ends with the slots features are drawn under, halo lowest', () => {
     const out = buildMapStyle([raster('X')], {}, options);
 
-    expect(out.layers.slice(-6).map((l) => l.id)).toEqual([
+    expect(out.layers.slice(-7).map((l) => l.id)).toEqual([
       SLOTS.halo,
+      SLOTS.photoThumbnails,
       SLOTS.lines,
       SLOTS.permanentLabels,
       SLOTS.lowPoints,

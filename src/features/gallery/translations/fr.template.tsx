@@ -204,6 +204,7 @@ const fr: DeepPartialWithRequiredObjects<GalleryMessages> = {
   colorizeBy: 'Colorer selon',
   noColorize: 'Aucun',
   showDirection: 'Afficher la direction de prise de vue',
+  showThumbnails: 'Afficher les miniatures en zoomant',
   missingPositionError: 'Emplacement manquant.',
   invalidPositionError: 'Format de coordonnées de l’emplacement invalide.',
   invalidTakenAt: 'Date et heure de prise de vue invalides.',

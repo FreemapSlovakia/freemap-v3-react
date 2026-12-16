@@ -5,6 +5,7 @@ import { Layer, Source, useMap } from '@vis.gl/react-maplibre';
 import type { Feature, Polygon } from 'geojson';
 import type { MapMouseEvent } from 'maplibre-gl';
 import { type ReactElement, useEffect, useMemo, useState } from 'react';
+import { hitsInteractiveOverlay } from './overlayInteraction.js';
 import { SLOTS } from './slots.js';
 
 type Props = {
@@ -24,10 +25,10 @@ export function CursorCircle({ id, radius }: Props): ReactElement | null {
       return;
     }
 
-    // Not over a marker, whose click isn't the map's.
-    const onMove = ({ lngLat, originalEvent }: MapMouseEvent) =>
+    // Not over a marker or a feature, whose click isn't the map's.
+    const onMove = ({ lngLat, point, originalEvent }: MapMouseEvent) =>
       setAt(
-        isEventOnMap(originalEvent)
+        isEventOnMap(originalEvent) && !hitsInteractiveOverlay(map, point)
           ? { lat: lngLat.lat, lon: lngLat.lng }
           : undefined,
       );
