@@ -277,6 +277,15 @@ from the selection toolbar (**Edit**).
         event two regions list posted once; its copies of the yearbook's
         events give way to them (`defersTo`), as to those entered by hand.
         Nitra and Banská Bystrica kraj and most of the east publish none.
+  - [ ] Poland: nothing harvested (checked December 2026). PTTK's central
+        calendar (`pttk.pl/imprezy`) is empty, no open dataset lists hikes,
+        and the branches' calendars are small or sell coach trips; the best,
+        Olsztyn's (`warmia.pttk.pl`, HTML, the meeting point in prose), has
+        5–10 upcoming walks. The big lists need permission: EDK's Lenten
+        night walks (`trasy.edk.org.pl`, 662 areas worldwide, with
+        coordinates; its terms require consent) and orienteering.waw.pl (an
+        aggregator, ~50 walking events for 2027). Worth another look if
+        either is asked, PTTK's calendar fills, or Freemap is promoted there.
 - [x] **Colorize by** (`model/colorize.ts`): when (default — ended, happening,
       upcoming graded by how soon), mine and others, transport, length,
       duration, ascent, difficulty, dogs, children; a legend, the
