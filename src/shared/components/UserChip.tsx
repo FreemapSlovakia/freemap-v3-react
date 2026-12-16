@@ -16,9 +16,11 @@ type Props = {
     hasPicture: boolean;
     premium: boolean;
   };
+  /** Where opening the profile in place would lose the work in progress. */
+  newTab?: boolean;
 };
 
-export function UserChip({ user }: Props): ReactElement {
+export function UserChip({ user, newTab }: Props): ReactElement {
   const prm = usePremiumMessages();
 
   const dispatch = useDispatch();
@@ -67,7 +69,10 @@ export function UserChip({ user }: Props): ReactElement {
           <Image className="me-1 w-6" src={src} roundedCircle />
         </OverlayTrigger>
       )}
-      <Anchor className="fw-bold text-decoration-none" {...link}>
+      <Anchor
+        className="fw-bold text-decoration-none"
+        {...(newTab ? { href, target: '_blank', rel: 'noreferrer' } : link)}
+      >
         {user.name}
       </Anchor>
       {user.premium && (

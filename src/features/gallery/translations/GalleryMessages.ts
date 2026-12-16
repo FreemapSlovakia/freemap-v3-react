@@ -2,6 +2,8 @@ import type { JSX, ReactNode } from 'react';
 import type { GalleryLicense } from '../licenses.js';
 import type { GalleryColorizeBy, GalleryListOrder } from '../model/actions.js';
 
+type PhotoLink = (text: string) => ReactNode;
+
 type Err = { err: unknown };
 
 export type GalleryMessages = {
@@ -98,6 +100,14 @@ export type GalleryMessages = {
     loadPreview: string;
     premium: string;
     notAdded: string;
+    duplicate: {
+      /** `link` makes its text a link to the photo. */
+      own: (link: PhotoLink) => ReactNode;
+      others: (link: PhotoLink, user: ReactNode) => ReactNode;
+      allow: string;
+      summary: (n: number) => string;
+      removeAll: string;
+    };
   };
   license: {
     label: string;

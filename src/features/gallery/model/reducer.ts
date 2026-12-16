@@ -23,6 +23,7 @@ import {
   galleryConfirmPickedPosition,
   galleryEditPicture,
   galleryMergeItem,
+  galleryRemoveDuplicates,
   galleryRemoveItem,
   galleryRequestImage,
   gallerySavePicture,
@@ -184,6 +185,9 @@ export const galleryReducer = createReducer(galleryInitialState, (builder) =>
     .addCase(galleryRemoveItem, (state, action) => {
       state.items = state.items.filter(({ id }) => action.payload !== id);
     })
+    .addCase(galleryRemoveDuplicates, (state) => {
+      state.items = state.items.filter((item) => !isRefusedDuplicate(item));
+    })
     .addCase(galleryMergeItem, (state, action) => {
       state.items = state.items.map((item) =>
         item.id === action.payload.id ? { ...item, ...action.payload } : item,
@@ -288,7 +292,9 @@ export const galleryReducer = createReducer(galleryInitialState, (builder) =>
       });
 
       const next = items.find(
-        (item) => !item.errors || item.errors.length === 0,
+        (item) =>
+          (!item.errors || item.errors.length === 0) &&
+          !isRefusedDuplicate(item),
       );
 
       state.items = items;
@@ -312,6 +318,8 @@ export const galleryReducer = createReducer(galleryInitialState, (builder) =>
     .addCase(setActiveModal, (state, action) => {
       if (action.payload === null) {
         state.items = [];
+
+        state.uploadingId = null;
 
         state.pickingPositionForId = null;
       } else {
@@ -398,6 +406,10 @@ export const galleryReducer = createReducer(galleryInitialState, (builder) =>
       state.saveErrors = state.editModel ? getErrors(state.editModel) : [];
     }),
 );
+
+export function isRefusedDuplicate(item: GalleryItem) {
+  return Boolean(item.duplicates?.length) && !item.allowDuplicate;
+}
 
 function getErrors(item: GalleryItem | PictureModel) {
   const errors: GalleryValidationError[] = [];

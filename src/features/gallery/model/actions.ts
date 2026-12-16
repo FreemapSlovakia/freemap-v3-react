@@ -24,6 +24,20 @@ export type GalleryValidationError =
 // or an upload failure shown verbatim, prefixed with `~`.
 export type GalleryItemError = GalleryValidationError | `~${string}`;
 
+export const GalleryDuplicateSchema = z.object({
+  id: z.number(),
+  takenAt: IsoDateSchema.nullable(),
+  user: z.object({
+    id: z.number(),
+    name: z.string(),
+    hasPicture: z.boolean(),
+    premium: z.boolean(),
+  }),
+});
+
+/** A photo in the gallery showing the same as one being uploaded. */
+export type GalleryDuplicate = z.infer<typeof GalleryDuplicateSchema>;
+
 export interface GalleryItem {
   id: number;
   title: string;
@@ -36,6 +50,10 @@ export interface GalleryItem {
   license: GalleryLicense;
   rotation: Rotation;
   errors: GalleryItemError[];
+  /** Set once the server refused the photo for them. */
+  duplicates?: GalleryDuplicate[];
+  /** Upload it despite its `duplicates`. */
+  allowDuplicate?: boolean;
   previewKey?: object;
   file: File;
 }
@@ -234,6 +252,11 @@ export const galleryCancelShowOnTheMap = createAction(
 export const galleryAddItem = createAction<GalleryItem>('GALLERY_ADD_ITEM');
 
 export const galleryRemoveItem = createAction<number>('GALLERY_REMOVE_ITEM');
+
+/** Drops the photos refused as duplicates, except those to upload anyway. */
+export const galleryRemoveDuplicates = createAction(
+  'GALLERY_REMOVE_DUPLICATES',
+);
 
 export const galleryMergeItem = createAction<
   Pick<GalleryItem, 'id'> & Partial<GalleryItem>

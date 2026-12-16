@@ -129,6 +129,17 @@ const es: DeepPartialWithRequiredObjects<GalleryMessages> = {
     premium: 'Poner a disposición solo de los usuarios con acceso premium',
     notAdded:
       'No se han podido añadir todos los archivos: se omiten las carpetas, los formatos no compatibles y los archivos ilegibles.',
+    duplicate: {
+      own: (link) => <>Ya ha subido {link('esta foto')}</>,
+      others: (link, user) => (
+        <>
+          {user} ya ha subido {link('esta foto')}
+        </>
+      ),
+      allow: 'Subir de todos modos',
+      summary: (n) => `Fotos que ya están en Freemap y no se han subido: ${n}`,
+      removeAll: 'Quitarlas todas',
+    },
   },
   license: {
     label: 'Licencia',

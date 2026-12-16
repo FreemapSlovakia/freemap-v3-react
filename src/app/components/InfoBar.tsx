@@ -2,6 +2,7 @@ import { MissingEmailBar } from '@features/auth/components/MissingEmailBar.js';
 import { UnconfirmedEmailBar } from '@features/auth/components/UnconfirmedEmailBar.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import clsx from 'clsx';
 import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { CloseButton } from 'react-bootstrap';
 import { useDispatch } from 'react-redux';
@@ -99,8 +100,8 @@ export function InfoBar(): ReactElement | null {
   };
 
   return (
-    <div className={classes.infoBar}>
-      <CloseButton onClick={close} />
+    <div className={clsx(classes.infoBar, account && classes.account)}>
+      <CloseButton variant={account ? 'white' : undefined} onClick={close} />
 
       {/* Rendered only when shown, so others don't load its translations. */}
       {account ? (

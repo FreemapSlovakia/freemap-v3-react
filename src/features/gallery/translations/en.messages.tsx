@@ -128,6 +128,17 @@ const en: GalleryMessages = {
     premium: 'Make available only to users with premium access',
     notAdded:
       'Not all files could be added — folders, unsupported formats and unreadable files are skipped.',
+    duplicate: {
+      own: (link) => <>You have already uploaded {link('this photo')}</>,
+      others: (link, user) => (
+        <>
+          {link('This photo')} has already been uploaded by {user}
+        </>
+      ),
+      allow: 'Upload anyway',
+      summary: (n) => `Photos already on Freemap, not uploaded: ${n}`,
+      removeAll: 'Remove them all',
+    },
   },
   license: {
     label: 'License',

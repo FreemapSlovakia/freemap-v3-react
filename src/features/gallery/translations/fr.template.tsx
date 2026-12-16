@@ -117,6 +117,18 @@ const fr: DeepPartialWithRequiredObjects<GalleryMessages> = {
     premium: 'Rendre disponible uniquement aux utilisateurs avec accès premium',
     notAdded:
       'Tous les fichiers n’ont pas pu être ajoutés — les dossiers, les formats non pris en charge et les fichiers illisibles sont ignorés.',
+    duplicate: {
+      own: (link) => <>Vous avez déjà importé {link('cette photo')}</>,
+      others: (link, user) => (
+        <>
+          {link('Cette photo')} a déjà été importée par {user}
+        </>
+      ),
+      allow: 'Importer quand même',
+      summary: (n) =>
+        `Photos déjà présentes sur Freemap et non importées : ${n}`,
+      removeAll: 'Tout retirer',
+    },
   },
   license: {
     label: 'Licence',

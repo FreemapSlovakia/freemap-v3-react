@@ -134,6 +134,17 @@ const it: DeepPartialWithRequiredObjects<GalleryMessages> = {
     premium: 'Disponibile solo per gli utenti con accesso completo',
     notAdded:
       'Non è stato possibile aggiungere tutti i file: cartelle, formati non supportati e file illeggibili vengono ignorati.',
+    duplicate: {
+      own: (link) => <>Ha già caricato {link('questa foto')}</>,
+      others: (link, user) => (
+        <>
+          {link('Questa foto')} è già stata caricata da {user}
+        </>
+      ),
+      allow: 'Carica comunque',
+      summary: (n) => `Foto già presenti su Freemap e non caricate: ${n}`,
+      removeAll: 'Rimuovi tutte',
+    },
     loadPreview: 'Carica anteprima',
   },
   license: {
