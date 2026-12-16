@@ -122,6 +122,20 @@ const pl: DeepPartialWithRequiredObjects<GalleryMessages> = {
     premium: 'Udostępnij tylko użytkownikom z dostępem premium',
     notAdded:
       'Nie udało się dodać wszystkich plików – foldery, nieobsługiwane formaty i nieczytelne pliki są pomijane.',
+    duplicate: {
+      own: (link) => (
+        <>{link('To zdjęcie')} zostało już przesłane z tego konta</>
+      ),
+      others: (link, user) => (
+        <>
+          {link('To zdjęcie')} zostało już przesłane przez {user}
+        </>
+      ),
+      allow: 'Prześlij mimo to',
+      summary: (n) =>
+        `Zdjęcia, które już są na Freemap i nie zostały przesłane: ${n}`,
+      removeAll: 'Usuń wszystkie',
+    },
     loadPreview: 'Wczytaj podgląd',
   },
   license: {

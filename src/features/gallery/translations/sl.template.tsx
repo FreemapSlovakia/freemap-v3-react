@@ -128,6 +128,18 @@ const sl: DeepPartialWithRequiredObjects<GalleryMessages> = {
     premium: 'Daj na voljo samo uporabnikom s premium dostopom',
     notAdded:
       'Ni bilo mogoče dodati vseh datotek – mape, nepodprti zapisi in neberljive datoteke so preskočene.',
+    duplicate: {
+      own: (link) => <>{link('To fotografijo')} ste že naložili</>,
+      others: (link, user) => (
+        <>
+          {link('To fotografijo')} je že naložil {user}
+        </>
+      ),
+      allow: 'Vseeno naloži',
+      summary: (n) =>
+        `Fotografije, ki so že na Freemapu in niso bile naložene: ${n}`,
+      removeAll: 'Odstrani vse',
+    },
   },
   license: {
     label: 'Licenca',

@@ -1,17 +1,24 @@
-import { httpRequest } from '@app/httpRequest.js';
+import { HttpError, httpRequest } from '@app/httpRequest.js';
 import { setActiveModal } from '@app/store/actions.js';
 import type { ProcessorHandler } from '@app/store/middleware/processorMiddleware.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
 import { parseCoordinates } from '@shared/coordinatesParser.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
+import z from 'zod';
 import { tagsToWire } from '../../tagRefs.js';
 import { loadGalleryMessages } from '../../translations/loadGalleryMessages.js';
 import {
+  GalleryDuplicateSchema,
+  galleryMergeItem,
   galleryRemoveItem,
   gallerySetItemError,
   gallerySetLayerDirty,
   galleryUpload,
 } from '../actions.js';
+
+const DuplicatesSchema = z.object({
+  duplicates: z.array(GalleryDuplicateSchema).nonempty(),
+});
 
 const handle: ProcessorHandler = async ({ getState, dispatch }) => {
   const { items, uploadingId } = getState().gallery;
@@ -60,6 +67,7 @@ const handle: ProcessorHandler = async ({ getState, dispatch }) => {
       premium: item.premium,
       license: item.license,
       rotation: item.rotation || undefined,
+      onDuplicate: item.allowDuplicate ? 'allow' : undefined,
     }),
   );
 
@@ -77,15 +85,31 @@ const handle: ProcessorHandler = async ({ getState, dispatch }) => {
 
     dispatch(galleryUpload());
   } catch (err) {
+    const duplicates = getDuplicates(err);
+
     dispatch(
-      gallerySetItemError({
-        id: item.id,
-        error: `~${err instanceof Error ? err.message : String(err)}`,
-      }),
+      duplicates
+        ? galleryMergeItem({ id: item.id, duplicates })
+        : gallerySetItemError({
+            id: item.id,
+            error: `~${err instanceof Error ? err.message : String(err)}`,
+          }),
     );
 
     dispatch(galleryUpload());
   }
 };
+
+function getDuplicates(err: unknown) {
+  if (!(err instanceof HttpError) || err.status !== 409) {
+    return undefined;
+  }
+
+  try {
+    return DuplicatesSchema.parse(JSON.parse(err.body)).duplicates;
+  } catch {
+    return undefined;
+  }
+}
 
 export default handle;

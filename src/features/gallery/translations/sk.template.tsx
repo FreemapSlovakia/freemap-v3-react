@@ -127,6 +127,17 @@ const sk: DeepPartialWithRequiredObjects<GalleryMessages> = {
     premium: 'Sprístupniť len používateľom s prémiovým prístupom',
     notAdded:
       'Nepodarilo sa pridať všetky súbory – priečinky, nepodporované formáty a nečitateľné súbory sa preskakujú.',
+    duplicate: {
+      own: (link) => <>{link('Túto fotku')} ste už nahrali</>,
+      others: (link, user) => (
+        <>
+          {link('Túto fotku')} už nahral {user}
+        </>
+      ),
+      allow: 'Napriek tomu nahrať',
+      summary: (n) => `Fotky, ktoré už na Freemape sú a neboli nahraté: ${n}`,
+      removeAll: 'Odstrániť všetky',
+    },
   },
   license: {
     label: 'Licencia',

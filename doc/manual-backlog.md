@@ -6,6 +6,7 @@ One entry per change, newest first: what changed for the user, the chapters it t
 
 ## Pending
 
+- **Duplicate photos are refused.** Uploading a photo that is already on Freemap, be it one's own or another user's, leaves it in the Upload photos window with a yellow notice: who uploaded the existing one (a link to their profile), its thumbnail (a link to the photo) and date. **Upload anyway** / **Napriek tomu nahrať** and pressing Upload again uploads it; **Remove them all** / **Odstrániť všetky** at the top drops all the refused ones. The other photos upload as usual. Chapter: `photos`.
 - **No direction from phones with a bad compass.** A photo uploaded from some phones (Google Pixel, Lenovo and a few others) no longer takes its shooting direction from the phone, as it is mostly wrong there; one set by hand at upload stays. Chapter: `photos` (says the direction is filled in when the photo carries it).
 - **Email strip is red.** The strip at the top of the page about an unconfirmed or missing email address is red instead of yellow. Chapter: `account` (says "yellow strip" / "žltý pásik", twice).
 - **Deleting Wikimedia Commons photos.** A photo moderator has **Delete** / **Zmazať** in the viewer of a Wikimedia Commons photo too; it removes the photo from Freemap only, for good. Moderators only, so the manual may skip it. Chapter: `photos`.

@@ -128,6 +128,18 @@ const cs: DeepPartialWithRequiredObjects<GalleryMessages> = {
     premium: 'Zpřístupnit pouze uživatelům s prémiovým přístupem',
     notAdded:
       'Nepodařilo se přidat všechny soubory – složky, nepodporované formáty a nečitelné soubory se přeskakují.',
+    duplicate: {
+      own: (link) => <>{link('Tuto fotku')} jste již nahráli</>,
+      others: (link, user) => (
+        <>
+          {link('Tuto fotku')} již nahrál {user}
+        </>
+      ),
+      allow: 'Přesto nahrát',
+      summary: (n) =>
+        `Fotky, které již na Freemapu jsou a nebyly nahrány: ${n}`,
+      removeAll: 'Odstranit všechny',
+    },
   },
   license: {
     label: 'Licence',

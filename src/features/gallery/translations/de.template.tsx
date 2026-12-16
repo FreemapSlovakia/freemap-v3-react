@@ -123,6 +123,18 @@ const de: DeepPartialWithRequiredObjects<GalleryMessages> = {
     premium: 'Nur für Nutzer mit Premiumzugang verfügbar machen',
     notAdded:
       'Es konnten nicht alle Dateien hinzugefügt werden – Ordner, nicht unterstützte Formate und unlesbare Dateien werden übersprungen.',
+    duplicate: {
+      own: (link) => <>Sie haben {link('dieses Foto')} bereits hochgeladen</>,
+      others: (link, user) => (
+        <>
+          {link('Dieses Foto')} wurde bereits von {user} hochgeladen
+        </>
+      ),
+      allow: 'Trotzdem hochladen',
+      summary: (n) =>
+        `Fotos, die bereits auf Freemap sind und nicht hochgeladen wurden: ${n}`,
+      removeAll: 'Alle entfernen',
+    },
     loadPreview: 'Vorschau laden',
   },
   license: {

@@ -1,0 +1,5 @@
+.thumbnail {
+  max-width: 8rem;
+  max-height: 6rem;
+  border-radius: var(--bs-border-radius);
+}

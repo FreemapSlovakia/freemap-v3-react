@@ -133,6 +133,18 @@ const hu: DeepPartialWithRequiredObjects<GalleryMessages> = {
     loadPreview: 'Előnézet betöltése',
     notAdded:
       'Nem sikerült minden fájlt hozzáadni – a mappák, a nem támogatott formátumok és az olvashatatlan fájlok kimaradnak.',
+    duplicate: {
+      own: (link) => <>{link('Ezt a fényképet')} már feltöltötte</>,
+      others: (link, user) => (
+        <>
+          {link('Ezt a fényképet')} {user} már feltöltötte
+        </>
+      ),
+      allow: 'Feltöltés mindenképpen',
+      summary: (n) =>
+        `A Freemapen már meglévő, fel nem töltött fényképek: ${n}`,
+      removeAll: 'Összes eltávolítása',
+    },
   },
   license: {
     label: 'Licenc',

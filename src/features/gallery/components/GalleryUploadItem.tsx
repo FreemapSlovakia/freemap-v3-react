@@ -17,6 +17,7 @@ import { getPreview, loadPreview } from '../imagePreview.js';
 import type { GalleryItem, GalleryTag } from '../model/actions.js';
 import { rotationTransform } from '../rotation.js';
 import { useGalleryMessages } from '../translations/useGalleryMessages.js';
+import { GalleryDuplicates } from './GalleryDuplicates.js';
 import { GalleryEditForm, type PictureModel } from './GalleryEditForm.js';
 
 interface Props {
@@ -25,6 +26,7 @@ interface Props {
   onRemove: (id: number) => void;
   onPositionPick: (id: number) => void;
   onModelChange: (id: number, model: PictureModel) => void;
+  onAllowDuplicate: (id: number, allowDuplicate: boolean) => void;
   disabled: boolean;
   m?: Messages;
   showPreview: boolean;
@@ -41,6 +43,7 @@ export const GalleryUploadItem = memo(function GalleryUploadItem({
   onRemove,
   onPositionPick,
   onModelChange,
+  onAllowDuplicate,
   onPreview,
 }: Props): ReactElement {
   const { id, file, previewKey, errors } = item;
@@ -171,6 +174,16 @@ export const GalleryUploadItem = memo(function GalleryUploadItem({
         >
           <Text m={gm} k="uploadModal.loadPreview" />
         </Button>
+      )}
+
+      {item.duplicates && (
+        <GalleryDuplicates
+          itemId={id}
+          duplicates={item.duplicates}
+          allowed={Boolean(item.allowDuplicate)}
+          disabled={disabled}
+          onAllowedChange={(allowed) => onAllowDuplicate(id, allowed)}
+        />
       )}
 
       <fieldset disabled={disabled}>

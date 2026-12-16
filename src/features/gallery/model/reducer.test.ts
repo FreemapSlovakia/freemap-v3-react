@@ -4,6 +4,7 @@ import {
   type GalleryItem,
   galleryAddItem,
   galleryMergeItem,
+  galleryRemoveDuplicates,
   galleryRemoveItem,
   galleryRequestImage,
   gallerySetItemError,
@@ -191,6 +192,53 @@ describe('galleryReducer — upload error gating', () => {
 
     expect(next.items[0].errors).toEqual(['~HTTP 500']);
     expect(next.uploadingId).toBeNull();
+  });
+});
+
+describe('galleryReducer — refused duplicates', () => {
+  const duplicates = [
+    {
+      id: 9,
+      takenAt: null,
+      user: { id: 1, name: 'Somebody', hasPicture: false, premium: false },
+    },
+  ];
+
+  it('skips them, also in the next batch, unless allowed', () => {
+    const state = {
+      ...galleryInitialState,
+      uploadingId: null,
+      items: [
+        item({ id: 1, duplicates }),
+        item({ id: 2, duplicates, allowDuplicate: true }),
+      ],
+    };
+
+    const next = galleryReducer(state, galleryUpload());
+
+    expect(next.uploadingId).toBe(2);
+
+    expect(
+      galleryReducer(
+        galleryReducer(next, galleryRemoveItem(2)),
+        galleryUpload(),
+      ).uploadingId,
+    ).toBeNull();
+  });
+
+  it('removes all but the allowed and the other items', () => {
+    const state = {
+      ...galleryInitialState,
+      items: [
+        item({ id: 1, duplicates }),
+        item({ id: 2, duplicates, allowDuplicate: true }),
+        item({ id: 3 }),
+      ],
+    };
+
+    const next = galleryReducer(state, galleryRemoveDuplicates());
+
+    expect(next.items.map(({ id }) => id)).toEqual([2, 3]);
   });
 });
 

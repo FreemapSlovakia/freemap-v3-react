@@ -13,6 +13,7 @@ import { Modal } from '@shared/components/Modal.js';
 import { OfflineAlert } from '@shared/components/OfflineAlert.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useOnline } from '@shared/hooks/useOnline.js';
+import { trackMatomo } from '@shared/trackMatomo.js';
 import clsx from 'clsx';
 import {
   type DragEvent as ReactDragEvent,
@@ -24,9 +25,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Form } from 'react-bootstrap';
+import { Alert, Button, Form } from 'react-bootstrap';
 import { type FileRejection, useDropzone } from 'react-dropzone';
-import { FaCamera, FaUpload } from 'react-icons/fa';
+import { FaCamera, FaTimes, FaUpload } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 import { isUploadablePicture } from '../galleryUtils.js';
 import { usePictureDropHandler } from '../hooks/usePictureDropHandler.js';
@@ -34,6 +35,7 @@ import {
   type GalleryItem,
   galleryAddItem,
   galleryMergeItem,
+  galleryRemoveDuplicates,
   galleryRemoveItem,
   gallerySetItemForPositionPicking,
   gallerySetLicense,
@@ -41,6 +43,7 @@ import {
   galleryToggleShowPreview,
   galleryUpload,
 } from '../model/actions.js';
+import { isRefusedDuplicate } from '../model/reducer.js';
 import { loadGalleryMessages } from '../translations/loadGalleryMessages.js';
 import { useGalleryMessages } from '../translations/useGalleryMessages.js';
 import type { PictureModel } from './GalleryEditForm.js';
@@ -119,6 +122,19 @@ export default function GalleryUploadModal({ show }: Props): ReactElement {
     },
     [handleItemMerge],
   );
+
+  const handleAllowDuplicate = useCallback(
+    (id: number, allowDuplicate: boolean) => {
+      if (allowDuplicate) {
+        trackMatomo(['trackEvent', 'Gallery', 'allowDuplicate']);
+      }
+
+      handleItemMerge({ id, allowDuplicate });
+    },
+    [handleItemMerge],
+  );
+
+  const duplicateCount = items.filter(isRefusedDuplicate).length;
 
   const handleClose = () => {
     dispatch(setActiveModal(null));
@@ -271,6 +287,26 @@ export default function GalleryUploadModal({ show }: Props): ReactElement {
       <Modal.Body>
         <OfflineAlert />
 
+        {!uploading && duplicateCount > 0 && (
+          <Alert
+            variant="warning"
+            className="d-flex flex-wrap justify-content-between align-items-center gap-2"
+          >
+            {gm?.uploadModal.duplicate.summary(duplicateCount)}
+
+            <Button
+              variant="danger"
+              onClick={() => {
+                trackMatomo(['trackEvent', 'Gallery', 'removeDuplicates']);
+
+                dispatch(galleryRemoveDuplicates());
+              }}
+            >
+              <FaTimes /> <Text m={gm} k="uploadModal.duplicate.removeAll" />
+            </Button>
+          </Alert>
+        )}
+
         {items.length > 0 && (
           <div className={classes.uploadItems}>
             {items.map((item) => (
@@ -282,6 +318,7 @@ export default function GalleryUploadModal({ show }: Props): ReactElement {
                 onRemove={handleItemRemove}
                 onPositionPick={handlePositionPick}
                 onModelChange={handleModelChange}
+                onAllowDuplicate={handleAllowDuplicate}
                 disabled={uploading}
                 showPreview={showPreview}
                 onPreview={handleItemMerge}
@@ -365,11 +402,11 @@ export default function GalleryUploadModal({ show }: Props): ReactElement {
           onClick={() => {
             dispatch(galleryUpload());
           }}
-          disabled={uploading || !online}
+          disabled={uploading || !online || duplicateCount === items.length}
           icon={<FaUpload />}
           label={
             uploading
-              ? gm?.uploadModal.uploading(items.length)
+              ? gm?.uploadModal.uploading(items.length - duplicateCount)
               : gm?.uploadModal.upload
           }
         />
