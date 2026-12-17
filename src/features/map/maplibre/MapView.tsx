@@ -548,21 +548,45 @@ export default function MapView(): ReactElement {
     lon: number;
     zoom: number;
     offset: number;
+    bearing: number;
+    pitch: number;
+    following: boolean;
   }>(undefined);
+
+  // Whether a followed position waits for the map to stop moving.
+  const positionWaitsRef = useRef(false);
 
   useEffect(() => {
     const map = ref.current?.getMap();
 
     const shown = shownRef.current;
 
-    shownRef.current = { lat, lon, zoom, offset };
+    const following = store.getState().map.gpsTracked;
+
+    shownRef.current = { lat, lon, zoom, offset, bearing, pitch, following };
 
     if (map) {
+      // Moving there now would undo a turn, tilt or zoom under way, which the
+      // store learns of only as it ends; `syncStore` moves there then. Not as
+      // following starts, which cuts short whatever glides.
+      if (
+        following &&
+        shown?.following &&
+        (map.isMoving() || isCompassTurning()) &&
+        shown.zoom === zoom &&
+        shown.offset === offset &&
+        shown.bearing === bearing &&
+        shown.pitch === pitch
+      ) {
+        positionWaitsRef.current = true;
+
+        return;
+      }
+
+      positionWaitsRef.current = false;
+
       // Following, the store owns the center.
-      const center =
-        shown?.lat === lat &&
-        shown.lon === lon &&
-        !store.getState().map.gpsTracked;
+      const center = shown?.lat === lat && shown.lon === lon && !following;
 
       showView(map, { lat, lon, zoom, bearing, pitch }, offset, dispatch, {
         center,
@@ -1037,8 +1061,22 @@ export default function MapView(): ReactElement {
         );
       }
 
+      if (positionWaitsRef.current) {
+        positionWaitsRef.current = false;
+
+        const synced = store.getState().map;
+
+        // Before the render that sets it, or a map just tilted is moved to its
+        // old step, off the store's zoom, and following ends.
+        map.setZoomSnap(moveOffset ? 0 : effectiveZoomSnap(synced));
+
+        showView(map, synced, moveOffset, dispatch);
+      }
+
       return true;
     }
+
+    positionWaitsRef.current = false;
 
     if (!isOver(map, state, moveOffset) || !isOriented(map, state)) {
       dispatch(mapRefocus(viewOf(map, moveOffset)));
