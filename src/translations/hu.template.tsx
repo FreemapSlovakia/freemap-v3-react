@@ -698,10 +698,23 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     zoomSnapWhen:
       'Csak raszteres térképeknél; a vektoros térképek, a 3D és a földgömb szabadon nagyítható.',
     prefSections: {
-      zoom: 'Nagyítás',
+      controls: 'Vezérlés',
       display: 'Megjelenítés',
       labels: 'Vektoros térképek feliratai',
       location: 'Helyzet',
+    },
+    dragRotation: 'Forgatás a jobb egérgombbal',
+    dragRotationHints: {
+      linear: 'Jobbra húzva a nézet jobbra fordul, bárhol van a mutató.',
+      circular:
+        'A térkép a képernyő közepe körül követi a mutatót, ezért a közép fölött ellenkező irányba fordul.',
+      pointer:
+        'Jobbra húzva a nézet jobbra fordul, és a húzás kezdőpontja a helyén marad.',
+    },
+    dragRotations: {
+      linear: 'Egyenletesen',
+      circular: 'Kerékként',
+      pointer: 'A mutató körül',
     },
     zoomSnapHelp:
       'A legkisebb nagyításváltozás, amelyen az egérgörgővel, csippentéssel és területkijelöléssel végzett nagyítás megállhat: az 1 egész szinteken tart, a Szabad bárhol megáll. A + és – mindig a következő egész szintre lép.',

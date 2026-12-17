@@ -238,10 +238,17 @@ export const mapSetShadingDraft = createAction<
   SetupTarget & { shading?: Shading }
 >('MAP_SET_SHADING_DRAFT');
 
+/**
+ * How a right-drag turns the map: by its sideways move alone, as a wheel about
+ * the screen's center, or by the sideways move about the point pressed.
+ */
+export type DragRotation = 'linear' | 'circular' | 'pointer';
+
 export const mapSetLocalPrefs = createAction<{
   resolutionScale?: number | null;
   featureScale?: number;
   zoomSnap?: number;
+  dragRotation?: DragRotation;
   pixelExact?: boolean;
   backgroundColor?: string;
   backgroundCheckerboard?: boolean;

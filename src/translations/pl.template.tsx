@@ -680,10 +680,24 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     zoomSnapWhen:
       'Tylko dla map rastrowych; mapy wektorowe, 3D i globus powiększają się swobodnie.',
     prefSections: {
-      zoom: 'Powiększenie',
+      controls: 'Sterowanie',
       display: 'Wyświetlanie',
       labels: 'Etykiety map wektorowych',
       location: 'Lokalizacja',
+    },
+    dragRotation: 'Obracanie prawym przyciskiem myszy',
+    dragRotationHints: {
+      linear:
+        'Przeciąganie w prawo obraca widok w prawo, gdziekolwiek jest kursor.',
+      circular:
+        'Mapa podąża za kursorem wokół środka ekranu, więc powyżej środka obraca się w drugą stronę.',
+      pointer:
+        'Przeciąganie w prawo obraca widok w prawo, a miejsce, w którym zaczęło się przeciąganie, pozostaje nieruchome.',
+    },
+    dragRotations: {
+      linear: 'Równomiernie',
+      circular: 'Jak koło',
+      pointer: 'Wokół kursora',
     },
     zoomSnapHelp:
       'Najmniejsza zmiana powiększenia, na której może zatrzymać się powiększanie kółkiem, gestem i prostokątem: 1 trzyma pełne poziomy, Swobodnie zatrzymuje się w dowolnym miejscu. + i – zawsze przechodzą do następnego pełnego poziomu.',

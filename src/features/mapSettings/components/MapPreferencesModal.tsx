@@ -14,13 +14,17 @@ import { ensureCompassPermission } from '@features/location/ensureCompassPermiss
 import { locationSettingsInitialState } from '@features/location/model/settingsReducer.js';
 import { mapSetLocalPrefs } from '@features/map/model/actions.js';
 import { mapInitialState } from '@features/map/model/reducer.js';
-import { FitToggleButtonGroup } from '@shared/components/FitButtonGroup.js';
+import {
+  FitButtonGroup,
+  FitToggleButtonGroup,
+} from '@shared/components/FitButtonGroup.js';
 import {
   FmDismissButton,
   FmFooterButton,
   FmModalFooter,
 } from '@shared/components/FmModalFooter.js';
 import { HintMark } from '@shared/components/HintMark.js';
+import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
 import { Modal } from '@shared/components/Modal.js';
 import { OfflineBadge } from '@shared/components/OfflineBadge.js';
 import { ResetToDefaultsButton } from '@shared/components/ResetToDefaultsButton.js';
@@ -90,6 +94,10 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
   const initialZoomSnap = useAppSelector((state) => String(state.map.zoomSnap));
 
   const [zoomSnap, setZoomSnap] = useState(initialZoomSnap);
+
+  const initialDragRotation = useAppSelector((state) => state.map.dragRotation);
+
+  const [dragRotation, setDragRotation] = useState(initialDragRotation);
 
   const initialPixelExact = useAppSelector((state) => state.map.pixelExact);
 
@@ -176,6 +184,8 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
 
     setZoomSnap(String(mapInitialState.zoomSnap));
 
+    setDragRotation(mapInitialState.dragRotation);
+
     setPixelExact(mapInitialState.pixelExact);
 
     setBackground(mapInitialState.backgroundColor);
@@ -208,6 +218,7 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
       resolutionScale !== initialResolutionScale ||
       featureScale !== initialFeatureScale ||
       zoomSnap !== initialZoomSnap ||
+      dragRotation !== initialDragRotation ||
       pixelExact !== initialPixelExact ||
       background !== initialBackground ||
       checkerboard !== initialCheckerboard ||
@@ -221,6 +232,7 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
             resolutionScale === '' ? null : Number(resolutionScale),
           featureScale: Number(featureScale),
           zoomSnap: Number(zoomSnap),
+          dragRotation,
           pixelExact,
           backgroundColor: background,
           backgroundCheckerboard: checkerboard,
@@ -234,6 +246,10 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
           labelLocal,
         }),
       );
+    }
+
+    if (dragRotation !== initialDragRotation) {
+      trackMatomo(['trackEvent', 'MapSettings', 'dragRotation', dragRotation]);
     }
 
     if (pixelExact && !initialPixelExact) {
@@ -295,6 +311,7 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
     resolutionScale !== initialResolutionScale ||
     featureScale !== initialFeatureScale ||
     zoomSnap !== initialZoomSnap ||
+    dragRotation !== initialDragRotation ||
     pixelExact !== initialPixelExact ||
     background !== initialBackground ||
     checkerboard !== initialCheckerboard ||
@@ -316,6 +333,7 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
         : String(mapInitialState.resolutionScale)) &&
     featureScale === String(mapInitialState.featureScale) &&
     zoomSnap === String(mapInitialState.zoomSnap) &&
+    dragRotation === mapInitialState.dragRotation &&
     pixelExact === mapInitialState.pixelExact &&
     background === mapInitialState.backgroundColor &&
     checkerboard === mapInitialState.backgroundCheckerboard &&
@@ -343,7 +361,7 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
         <Modal.Body>
           <fieldset className="mb-3 border rounded p-3">
             <legend>
-              <Text k="mapLayers.prefSections.zoom" />
+              <Text k="mapLayers.prefSections.controls" />
             </legend>
 
             {/* The one preference here kept in the account's settings; the rest
@@ -395,6 +413,36 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
                   </ToggleButton>
                 ))}
               </FitToggleButtonGroup>
+            </Form.Group>
+
+            <Form.Group className="mt-3">
+              <Form.Label className="d-block">
+                <Text k="mapLayers.dragRotation" />
+              </Form.Label>
+
+              <FitButtonGroup>
+                {(['linear', 'circular', 'pointer'] as const).map((value) => (
+                  <LongPressTooltip
+                    key={value}
+                    label={m?.mapLayers.dragRotationHints[value]}
+                  >
+                    {({ props }) => (
+                      <ToggleButton
+                        id={`dr-${value}`}
+                        type="radio"
+                        name="dragRotation"
+                        variant="outline-primary"
+                        value={value}
+                        checked={dragRotation === value}
+                        onChange={() => setDragRotation(value)}
+                        {...props}
+                      >
+                        <Text k={`mapLayers.dragRotations.${value}`} />
+                      </ToggleButton>
+                    )}
+                  </LongPressTooltip>
+                ))}
+              </FitButtonGroup>
             </Form.Group>
           </fieldset>
 

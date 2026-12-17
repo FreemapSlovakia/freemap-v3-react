@@ -21,6 +21,7 @@ import { builtInDefOf } from '@shared/mapLibrary/mapIndex.js';
 import { currentSite } from '@shared/sites.js';
 import { areFeaturesHidden } from '../featuresOpacity.js';
 import {
+  type DragRotation,
   type LayerSettings,
   type MapStateBase,
   mapCustomLayerDelete,
@@ -90,6 +91,7 @@ export interface MapState extends MapStateBase {
   resolutionScale: number | null;
   featureScale: number;
   zoomSnap: number;
+  dragRotation: DragRotation;
   /** Tiles drawn one tile pixel per device pixel; see `zoomGridOffset`. */
   pixelExact: boolean;
   /** Behind every layer, showing wherever none draws. */
@@ -166,6 +168,7 @@ export const mapInitialState: MapState = {
   resolutionScale: null,
   featureScale: 1,
   zoomSnap: 1,
+  dragRotation: 'linear',
   pixelExact: false,
   backgroundColor: '#dddddd',
   backgroundCheckerboard: true,
@@ -1117,6 +1120,10 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
         // A coarser grid leaves the map between two of its levels, which the
         // store may no longer hold.
         state.zoom = acceptZoom(state, state.zoom);
+      }
+
+      if (payload.dragRotation !== undefined) {
+        state.dragRotation = payload.dragRotation;
       }
 
       if (payload.pixelExact !== undefined) {

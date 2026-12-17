@@ -420,10 +420,21 @@ export type Messages = {
     zoomSnap: string;
     zoomSnapFree: string;
     prefSections: {
-      zoom: string;
+      controls: string;
       display: string;
       labels: string;
       location: string;
+    };
+    dragRotation: string;
+    dragRotationHints: {
+      linear: string;
+      circular: string;
+      pointer: string;
+    };
+    dragRotations: {
+      linear: string;
+      circular: string;
+      pointer: string;
     };
     zoomSnapHelp: string;
     zoomSnapWhen: string;

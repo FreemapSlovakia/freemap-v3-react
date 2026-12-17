@@ -1,7 +1,10 @@
+import type { RootState } from '@app/store/store.js';
 import { bearingTo } from '@shared/geoutils.js';
 import type { LatLon } from '@shared/types/common.js';
 import { useMap } from '@vis.gl/react-maplibre';
 import { useEffect, useRef, useState } from 'react';
+import { useStore } from 'react-redux';
+import { dragRotateOptions, effectiveDragRotation } from '../dragRotate.js';
 import { setMapDragging } from './dragState.js';
 
 /** Travel that tells a swing from a press through the shape. */
@@ -27,6 +30,8 @@ export function useSwing(
   options: Options,
 ): (element: HTMLElement | null) => void {
   const map = useMap().current?.getMap();
+
+  const store = useStore<RootState>();
 
   const [element, setElement] = useState<HTMLElement | null>(null);
 
@@ -117,7 +122,14 @@ export function useSwing(
         el.removeEventListener('pointercancel', handleUp);
 
         for (const gesture of held) {
-          gesture.enable();
+          // A plain `enable()` would drop how a right-drag turns the map.
+          if (gesture === map.dragRotate) {
+            map.dragRotate.enable(
+              dragRotateOptions(effectiveDragRotation(store.getState().map)),
+            );
+          } else {
+            gesture.enable();
+          }
         }
       };
 
@@ -155,7 +167,7 @@ export function useSwing(
 
       el.removeEventListener('click', swallowSwungClick, true);
     };
-  }, [map, element]);
+  }, [map, element, store]);
 
   return setElement;
 }

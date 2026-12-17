@@ -68,6 +68,7 @@ import { Alert } from 'react-bootstrap';
 import { useDispatch, useStore } from 'react-redux';
 import type { Store } from 'redux';
 import { type Bbox, setMapController } from '../mapController.js';
+import { dragRotateOptions, effectiveDragRotation } from './dragRotate.js';
 import { drawnLayers, type RasterLayerSpec } from './drawnLayers.js';
 import { maplibreController, viewBounds } from './maplibreController.js';
 import { buildMapStyle } from './mapStyle.js';
@@ -253,6 +254,10 @@ export default function MapView(): ReactElement {
   const pitch = useAppSelector((state) => state.map.pitch);
 
   const maxZoom = useAppSelector((state) => state.map.maxZoom);
+
+  const dragRotation = useAppSelector((state) =>
+    effectiveDragRotation(state.map),
+  );
 
   const resolutionScale = useAppSelector((state) => state.map.resolutionScale);
 
@@ -978,7 +983,9 @@ export default function MapView(): ReactElement {
     // Mostly off the grid.
     const lowest = lowestStoreZoom(map, moveOffset);
 
-    const step = effectiveZoomSnap(state);
+    // By the live tilt: a tilt about the pointer zooms too, and the store
+    // learns of it only below.
+    const step = effectiveZoomSnap({ ...state, pitch: map.getPitch() });
 
     // Clamped as MapLibre clamps it, or an off-grid limit eases forever. From
     // the lowest zoom, only up to the step the store would round it to.
@@ -1145,6 +1152,7 @@ export default function MapView(): ReactElement {
         maxZoom={toMaplibreZoom(maxZoom, offset)}
         // Tilted by gesture at any time: a right-drag, or two fingers.
         maxPitch={85}
+        dragRotate={dragRotateOptions(dragRotation)}
         onPitch={(e: ViewStateChangeEvent) =>
           setTilted(e.target.getPitch() > 0)
         }

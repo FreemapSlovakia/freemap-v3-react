@@ -679,10 +679,23 @@ const messages: Messages = {
     zoomSnap: 'Zoom step',
     zoomSnapFree: 'Free',
     prefSections: {
-      zoom: 'Zoom',
+      controls: 'Controls',
       display: 'Display',
       labels: 'Vector map labels',
       location: 'Location',
+    },
+    dragRotation: 'Turning with the right mouse button',
+    dragRotationHints: {
+      linear: 'Dragging right turns the view right, wherever the pointer is.',
+      circular:
+        'The map follows the pointer around the center of the screen, so above the center it turns the other way.',
+      pointer:
+        'Dragging right turns the view right, and the place where the drag started stays put.',
+    },
+    dragRotations: {
+      linear: 'Evenly',
+      circular: 'Like a wheel',
+      pointer: 'Around the pointer',
     },
     zoomSnapHelp:
       'The smallest zoom change scroll-wheel, pinch and box zoom can stop on: 1 keeps whole levels, Free stops anywhere. + and – always go to the next whole level.',

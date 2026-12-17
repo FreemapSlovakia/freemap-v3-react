@@ -181,6 +181,10 @@ export const PersistedMapSchema = z
     resolutionScale: z.number().nullable(),
     featureScale: z.number(),
     zoomSnap: z.number(),
+    dragRotation: z
+      .enum(['linear', 'circular', 'pointer'])
+      .optional()
+      .catch(undefined),
     pixelExact: z.boolean(),
     backgroundColor: z.string(),
     backgroundCheckerboard: z.boolean(),
@@ -748,6 +752,7 @@ const PERSIST: PersistEntry[] = [
       resolutionScale: m.resolutionScale,
       featureScale: m.featureScale,
       zoomSnap: m.zoomSnap,
+      dragRotation: m.dragRotation,
       pixelExact: m.pixelExact,
       backgroundColor: m.backgroundColor,
       backgroundCheckerboard: m.backgroundCheckerboard,

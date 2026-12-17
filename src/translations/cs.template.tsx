@@ -678,10 +678,23 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     zoomSnap: 'Krok přiblížení',
     zoomSnapFree: 'Volně',
     prefSections: {
-      zoom: 'Přiblížení',
+      controls: 'Ovládání',
       display: 'Zobrazení',
       labels: 'Popisky vektorových map',
       location: 'Poloha',
+    },
+    dragRotation: 'Otáčení pravým tlačítkem myši',
+    dragRotationHints: {
+      linear: 'Tažení doprava otáčí pohled doprava, ať je kurzor kdekoli.',
+      circular:
+        'Mapa následuje kurzor kolem středu obrazovky, takže nad středem se otáčí opačně.',
+      pointer:
+        'Tažení doprava otáčí pohled doprava a bod, kde tažení začalo, zůstává na místě.',
+    },
+    dragRotations: {
+      linear: 'Rovnoměrně',
+      circular: 'Jako kolo',
+      pointer: 'Kolem kurzoru',
     },
     zoomSnapHelp:
       'Nejmenší změna přiblížení kolečkem, gestem a obdélníkem: 1 drží celé úrovně, Volně zastaví kdekoli. + a – jdou vždy na nejbližší celou úroveň.',

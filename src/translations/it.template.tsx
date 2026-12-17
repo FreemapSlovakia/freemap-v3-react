@@ -698,10 +698,24 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     zoomSnapWhen:
       'Solo per le mappe raster; le mappe vettoriali, il 3D e il globo si ingrandiscono liberamente.',
     prefSections: {
-      zoom: 'Zoom',
+      controls: 'Controlli',
       display: 'Visualizzazione',
       labels: 'Etichette delle mappe vettoriali',
       location: 'Posizione',
+    },
+    dragRotation: 'Rotazione con il tasto destro del mouse',
+    dragRotationHints: {
+      linear:
+        'Trascinando a destra la vista gira a destra, ovunque sia il puntatore.',
+      circular:
+        'La mappa segue il puntatore attorno al centro dello schermo, quindi sopra il centro gira al contrario.',
+      pointer:
+        'Trascinando a destra la vista gira a destra e il punto in cui è iniziato il trascinamento resta fermo.',
+    },
+    dragRotations: {
+      linear: 'Uniforme',
+      circular: 'Come una ruota',
+      pointer: 'Attorno al puntatore',
     },
     zoomSnapHelp:
       'La variazione di zoom più piccola su cui possono fermarsi lo zoom con rotellina, pizzico e rettangolo: 1 tiene i livelli interi, Libero si ferma in qualsiasi punto. + e – vanno sempre al livello intero successivo.',

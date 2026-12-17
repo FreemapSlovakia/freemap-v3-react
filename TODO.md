@@ -528,6 +528,10 @@ Remaining work is issues under `area: gallery`, plus a backend-repo item:
 
 Bugs and feature requests are issues under `area: maps-layers`.
 
+- [ ] **MapLibre: the 180° meridian.** Panned across it, the map's own center
+      stays unwrapped, so a click gives a longitude past 180 and overlays that
+      `map.project` without `nearCopy` look a world away. Wrap the center as a
+      move ends, and the longitudes of clicks.
 - [ ] **MapLibre: photo thumbnails stacked by depth.** They cover every marker
       and permanent label, nearer ones too, as layers don't sort among each
       other. Split them in two layers, over and under the markers: on each pick,

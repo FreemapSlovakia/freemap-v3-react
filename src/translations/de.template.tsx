@@ -698,10 +698,24 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     zoomSnapWhen:
       'Nur für Rasterkarten; Vektorkarten, 3D und der Globus zoomen stufenlos.',
     prefSections: {
-      zoom: 'Zoom',
+      controls: 'Steuerung',
       display: 'Darstellung',
       labels: 'Beschriftungen der Vektorkarten',
       location: 'Standort',
+    },
+    dragRotation: 'Drehen mit der rechten Maustaste',
+    dragRotationHints: {
+      linear:
+        'Ziehen nach rechts dreht die Ansicht nach rechts, egal wo der Mauszeiger ist.',
+      circular:
+        'Die Karte folgt dem Mauszeiger um die Bildschirmmitte, oberhalb der Mitte dreht sie sich also andersherum.',
+      pointer:
+        'Ziehen nach rechts dreht die Ansicht nach rechts, und die Stelle, an der das Ziehen begann, bleibt an ihrem Platz.',
+    },
+    dragRotations: {
+      linear: 'Gleichmäßig',
+      circular: 'Wie ein Rad',
+      pointer: 'Um den Mauszeiger',
     },
     zoomSnapHelp:
       'Die kleinste Zoomänderung, auf der Mausrad-, Pinch- und Rahmenzoom stehen bleiben können: 1 hält ganze Stufen, Stufenlos hält überall. + und – gehen immer zur nächsten ganzen Stufe.',

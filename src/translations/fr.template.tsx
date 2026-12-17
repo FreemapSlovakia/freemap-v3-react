@@ -709,10 +709,24 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     zoomSnapWhen:
       'Uniquement pour les cartes raster ; les cartes vectorielles, la 3D et le globe zooment librement.',
     prefSections: {
-      zoom: 'Zoom',
+      controls: 'Commandes',
       display: 'Affichage',
       labels: 'Étiquettes des cartes vectorielles',
       location: 'Position',
+    },
+    dragRotation: 'Rotation avec le bouton droit de la souris',
+    dragRotationHints: {
+      linear:
+        'Glisser vers la droite tourne la vue vers la droite, où que soit le pointeur.',
+      circular:
+        'La carte suit le pointeur autour du centre de l’écran, donc au-dessus du centre elle tourne dans l’autre sens.',
+      pointer:
+        'Glisser vers la droite tourne la vue vers la droite, et l’endroit où le glissement a commencé reste en place.',
+    },
+    dragRotations: {
+      linear: 'Uniforme',
+      circular: 'Comme une roue',
+      pointer: 'Autour du pointeur',
     },
     zoomSnapHelp:
       'Le plus petit changement de zoom sur lequel le zoom à la molette, au pincement et au rectangle peut s’arrêter : 1 garde des niveaux entiers, Libre s’arrête n’importe où. + et – vont toujours au niveau entier suivant.',

@@ -725,10 +725,24 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     zoomSnapWhen:
       'Solo para mapas ráster; los mapas vectoriales, el 3D y el globo hacen zoom libremente.',
     prefSections: {
-      zoom: 'Zoom',
+      controls: 'Controles',
       display: 'Visualización',
       labels: 'Etiquetas de los mapas vectoriales',
       location: 'Ubicación',
+    },
+    dragRotation: 'Giro con el botón derecho del ratón',
+    dragRotationHints: {
+      linear:
+        'Arrastrar a la derecha gira la vista a la derecha, esté donde esté el puntero.',
+      circular:
+        'El mapa sigue al puntero alrededor del centro de la pantalla, así que por encima del centro gira al revés.',
+      pointer:
+        'Arrastrar a la derecha gira la vista a la derecha, y el lugar donde empezó el arrastre no se mueve.',
+    },
+    dragRotations: {
+      linear: 'Uniforme',
+      circular: 'Como una rueda',
+      pointer: 'Alrededor del puntero',
     },
     zoomSnapHelp:
       'El cambio de zoom más pequeño en el que pueden detenerse la rueda del ratón, el gesto de pellizcar y el zoom de recuadro: 1 mantiene niveles enteros; Libre se detiene en cualquier punto. + y – siempre van al siguiente nivel entero.',

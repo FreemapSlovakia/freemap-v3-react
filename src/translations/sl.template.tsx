@@ -700,10 +700,23 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     zoomSnapWhen:
       'Samo za rastrske zemljevide; vektorski zemljevidi, 3D in globus se povečujejo prosto.',
     prefSections: {
-      zoom: 'Povečava',
+      controls: 'Upravljanje',
       display: 'Prikaz',
       labels: 'Napisi vektorskih zemljevidov',
       location: 'Lokacija',
+    },
+    dragRotation: 'Vrtenje z desnim gumbom miške',
+    dragRotationHints: {
+      linear: 'Vlečenje v desno zavrti pogled v desno, kjer koli je kazalec.',
+      circular:
+        'Zemljevid sledi kazalcu okoli sredine zaslona, zato se nad sredino vrti v drugo smer.',
+      pointer:
+        'Vlečenje v desno zavrti pogled v desno, točka, kjer se je vlečenje začelo, pa ostane na mestu.',
+    },
+    dragRotations: {
+      linear: 'Enakomerno',
+      circular: 'Kot kolo',
+      pointer: 'Okoli kazalca',
     },
     zoomSnapHelp:
       'Najmanjša sprememba povečave, na kateri se lahko ustavi povečevanje s kolescem, ščipom in pravokotnikom: 1 ohranja cele stopnje, Prosto se ustavi kjer koli. + in – vedno preskočita na naslednjo celo stopnjo.',
