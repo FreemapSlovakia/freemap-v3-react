@@ -72,3 +72,20 @@
   padding: 5px 10px;
   background-color: rgba(0, 0, 0, 0.5);
 }
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Geocoded, so it arrives after the other details. */
+.placeName {
+  animation: fadeIn 1s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .placeName {
+    animation: none;
+  }
+}

@@ -1343,12 +1343,12 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
               )}
 
               {placeName && (
-                <>
+                <span className={classes.placeName}>
                   {divider}
                   <span className="text-nowrap">
                     <FaMapMarkerAlt /> {placeName}
                   </span>
-                </>
+                </span>
               )}
 
               {displayDescription && (
@@ -1384,16 +1384,39 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
                 <>
                   <hr />
 
-                  <h5 className="d-flex align-items-center gap-2">
-                    <Text m={gm} k="viewer.comments" />
+                  <div className="d-flex flex-wrap align-items-center column-gap-3 row-gap-1 mb-2">
+                    <h5 className="d-flex align-items-center gap-2 mb-0">
+                      <Text m={gm} k="viewer.comments" />
 
-                    {shownId !== null && (
-                      <MailWatchBell
-                        target={isWikimedia ? 'wikimedia' : 'picture'}
-                        targetId={Math.abs(shownId)}
-                      />
+                      {shownId !== null && (
+                        <MailWatchBell
+                          target={isWikimedia ? 'wikimedia' : 'picture'}
+                          targetId={Math.abs(shownId)}
+                        />
+                      )}
+                    </h5>
+
+                    {user && (
+                      <div className="d-flex gap-1 align-items-center ms-auto">
+                        <span className="flex-shrink-0">
+                          <Text m={gm} k="viewer.yourRating" />
+                        </span>
+
+                        {disabledPremium ? null : (
+                          <Rating
+                            className={clsx(classes.stars, 'flex-shrink-0')}
+                            size={RATING_STAR_SIZE}
+                            allowFraction={false}
+                            initialValue={myStars ?? 0}
+                            // Offline it only shows what the user gave the photo:
+                            // a new rating has nowhere to go.
+                            readonly={!online}
+                            onClick={handleStarsChange}
+                          />
+                        )}
+                      </div>
                     )}
-                  </h5>
+                  </div>
 
                   <CommentThread
                     // An open edit belongs to its photo.
@@ -1411,6 +1434,7 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
 
                   {
                     <CommentComposer
+                      className={canEdit ? 'mb-3' : 'mb-0'}
                       value={comment}
                       onChange={(text) => dispatch(gallerySetComment(text))}
                       onSubmit={() => dispatch(gallerySubmitComment())}
@@ -1454,44 +1478,22 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
                     </CommentComposer>
                   }
 
-                  {user && (
-                    <div className="d-flex flex-wrap gap-1 align-items-center mb-3">
-                      <span className="flex-shrink-0">
-                        <Text m={gm} k="viewer.yourRating" />
-                      </span>
+                  {canEdit && (
+                    <div className="d-flex flex-wrap gap-1 align-items-center">
+                      <Form.Check
+                        id="chk-fast-premium"
+                        label={gm?.uploadModal.premium}
+                        checked={premium}
+                        disabled={!online}
+                        onChange={handlePremiumChange}
+                      />
 
-                      {disabledPremium ? null : (
-                        <Rating
-                          className={clsx(classes.stars, 'flex-shrink-0')}
-                          size={RATING_STAR_SIZE}
-                          allowFraction={false}
-                          initialValue={myStars ?? 0}
-                          // Offline it only shows what the user gave the photo:
-                          // a new rating has nowhere to go.
-                          readonly={!online}
-                          onClick={handleStarsChange}
-                        />
-                      )}
-
-                      {editModel === null && tags && canEdit && online && (
+                      {tags && online && (
                         <RecentTags
                           existingTags={tagRefs}
                           onAdd={handleTagAdd}
                           prefix={rowDivider}
                         />
-                      )}
-
-                      {editModel === null && canEdit && (
-                        <>
-                          {rowDivider}
-                          <Form.Check
-                            id="chk-fast-premium"
-                            label={gm?.uploadModal.premium}
-                            checked={premium}
-                            disabled={!online}
-                            onChange={handlePremiumChange}
-                          />
-                        </>
                       )}
                     </div>
                   )}
