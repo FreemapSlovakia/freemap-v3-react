@@ -830,6 +830,54 @@ describe('localizedTextField', () => {
     ).toBe('Patra\nΠάτρα 5m');
   });
 
+  it("compares the style's own name with given texts", () => {
+    const vienna = { name: 'Wien', 'name:sk': 'Viedeň' };
+
+    const name = ['get', 'name'];
+
+    for (const textField of [
+      ['match', name, 'Wien', name, 'other'],
+      ['case', ['==', name, 'Wien'], name, 'other'],
+      ['case', ['in', name, ['literal', ['Wien']]], name, 'other'],
+    ]) {
+      expect(label(textField, vienna)).toBe('Viedeň');
+    }
+  });
+
+  it('tests and measures the name shown', () => {
+    const vienna = {
+      name: 'Wien (Stadt)',
+      'name:en': 'Vienna',
+      'name:sk': 'Viedeň (mesto)',
+    };
+
+    const name = ['get', 'name'];
+
+    const english = ['get', 'name:en'];
+
+    expect(label(['slice', name, 0, ['index-of', ' (', name]], vienna)).toBe(
+      'Viedeň',
+    );
+
+    expect(
+      label(['case', ['to-boolean', english], english, ''], {
+        name: 'Wien',
+        'name:sk': 'Viedeň',
+      }),
+    ).toBe('Viedeň');
+
+    expect(
+      label(
+        [
+          'concat',
+          name,
+          ['case', ['!=', name, english], ['concat', ' / ', english], ''],
+        ],
+        vienna,
+      ),
+    ).toBe('Viedeň (mesto)');
+  });
+
   it('localizes a legacy zoom function', () => {
     const textField = {
       stops: [

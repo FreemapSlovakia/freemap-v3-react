@@ -29,6 +29,16 @@ const isNameOnly = (value: unknown): value is unknown[] =>
     value.some(isNameGet) &&
     value.slice(1).every((arg) => arg === '' || isNameGet(arg)));
 
+/**
+ * Whether it compares with given texts, which are in the style's own language.
+ * Other tests (a name's presence, its length, two names differing) are about
+ * the name shown.
+ */
+const comparesWithText = ([operator, ...args]: unknown[]) =>
+  operator === '==' || operator === '!='
+    ? args.some((arg) => typeof arg === 'string' && arg !== '')
+    : operator === 'in' && Array.isArray(args[1]) && args[1][0] === 'literal';
+
 const isOptions = (value: unknown) =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -183,6 +193,16 @@ export function localizedTextField(
       found = true;
 
       return localizedName(names, separator, value);
+    }
+
+    if (comparesWithText(value)) {
+      return value;
+    }
+
+    if (value[0] === 'match') {
+      const [operator, input, ...rest] = value;
+
+      return [operator, input, ...rest.map(walk)];
     }
 
     if (value[0] === 'concat' || value[0] === 'format') {
