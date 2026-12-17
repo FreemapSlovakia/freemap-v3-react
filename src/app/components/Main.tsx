@@ -85,8 +85,15 @@ import { InfoBar } from './InfoBar.js';
 // Shared stylesheets used only by lazy chunks, imported eagerly so they land in
 // main.css once instead of a copy per chunk; `SingleCopyCssPlugin` warns when
 // one is missing here. See doc/build-and-deploy.md.
+import '@shared/components/ClickableRow.module.css';
+import '@shared/components/ColorPickerPopover.module.css';
+import '@shared/components/FeaturePropertiesModal.module.css';
 import '@shared/components/FloatingWindow.module.css';
+import '@shared/components/HorizontalScroller.module.css';
+import '@shared/components/Legend.module.css';
 import '@shared/components/PlaceholderHint.module.css';
+import '@shared/components/SelectToggle.module.css';
+import '@shared/convertDialog.module.css';
 import { useStackedBar } from '../hooks/useStackedBar.js';
 import classes from './Main.module.css';
 import { MapContextMenu } from './MapContextMenu.js';

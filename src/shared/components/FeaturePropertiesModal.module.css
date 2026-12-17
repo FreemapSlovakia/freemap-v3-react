@@ -25,7 +25,8 @@
   grid-area: icon;
 }
 
-.text {
+/* Doubled to outrank Bootstrap's `.form-control`, which comes later in main.css. */
+.text.text {
   grid-area: text;
   width: 4rem;
 }

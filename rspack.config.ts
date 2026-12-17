@@ -246,8 +246,7 @@ const entryDocs: EntryDoc[] = [
 ];
 
 /**
- * Fails the build when a **shared** stylesheet is emitted into more than one
- * chunk.
+ * Warns when a **shared** stylesheet is emitted into more than one chunk.
  *
  * A `.css` reached only from lazily-loaded components is copied into each of
  * their chunk stylesheets, and loading the second one re-appends the shared
@@ -271,22 +270,16 @@ class SingleCopyCssPlugin {
       compilation.hooks.afterSeal.tap('SingleCopyCss', () => {
         const shared = path.resolve(__dirname, 'src/shared');
 
-        // Duplicated, but harmless, and not fixable from here: it belongs to a
-        // shared component and follows it into every chunk that uses it. Its
-        // one rule is written `.toggle.toggle` to outrank a Bootstrap
-        // selector, which puts it out of reach of anything the load order
-        // could do anyway. Left warning about, it would train the eye to skip
-        // this whole check.
-        const benign = ['SelectToggle.module.css'];
-
         const duplicated = [...compilation.modules]
           .filter((module) => {
             const file = module.nameForCondition();
 
+            // The extracted styles only: the JS module with the class names
+            // is copied into chunks regardless, and harmlessly.
             return (
+              module.type === 'css/mini-extract' &&
               file?.endsWith('.css') &&
-              file.startsWith(shared) &&
-              !benign.some((name) => file.endsWith(name))
+              file.startsWith(shared)
             );
           })
           .map((module) => ({
@@ -302,8 +295,7 @@ class SingleCopyCssPlugin {
             new rspack.WebpackError(
               `${path.relative(__dirname, file)} is emitted into ${chunks.length} chunks (${chunks.join(', ')}).\n` +
                 'Whichever loads last wins any equal-specificity conflict with a feature stylesheet. ' +
-                'An eager importer in Main.tsx fixes it where the users are top-level lazy components; ' +
-                'where the stylesheet follows a shared *component* into many chunks it cannot be, so this warns rather than fails. ' +
+                'Import it in Main.tsx too, so that it lands in main.css once. ' +
                 'See doc/build-and-deploy.md.',
             ),
           );
@@ -429,9 +421,11 @@ const config: Configuration = {
   ignoreWarnings: [
     {
       module: /maplibre-gl[\\/]dist[\\/]maplibre-gl\.mjs$/,
-      message: /the request of a dependency is an expression/,
+      message: /Dynamic module path/,
     },
   ],
+  // The size hints fire on every build, mostly for the manual's screenshots.
+  performance: { hints: false },
   context: path.resolve(__dirname, 'src'),
   entry: {
     main: './app/index.tsx',
