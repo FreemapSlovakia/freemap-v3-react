@@ -386,6 +386,19 @@ describe('buildMapStyle', () => {
         { type: 'identity', property: 'a' },
         ['concat', 'B/default:', ['get', 'a']],
       ],
+      [
+        { type: 'identity', property: 'a', default: 'b' },
+        ['concat', 'B/default:', ['coalesce', ['get', 'a'], 'b']],
+      ],
+      // A zoom curve stays outermost, or the style is refused.
+      [
+        ['coalesce', ['step', ['zoom'], 'a', 9, 'b'], 'c'],
+        [
+          'coalesce',
+          ['step', ['zoom'], 'B/default:a', 9, 'B/default:b'],
+          'B/default:c',
+        ],
+      ],
     ];
 
     const withImages = {
@@ -410,7 +423,8 @@ describe('buildMapStyle', () => {
 
     expect(out.sprite).toEqual([
       { id: 'default', url: 'https://s/sprite' },
-      { id: 'B/default', url: 'https://s/sprite' },
+      // Its own URL, as MapLibre refuses one named twice.
+      { id: 'B/default', url: 'https://s/sprite#B' },
     ]);
 
     const iconImages = (map: string) =>

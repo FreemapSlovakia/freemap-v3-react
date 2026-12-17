@@ -324,10 +324,17 @@ export function buildMapStyle(
           ]),
         ),
         glyphs: glyphs !== undefined,
-        sprites: own.map((sprite) => ({
-          id: prefixed ? `${layer.id}/${sprite.id}` : sprite.id,
-          url: resolve(sprite.url),
-        })),
+        sprites: own.map((sprite) => {
+          const url = resolve(sprite.url);
+
+          return {
+            id: prefixed ? `${layer.id}/${sprite.id}` : sprite.id,
+            // MapLibre refuses a style naming one URL twice.
+            url: sprites.some((other) => other.url === url)
+              ? `${url}#${encodeURIComponent(layer.id)}`
+              : url,
+          };
+        }),
         layers: style.layers.map((styleLayer) =>
           vectorLayer(
             styleLayer,
