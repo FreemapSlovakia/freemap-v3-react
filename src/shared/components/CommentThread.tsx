@@ -217,6 +217,7 @@ type ComposerProps = {
   submitLabel?: ReactNode;
   disabled?: boolean;
   autoFocus?: boolean;
+  className?: string;
   /** Notes under the field. */
   children?: ReactNode;
 };
@@ -247,6 +248,7 @@ export function CommentComposer({
   submitLabel,
   disabled,
   autoFocus,
+  className = 'mb-3',
   children,
 }: ComposerProps): ReactElement {
   const m = useMessages();
@@ -257,7 +259,7 @@ export function CommentComposer({
 
   return (
     <Form
-      className="mb-3"
+      className={className}
       onSubmit={(e) => {
         e.preventDefault();
 
