@@ -48,7 +48,11 @@ import {
 import { encodePanel, type PanelParam } from './panelParam.js';
 import { stashUrl } from './sessionStash.js';
 import { serializeOrientation, serializeZoom } from './urlMapUtils.js';
-import { isReplacingEntry, isUrlUpdatingEnabled } from './urlUpdating.js';
+import {
+  isReplacingEntry,
+  isUrlUpdatingEnabled,
+  setEntry,
+} from './urlUpdating.js';
 
 // Browser-history policy for map viewport changes (pan/zoom): a contiguous run
 // of viewport-only changes collapses into a single history entry via
@@ -165,6 +169,15 @@ function sectionless(query: string): string {
     )
     .join('&');
 }
+
+/** The panel a serialized query names. */
+const panelOf = (query: string) =>
+  query.split('&').find((part) => part.startsWith('panel='));
+
+// What was selected, and whether its panel was open, as last derived.
+let lastSelection: RootState['main']['selection'] = null;
+
+let lastDetailsShown = false;
 
 // For the setup runs below: the URL but its setups, its setups, and which of
 // them the last write changed.
@@ -797,6 +810,22 @@ function updateUrl(state: RootState, forced: boolean): void {
     tr !== prevHistoryState?.tr ||
     urlSearch !== window.location.hash.slice(1);
 
+  // Something the user opened that no URL names (a geocoder's hit).
+  // TODO opened while an entry come back to still loads its track, the return
+  // above skips this, and the panel may cover it.
+  if (
+    main.selection !== lastSelection ||
+    main.detailsShown !== lastDetailsShown
+  ) {
+    lastSelection = main.selection;
+
+    lastDetailsShown = main.detailsShown;
+
+    if (main.selection && !panel) {
+      setEntry('unnamed');
+    }
+  }
+
   if (!contentChanged) {
     // The address bar already says what the state does, so a rewrite owed for
     // the viewport has nothing left to write.
@@ -898,6 +927,11 @@ function updateUrl(state: RootState, forced: boolean): void {
   // derives the URL again.
   history[method]({ sq, tr }, '', path + (urlSearch ? `#${urlSearch}` : ''));
 
+  // Not by any other content, as a layer switched on while the panel loads.
+  if (panel && panelOf(urlSearch) !== panelOf(currentSearch)) {
+    setEntry('opened');
+  }
+
   lastWriteTs = now;
 
   lastWrittenRest = restSignature;
@@ -910,7 +944,9 @@ function updateUrl(state: RootState, forced: boolean): void {
 
   lastChangedSetups = setupWrite?.changed ?? '';
 
-  lastWriteWasViewOnly = viewOnly;
+  // A view written into a content entry leaves it one: the user's next move is
+  // a step of its own.
+  lastWriteWasViewOnly = viewOnly && (!replacing || lastWriteWasViewOnly);
 
   if (viewOnly) {
     lastViewWriteTs = now;

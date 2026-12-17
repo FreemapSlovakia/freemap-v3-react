@@ -1,3 +1,4 @@
+import { ridingEntry } from '@app/url/urlUpdating.js';
 import type { Dispatch } from '@reduxjs/toolkit';
 import {
   type Bbox,
@@ -8,6 +9,11 @@ import {
 import { mapRefocus } from './model/actions.js';
 
 export type { FitOptions };
+
+type MoveOptions = FitOptions & {
+  /** The app's own move to what was opened; see `ridingEntry`. */
+  rideEntry?: boolean;
+};
 
 /**
  * Point the map at a [west, south, east, north] bbox, through the store: the
@@ -23,7 +29,7 @@ export type { FitOptions };
 export async function fitMapToBbox(
   dispatch: Dispatch,
   bbox: Bbox,
-  options?: FitOptions,
+  options?: MoveOptions,
 ): Promise<void> {
   const controller = await controllerToFit(bbox);
 
@@ -37,7 +43,7 @@ export function fitLoadedMap(
   controller: MapController,
   dispatch: Dispatch,
   bbox: Bbox,
-  options?: FitOptions,
+  { rideEntry, ...options }: MoveOptions = {},
 ): void {
   const view = controller.fitView(bbox, options);
 
@@ -48,5 +54,13 @@ export function fitLoadedMap(
   // Fitting is a jump to something the user asked to see, so it ends GPS
   // following — decided here rather than at each call site so a new caller
   // can't quietly inherit the wrong behavior.
-  dispatch(mapRefocus({ ...view, gpsTracked: false }));
+  const move = () => {
+    dispatch(mapRefocus({ ...view, gpsTracked: false }));
+  };
+
+  if (rideEntry) {
+    ridingEntry(move);
+  } else {
+    move();
+  }
 }

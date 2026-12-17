@@ -45,7 +45,7 @@ import './styles/index.scss';
 import './styles/bootstrap-override.css';
 import './styles/index.css';
 import { createCookieConsentToastAction } from '@features/cookieConsent/model/toastAction.js';
-import { handleLocationChange } from './url/locationChangeHandler.js';
+import { showEntry } from './url/locationChangeHandler.js';
 import { restoreStashedUrl } from './url/sessionStash.js';
 import {
   awayFromShownEntry,
@@ -175,7 +175,7 @@ window.addEventListener('popstate', () => {
   }
 
   if (!closeGuarded() || !awayFromShownEntry()) {
-    handleLocationChange(store);
+    showEntry(store);
 
     noteShownEntry();
 
@@ -207,7 +207,7 @@ window.addEventListener('popstate', () => {
     } else {
       const { main, gallery } = store.getState();
 
-      handleLocationChange(store);
+      showEntry(store);
 
       // What the URL doesn't take away stays through it; Yes was to close it.
       if (answer === 'discard') {
@@ -235,7 +235,7 @@ window.addEventListener('popstate', () => {
   });
 });
 
-handleLocationChange(store);
+showEntry(store);
 
 attachRecorderConnection(store);
 

@@ -81,6 +81,7 @@ import {
   showGalleryViewerSelector,
 } from './store/selectors.js';
 import type { MyStore, RootState } from './store/store.js';
+import { noteMapMoved } from './url/urlUpdating.js';
 
 let keyTimer: number | null = null;
 
@@ -716,6 +717,8 @@ export function attachKeyboardHandler(store: MyStore): void {
       if (!action) {
         return;
       }
+
+      noteMapMoved();
 
       store.dispatch(action);
 

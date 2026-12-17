@@ -1,3 +1,4 @@
+import { noteMapMoved } from '@app/url/urlUpdating.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { ensureCompassPermission } from '@features/location/ensureCompassPermission.js';
 import { useLowestZoom } from '@features/map/lowestZoom.js';
@@ -98,6 +99,8 @@ export function MapControls(): ReactElement | null {
 
   const onMapRefocus = useCallback(
     (changes: Partial<MapViewState>) => {
+      noteMapMoved();
+
       dispatch(mapRefocus(changes));
     },
     [dispatch],

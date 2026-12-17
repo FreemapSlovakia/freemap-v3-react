@@ -1,4 +1,5 @@
 import { inPickingModeSelector } from '@app/store/selectors.js';
+import { isViewKept } from '@app/url/urlUpdating.js';
 import { ManualHeaderButton } from '@features/documents/components/ManualHeaderButton.js';
 import { panToUncovered } from '@features/map/panToUncovered.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
@@ -32,6 +33,8 @@ function useNarrow(): boolean {
     () => narrowQuery.matches,
   );
 }
+
+const PAN_OPTIONS = { ifHidden: true, rideEntry: true };
 
 // One panel docks at a time.
 let docked: { node: HTMLElement; observer: ResizeObserver } | undefined;
@@ -279,8 +282,8 @@ export function DockPanel<T>({
   const lon = at?.lon;
 
   useEffect(() => {
-    if (entered && lat !== undefined && lon !== undefined) {
-      void panToUncovered(dispatch, { lat, lon }, { ifHidden: true });
+    if (entered && lat !== undefined && lon !== undefined && !isViewKept()) {
+      void panToUncovered(dispatch, { lat, lon }, PAN_OPTIONS);
     }
   }, [entered, lat, lon, dispatch]);
 
@@ -311,8 +314,7 @@ export function DockPanel<T>({
       return;
     }
 
-    const pan = () =>
-      void panToUncovered(dispatch, { lat, lon }, { ifHidden: true });
+    const pan = () => void panToUncovered(dispatch, { lat, lon }, PAN_OPTIONS);
 
     if (was === 'min' && !dragged.current) {
       const frame = requestAnimationFrame(pan);

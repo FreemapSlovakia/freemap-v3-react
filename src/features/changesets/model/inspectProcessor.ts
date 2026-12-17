@@ -6,6 +6,7 @@ import {
 } from '@app/store/actions.js';
 import type { Processor } from '@app/store/middleware/processorMiddleware.js';
 import type { RootState } from '@app/store/store.js';
+import { isViewKept } from '@app/url/urlUpdating.js';
 import { fitLoadedMap } from '@features/map/fitMapToBbox.js';
 import { controllerToFit } from '@features/map/mapController.js';
 import { latLonBbox } from '@shared/geoutils.js';
@@ -159,6 +160,7 @@ export const changesetsInspectProcessor: Processor<typeof changesetsInspect> = {
       // there; and not once another inspection took over while the map loaded.
       if (
         controller &&
+        !isViewKept() &&
         getState().changesetInspector.inspected?.id === id &&
         // Every corner, as a rotated map shows some without the others.
         ![
@@ -168,7 +170,11 @@ export const changesetsInspectProcessor: Processor<typeof changesetsInspect> = {
           { lat: bbox[3], lon: bbox[2] },
         ].every((corner) => controller.isVisible(corner))
       ) {
-        fitLoadedMap(controller, dispatch, bbox, { padding: 40, maxZoom: 17 });
+        fitLoadedMap(controller, dispatch, bbox, {
+          padding: 40,
+          maxZoom: 17,
+          rideEntry: true,
+        });
       }
     } catch (err) {
       // An abort means something else took over the inspection.

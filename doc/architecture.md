@@ -206,6 +206,13 @@ store is mutated programmatically (a drag, a popstate restore); and a param's re
 alone. The colorize params leave it alone, because they are persisted preferences that a
 plain visit would otherwise wipe.
 
+**A map move the app makes by itself is no history step.** Moving to what an entry opened
+(a panel bringing its place into view, an inspected changeset) is a fit with `rideEntry`
+(`ridingEntry`), or it costs a Back press, and after Back wipes Forward. It is a step all the
+same for a thing no URL names, which has no entry of its own. Once the view is the user's
+(`isViewKept`: after Back, Forward or a reload, or moved by a gesture, a key or a button —
+`noteMapMoved` — while the thing was loading) such a move isn't made at all.
+
 `sessionStash.ts` is the counterweight to the platform losing that URL. An
 installed PWA relaunched after Android reclaims its process is restarted from
 its launch intent, which carries only the manifest's `start_url` — a browser tab

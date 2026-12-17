@@ -315,6 +315,8 @@ type UncoveredOptions = {
   keepZoom?: boolean;
   /** The zoom not to go past; the map's own unless given, as the store's. */
   maxZoom?: number;
+  /** The app's own move to what was opened; see `ridingEntry`. */
+  rideEntry?: boolean;
 };
 
 /**
@@ -329,6 +331,7 @@ export async function fitToUncovered(
     margin = MARGIN_PX,
     keepZoom,
     maxZoom,
+    rideEntry,
   }: UncoveredOptions = {},
 ): Promise<void> {
   const controller = await controllerToFit(bbox);
@@ -369,8 +372,8 @@ export async function fitToUncovered(
     dispatch,
     bbox,
     keepZoom
-      ? { area, keepZoom }
-      : { area, maxZoom: maxZoom ?? controller.zoom() },
+      ? { area, keepZoom, rideEntry }
+      : { area, maxZoom: maxZoom ?? controller.zoom(), rideEntry },
   );
 }
 

@@ -2,6 +2,7 @@ import { GALLERY_TILES_URL } from '@features/gallery/components/GalleryLayer.js'
 import { isCompassTurning } from './overlays/dragState.js';
 import '@app/maplibreWorker.js';
 import type { RootState } from '@app/store/store.js';
+import { noteMapMoved, replacingEntry } from '@app/url/urlUpdating.js';
 import { hasRole } from '@features/auth/model/types.js';
 import { setLowestZoom } from '@features/map/lowestZoom.js';
 import { mapBackgroundStyle } from '@features/map/mapBackground.js';
@@ -188,7 +189,8 @@ function showView(
   // where the map landed.
   const sync = () => {
     if (!isOver(map, stored, offset) || !isOriented(map, stored)) {
-      dispatch(mapRefocus(viewOf(map, offset)));
+      // No step of its own: it corrects the view just asked for.
+      replacingEntry(() => dispatch(mapRefocus(viewOf(map, offset))));
     }
   };
 
@@ -1088,6 +1090,9 @@ export default function MapView(): ReactElement {
     positionWaitsRef.current = false;
 
     if (!isOver(map, state, moveOffset) || !isOriented(map, state)) {
+      // The store's own moves end where it has them.
+      noteMapMoved();
+
       dispatch(mapRefocus(viewOf(map, moveOffset)));
     }
 
