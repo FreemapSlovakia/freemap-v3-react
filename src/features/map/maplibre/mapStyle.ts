@@ -20,8 +20,6 @@ import { toMaplibreZoom } from './zoom.js';
 export type StyleOptions = {
   /** As for `toMaplibreZoom`. */
   offset: number;
-  /** Where black and white land on raster layers; see `brightnessRange`. */
-  brightness: [min: number, max: number];
   resampling: 'linear' | 'nearest';
   /** The names labels read, or `null` for the style's own. */
   labels: LabelNames | null;
@@ -169,7 +167,7 @@ function vectorLayer(
 export function buildMapStyle(
   layers: DrawnLayer[],
   styles: Readonly<Record<string, StyleSpecification>>,
-  { offset, brightness, resampling, labels, terrain, globe }: StyleOptions,
+  { offset, resampling, labels, terrain, globe }: StyleOptions,
 ): StyleSpecification {
   const sources: Record<string, SourceSpecification> = {};
 
@@ -206,8 +204,6 @@ export function buildMapStyle(
         ...(minzoom !== undefined && { minzoom }),
         paint: {
           'raster-opacity': layer.opacity,
-          'raster-brightness-min': brightness[0],
-          'raster-brightness-max': brightness[1],
           'raster-resampling':
             resampling === 'nearest'
               ? // Smooth where the last level's tiles are enlarged, which
@@ -249,8 +245,6 @@ export function buildMapStyle(
         source: layer.id,
         paint: {
           'raster-opacity': layer.opacity,
-          'raster-brightness-min': brightness[0],
-          'raster-brightness-max': brightness[1],
         },
       });
 

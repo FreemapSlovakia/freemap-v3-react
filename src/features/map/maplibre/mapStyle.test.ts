@@ -24,7 +24,6 @@ const SK: LabelNames = { languages: ['sk'], latin: true, local: false };
 
 const options = {
   offset: 0,
-  brightness: [0, 1] as [number, number],
   resampling: 'linear' as const,
   labels: null,
 };
@@ -415,15 +414,12 @@ describe('buildMapStyle', () => {
     });
   });
 
-  it('gives a raster layer brightness, and no min zoom at or below 0', () => {
-    const out = buildMapStyle([{ ...raster('O'), minZoom: 1 }], styles, {
-      ...options,
-      brightness: [0.2, 1],
-    });
-
-    expect(out.layers[0]).toMatchObject({
-      paint: { 'raster-brightness-min': 0.2 },
-    });
+  it('gives a raster layer no min zoom at or below 0', () => {
+    const out = buildMapStyle(
+      [{ ...raster('O'), minZoom: 1 }],
+      styles,
+      options,
+    );
 
     expect(out.layers[0]?.minzoom).toBeUndefined();
   });

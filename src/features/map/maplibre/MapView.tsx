@@ -3,7 +3,6 @@ import { isCompassTurning } from './overlays/dragState.js';
 import '@app/maplibreWorker.js';
 import type { RootState } from '@app/store/store.js';
 import { hasRole } from '@features/auth/model/types.js';
-import { brightnessRange } from '@features/map/brightness.js';
 import { setLowestZoom } from '@features/map/lowestZoom.js';
 import { mapBackgroundStyle } from '@features/map/mapBackground.js';
 import { mapRefocus, mapSetBounds } from '@features/map/model/actions.js';
@@ -68,6 +67,7 @@ import { Alert } from 'react-bootstrap';
 import { useDispatch, useStore } from 'react-redux';
 import type { Store } from 'redux';
 import { type Bbox, setMapController } from '../mapController.js';
+import { syncBrightnessLayer } from './brightnessLayer.js';
 import { dragRotateOptions, effectiveDragRotation } from './dragRotate.js';
 import { drawnLayers, type RasterLayerSpec } from './drawnLayers.js';
 import { maplibreController, viewBounds } from './maplibreController.js';
@@ -460,7 +460,6 @@ export default function MapView(): ReactElement {
     () =>
       buildMapStyle(layers, vectorStyles, {
         offset,
-        brightness: brightnessRange(brightness),
         // Tilted, no pixel meets one of the screen's.
         resampling:
           pixelExact && northUp && !tilted && !globe ? 'nearest' : 'linear',
@@ -483,7 +482,6 @@ export default function MapView(): ReactElement {
       layers,
       vectorStyles,
       offset,
-      brightness,
       pixelExact,
       northUp,
       language,
@@ -597,6 +595,12 @@ export default function MapView(): ReactElement {
 
   // Set once its first style is in, its tiles maybe still loading.
   const [loadedMap, setLoadedMap] = useState<RawMap>();
+
+  useEffect(() => {
+    if (loadedMap) {
+      syncBrightnessLayer(loadedMap, brightness);
+    }
+  }, [loadedMap, brightness]);
 
   usePremiumTileClick(loadedMap, layers, !tilted);
 
@@ -1130,8 +1134,11 @@ export default function MapView(): ReactElement {
       handleStart(e);
     }
 
-    // A new or reordered style moves or drops the shading layers.
+    // A new or reordered style moves or drops the shading layers and the
+    // brightness one.
     syncShadingLayers(e.target, shadingSources.current);
+
+    syncBrightnessLayer(e.target, brightness);
   }
 
   function handleStart(e: MapEvent) {
