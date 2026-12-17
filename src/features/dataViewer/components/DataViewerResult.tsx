@@ -31,6 +31,7 @@ import type { MarkerIconProps } from '@shared/components/MarkerIcon.js';
 import { formatDistance } from '@shared/distanceFormatter.js';
 import { iconContentProps, useFaIconsLoaded } from '@shared/drawingIcons.js';
 import { featureLabel } from '@shared/featureProperties.js';
+import { wrapLon } from '@shared/geoutils.js';
 import {
   HALO_COLOR,
   HALO_OPACITY,
@@ -428,12 +429,14 @@ export default function DataViewerResult({
 
       setDragAt(null);
 
+      const { lat, lon } = wrapLon(at);
+
       dispatch(
         dataViewerMoveVertex({
           index: parseFeatureId(id).featureIndex,
           part: 0,
           vertex: 0,
-          position: [at.lon, at.lat],
+          position: [lon, lat],
         }),
       );
 

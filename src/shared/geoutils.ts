@@ -13,6 +13,19 @@ import type {
 
 export type GpsCoordStyle = 'DMS' | 'DM' | 'D';
 
+/** The same longitude, counted past ±180° where that is nearer to `to`. */
+export const nearLon = (lon: number, to: number): number =>
+  lon - 360 * Math.round((lon - to) / 360);
+
+/**
+ * A place with its longitude within ±180°, which the map gives past it across
+ * the antimeridian. Not for a line's vertices: they go on past it, or the line
+ * is drawn the other way round the world.
+ */
+export function wrapLon({ lat, lon }: LatLon): LatLon {
+  return { lat, lon: nearLon(lon, 0) };
+}
+
 export function formatGpsCoord(
   angle: number,
   cardinals: string,

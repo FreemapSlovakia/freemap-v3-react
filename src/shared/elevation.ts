@@ -4,7 +4,11 @@ import type {
   ActionCreatorMatchable,
   CancelTriggers,
 } from '@shared/cancelRegister.js';
-import { lineSegments, withoutPerPointData } from '@shared/geoutils.js';
+import {
+  lineSegments,
+  nearLon,
+  withoutPerPointData,
+} from '@shared/geoutils.js';
 import type { AttributionDef } from '@shared/mapDefinitions.js';
 import { along } from '@turf/along';
 import { distance } from '@turf/distance';
@@ -197,7 +201,8 @@ export async function fetchElevations(
     getState,
     method: 'POST',
     url: `/geotools/elevation${credits ? '?sources=1' : ''}`,
-    data: latLons,
+    // A line across the antimeridian goes on past 180, which the API refuses.
+    data: latLons.map(([lat, lon]) => [lat, nearLon(lon, 0)]),
     expectedStatus: 200,
     ...cancelTriggers(cancel),
   });

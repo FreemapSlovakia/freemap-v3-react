@@ -9,7 +9,19 @@ import {
   mergeLines,
   stitchLines,
   trackTimeSegments,
+  wrapLon,
 } from './geoutils.js';
+
+describe('wrapLon', () => {
+  it('brings a longitude past the antimeridian back within ±180°', () => {
+    expect(wrapLon({ lat: -18, lon: 185.5 }).lon).toBeCloseTo(-174.5);
+    expect(wrapLon({ lat: -18, lon: -190 }).lon).toBeCloseTo(170);
+  });
+
+  it('keeps one within it exactly', () => {
+    expect(wrapLon({ lat: 48, lon: 17.123456789 }).lon).toBe(17.123456789);
+  });
+});
 
 const line = (coords: number[][]): Feature<LineString> => ({
   type: 'Feature',

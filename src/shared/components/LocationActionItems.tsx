@@ -12,6 +12,7 @@ import {
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
 import { galleryRequestImages } from '@features/gallery/model/actions.js';
 import { Text } from '@features/l10n/Text.js';
+import { getMapController } from '@features/map/mapController.js';
 import { mapRefocus } from '@features/map/model/actions.js';
 import { useOpenInExternalAppMessages } from '@features/openInExternalApp/translations/useOpenInExternalAppMessages.js';
 import { searchSetQuery } from '@features/search/model/actions.js';
@@ -23,6 +24,7 @@ import {
   type ViewFromHere,
   ViewFromHereItems,
 } from '@shared/components/ViewFromHereItems.js';
+import { nearLon } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { lineStyleToProperties } from '@shared/styleFromProperties.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
@@ -205,10 +207,17 @@ export function LocationActionItems({
               // After the tool opens, which ends a drawing and can drop its line.
               const { drawingSettings, trackViewer } = store.getState();
 
+              const controller = getMapController();
+
+              // On the world copy in view, as the next vertices clicked are.
+              const { x, y } = controller?.size() ?? { x: 0, y: 0 };
+
+              const center = controller?.toLatLon({ x: x / 2, y: y / 2 });
+
               dispatch(
                 dataViewerDrawStart({
                   type: 'line',
-                  position: [lon, lat],
+                  position: [nearLon(lon, center?.lon ?? lon), lat],
                   index: trackViewer.trackGeojson?.features.length ?? 0,
                   properties: lineStyleToProperties(
                     {},

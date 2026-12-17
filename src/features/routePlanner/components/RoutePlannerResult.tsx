@@ -31,6 +31,7 @@ import { colorizedRuns } from '@shared/colorizers/colorizedRuns.js';
 import { colorizers } from '@shared/colorizers/index.js';
 import { useZoomColorize } from '@shared/colorizers/useZoomColorize.js';
 import { markerShape } from '@shared/components/MarkerIcon.js';
+import { wrapLon } from '@shared/geoutils.js';
 import {
   HALO_COLOR,
   HALO_OPACITY,
@@ -327,6 +328,8 @@ export function RoutePlannerResult(): ReactElement {
         return;
       }
 
+      const at = wrapLon({ lat: lngLat.lat, lon: lngLat.lng });
+
       // In route mode a new start or finish joins the route with a new leg.
       const direct =
         directLegs &&
@@ -341,16 +344,14 @@ export function RoutePlannerResult(): ReactElement {
       if (pickMode === 'start' || (onlyStart && pickMode !== null)) {
         dispatch(
           routePlannerSetStart({
-            lat: lngLat.lat,
-            lon: lngLat.lng,
+            ...at,
             ...(direct ? { transport: 'manual' } : {}),
           }),
         );
       } else if (pickMode === 'finish') {
         dispatch(
           routePlannerSetFinish({
-            lat: lngLat.lat,
-            lon: lngLat.lng,
+            ...at,
             legTransport: direct ? 'manual' : undefined,
           }),
         );
@@ -469,7 +470,7 @@ export function RoutePlannerResult(): ReactElement {
         dispatch(
           routePlannerSetPoint({
             position,
-            point: { lat: at.lat, lon: at.lon, transport: point.transport },
+            point: { ...wrapLon(at), transport: point.transport },
           }),
         );
       }
@@ -499,8 +500,7 @@ export function RoutePlannerResult(): ReactElement {
       dispatch(
         routePlannerAddPoint({
           point: {
-            lat: at.lat,
-            lon: at.lon,
+            ...wrapLon(at),
             // Dragging the line is fine-tuning it.
             ...(mode === 'route' && { shaping: true }),
           },

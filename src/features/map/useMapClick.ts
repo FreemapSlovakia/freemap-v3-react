@@ -1,8 +1,5 @@
-import type { LatLon } from '@shared/types/common.js';
 import { useEffect, useRef } from 'react';
-import { mapControllerPromise, type Point } from './mapController.js';
-
-export type MapClick = { point: Point; at: LatLon; event: MouseEvent };
+import { type MapClick, mapControllerPromise } from './mapController.js';
 
 /**
  * Calls `fn` on a click on the map itself while `enabled`;

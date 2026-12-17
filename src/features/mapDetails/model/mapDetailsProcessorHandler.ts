@@ -21,7 +21,7 @@ import {
 } from '@features/search/model/actions.js';
 import { photonToSearchResult } from '@features/search/model/resultUtils.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
-import type { Bbox } from '@shared/geoutils.js';
+import { type Bbox, nearLon } from '@shared/geoutils.js';
 import { isAbortError } from '@shared/isAbortError.js';
 import {
   type IsWmsLayerDef,
@@ -180,9 +180,9 @@ export async function handle(
           const at = controller.toPoint({ lat, lon });
 
           const reach = (dx: number, dy: number) => {
-            const p = project(
-              controller.toLatLon({ x: at.x + dx, y: at.y + dy }),
-            );
+            const near = controller.toLatLon({ x: at.x + dx, y: at.y + dy });
+
+            const p = project({ ...near, lon: nearLon(near.lon, lon) });
 
             return Math.hypot(p.x - center.x, p.y - center.y);
           };

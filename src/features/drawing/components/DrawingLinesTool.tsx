@@ -25,7 +25,7 @@ export default function DrawingLinesTool(): null {
 
   const dispatch = useDispatch();
 
-  useMapClick(({ at, event }) => {
+  useMapClick(({ unwrapped, event }) => {
     if (
       // see https://github.com/FreemapSlovakia/freemap-v3-react/issues/168
       window.preventMapClick ||
@@ -34,7 +34,7 @@ export default function DrawingLinesTool(): null {
       return;
     }
 
-    const position = [at.lon, at.lat];
+    const position = [unwrapped.lon, unwrapped.lat];
 
     if (drawing) {
       // Appending needs no open tool: a "continue" never opened one.

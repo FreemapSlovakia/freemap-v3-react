@@ -4,6 +4,7 @@ import {
   type MarkerIconProps,
   markerShape,
 } from '@shared/components/MarkerIcon.js';
+import { wrapLon } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { Marker } from '@vis.gl/react-maplibre';
 import type { Marker as MaplibreMarker } from 'maplibre-gl';
@@ -185,7 +186,7 @@ export function MapPin({
             window.preventMapClick = false;
           });
 
-          onDragEnd?.({ lat: lngLat.lat, lon: lngLat.lng });
+          onDragEnd?.(wrapLon({ lat: lngLat.lat, lon: lngLat.lng }));
         }}
       >
         <div

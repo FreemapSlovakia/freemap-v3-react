@@ -5,6 +5,7 @@ import { toastsAdd } from '@features/toasts/model/actions.js';
 import {
   cumulativeDistances,
   lowerBound,
+  nearLon,
   positionsEqual,
 } from '@shared/geoutils.js';
 import { isAbortError } from '@shared/isAbortError.js';
@@ -499,7 +500,8 @@ const handle: ProcessorHandler = async ({ dispatch, getState, action }) => {
         maneuver: { type: 'continue', modifier: 'straight' },
         mode,
         name: '',
-        geometry: { coordinates: [from, to] },
+        // On across the antimeridian, not back round the world.
+        geometry: { coordinates: [from, [nearLon(to[0], from[0]), to[1]]] },
       };
     }
 

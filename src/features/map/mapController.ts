@@ -4,6 +4,14 @@ export type Bbox = [west: number, south: number, east: number, north: number];
 
 export type Point = { x: number; y: number };
 
+export type MapClick = {
+  point: Point;
+  at: LatLon;
+  /** `at` with its longitude past ±180° across the antimeridian, for lines. */
+  unwrapped: LatLon;
+  event: MouseEvent;
+};
+
 export type FitOptions = {
   /** Free space to leave around the extent, in pixels on every side. */
   padding?: number;
@@ -62,9 +70,7 @@ export interface MapController {
    * Calls `fn` on a click on the map itself, with where (in the container's
    * pixels) and the event; returns the undo.
    */
-  onClick(
-    fn: (e: { point: Point; at: LatLon; event: MouseEvent }) => void,
-  ): () => void;
+  onClick(fn: (e: MapClick) => void): () => void;
   /**
    * Calls `fn` on a right-click or a long press on the map, with where (in the
    * container's pixels) and the event; returns the undo.

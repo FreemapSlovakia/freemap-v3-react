@@ -7,6 +7,7 @@ import {
 import {
   cumulativeDistances,
   lineSegments,
+  nearLon,
   segmentDistances,
 } from '@shared/geoutils.js';
 import type {
@@ -313,7 +314,7 @@ export function nearestTrackVertex(
     feature.geometry,
   ).entries()) {
     for (const [pointIndex, position] of segment.entries()) {
-      const dx = (position[0]! - lon) * scale;
+      const dx = (nearLon(position[0]!, lon) - lon) * scale;
 
       const dy = position[1]! - lat;
 

@@ -1,4 +1,5 @@
 import { isProgrammaticMove } from '@features/map/moveOrigin.js';
+import { wrapLon } from '@shared/geoutils.js';
 import type { LatLon } from '@shared/types/common.js';
 import {
   type MapMouseEvent,
@@ -295,9 +296,12 @@ export function maplibreController(
       // On the map itself: not on a feature taking the click.
       const onMapClick = (e: MapMouseEvent) => {
         if (!hitsInteractiveOverlay(map, e.point)) {
+          const unwrapped = { lat: e.lngLat.lat, lon: e.lngLat.lng };
+
           fn({
             point: e.point,
-            at: { lat: e.lngLat.lat, lon: e.lngLat.lng },
+            at: wrapLon(unwrapped),
+            unwrapped,
             event: e.originalEvent,
           });
         }
@@ -342,7 +346,7 @@ export function maplibreController(
 
         fn({
           point: e.point,
-          at: { lat: e.lngLat.lat, lon: e.lngLat.lng },
+          at: wrapLon({ lat: e.lngLat.lat, lon: e.lngLat.lng }),
           event: e.originalEvent,
         });
       };
@@ -376,7 +380,7 @@ export function maplibreController(
 
           fn({
             point,
-            at: { lat: lngLat.lat, lon: lngLat.lng },
+            at: wrapLon({ lat: lngLat.lat, lon: lngLat.lng }),
             event: originalEvent,
           });
         }, LONG_PRESS_MS);
