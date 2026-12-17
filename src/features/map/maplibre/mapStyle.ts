@@ -15,6 +15,7 @@ import {
   prefixFormatFonts,
 } from './glyphs.js';
 import { slotLayers } from './overlays/slots.js';
+import { DEFAULT_SPRITE, prefixImages } from './sprites.js';
 import { toMaplibreZoom } from './zoom.js';
 
 export type StyleOptions = {
@@ -87,8 +88,8 @@ function resolveUrl(url: string, base: string): string {
 /**
  * A vector style's layer as drawn here: under its own id and source, from the
  * map's min zoom, labelled in the names asked for and in fonts from its glyphs
- * template, faded by the map's opacity. An opacity given by an expression is
- * left as is.
+ * template, its images from `spriteIds` if those load under the map's id, faded
+ * by the map's opacity. An opacity given by an expression is left as is.
  */
 function vectorLayer(
   layer: LayerSpecification,
@@ -97,6 +98,7 @@ function vectorLayer(
   opacity: number,
   labels: LabelNames | null,
   fontsIndex: number | undefined,
+  spriteIds: string[] | undefined,
 ): LayerSpecification {
   const out = structuredClone(layer) as LayerSpecification & {
     source?: string;
@@ -145,6 +147,10 @@ function vectorLayer(
     );
   }
 
+  if (spriteIds) {
+    prefixImages(out, prefix, spriteIds);
+  }
+
   if (opacity < 1) {
     for (const prop of OPACITY_PROPS[layer.type] ?? []) {
       const value = out.paint?.[prop] ?? 1;
@@ -161,8 +167,8 @@ function vectorLayer(
 /**
  * The map's whole style: every drawn layer in order, a vector map's sources and
  * layers under its own id. A vector map whose style hasn't arrived is left out.
- * Each vector map's fonts come from its own glyphs server (see `glyphs.ts`); a
- * style finds unprefixed icons in the lowest map's sprite only.
+ * Each vector map's fonts come from its own glyphs server (see `glyphs.ts`) and
+ * its icons from its own sprites.
  */
 export function buildMapStyle(
   layers: DrawnLayer[],
@@ -285,12 +291,14 @@ export function buildMapStyle(
     };
 
     try {
-      // The lowest map's icons keep their plain names (sprite id `default`); a
-      // later map's get its id before theirs, which its layers don't use yet.
+      // The lowest map's images keep their names; a later map's get its id
+      // before theirs, here and in its layers.
       const own =
         typeof style.sprite === 'string'
-          ? [{ id: 'default', url: style.sprite }]
+          ? [{ id: DEFAULT_SPRITE, url: style.sprite }]
           : (style.sprite ?? []);
+
+      const prefixed = sprites.length > 0 && own.length > 0;
 
       const minZoom = minZoomOf(layer.minZoom);
 
@@ -317,7 +325,7 @@ export function buildMapStyle(
         ),
         glyphs: glyphs !== undefined,
         sprites: own.map((sprite) => ({
-          id: sprites.length ? `${layer.id}/${sprite.id}` : sprite.id,
+          id: prefixed ? `${layer.id}/${sprite.id}` : sprite.id,
           url: resolve(sprite.url),
         })),
         layers: style.layers.map((styleLayer) =>
@@ -328,6 +336,7 @@ export function buildMapStyle(
             layer.opacity,
             labels,
             glyphs,
+            prefixed ? own.map(({ id }) => id) : undefined,
           ),
         ),
       };

@@ -307,13 +307,104 @@ describe('buildMapStyle', () => {
     ).toBe('https://f/glyphs/noto_sans_bold/0-255.pbf');
   });
 
-  it("finds a map's icons by plain name only in the lowest's sprite", () => {
+  it("finds each map's images in its own sprites", () => {
+    const images: [unknown, unknown][] = [
+      ['peak', 'B/default:peak'],
+      ['', ''],
+      [
+        ['get', 'class'],
+        ['concat', 'B/default:', ['get', 'class']],
+      ],
+      [
+        ['step', ['zoom'], 'dot', 10, ''],
+        ['step', ['zoom'], 'B/default:dot', 10, ''],
+      ],
+      [
+        ['match', ['get', 'a'], 'x', 'ix', ['y', 'z'], ['get', 'b'], 'other'],
+        [
+          'match',
+          ['get', 'a'],
+          'x',
+          'B/default:ix',
+          ['y', 'z'],
+          ['concat', 'B/default:', ['get', 'b']],
+          'B/default:other',
+        ],
+      ],
+      [
+        ['case', ['has', 'a'], 'p', ['has', 'b'], 'q', 'r'],
+        [
+          'case',
+          ['has', 'a'],
+          'B/default:p',
+          ['has', 'b'],
+          'B/default:q',
+          'B/default:r',
+        ],
+      ],
+      [
+        ['coalesce', ['image', ['get', 'a']], ['image', 'b']],
+        [
+          'coalesce',
+          ['image', ['concat', 'B/default:', ['get', 'a']]],
+          ['image', 'B/default:b'],
+        ],
+      ],
+      [
+        ['coalesce', ['case', ['has', 'a'], ['image', 'a'], ['image', 'b']]],
+        [
+          'coalesce',
+          [
+            'case',
+            ['has', 'a'],
+            ['image', 'B/default:a'],
+            ['image', 'B/default:b'],
+          ],
+        ],
+      ],
+      [
+        ['concat', 'default:', ['get', 'a']],
+        ['concat', 'B/', 'default:', ['get', 'a']],
+      ],
+      [
+        {
+          stops: [
+            [5, 'a'],
+            [9, 'b'],
+          ],
+          default: 'c',
+        },
+        {
+          stops: [
+            [5, 'B/default:a'],
+            [9, 'B/default:b'],
+          ],
+          default: 'B/default:c',
+        },
+      ],
+      [
+        { type: 'identity', property: 'a' },
+        ['concat', 'B/default:', ['get', 'a']],
+      ],
+    ];
+
+    const withImages = {
+      ...style,
+      layers: images.map(([image], i) => ({
+        id: `i${i}`,
+        type: 'symbol',
+        source: 'omt',
+        'source-layer': 'poi',
+        layout: { 'icon-image': image },
+      })),
+    } as unknown as StyleSpecification;
+
     const out = buildMapStyle(
       [
         vector('A', 'https://v/style.json'),
         vector('B', 'https://v/style.json'),
       ],
-      styles,
+      { 'https://v/style.json': withImages },
       options,
     );
 
@@ -321,6 +412,44 @@ describe('buildMapStyle', () => {
       { id: 'default', url: 'https://s/sprite' },
       { id: 'B/default', url: 'https://s/sprite' },
     ]);
+
+    const iconImages = (map: string) =>
+      out.layers
+        .filter((l) => l.id.startsWith(`${map}/`))
+        .map((l) => (l.layout as Record<string, unknown>)['icon-image']);
+
+    expect(iconImages('A')).toEqual(images.map(([image]) => image));
+
+    expect(iconImages('B')).toEqual(images.map(([, prefixed]) => prefixed));
+  });
+
+  it("points a named sprite's images at it", () => {
+    const named = {
+      ...style,
+      sprite: [{ id: 'base', url: 'https://s/base' }],
+      layers: [
+        {
+          id: 'area',
+          type: 'fill',
+          source: 'omt',
+          'source-layer': 'site',
+          paint: { 'fill-pattern': 'base:striped' },
+        },
+      ],
+    } as StyleSpecification;
+
+    const out = buildMapStyle(
+      [
+        vector('A', 'https://v/style.json'),
+        vector('B', 'https://w/style.json'),
+      ],
+      { ...styles, 'https://w/style.json': named },
+      options,
+    );
+
+    expect(out.layers.find((l) => l.id === 'B/area')).toMatchObject({
+      paint: { 'fill-pattern': 'B/base:striped' },
+    });
   });
 
   it('leaves out a vector map whose style has not arrived', () => {
