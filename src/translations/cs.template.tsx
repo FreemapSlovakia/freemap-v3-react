@@ -700,7 +700,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Nejmenší změna přiblížení kolečkem, gestem a obdélníkem: 1 drží celé úrovně, Volně zastaví kdekoli. + a – jdou vždy na nejbližší celou úroveň.',
     zoomSnapWhen:
       'Jen pro rastrové mapy; vektorové mapy, 3D a glóbus se přibližují volně.',
-    forcedScale: 'Vynucené rozlišení',
     resolutionScale: 'Škála rozlišení',
     resolutionScaleAuto: 'Automaticky (podle zařízení)',
     resolutionScaleHelp:
@@ -718,8 +717,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Povrch s lesem a budovami na Slovensku, jinde holý terén.',
     terrain3dExaggeration: 'Zvýraznění výšek',
     globe: 'Glóbus',
-    globeHelp:
-      'Při malém přiblížení je svět vykreslen jako glóbus; při větším se mapa vyrovná.',
     featureScale: 'Velikost prvků',
     featureScaleHelp:
       'Zvětšuje vykreslené popisky a čáry. Nemá vliv na satelitní, stínované ani WMS vrstvy.',
@@ -894,13 +891,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     508: 'Zjištěná smyčka',
     510: 'Nerozšířeno',
     511: 'Vyžadována síťová autentizace',
-  },
-  gpu: {
-    lost: 'Zařízení GPU bylo ztraceno: ',
-    noAdapter: 'V tomto prohlížeči není dostupný WebGPU adaptér.',
-    notSupported: 'WebGPU není v tomto prohlížeči podporováno.',
-    errorRequestingDevice: 'Nepodařilo se vytvořit GPU zařízení: ',
-    other: 'Chyba při vykreslování: ',
   },
 };
 

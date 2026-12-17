@@ -7,6 +7,7 @@ import {
   useRoutingAttributions,
 } from '@shared/components/Attribution.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { isDenseScreen } from '@shared/tileUrl.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import z from 'zod';
@@ -169,7 +170,7 @@ export function useAttributionInfo() {
   const zoom = useAppSelector(
     (state) =>
       Math.round(state.map.zoom) +
-      ((window.devicePixelRatio || 1) > 1.4 ? 1 : 0),
+      (isDenseScreen(window.devicePixelRatio || 1) ? 1 : 0),
   );
 
   useEffect(() => {

@@ -1,8 +1,7 @@
 import { formatDistance } from '@shared/distanceFormatter.js';
+import { bearingTo, distanceTo } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import type { LatLon } from '@shared/types/common.js';
-import { bearing } from '@turf/bearing';
-import { distance } from '@turf/distance';
 import { type ReactElement, useState } from 'react';
 import { createPortal } from 'react-dom';
 import classes from './BearingLine.module.css';
@@ -18,19 +17,13 @@ const DOT_CLEARANCE_PX = 13;
 const CLEARANCE_PX = CROSSHAIR_CLEARANCE_PX + DOT_CLEARANCE_PX;
 
 /**
- * Nearer than this the crosshair sits on the located dot, where the line has no
- * direction left to show and its readout nothing to say — which is the whole of
- * the time the map is following the position, so the display simply stays away
- * until the map is panned off it. Measured from the clearances, since below
- * those there is no line left to draw at all.
+ * Nearer than this the crosshair is as good as on the located dot, as all the
+ * time the map follows it: the line and readout stay away. Over the clearances,
+ * below which no line is left to draw.
  */
 const SHOW_GAP_PX = CLEARANCE_PX + 16;
 
-/**
- * Hysteresis, because a fix wanders by a few metres even standing still, and at
- * a close zoom those metres straddle the threshold: appearing and vanishing
- * once a second is worse than waiting a little longer to leave.
- */
+/** Less, as a fix wanders even standing still and would flicker them. */
 const HIDE_GAP_PX = CLEARANCE_PX + 4;
 
 type Point = { x: number; y: number };
@@ -53,18 +46,9 @@ type Props = {
 };
 
 /**
- * How far away what the map is looking at is, and which way to walk to reach
- * it: a crosshair in the middle of the screen, a dotted line to the located
- * position, and the distance and bearing along it. `BearingLine`
- * measures the points.
- *
- * The bearing is measured at the fix, pointing at the crosshair — the heading
- * to steer, and the only one comparable with the heading beam, which is drawn
- * at the same point and says which way the user currently faces. Distance is
- * the same either way round.
- *
- * Drawn in screen space over the map container: the crosshair belongs to the
- * screen, not to the ground under it.
+ * A crosshair in the middle of the screen, a dotted line to it from the located
+ * position, and the distance and bearing along it, taken at the position: the
+ * heading to steer, comparable with the heading beam.
  */
 export function BearingLineHud({
   container,
@@ -113,10 +97,6 @@ export function BearingLineHud({
 
   const y2 = Math.round(y1 + uy * length);
 
-  const positionCoord = [position.lon, position.lat];
-
-  const centerCoord = [center.lon, center.lat];
-
   return createPortal(
     <div
       className={classes.hud}
@@ -157,11 +137,8 @@ export function BearingLineHud({
 
       {show && (
         <div className={classes.readout} style={{ opacity }}>
-          {formatDistance(
-            distance(positionCoord, centerCoord, { units: 'meters' }),
-            language,
-          )}{' '}
-          · {Math.round(bearing(positionCoord, centerCoord) + 360) % 360}°
+          {formatDistance(distanceTo(position, center), language)} ·{' '}
+          {Math.round(bearingTo(position, center)) % 360}°
         </div>
       )}
     </div>,

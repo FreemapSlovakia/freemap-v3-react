@@ -732,7 +732,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Najmenšia zmena priblíženia kolieskom, gestom a obdĺžnikom: 1 drží celé úrovne, Voľne zastaví kdekoľvek. + a – idú vždy na najbližšiu celú úroveň.',
     zoomSnapWhen:
       'Len pre rastrové mapy; vektorové mapy, 3D a glóbus sa približujú voľne.',
-    forcedScale: 'Vynútené rozlíšenie',
     resolutionScale: 'Škála rozlíšenia',
     resolutionScaleAuto: 'Automaticky (podľa zariadenia)',
     resolutionScaleHelp:
@@ -750,8 +749,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Povrch s lesom a budovami na Slovensku, inde holý terén.',
     terrain3dExaggeration: 'Zvýraznenie výšok',
     globe: 'Glóbus',
-    globeHelp:
-      'Pri malom priblížení je svet vykreslený ako glóbus; pri väčšom sa mapa vyrovná.',
     featureScale: 'Veľkosť prvkov',
     featureScaleHelp:
       'Zväčšuje vykreslené popisy a čiary. Nemá vplyv na satelitné, tieňované ani WMS vrstvy.',
@@ -919,13 +916,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     508: 'Zistená slučka',
     510: 'Nerozšírené',
     511: 'Vyžaduje sa sieťové overenie',
-  },
-  gpu: {
-    lost: 'GPU zariadenie bolo stratené: ',
-    noAdapter: 'V tomto prehliadači nie je dostupný WebGPU adaptér.',
-    notSupported: 'WebGPU nie je v tomto prehliadači podporovaný.',
-    errorRequestingDevice: 'Nepodarilo sa vytvoriť GPU zariadenie: ',
-    other: 'Chyba pri vykresľovaní: ',
   },
 };
 

@@ -1,4 +1,4 @@
-import { circlePolygon } from '@features/location/model/locationFeatures.js';
+import { circlePolygon } from '@shared/circlePolygon.js';
 import { isEventOnMap } from '@shared/mapUtils.js';
 import type { LatLon } from '@shared/types/common.js';
 import { Layer, Source, useMap } from '@vis.gl/react-maplibre';

@@ -695,8 +695,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     terrain3dModelSurfaceHint:
       'Površje z gozdom in stavbami na Slovaškem, drugje gola tla.',
     globe: 'Globus',
-    globeHelp:
-      'Pri majhni povečavi je svet narisan kot globus; ob približanju se zemljevid poravna.',
     zoomSnapWhen:
       'Samo za rastrske zemljevide; vektorski zemljevidi, 3D in globus se povečujejo prosto.',
     prefSections: {
@@ -720,7 +718,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     },
     zoomSnapHelp:
       'Najmanjša sprememba povečave, na kateri se lahko ustavi povečevanje s kolescem, ščipom in pravokotnikom: 1 ohranja cele stopnje, Prosto se ustavi kjer koli. + in – vedno preskočita na naslednjo celo stopnjo.',
-    forcedScale: 'Vsiljena ločljivost',
     resolutionScale: 'Lestvica ločljivosti',
     resolutionScaleAuto: 'Samodejno (privzeto za napravo)',
     resolutionScaleHelp:
@@ -896,13 +893,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     508: 'Zaznana zanka',
     510: 'Ni razširjeno',
     511: 'Zahtevana omrežna avtentikacija',
-  },
-  gpu: {
-    lost: 'Naprava GPU je bila izgubljena: ',
-    noAdapter: 'Adapter WebGPU v tem brskalniku ni na voljo.',
-    notSupported: 'WebGPU v tem brskalniku ni podprt.',
-    errorRequestingDevice: 'Naprave GPU ni bilo mogoče ustvariti: ',
-    other: 'Napaka pri izrisu: ',
   },
 };
 

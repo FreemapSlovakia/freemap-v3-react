@@ -15,7 +15,6 @@ import {
   type Ref,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from 'react';
 import { FaCrosshairs, FaStreetView } from 'react-icons/fa';
@@ -108,11 +107,6 @@ export default function PanoramaResult(): ReactElement | null {
 
   const renderAz = useAppSelector((state) => state.panorama.renderAz);
 
-  // Read in the gesture: re-attaching the swing's listeners would drop it.
-  const autoPanRef = useRef(autoPan);
-
-  autoPanRef.current = autoPan;
-
   const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
@@ -192,15 +186,17 @@ export default function PanoramaResult(): ReactElement | null {
       : renderAz
     : (aim?.azimuth ?? view?.azimuth);
 
+  const stopAutoPan = () => {
+    if (autoPan) {
+      dispatch(panoramaSetSettings({ autoPan: false }));
+    }
+  };
+
   // Swinging the wedge turns the viewer frame by frame through `viewStore`;
   // the store hears only the release.
   const wedgeRef = useSwing({
     from: sightFrom,
-    onStart: () => {
-      if (autoPanRef.current) {
-        dispatch(panoramaSetSettings({ autoPan: false }));
-      }
-    },
+    onStart: stopAutoPan,
     onMove: (azimuth) => setPanoramaAim({ azimuth, mark: null, staged }),
     onEnd: (azimuth) => {
       setPanoramaAim(null);
@@ -283,11 +279,7 @@ export default function PanoramaResult(): ReactElement | null {
           dragTooltip
           // `panoramaLookAt` answers a drop with a new probe, maybe elsewhere.
           heldUntil={probe}
-          onDragStart={() => {
-            if (autoPanRef.current) {
-              dispatch(panoramaSetSettings({ autoPan: false }));
-            }
-          }}
+          onDragStart={stopAutoPan}
           onDrag={(at) => {
             const { azimuth, distance, seen } = readTowards(render, at);
 

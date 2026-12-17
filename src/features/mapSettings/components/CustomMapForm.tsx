@@ -334,10 +334,9 @@ export function CustomMapForm({ type, value, onChange }: Props): ReactElement {
 
   const [probed, setProbed] = useState<ProbeResult>();
 
-  // A sample of the map's images: an error or no answer is worth saying, and so
-  // is no CORS, which MapLibre needs to draw them and
-  // which a custom map can't get round, as the API proxies the catalog's only.
-  // The view only places the sample tile; moving the map asks nothing anew.
+  // Says where a sample of the map's images fails, or comes without the CORS
+  // headers drawing needs: the API proxies only the catalog's maps. The view
+  // only places the sample; moving the map asks nothing anew.
   // biome-ignore lint/correctness/useExhaustiveDependencies: see above
   useEffect(() => {
     setProbed(undefined);

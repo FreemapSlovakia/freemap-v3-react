@@ -53,6 +53,7 @@ import {
   mapSuppressLegacyMapWarning,
   mapToggleLayer,
   type SetupTarget,
+  type Terrain3dModel,
 } from './actions.js';
 import { kindOverrides, type LayerKind } from './layerKind.js';
 import {
@@ -99,9 +100,8 @@ export interface MapState extends MapStateBase {
   backgroundColor: string;
   /** Draws the background as a checkerboard of its colour, so transparency shows. */
   backgroundCheckerboard: boolean;
-  /** What the 3D terrain is raised from: the terrain, or the surface over it. */
   /** The relief a tilted map is drawn on; `none` keeps it flat. */
-  terrain3dModel: 'none' | 'dtm' | 'dsm-dtm';
+  terrain3dModel: Terrain3dModel;
   /** How many times the 3D terrain's heights are drawn. */
   terrain3dExaggeration: number;
   /** The world as a globe at low zooms, MapLibre turning flat as it zooms in. */

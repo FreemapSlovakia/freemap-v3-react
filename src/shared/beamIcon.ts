@@ -12,14 +12,13 @@ export interface BeamOptions {
   gradientId: string;
 }
 
-/**
- * A wedge fading outwards from its apex at the square's middle, pointing
- * north. Used both for where a device is facing and for the slice of horizon a
- * panorama holds — same geometry, different size and colour.
- */
 /** `beamSvg`'s path attributes for a wedge dragged to aim. */
 export const BEAM_GRAB_ATTRIBUTES = ' style="pointer-events:all;cursor:grab"';
 
+/**
+ * A wedge fading outwards from its apex at the square's middle, pointing
+ * north: where a device is facing, or the slice of horizon a panorama holds.
+ */
 export function beamSvg(
   {
     halfAngle,

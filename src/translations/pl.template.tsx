@@ -675,8 +675,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     terrain3dModelSurfaceHint:
       'Powierzchnia z lasem i budynkami na Słowacji, gdzie indziej goły teren.',
     globe: 'Globus',
-    globeHelp:
-      'Przy małym powiększeniu świat jest rysowany jako globus; po przybliżeniu mapa staje się płaska.',
     zoomSnapWhen:
       'Tylko dla map rastrowych; mapy wektorowe, 3D i globus powiększają się swobodnie.',
     prefSections: {
@@ -701,7 +699,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     },
     zoomSnapHelp:
       'Najmniejsza zmiana powiększenia, na której może zatrzymać się powiększanie kółkiem, gestem i prostokątem: 1 trzyma pełne poziomy, Swobodnie zatrzymuje się w dowolnym miejscu. + i – zawsze przechodzą do następnego pełnego poziomu.',
-    forcedScale: 'Wymuszona rozdzielczość',
     resolutionScale: 'Skala rozdzielczości',
     resolutionScaleAuto: 'Automatycznie (domyślna urządzenia)',
     resolutionScaleHelp:
@@ -888,14 +885,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     508: 'Wykryto pętlę',
     510: 'Nie rozszerzono',
     511: 'Wymagana autoryzacja sieciowa',
-  },
-
-  gpu: {
-    lost: 'Urządzenie GPU zostało utracone: ',
-    noAdapter: 'Adapter WebGPU nie jest dostępny w tej przeglądarce.',
-    notSupported: 'WebGPU nie jest obsługiwane w tej przeglądarce.',
-    errorRequestingDevice: 'Nie udało się utworzyć urządzenia GPU: ',
-    other: 'Błąd podczas renderowania: ',
   },
 };
 

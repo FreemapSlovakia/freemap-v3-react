@@ -8,7 +8,7 @@ import type { Processor } from '@app/store/middleware/processorMiddleware.js';
 import type { RootState } from '@app/store/store.js';
 import { isViewKept } from '@app/url/urlUpdating.js';
 import { fitLoadedMap } from '@features/map/fitMapToBbox.js';
-import { controllerToFit } from '@features/map/mapController.js';
+import { bboxCorners, controllerToFit } from '@features/map/mapController.js';
 import { latLonBbox } from '@shared/geoutils.js';
 import { isAbortError } from '@shared/isAbortError.js';
 import { loadChangesetsMessages } from '../translations/loadChangesetsMessages.js';
@@ -162,13 +162,7 @@ export const changesetsInspectProcessor: Processor<typeof changesetsInspect> = {
         controller &&
         !isViewKept() &&
         getState().changesetInspector.inspected?.id === id &&
-        // Every corner, as a rotated map shows some without the others.
-        ![
-          { lat: bbox[1], lon: bbox[0] },
-          { lat: bbox[1], lon: bbox[2] },
-          { lat: bbox[3], lon: bbox[0] },
-          { lat: bbox[3], lon: bbox[2] },
-        ].every((corner) => controller.isVisible(corner))
+        !bboxCorners(bbox).every((corner) => controller.isVisible(corner))
       ) {
         fitLoadedMap(controller, dispatch, bbox, {
           padding: 40,

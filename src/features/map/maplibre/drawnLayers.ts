@@ -31,6 +31,7 @@ import {
   serverShadingUrl,
 } from '@shared/mapDefinitions.js';
 import {
+  isDenseScreen,
   pickTileScale,
   tileSubdomains,
   withTileScale,
@@ -228,7 +229,7 @@ function tileLayers(
 
   // A dense screen gets the next zoom's tiles at half size, the URL's zoom
   // following on its own as MapLibre counts it by tile size.
-  const isHdpi = Boolean(def.scaleWithDpi) && effectiveDpr > 1.4;
+  const isHdpi = Boolean(def.scaleWithDpi) && isDenseScreen(effectiveDpr);
 
   const layerFeatureScale = isHdpi || terrain ? 1 : featureScale;
 
@@ -378,7 +379,7 @@ function wmsLayer(
 
   const wmsLayers = picked ?? def.layers;
 
-  const hdpi = effectiveDpr / featureScale > 1.4;
+  const hdpi = isDenseScreen(effectiveDpr / featureScale);
 
   const proxy = wmsProxyOf(def);
 

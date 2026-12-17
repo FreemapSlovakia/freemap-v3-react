@@ -154,24 +154,13 @@ export function EventsLayerList(): ReactElement {
       return;
     }
 
-    let off: (() => void) | undefined;
-
-    // A remounted map (max zoom changed) is watched instead.
-    const unsubscribe = onMapController((controller) => {
-      off?.();
-
+    return onMapController((controller) => {
       const update = () => setBounds(controller.bounds());
 
       update();
 
-      off = controller.onMoveEnd(update);
+      return controller.onMoveEnd(update);
     });
-
-    return () => {
-      unsubscribe();
-
-      off?.();
-    };
   }, [inView]);
 
   // Normalized once per list, not on every keystroke.

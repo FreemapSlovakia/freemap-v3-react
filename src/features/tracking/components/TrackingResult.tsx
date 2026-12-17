@@ -1,5 +1,8 @@
 import { selectFeature } from '@app/store/actions.js';
-import { selectingModeSelector } from '@app/store/selectors.js';
+import {
+  selectingModeSelector,
+  trackingActiveTrackIdSelector,
+} from '@app/store/selectors.js';
 import type { RootState } from '@app/store/store.js';
 import { ColorizedNoDataLayer } from '@features/map/maplibre/overlays/ColorizedNoDataLayer.js';
 import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
@@ -7,10 +10,12 @@ import { MapTooltip } from '@features/map/maplibre/overlays/MapTooltip.js';
 import { markerImageId } from '@features/map/maplibre/overlays/markerImages.js';
 import {
   type PointCollection,
+  type PointProps,
   PointsOverlay,
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
+import { circlePolygon } from '@shared/circlePolygon.js';
 import { availableColorizer } from '@shared/colorizers/colorize.js';
 import { colorizedRuns } from '@shared/colorizers/colorizedRuns.js';
 import { colorizers } from '@shared/colorizers/index.js';
@@ -27,7 +32,13 @@ import { useDateTimeFormat } from '@shared/hooks/useDateTimeFormat.js';
 import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import { Layer, Source } from '@vis.gl/react-maplibre';
-import type { Feature, FeatureCollection, LineString, Polygon } from 'geojson';
+import type {
+  Feature,
+  FeatureCollection,
+  Geometry,
+  LineString,
+  Polygon,
+} from 'geojson';
 import type { ExpressionSpecification } from 'maplibre-gl';
 import { type ReactElement, useMemo, useState } from 'react';
 import { FaCrosshairs, FaUser } from 'react-icons/fa';
@@ -55,6 +66,15 @@ const PIN_ABOVE = -markerShape('pin').labelAnchor[1];
 const isLine: ExpressionSpecification = ['==', ['geometry-type'], 'LineString'];
 
 const isDot: ExpressionSpecification = ['==', ['get', 'kind'], 'dot'];
+
+type TrackProps = PointProps & {
+  /** A point of a track but its last, which is the device's pin. */
+  kind?: 'dot';
+  color?: string;
+  width?: number;
+  /** A line drawn by its colorized runs instead. */
+  colorized?: boolean;
+};
 
 /** The tracked devices' tracks. */
 export function TrackingResult(): ReactElement | null {
@@ -84,11 +104,7 @@ export function TrackingResult(): ReactElement | null {
     (state) => state.elevationSettings.steepnessScale,
   );
 
-  const selected = useAppSelector((state) =>
-    state.main.selection?.type === 'tracking'
-      ? state.main.selection.id
-      : undefined,
-  );
+  const selected = useAppSelector(trackingActiveTrackIdSelector);
 
   const followed = useAppSelector((state) => state.map.followedDevice);
 
@@ -117,6 +133,10 @@ export function TrackingResult(): ReactElement | null {
 
   const picked = colorizeBy ? colorizers[colorizeBy] : null;
 
+  // As `useZoomColorize`: the nearest whole zoom, and one for all where the
+  // mode doesn't smooth by it.
+  const colorizeZoom = !picked || picked.spanBased ? 0 : Math.round(zoom);
+
   // Segmented and colorized once per tracks, mode and zoom: the
   // windowed smoothing is too costly to repeat on every hover.
   const perTrack = useMemo(
@@ -127,7 +147,7 @@ export function TrackingResult(): ReactElement | null {
         // Where the persisted mode has nothing to say about this device, its
         // own line stands.
         const colorizer =
-          picked?.needsElevation && !hasElevation(track.trackPoints)
+          !picked || (picked.needsElevation && !hasElevation(track.trackPoints))
             ? null
             : availableColorizer(picked, [
                 trackPointsToFeature(track.trackPoints),
@@ -137,7 +157,7 @@ export function TrackingResult(): ReactElement | null {
           ? colorizedRuns(
               segments.flatMap((segment) =>
                 colorizer.compute([trackPointsToFeature(segment)], {
-                  zoom,
+                  zoom: colorizeZoom,
                   steepnessScale,
                 }),
               ),
@@ -151,11 +171,11 @@ export function TrackingResult(): ReactElement | null {
           colorized: colorized?.runs.length ? colorized : null,
         };
       }),
-    [resolved, picked, zoom, steepnessScale],
+    [resolved, picked, colorizeZoom, steepnessScale],
   );
 
   const data = useMemo((): PointCollection => {
-    const features: PointCollection['features'] = [];
+    const features: Feature<Geometry, TrackProps>[] = [];
 
     for (const { track, segments, colorized } of perTrack) {
       const color = track.color || DEFAULT_TRACK_COLOR;
@@ -180,12 +200,10 @@ export function TrackingResult(): ReactElement | null {
               // Hovered as a line, no point's: the tooltip stays where it is.
               id: `${deviceId(track.token)}#line`,
               shape: 'none',
-              ...({
-                color,
-                width,
-                selected: isSelected,
-                colorized: Boolean(colorized),
-              } as object),
+              color,
+              width,
+              selected: isSelected,
+              colorized: Boolean(colorized),
             },
           });
         }
@@ -201,7 +219,9 @@ export function TrackingResult(): ReactElement | null {
             properties: {
               id: `${deviceId(track.token)}/${tp.id}`,
               shape: 'none',
-              ...({ kind: 'dot', color, width } as object),
+              kind: 'dot',
+              color,
+              width,
             },
           });
         }
@@ -268,7 +288,11 @@ export function TrackingResult(): ReactElement | null {
 
     return {
       type: 'FeatureCollection',
-      features: points.map((tp) => circleAround(tp, tp.accuracy!)),
+      features: points.map((tp) => ({
+        type: 'Feature',
+        properties: {},
+        geometry: circlePolygon(tp, tp.accuracy!),
+      })),
     };
   }, [resolved, hovered]);
 
@@ -453,28 +477,6 @@ export function TrackingResult(): ReactElement | null {
       {hovered !== selectedId && tooltipFor(hovered)}
     </>
   );
-}
-
-/** A circle of `meters` around a point, the ground taken as flat. */
-function circleAround(
-  { lat, lon }: TrackPoint,
-  meters: number,
-): Feature<Polygon> {
-  const dLat = meters / 111_320;
-
-  const dLon = dLat / Math.cos((lat * Math.PI) / 180);
-
-  const ring = Array.from({ length: 65 }, (_, i) => {
-    const a = (i / 64) * 2 * Math.PI;
-
-    return [lon + dLon * Math.cos(a), lat + dLat * Math.sin(a)];
-  });
-
-  return {
-    type: 'Feature',
-    properties: {},
-    geometry: { type: 'Polygon', coordinates: [ring] },
-  };
 }
 
 /** A device's feature id: its token, free text, without `/` and `#`. */

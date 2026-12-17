@@ -199,8 +199,8 @@ the older ids are renamed to
   the user's own, overlay presets on the map) and says which may move: the
   non-pinned ones on the map.
   `overlayStack` (`map/model/overlayStack.ts`) puts pinned ones
-  (`isPinnedOverlay`: photos and Wikipedia, which draw partly in
-  panes above every tile overlay) on top, then the order, then any overlay not
+  (`isPinnedOverlay`: photos, events, Wikipedia and OSM notes, drawn
+  above every map) on top, then the order, then any overlay not
   on the map by its default `zIndex` (a custom map's, if set), the later one
   above on a tie, on the map or not, so turning one on doesn't move its row
   past an equal one. `overlayZIndexSelector` gives each its z-index, by which

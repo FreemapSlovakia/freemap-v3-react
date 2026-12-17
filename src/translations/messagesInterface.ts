@@ -438,7 +438,6 @@ export type Messages = {
     };
     zoomSnapHelp: string;
     zoomSnapWhen: string;
-    forcedScale: string;
     resolutionScale: string;
     resolutionScaleAuto: string;
     resolutionScaleHelp: string;
@@ -453,7 +452,6 @@ export type Messages = {
     terrain3dModelSurfaceHint: string;
     terrain3dExaggeration: string;
     globe: string;
-    globeHelp: string;
     featureScale: string;
     featureScaleHelp: string;
     featureScaleVector: string;
@@ -510,13 +508,6 @@ export type Messages = {
     weatherForecast: string;
   };
   errorStatus: Record<number, string>;
-  gpu: {
-    notSupported: string;
-    noAdapter: string;
-    lost: string;
-    errorRequestingDevice: string;
-    other: string;
-  };
 };
 
 export function addError(

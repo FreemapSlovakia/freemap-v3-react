@@ -22,17 +22,3 @@ export function brightnessRange(step: number): [min: number, max: number] {
   // Mixed with white; what is left of black's darkness shrinks by equal ratios.
   return [step > 0 ? 1 - (1 - MAX_LIGHTEN) ** t : 0, 1];
 }
-
-/** The CSS filter of the map layers at a brightness step. */
-export function brightnessFilter(step: number): string {
-  const [min, max] = brightnessRange(step);
-
-  if (max < 1) {
-    return `brightness(${max})`;
-  }
-
-  // x → min + (1 − min)·x
-  return min > 0
-    ? `contrast(${(1 - min) / (1 + min)}) brightness(${1 + min})`
-    : '';
-}

@@ -3,6 +3,7 @@ import type { LatLon } from '@shared/types/common.js';
 import { fromWorldPixel, toWorldPixel } from '@shared/webMercator.js';
 import { fitLoadedMap } from './fitMapToBbox.js';
 import {
+  bboxCorners,
   controllerToFit,
   getMapController,
   type MapController,
@@ -285,8 +286,7 @@ function centerPlacing(
 ): LatLon {
   const c = toWorldPixel(controller.center(), 0);
 
-  // Each onto the world copy nearest the center, as an engine may wrap one
-  // and not the others.
+  // Each onto the world copy nearest the center, as only some may be wrapped.
   const near = (x: number) => x + 256 * Math.round((c.x - x) / 256);
 
   const a = toWorldPixel(at, 0);
@@ -344,15 +344,11 @@ export async function fitToUncovered(
 
   const inner = inset(free, margin);
 
-  // Every corner, as a rotated map shows some without the others.
   if (
     ifHidden &&
-    [
-      { lat: bbox[1], lon: bbox[0] },
-      { lat: bbox[1], lon: bbox[2] },
-      { lat: bbox[3], lon: bbox[0] },
-      { lat: bbox[3], lon: bbox[2] },
-    ].every((corner) => inside(inner, controller.toPoint(corner)))
+    bboxCorners(bbox).every((corner) =>
+      inside(inner, controller.toPoint(corner)),
+    )
   ) {
     return;
   }

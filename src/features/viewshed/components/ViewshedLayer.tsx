@@ -1,6 +1,6 @@
-import { circlePolygon } from '@features/location/model/locationFeatures.js';
 import { MapPin } from '@features/map/maplibre/overlays/MapPin.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { circlePolygon } from '@shared/circlePolygon.js';
 import { ViewpointElevation } from '@shared/components/ViewpointElevation.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { Layer, Source } from '@vis.gl/react-maplibre';

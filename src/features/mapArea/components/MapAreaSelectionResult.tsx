@@ -5,6 +5,7 @@ import {
 import { useOwnPresses } from '@features/map/maplibre/overlays/ownPresses.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { bboxPolygon } from '@turf/bbox-polygon';
 import {
   Layer,
   Marker,
@@ -12,7 +13,6 @@ import {
   Source,
 } from '@vis.gl/react-maplibre';
 import clsx from 'clsx';
-import type { Feature, Polygon } from 'geojson';
 import type { Marker as MaplibreMarker } from 'maplibre-gl';
 import {
   type ComponentProps,
@@ -27,20 +27,26 @@ import classes from './MapAreaSelectionResult.module.css';
 
 const SOURCE = 'fm-map-area';
 
+const NESW_CORNER = clsx(classes['cornerHandle'], classes['cursorNesw']);
+
+const NWSE_CORNER = clsx(classes['cornerHandle'], classes['cursorNwse']);
+
 // What each handle's drag changes: a corner its two edges, a side its own.
 // [w, s, e, n] indices for the longitude and the latitude, or null for none.
-const CORNERS: [lon: 0 | 2, lat: 1 | 3, cursor: string][] = [
-  [0, 1, classes['cursorNesw']!],
-  [2, 1, classes['cursorNwse']!],
-  [2, 3, classes['cursorNesw']!],
-  [0, 3, classes['cursorNwse']!],
-];
-
-const SIDES: [lon: 0 | 2 | null, lat: 1 | 3 | null, horizontal: boolean][] = [
-  [null, 1, true],
-  [2, null, false],
-  [null, 3, true],
-  [0, null, false],
+// The corners last, over the sides.
+const HANDLES: [
+  lon: 0 | 2 | null,
+  lat: 1 | 3 | null,
+  className: string | undefined,
+][] = [
+  [null, 1, classes['sideHandleH']],
+  [2, null, classes['sideHandleV']],
+  [null, 3, classes['sideHandleH']],
+  [0, null, classes['sideHandleV']],
+  [0, 1, NESW_CORNER],
+  [2, 1, NWSE_CORNER],
+  [2, 3, NESW_CORNER],
+  [0, 3, NWSE_CORNER],
 ];
 
 /** The selected area's box and its handles. */
@@ -53,30 +59,7 @@ export function MapAreaSelectionResult(): ReactElement | null {
   // from `dragstart`'s position: MapLibre moves the marker before firing it.
   const moveStart = useRef<Bbox | null>(null);
 
-  const data = useMemo((): Feature<Polygon> | null => {
-    if (!bbox) {
-      return null;
-    }
-
-    const [w, s, e, n] = bbox;
-
-    return {
-      type: 'Feature',
-      properties: {},
-      geometry: {
-        type: 'Polygon',
-        coordinates: [
-          [
-            [w, s],
-            [e, s],
-            [e, n],
-            [w, n],
-            [w, s],
-          ],
-        ],
-      },
-    };
-  }, [bbox]);
+  const data = useMemo(() => bbox && bboxPolygon(bbox), [bbox]);
 
   if (!bbox || !data) {
     return null;
@@ -125,58 +108,20 @@ export function MapAreaSelectionResult(): ReactElement | null {
         />
       </Source>
 
-      {SIDES.map(([lonIndex, latIndex, horizontal], i) => (
+      {HANDLES.map(([lonIndex, latIndex, className]) => (
         <Handle
-          key={`side-${i}`}
+          key={`${lonIndex}/${latIndex}`}
           {...at(lonIndex, latIndex)}
-          // Along the box's edges, which turn and tilt with the map.
-          rotationAlignment="map"
-          pitchAlignment="map"
-          draggable
-          onDragStart={swallowReleaseClick}
           onDrag={(e) => set(lonIndex, latIndex, e)}
-          onDragEnd={(e) => {
-            set(lonIndex, latIndex, e);
-
-            swallowReleaseClick();
-          }}
+          onDragEnd={(e) => set(lonIndex, latIndex, e)}
         >
-          <div
-            className={
-              horizontal ? classes['sideHandleH'] : classes['sideHandleV']
-            }
-          />
-        </Handle>
-      ))}
-
-      {CORNERS.map(([lonIndex, latIndex, cursor], i) => (
-        <Handle
-          key={`corner-${i}`}
-          {...at(lonIndex, latIndex)}
-          // Along the box's edges, which turn and tilt with the map.
-          rotationAlignment="map"
-          pitchAlignment="map"
-          draggable
-          onDragStart={swallowReleaseClick}
-          onDrag={(e) => set(lonIndex, latIndex, e)}
-          onDragEnd={(e) => {
-            set(lonIndex, latIndex, e);
-
-            swallowReleaseClick();
-          }}
-        >
-          <div className={clsx(classes['cornerHandle'], cursor)} />
+          <div className={className} />
         </Handle>
       ))}
 
       <Handle
         {...at(null, null)}
-        rotationAlignment="map"
-        pitchAlignment="map"
-        draggable
         onDragStart={() => {
-          swallowReleaseClick();
-
           moveStart.current = bbox;
         }}
         onDrag={({ lngLat }) => {
@@ -201,8 +146,6 @@ export function MapAreaSelectionResult(): ReactElement | null {
         }}
         onDragEnd={() => {
           moveStart.current = null;
-
-          swallowReleaseClick();
         }}
       >
         <div className={classes['moveHandle']} />
@@ -211,7 +154,7 @@ export function MapAreaSelectionResult(): ReactElement | null {
   );
 }
 
-/** A draggable handle whose presses stay its own. */
+/** A draggable handle whose presses, and the click a drag ends in, stay its own. */
 function Handle({
   onDragStart,
   onDragEnd,
@@ -236,11 +179,17 @@ function Handle({
   return (
     <Marker
       ref={ref}
+      // Along the box's edges, which turn and tilt with the map.
+      rotationAlignment="map"
+      pitchAlignment="map"
+      draggable
       {...props}
       onDragStart={(e) => {
         draggingRef.current = true;
 
         setMapDragging(true);
+
+        swallowReleaseClick();
 
         onDragStart?.(e);
       }}
@@ -250,6 +199,8 @@ function Handle({
         setMapDragging(false);
 
         onDragEnd?.(e);
+
+        swallowReleaseClick();
       }}
     />
   );

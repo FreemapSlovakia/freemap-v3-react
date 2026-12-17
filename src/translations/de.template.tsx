@@ -693,8 +693,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     terrain3dModelSurfaceHint:
       'Die Oberfläche mit Wald und Gebäuden in der Slowakei, anderswo das bloße Gelände.',
     globe: 'Globus',
-    globeHelp:
-      'Bei kleinen Zoomstufen wird die Welt als Globus gezeichnet; beim Hineinzoomen wird die Karte flach.',
     zoomSnapWhen:
       'Nur für Rasterkarten; Vektorkarten, 3D und der Globus zoomen stufenlos.',
     prefSections: {
@@ -719,7 +717,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     },
     zoomSnapHelp:
       'Die kleinste Zoomänderung, auf der Mausrad-, Pinch- und Rahmenzoom stehen bleiben können: 1 hält ganze Stufen, Stufenlos hält überall. + und – gehen immer zur nächsten ganzen Stufe.',
-    forcedScale: 'Erzwungene Auflösung',
     resolutionScale: 'Auflösungsskala',
     resolutionScaleAuto: 'Automatisch (Gerätestandard)',
     resolutionScaleHelp:
@@ -904,13 +901,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     508: 'Schleife entdeckt',
     510: 'Nicht erweitert',
     511: 'Netzwerkauthentifizierung erforderlich',
-  },
-  gpu: {
-    lost: 'Das GPU-Gerät ging verloren: ',
-    noAdapter: 'WebGPU-Adapter ist in diesem Browser nicht verfügbar.',
-    notSupported: 'WebGPU wird in diesem Browser nicht unterstützt.',
-    errorRequestingDevice: 'GPU-Gerät konnte nicht erstellt werden: ',
-    other: 'Fehler beim Rendern: ',
   },
 };
 

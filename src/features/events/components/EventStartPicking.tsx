@@ -1,5 +1,5 @@
-import { circlePolygon } from '@features/location/model/locationFeatures.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { circlePolygon } from '@shared/circlePolygon.js';
 import { PickMarker } from '@shared/components/PickMarker.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { Layer, Source } from '@vis.gl/react-maplibre';

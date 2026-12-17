@@ -1,5 +1,6 @@
 import { isNamedMapDef } from '@shared/mapDefinitions.js';
 import { mapIndexById } from '@shared/mapLibrary/mapIndex.js';
+import { FEATURE_TECHNOLOGIES } from './layerKind.js';
 import { presetIdOf } from './mapPreset.js';
 import type { MapState } from './reducer.js';
 
@@ -7,9 +8,7 @@ import type { MapState } from './reducer.js';
 const VECTOR_TECHNOLOGIES = new Set([
   'maplibre',
   'color',
-  'events',
-  'wikipedia',
-  'osmNotes',
+  ...FEATURE_TECHNOLOGIES,
 ]);
 
 type DrawnState = Pick<
@@ -52,11 +51,9 @@ export function drawsRaster(map: DrawnState): boolean {
 }
 
 /**
- * The zoom step in force: the preference while a raster map is drawn, which
- * looks right only at its steps; none in MapLibre over vector maps alone,
- * which draw crisp at any zoom, nor tilted or with the globe on, where a raster
- * is resampled anyway (the globe at every zoom: a step that changed where it
- * turns flat would flip mid-gesture).
+ * The zoom step in force: the preference while a raster map is drawn, unless
+ * resampled anyway, as tilted or with the globe on (at every zoom: a step that
+ * changed where the globe turns flat would flip mid-gesture).
  */
 export function effectiveZoomSnap(
   map: DrawnState & Pick<MapState, 'zoomSnap' | 'pitch' | 'globe'>,

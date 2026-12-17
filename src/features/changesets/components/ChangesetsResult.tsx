@@ -11,8 +11,8 @@ import { COLORS } from '@shared/colors.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { usePermanentLabels } from '@shared/permanentLabels.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
+import { bboxPolygon } from '@turf/bbox-polygon';
 import { Layer, Source } from '@vis.gl/react-maplibre';
-import type { Feature, Polygon } from 'geojson';
 import { type ReactElement, useCallback, useMemo } from 'react';
 import { FaPencilAlt } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
@@ -154,30 +154,10 @@ export function ChangesetsResult(): ReactElement | null {
     (interactive && changesets.find((changeset) => changeset.id === hovered)) ||
     null;
 
-  const outline = useMemo((): Feature<Polygon> | null => {
-    if (!outlined) {
-      return null;
-    }
-
-    const [w, s, e, n] = outlined.bbox;
-
-    return {
-      type: 'Feature',
-      properties: {},
-      geometry: {
-        type: 'Polygon',
-        coordinates: [
-          [
-            [w, s],
-            [e, s],
-            [e, n],
-            [w, n],
-            [w, s],
-          ],
-        ],
-      },
-    };
-  }, [outlined]);
+  const outline = useMemo(
+    () => outlined && bboxPolygon(outlined.bbox),
+    [outlined],
+  );
 
   const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
 

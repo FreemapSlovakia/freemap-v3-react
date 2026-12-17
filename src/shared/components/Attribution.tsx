@@ -56,7 +56,7 @@ const SEPARATOR = '\u00a0· ';
 
 /**
  * Maps the `state.map.countries` tri-state to the country filter that
- * {@link useCategorizedAttribution} expects: not yet loaded (`undefined`) → `[]`
+ * {@link coversCountries} takes: not yet loaded (`undefined`) → `[]`
  * to hide country-specific providers until coverage is known, error (`null`) →
  * `undefined` to show all providers, loaded → the country list itself.
  */
@@ -84,36 +84,14 @@ export function coversCountries(
 
 /** Whether the map's credit is still unknown, as while a reload loads what decides it. */
 export function useAttributionPending(): boolean {
-  const layers = useAppSelector(drawnTypesSelector);
-
-  const countriesState = useAppSelector((state) => state.map.countries);
-
-  return useCategorizedAttribution(
-    layers,
-    toAttributionCountries(countriesState),
-    true,
-    true,
-    true,
-    countriesState === undefined,
-  ).pending;
+  return useMapCredits().pending;
 }
 
 // Up to this many terrain models are listed inline; more collapse into a count.
 const INLINE_TERRAIN_MAX = 3;
 
 export function Attribution({ unknown }: Props): ReactElement {
-  const layers = useAppSelector(drawnTypesSelector);
-
-  const countriesState = useAppSelector((state) => state.map.countries);
-
-  const { categorized, esriAttribution, pending } = useCategorizedAttribution(
-    layers,
-    toAttributionCountries(countriesState),
-    true,
-    true,
-    true,
-    countriesState === undefined,
-  );
+  const { categorized, esriAttribution, pending } = useMapCredits();
 
   const m = useMessages();
 
@@ -275,27 +253,17 @@ export function useRoutingAttributions(): AttributionDef[] {
 }
 
 /**
- * `linked` says the output renders anchors, which is what decides whether the
- * "fix the map" obligation applies: it is a link or it is nothing, and baking
- * its label into an exported image would only add noise. It is FOSSGIS' term,
- * so it rides along with the OSRM credit and nothing else.
- *
- * `fromPaintedTiles` credits a layer by what its tiles report having drawn
- * rather than by the countries in view. Only for the map on screen — an export
- * covers an area the painted tiles say nothing about.
- *
- * `pending` comes back while what to credit isn't known yet: a detail's
- * coverage loading, or the countries in view (`countriesPending`) where a
- * credit depends on them.
+ * What the map on screen credits: a layer by what its tiles report having
+ * drawn, else by the countries in view. `pending` while that isn't known yet,
+ * a detail's coverage or the countries still loading.
  */
-function useCategorizedAttribution(
-  layers: readonly string[],
-  countries?: string[],
-  creditRouting = true,
-  linked = false,
-  fromPaintedTiles = false,
-  countriesPending = false,
-) {
+function useMapCredits() {
+  const layers = useAppSelector(drawnTypesSelector);
+
+  const countriesState = useAppSelector((state) => state.map.countries);
+
+  const countries = toAttributionCountries(countriesState);
+
   const cachedMaps = useAppSelector((state) => state.map.cachedMaps);
 
   const integratedLayerDefMap = useAppSelector(integratedLayerDefMapSelector);
@@ -347,7 +315,7 @@ function useCategorizedAttribution(
   let coveragePending = false;
 
   // What a coverage says of the tiles on screen, each source judged at the zoom
-  // it draws at; nothing for an export or a coverage not known yet.
+  // it draws at; nothing for a coverage not known yet.
   const coversAt = (
     coverageUrl: string,
     scaleWithDpi: boolean | undefined,
@@ -355,16 +323,11 @@ function useCategorizedAttribution(
   ) => {
     const coverage = coverages.get(coverageUrl);
 
-    if (
-      fromPaintedTiles &&
-      bounds &&
-      !coverage &&
-      !coverageFailing(coverageUrl)
-    ) {
+    if (bounds && !coverage && !coverageFailing(coverageUrl)) {
       coveragePending = true;
     }
 
-    return fromPaintedTiles && coverage && bounds
+    return coverage && bounds
       ? coversInBounds(coverage, bounds, tileZoom(scaleWithDpi, maxNativeZoom))
       : undefined;
   };
@@ -421,9 +384,11 @@ function useCategorizedAttribution(
   // dictionary. Where they can't be read it credits every source it could have
   // drawn on, narrowed by the countries in view: its floor alone names none.
   const creditShading = (type: string, floor: AttributionDef[]) => {
-    const resolved = fromPaintedTiles
-      ? resolveTileCodes(tileAttribution[type], terrainLicenses, floor)
-      : null;
+    const resolved = resolveTileCodes(
+      tileAttribution[type],
+      terrainLicenses,
+      floor,
+    );
 
     if (resolved) {
       exact.push(...resolved);
@@ -454,21 +419,14 @@ function useCategorizedAttribution(
       }
     }
 
-    const resolved = fromPaintedTiles
-      ? resolveTileCodes(tileAttribution[def.type], licenses)
-      : null;
+    const resolved = resolveTileCodes(tileAttribution[def.type], licenses);
 
     if (resolved) {
       exact.push(...resolved);
     } else {
+      // Not every dataset the renderer could have drawn on: a dataset is named
+      // by the tiles that drew it or not at all.
       guessed.push(...def.attribution);
-
-      // Only an export credits every dataset the renderer could have drawn on,
-      // narrowed by the countries in view. On screen a dataset is named by the
-      // tiles that drew it or not at all.
-      if (!fromPaintedTiles && licenses && reportsTileCodes(def)) {
-        guessed.push(...licenseAttributions(licenses));
-      }
     }
   }
 
@@ -500,7 +458,7 @@ function useCategorizedAttribution(
     // Only the renderer's own layers report their datasets at all.
     const fromRenderer = reportsTileCodes(cm);
 
-    const painted = fromPaintedTiles ? tileAttribution[cm.type] : null;
+    const painted = tileAttribution[cm.type];
 
     const resolved = fromRenderer
       ? (resolveTileCodes(painted, licenses) ??
@@ -513,8 +471,8 @@ function useCategorizedAttribution(
     } else {
       guessed.push(...attribution);
 
-      // As for a layer on screen: a map that couldn't say what it drew credits
-      // everything it could have drawn on, rather than the floor alone.
+      // A map that couldn't say what it drew credits everything it could have
+      // drawn on, rather than the floor alone.
       if (fromRenderer && licenses) {
         guessed.push(...licenseAttributions(licenses));
       }
@@ -523,7 +481,7 @@ function useCategorizedAttribution(
 
   const defs = [
     ...exact,
-    ...[...guessed, ...(creditRouting ? routingAttrs : [])].filter((def) =>
+    ...[...guessed, ...routingAttrs].filter((def) =>
       coversCountries(def, countries),
     ),
   ];
@@ -535,7 +493,8 @@ function useCategorizedAttribution(
   const categorized = categorize([
     ...defs,
     ...terrainDefs,
-    ...(linked && defs.includes(OSRM_ROUTING_ATTR) ? [FIXTHEMAP_ATTR] : []),
+    // FOSSGIS' term, a link beside the OSRM credit.
+    ...(defs.includes(OSRM_ROUTING_ATTR) ? [FIXTHEMAP_ATTR] : []),
   ]);
 
   const allEsriAttribution = useAppSelector(
@@ -550,7 +509,8 @@ function useCategorizedAttribution(
     esriAttribution,
     pending:
       coveragePending ||
-      (countriesPending && guessed.some((def) => def.country !== undefined)),
+      (countriesState === undefined &&
+        guessed.some((def) => def.country !== undefined)),
   };
 }
 

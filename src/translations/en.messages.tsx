@@ -701,7 +701,6 @@ const messages: Messages = {
       'The smallest zoom change scroll-wheel, pinch and box zoom can stop on: 1 keeps whole levels, Free stops anywhere. + and – always go to the next whole level.',
     zoomSnapWhen:
       'Only for raster maps; vector maps, 3D and the globe zoom freely.',
-    forcedScale: 'Forced scale',
     resolutionScale: 'Resolution scale',
     resolutionScaleAuto: 'Auto (device default)',
     resolutionScaleHelp:
@@ -719,8 +718,6 @@ const messages: Messages = {
       'The surface with forest and buildings in Slovakia, the bare ground elsewhere.',
     terrain3dExaggeration: 'Height exaggeration',
     globe: 'Globe',
-    globeHelp:
-      'At low zooms the world is drawn as a globe; zoomed in, the map turns flat.',
     featureScale: 'Feature size',
     featureScaleHelp:
       'Enlarges rendered labels and lines. Has no effect on satellite, shading, or WMS layers.',
@@ -884,13 +881,6 @@ const messages: Messages = {
     508: 'Loop Detected',
     510: 'Not Extended',
     511: 'Network Authentication Required',
-  },
-  gpu: {
-    lost: 'The GPU device was lost: ',
-    noAdapter: 'WebGPU adapter is not available in this browser.',
-    notSupported: 'WebGPU is not supported in this browser.',
-    errorRequestingDevice: 'Failed to create GPU device: ',
-    other: 'Error rendering: ',
   },
 };
 

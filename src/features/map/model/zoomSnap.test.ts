@@ -28,6 +28,10 @@ describe('drawsRaster', () => {
     expect(drawsRaster(state(['VO', 'xh']))).toBe(true);
   });
 
+  it('takes features drawn over a map, photos too, for no raster', () => {
+    expect(drawsRaster(state(['VO', 'I', 'w', 'n']))).toBe(false);
+  });
+
   it("looks into a preset's layers", () => {
     const presets = [{ id: 'p', name: 'P', layers: [{ type: 'X' }] }];
 

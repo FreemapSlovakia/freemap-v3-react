@@ -207,6 +207,19 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
     setShowBearingLine(locationSettingsInitialState.showBearingLine);
   }, [canSaveSettings]);
 
+  // What `mapSetLocalPrefs` takes.
+  const localPrefsChanged =
+    resolutionScale !== initialResolutionScale ||
+    featureScale !== initialFeatureScale ||
+    zoomSnap !== initialZoomSnap ||
+    dragRotation !== initialDragRotation ||
+    pixelExact !== initialPixelExact ||
+    background !== initialBackground ||
+    checkerboard !== initialCheckerboard ||
+    labelLanguage !== initialLabelLanguage ||
+    labelLatin !== initialLabelLatin ||
+    labelLocal !== initialLabelLocal;
+
   const handleSubmit = (e: SubmitEvent) => {
     e.preventDefault();
 
@@ -218,18 +231,7 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
       settings.maxZoom = Number.isNaN(maxZoomValue) ? 20 : maxZoomValue;
     }
 
-    if (
-      resolutionScale !== initialResolutionScale ||
-      featureScale !== initialFeatureScale ||
-      zoomSnap !== initialZoomSnap ||
-      dragRotation !== initialDragRotation ||
-      pixelExact !== initialPixelExact ||
-      background !== initialBackground ||
-      checkerboard !== initialCheckerboard ||
-      labelLanguage !== initialLabelLanguage ||
-      labelLatin !== initialLabelLatin ||
-      labelLocal !== initialLabelLocal
-    ) {
+    if (localPrefsChanged) {
       dispatch(
         mapSetLocalPrefs({
           resolutionScale:
@@ -312,16 +314,7 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
 
   const dirty =
     maxZoom !== initialMaxZoom ||
-    resolutionScale !== initialResolutionScale ||
-    featureScale !== initialFeatureScale ||
-    zoomSnap !== initialZoomSnap ||
-    dragRotation !== initialDragRotation ||
-    pixelExact !== initialPixelExact ||
-    background !== initialBackground ||
-    checkerboard !== initialCheckerboard ||
-    labelLanguage !== initialLabelLanguage ||
-    labelLatin !== initialLabelLatin ||
-    labelLocal !== initialLabelLocal ||
+    localPrefsChanged ||
     headingSource !== initialHeadingSource ||
     showBearingLine !== initialShowBearingLine;
 

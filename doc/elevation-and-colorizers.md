@@ -904,7 +904,7 @@ provenance tagged at parse time — never re-derived from density/timestamps:
 - **Operate on a chosen track, not `features[0]`.** `activeTrackIndex`
   (`trackSelection.ts`) picks the active line among loaded line-like features; the chart,
   "more info" and matching act on it. Clicking a line selects it
-  (`main.selection.type === 'feature'`, blue halo pane below the foreground) and
+  (`main.selection.type === 'feature'`, blue halo under the line) and
   `dataViewerSelectProcessor` aims the active index at it; deselecting leaves the index
   alone, so an open chart doesn't jump to another track. Resets on load —
   `dataViewerSetData({ select: true })` (an import, a saved recording, a conversion, not a

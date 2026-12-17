@@ -704,8 +704,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     terrain3dModelSurfaceHint:
       'La surface avec la forêt et les bâtiments en Slovaquie, le sol nu ailleurs.',
     globe: 'Globe',
-    globeHelp:
-      'Aux faibles zooms, le monde est dessiné comme un globe ; en zoomant, la carte devient plate.',
     zoomSnapWhen:
       'Uniquement pour les cartes raster ; les cartes vectorielles, la 3D et le globe zooment librement.',
     prefSections: {
@@ -730,7 +728,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     },
     zoomSnapHelp:
       'Le plus petit changement de zoom sur lequel le zoom à la molette, au pincement et au rectangle peut s’arrêter : 1 garde des niveaux entiers, Libre s’arrête n’importe où. + et – vont toujours au niveau entier suivant.',
-    forcedScale: 'Résolution forcée',
     resolutionScale: 'Échelle de résolution',
     resolutionScaleAuto: 'Auto (valeur par défaut de l’appareil)',
     resolutionScaleHelp:
@@ -833,13 +830,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     weatherForecast: 'Prévisions météo',
   },
   errorStatus: {},
-  gpu: {
-    lost: 'Le périphérique GPU a été perdu\xa0: ',
-    noAdapter: 'L’adaptateur WebGPU n’est pas disponible dans ce navigateur.',
-    notSupported: 'WebGPU n’est pas pris en charge dans ce navigateur.',
-    errorRequestingDevice: 'Échec de la création du périphérique GPU\xa0: ',
-    other: 'Erreur lors du rendu\xa0: ',
-  },
 };
 
 export default messages;

@@ -1,23 +1,6 @@
+import { circlePolygon } from '@shared/circlePolygon.js';
 import type { LatLon } from '@shared/types/common.js';
-import { destination } from '@turf/destination';
 import type { Feature, FeatureCollection, Point, Polygon } from 'geojson';
-
-/** Enough that the circle reads round at any zoom it is drawn at. */
-const STEPS = 64;
-
-/** The ground within `radius` meters of `center`, as a polygon. */
-export function circlePolygon(center: LatLon, radius: number): Polygon {
-  const origin = [center.lon, center.lat];
-
-  const ring = Array.from(
-    { length: STEPS },
-    (_, i) =>
-      destination(origin, radius, (i * 360) / STEPS, { units: 'meters' })
-        .geometry.coordinates,
-  );
-
-  return { type: 'Polygon', coordinates: [[...ring, ring[0]!]] };
-}
 
 export type LocationKind = 'accuracy' | 'position';
 

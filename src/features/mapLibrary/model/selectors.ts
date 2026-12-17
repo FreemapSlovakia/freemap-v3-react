@@ -6,6 +6,7 @@ import {
 } from '@features/cachedMaps/cachedTileMaps.js';
 import {
   canSwitchKind,
+  FEATURE_TECHNOLOGIES,
   kindOverrides,
   type LayerKind,
   withKind,
@@ -174,17 +175,12 @@ export const integratedLayerDefsSelector = createSelector(
     ),
 );
 
-// Partly markers and shapes, in panes above every tile overlay.
-const PINNED_TECHNOLOGIES = new Set([
-  'gallery',
-  'events',
-  'wikipedia',
-  'osmNotes',
-]);
-
-/** Whether an overlay of this technology stays on top, out of the reordering. */
+/**
+ * Whether an overlay of this technology stays on top, out of the reordering:
+ * features, drawn above every map.
+ */
 const isPinnedOverlay = (technology: string | undefined): boolean =>
-  technology !== undefined && PINNED_TECHNOLOGIES.has(technology);
+  technology !== undefined && FEATURE_TECHNOLOGIES.has(technology);
 
 /**
  * A named map as its source draws it, under its own id, name and icon; none

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { lruSet, lruTrim } from './lru.js';
 import {
   type AttributionDef,
   FM_ATTR,
@@ -32,24 +33,15 @@ const EMPTY: TileAttribution = {};
 let snapshot: TileAttribution = EMPTY;
 
 function compute(): TileAttribution {
-  const byType = new Map<string, Set<string> | null>();
+  const next: TileAttribution = {};
 
   // One tile not accounted for, and the layer isn't.
   for (const [type, keys] of viewTiles) {
     const reported = keys?.map((key) => codesByKey.get(key));
 
-    byType.set(
-      type,
-      reported?.every((codes) => codes !== undefined)
-        ? new Set(reported.flat())
-        : null,
-    );
-  }
-
-  const next: TileAttribution = {};
-
-  for (const [type, set] of byType) {
-    next[type] = set && [...set].sort();
+    next[type] = reported?.every((codes) => codes !== undefined)
+      ? [...new Set(reported.flat())].sort()
+      : null;
   }
 
   return next;
@@ -117,17 +109,9 @@ export function noteTileKeyNoCodes(key: string): void {
 }
 
 function rememberKey(key: string, codes: string[]): void {
-  codesByKey.delete(key);
+  lruSet(codesByKey, key, codes);
 
-  codesByKey.set(key, codes);
-
-  if (codesByKey.size > MAX_REMEMBERED) {
-    const oldest = codesByKey.keys().next();
-
-    if (!oldest.done) {
-      codesByKey.delete(oldest.value);
-    }
-  }
+  lruTrim(codesByKey, MAX_REMEMBERED);
 
   schedule();
 }

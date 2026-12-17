@@ -36,13 +36,9 @@ function projectedLength(a: ColorizedPoint, b: ColorizedPoint): number {
 }
 
 /**
- * A colorized line as MapLibre draws it: each line one feature, colored by a
- * stepped `line-gradient` — a few stops per stretch, its color interpolated
- * between its ends, neighbours of one color merged, a stretch without a value
- * transparent. Stepped, as MapLibre sizes its texture to the line, where an
- * interpolated one gets 256 colors for the whole of it. A line with nothing
- * to color gives no run. The stretches without a value are `noData`, each
- * with the `index` of its line.
+ * Colorized lines, each a run with its `line-gradient`, and the stretches
+ * without a value apart (`noData`). The gradient is stepped, as MapLibre gives
+ * an interpolated one only 256 colors for the whole line.
  */
 export function colorizedRuns(
   lines: ColorizedPoint[][],

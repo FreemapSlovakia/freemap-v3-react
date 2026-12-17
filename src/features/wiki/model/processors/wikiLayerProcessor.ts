@@ -6,6 +6,7 @@ import {
   mapControllerPromise,
 } from '@features/map/mapController.js';
 import { cancellableDelay } from '@shared/cancelRegister.js';
+import { isAbortError } from '@shared/isAbortError.js';
 import { objectToURLSearchParams } from '@shared/stringUtils.js';
 import { fromWorldPixel, toWorldPixel, type XY } from '@shared/webMercator.js';
 import area from '@turf/area';
@@ -90,7 +91,7 @@ export const wikiLayerProcessor: Processor = {
 
       shownKey = key;
     } catch (err) {
-      if (!(err instanceof DOMException && err.name === 'AbortError')) {
+      if (!isAbortError(err)) {
         shownKey = key;
       }
 
@@ -169,31 +170,35 @@ async function load(
 
   const { language } = getState().l10n;
 
-  const res1 = await httpRequest({
-    getState,
-    url:
-      'https://www.wikidata.org/w/api.php?' +
-      objectToURLSearchParams({
-        origin: '*',
-        action: 'wbgetentities',
-        props: 'sitelinks',
-        format: 'json',
-        ids: wikidatas.slice(0, 50).join('|'), // API limit is 50
-        sitefilter: `${language}wiki|enwiki`,
-      }),
-    expectedStatus: 200,
-    cancelActions: [],
-    stateChangePredicate: wikiKey,
-  });
+  let entities: z.infer<typeof WikiResponseSchema>['entities'];
 
-  const data1 = WikiResponseSchema.parse(await res1.json());
+  if (wikidatas.length > 0) {
+    const res1 = await httpRequest({
+      getState,
+      url:
+        'https://www.wikidata.org/w/api.php?' +
+        objectToURLSearchParams({
+          origin: '*',
+          action: 'wbgetentities',
+          props: 'sitelinks',
+          format: 'json',
+          ids: wikidatas.slice(0, 50).join('|'), // API limit is 50
+          sitefilter: `${language}wiki|enwiki`,
+        }),
+      expectedStatus: 200,
+      cancelActions: [],
+      stateChangePredicate: wikiKey,
+    });
+
+    entities = WikiResponseSchema.parse(await res1.json()).entities;
+  }
 
   for (const item of data) {
     if (item[0]) {
       continue;
     }
 
-    const sitelinks = data1.entities?.[item[1] ?? '']?.sitelinks;
+    const sitelinks = entities?.[item[1] ?? '']?.sitelinks;
 
     if (!sitelinks) {
       continue;
@@ -224,10 +229,8 @@ async function load(
 
   // In the service's order, the largest first: the thinning below keeps them,
   // and their labels are placed first.
-  const rank = new Map(data.map((item, i) => [item, i]));
-
-  const items = [...wikipedia2item.values()]
-    .sort((a, b) => rank.get(a)! - rank.get(b)!)
+  const items = data
+    .filter((item) => item[0] && wikipedia2item.get(item[0]) === item)
     .map((e) => ({
       id: e[4],
       lat: e[3],

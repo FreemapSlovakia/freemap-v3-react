@@ -18,6 +18,9 @@ export function pickSubdomain(
   return tileSubdomains(subdomains)[0];
 }
 
+/** Whether a screen takes its tiles a zoom deeper, or in double the pixels. */
+export const isDenseScreen = (dpr: number): boolean => dpr > 1.4;
+
 /**
  * How many zooms deeper than the view a tile layer fetches: one for a
  * `scaleWithDpi` layer on a dense screen, fewer for an enlarged feature scale.
@@ -27,7 +30,7 @@ export function tileZoomOffset(
   dpr: number,
   featureScale: number,
 ): number {
-  return scaleWithDpi && dpr > 1.4 ? 1 : -Math.log2(featureScale);
+  return scaleWithDpi && isDenseScreen(dpr) ? 1 : -Math.log2(featureScale);
 }
 
 const MERCATOR_HALF = 20_037_508.342789244;

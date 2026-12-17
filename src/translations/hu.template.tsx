@@ -693,8 +693,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     terrain3dModelSurfaceHint:
       'A felszín erdővel és épületekkel Szlovákiában, máshol a csupasz terep.',
     globe: 'Földgömb',
-    globeHelp:
-      'Kis nagyításnál a világ földgömbként jelenik meg; ráközelítve a térkép síkká válik.',
     zoomSnapWhen:
       'Csak raszteres térképeknél; a vektoros térképek, a 3D és a földgömb szabadon nagyítható.',
     prefSections: {
@@ -718,7 +716,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     },
     zoomSnapHelp:
       'A legkisebb nagyításváltozás, amelyen az egérgörgővel, csippentéssel és területkijelöléssel végzett nagyítás megállhat: az 1 egész szinteken tart, a Szabad bárhol megáll. A + és – mindig a következő egész szintre lép.',
-    forcedScale: 'Kényszerített felbontás',
     resolutionScale: 'Felbontás skála',
     resolutionScaleAuto: 'Automatikus (eszköz alapértelmezett)',
     resolutionScaleHelp:
@@ -907,13 +904,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     508: 'Végtelen hurok észlelve',
     510: 'Nem bővített',
     511: 'Hálózati hitelesítés szükséges',
-  },
-  gpu: {
-    lost: 'A GPU eszköz elveszett: ',
-    noAdapter: 'A WebGPU adapter nem érhető el ebben a böngészőben.',
-    notSupported: 'A WebGPU nem támogatott ebben a böngészőben.',
-    errorRequestingDevice: 'Nem sikerült létrehozni a GPU eszközt: ',
-    other: 'Hiba a megjelenítés során: ',
   },
 };
 

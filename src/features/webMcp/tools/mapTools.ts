@@ -197,11 +197,13 @@ export const mapTools = [
           terrain3dModel:
             model === undefined
               ? undefined
-              : ({
-                  none: 'none',
-                  terrain: 'dtm',
-                  'surface-over-terrain': 'dsm-dtm',
-                }[model] as 'none' | 'dtm' | 'dsm-dtm'),
+              : (
+                  {
+                    none: 'none',
+                    terrain: 'dtm',
+                    'surface-over-terrain': 'dsm-dtm',
+                  } as const
+                )[model],
           terrain3dExaggeration: exaggeration,
           globe,
         }),

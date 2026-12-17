@@ -45,7 +45,6 @@ type Entry = {
   /** Its tiles answered, and failed. */
   ok: number;
   failed: number;
-  loaded: boolean;
   /** Painted; one whose tiles all failed stays open to its next ones. */
   settled: boolean;
   unsubscribe: () => void;
@@ -121,7 +120,7 @@ export function RadarLayer(): null {
   const reveal = (frameTime: number) => {
     if (
       wantedRef.current !== frameTime ||
-      !entriesRef.current.get(frameTime)?.loaded ||
+      !entriesRef.current.get(frameTime)?.settled ||
       shownRef.current === frameTime
     ) {
       return;
@@ -168,8 +167,6 @@ export function RadarLayer(): null {
       entry.failed = 0;
     } else {
       entry.settled = true;
-
-      entry.loaded = true;
 
       reveal(frameTime);
     }
@@ -223,7 +220,6 @@ export function RadarLayer(): null {
       maxZoom: feed.maxZoom,
       ok: 0,
       failed: 0,
-      loaded: false,
       settled: false,
       unsubscribe: onTileOutcome(id, (ok) => {
         if (ok) {
@@ -252,38 +248,35 @@ export function RadarLayer(): null {
   };
 
   const dropFrames = (...keep: (number | undefined)[]) => {
-    for (const frameTime of [...entriesRef.current.keys()]) {
-      if (!keep.includes(frameTime)) {
-        dropFrame(frameTime);
-      }
+    const dropped = [...entriesRef.current.keys()].filter(
+      (frameTime) => !keep.includes(frameTime),
+    );
+
+    for (const frameTime of dropped) {
+      dropFrame(frameTime);
     }
 
-    publish();
+    // Not for nothing, as each publish has the map's layers worked out anew.
+    if (dropped.length > 0) {
+      publish();
+    }
   };
 
-  // Effects and map listeners reach the current closures through this.
-  const live = useRef({
+  const handlers = {
     reveal,
     ensureEntry,
     dropFrame,
     dropFrames,
     refreshFrames,
-    markResolved,
     publish,
     settle,
-  });
+  };
+
+  // Effects and map listeners reach the current closures through this.
+  const live = useRef(handlers);
 
   useEffect(() => {
-    live.current = {
-      reveal,
-      ensureEntry,
-      dropFrame,
-      dropFrames,
-      refreshFrames,
-      markResolved,
-      publish,
-      settle,
-    };
+    live.current = handlers;
   });
 
   const buildRef = useRef<Partial<Record<RadarFeed, string>>>({});
@@ -383,7 +376,12 @@ export function RadarLayer(): null {
       // A tile's `error` carries its source's id too, though it's untyped.
       const id = (e as { sourceId?: string }).sourceId;
 
-      if (!id?.startsWith(SOURCE_PREFIX) || !map.isSourceLoaded(id)) {
+      if (
+        !id?.startsWith(SOURCE_PREFIX) ||
+        // Told of its removal too, when asking whether it is loaded is an error.
+        !map.getSource(id) ||
+        !map.isSourceLoaded(id)
+      ) {
         return;
       }
 

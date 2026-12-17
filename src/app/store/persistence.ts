@@ -49,7 +49,10 @@ import {
 } from '@features/location/model/settingsReducer.js';
 import { BRIGHTNESS_STEPS } from '@features/map/brightness.js';
 import { areFeaturesHidden } from '@features/map/featuresOpacity.js';
-import { LayersSettingsCompatSchema } from '@features/map/model/actions.js';
+import {
+  LayersSettingsCompatSchema,
+  TERRAIN_3D_MODELS,
+} from '@features/map/model/actions.js';
 import {
   LayerSetupsCompatSchema,
   withoutDefaultSetups,
@@ -189,10 +192,7 @@ export const PersistedMapSchema = z
     pixelExact: z.boolean(),
     backgroundColor: z.string(),
     backgroundCheckerboard: z.boolean(),
-    terrain3dModel: z
-      .enum(['none', 'dtm', 'dsm-dtm'])
-      .optional()
-      .catch(undefined),
+    terrain3dModel: z.enum(TERRAIN_3D_MODELS).optional().catch(undefined),
     terrain3dExaggeration: z.number().min(0).max(5).optional().catch(undefined),
     globe: z.boolean().optional().catch(undefined),
     labelLanguages: z.array(z.string()).nullable().optional().catch(undefined),
@@ -222,8 +222,8 @@ const PreSetupsMapSchema = z.object({
   shading: ShadingSchema.optional(),
 });
 
-// The renderer was a stored boolean that defaulted to the server, so `true`
-// was rarely chosen: it becomes "not chosen", and the device decides.
+// A stored `shadingOnServer: true` is mostly a default, rarely a choice: it
+// reads as not chosen, and the device decides.
 function withShadingRenderer(raw: object): object {
   if (!('shadingOnServer' in raw) || 'shadingRenderer' in raw) {
     return raw;

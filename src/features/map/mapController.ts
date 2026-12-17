@@ -127,18 +127,30 @@ export function getMapController(): MapController | undefined {
 }
 
 /**
- * Calls `fn` with the current controller and every one after it, for consumers
- * that bind to the map (event handlers). Returns an unsubscribe function.
+ * Binds to the current controller and every one after it: `bind` answers its
+ * undo, called before the next one and by the undo returned.
  */
-export function onMapController(fn: Listener): () => void {
-  listeners.add(fn);
+export function onMapController(
+  bind: (controller: MapController) => () => void,
+): () => void {
+  let undo: (() => void) | undefined;
+
+  const listener: Listener = (controller) => {
+    undo?.();
+
+    undo = bind(controller);
+  };
+
+  listeners.add(listener);
 
   if (current) {
-    fn(current);
+    listener(current);
   }
 
   return () => {
-    listeners.delete(fn);
+    listeners.delete(listener);
+
+    undo?.();
   };
 }
 
@@ -185,6 +197,17 @@ export async function controllerToFit(
 
   return controller.container().isConnected ? controller : undefined;
 }
+
+/**
+ * A bbox's corners: whether it is in view takes every one, as a rotated map
+ * shows some without the others.
+ */
+export const bboxCorners = ([w, s, e, n]: Bbox): LatLon[] => [
+  { lat: s, lon: w },
+  { lat: s, lon: e },
+  { lat: n, lon: w },
+  { lat: n, lon: e },
+];
 
 /** Whether a point lies inside a bbox. */
 export function bboxContains(bbox: Bbox, { lat, lon }: LatLon): boolean {

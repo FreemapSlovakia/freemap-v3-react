@@ -693,8 +693,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     terrain3dModelSurfaceHint:
       'La superficie con boschi ed edifici in Slovacchia, altrove il terreno nudo.',
     globe: 'Globo',
-    globeHelp:
-      'Agli zoom bassi il mondo è disegnato come un globo; ingrandendo, la mappa diventa piatta.',
     zoomSnapWhen:
       'Solo per le mappe raster; le mappe vettoriali, il 3D e il globo si ingrandiscono liberamente.',
     prefSections: {
@@ -719,7 +717,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     },
     zoomSnapHelp:
       'La variazione di zoom più piccola su cui possono fermarsi lo zoom con rotellina, pizzico e rettangolo: 1 tiene i livelli interi, Libero si ferma in qualsiasi punto. + e – vanno sempre al livello intero successivo.',
-    forcedScale: 'Risoluzione forzata',
     resolutionScale: 'Scala di risoluzione',
     resolutionScaleAuto: 'Automatica (predefinita del dispositivo)',
     resolutionScaleHelp:
@@ -909,13 +906,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     508: 'Rilevato loop',
     510: 'Non esteso',
     511: 'Autenticazione di rete necessaria',
-  },
-  gpu: {
-    lost: 'Il dispositivo GPU è andato perso: ',
-    noAdapter: "L'adattatore WebGPU non è disponibile in questo browser.",
-    notSupported: 'WebGPU non è supportato in questo browser.',
-    errorRequestingDevice: 'Impossibile creare il dispositivo GPU: ',
-    other: 'Errore durante il rendering: ',
   },
 };
 

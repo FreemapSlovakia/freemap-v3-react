@@ -633,15 +633,9 @@ const panKeyOffsets: Record<string, [number, number]> = {
 };
 
 /**
- * Moving the map with `+`/`-` and the arrow keys, anywhere rather than only once
- * the map has focus, through the store as the on-screen controls do. Holding
- * shift triples an arrow step; a zoom step ignores shift, because on most layouts `+` is typed as shift-`=`
- * and there is no telling that shift from a deliberate one.
- *
- * Routing a zoom through the store also means the store learns it before the
- * map does, which is what keeps GPS following alive across a zoom — whereas an
- * arrow key carries coordinates and so ends following, being a deliberate move
- * away from the located position.
+ * Moves the map with `+`/`-` and the arrow keys, through the store: a zoom must
+ * reach it before the map, or it would end GPS following. Shift triples an
+ * arrow step, but not a zoom's, as many layouts type `+` with it.
  */
 export function handleMapKey(event: KeyboardEvent, state: RootState) {
   const zoomDirection = zoomKeyDirections[event.key];

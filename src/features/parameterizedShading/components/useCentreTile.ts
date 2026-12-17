@@ -1,5 +1,6 @@
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useDevicePixelRatio } from '@shared/hooks/useDevicePixelRatio.js';
+import { isDenseScreen } from '@shared/tileUrl.js';
 import {
   MAX_RADIUS_PX,
   metresToPx,
@@ -15,7 +16,7 @@ export function useCentreTile() {
   const dpr = useDevicePixelRatio();
 
   // A dense screen takes tiles a zoom deeper (`drawnLayers`).
-  const z = Math.min(Math.round(zoom) + (dpr > 1.4 ? 1 : 0), 18);
+  const z = Math.min(Math.round(zoom) + (isDenseScreen(dpr) ? 1 : 0), 18);
 
   const rad = (lat * Math.PI) / 180;
 

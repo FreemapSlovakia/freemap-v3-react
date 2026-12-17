@@ -85,12 +85,12 @@ export function EventsLayer(): ReactElement | null {
   // Ticking, as "when" ranks and colours by what has started.
   const now = useNow();
 
-  // Only "when" ranks by the time: the others aren't re-sorted every minute.
-  const rankNow = colorizeBy === 'when' ? now : 0;
+  // Only "when" goes by the time: the others aren't worked out every minute.
+  const whenNow = colorizeBy === 'when' ? now : 0;
 
   const ranked = useMemo(
-    () => stackOrder(list, colorizeBy, userId, rankNow),
-    [list, colorizeBy, userId, rankNow],
+    () => stackOrder(list, colorizeBy, userId, whenNow),
+    [list, colorizeBy, userId, whenNow],
   );
 
   // By its id: the full one, or while it loads its summary. The filter may have
@@ -113,11 +113,11 @@ export function EventsLayer(): ReactElement | null {
         ].map(({ event, rank }) => ({
           event,
           rank,
-          color: eventColor(event, colorizeBy, userId, now),
+          color: eventColor(event, colorizeBy, userId, whenNow),
         })),
         selectedId,
       ),
-    [ranked, zoomOk, selectedId, selectedItem, colorizeBy, userId, now],
+    [ranked, zoomOk, selectedId, selectedItem, colorizeBy, userId, whenNow],
   );
 
   const handleClick = useCallback(

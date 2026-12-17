@@ -244,6 +244,11 @@ export const mapSetShadingDraft = createAction<
  */
 export type DragRotation = 'linear' | 'circular' | 'pointer';
 
+/** What a tilted map is raised from: nothing, the terrain, or the surface over it. */
+export const TERRAIN_3D_MODELS = ['none', 'dtm', 'dsm-dtm'] as const;
+
+export type Terrain3dModel = (typeof TERRAIN_3D_MODELS)[number];
+
 export const mapSetLocalPrefs = createAction<{
   resolutionScale?: number | null;
   featureScale?: number;
@@ -253,7 +258,7 @@ export const mapSetLocalPrefs = createAction<{
   backgroundColor?: string;
   backgroundCheckerboard?: boolean;
   brightness?: number;
-  terrain3dModel?: 'none' | 'dtm' | 'dsm-dtm';
+  terrain3dModel?: Terrain3dModel;
   terrain3dExaggeration?: number;
   globe?: boolean;
   labelLanguages?: string[] | null;

@@ -3,7 +3,7 @@
 .hud {
   position: absolute;
   inset: 0;
-  /* above every map pane (400–700), below the controls (800+) */
+  /* above the map's own markers, below the app's controls (999+) */
   z-index: 700;
   pointer-events: none;
 }

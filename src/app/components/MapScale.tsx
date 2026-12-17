@@ -1,13 +1,11 @@
 import { onMapController } from '@features/map/mapController.js';
+import { metersPerPixel } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { type ReactElement, useEffect, useState } from 'react';
 import styles from './MapScale.module.css';
 
 // The widest the bar gets, which `.scale` reserves in Main.module.css.
 const MAX_WIDTH = 100;
-
-// Web Mercator's equator in metres, over a 256 px tile at zoom 0.
-const EQUATOR = 2 * Math.PI * 6_378_137;
 
 /** 1, 2, 3 or 5 times a power of ten, at most `n`. */
 export function roundScale(n: number): number {
@@ -30,28 +28,19 @@ export function MapScale({ className }: { className?: string }): ReactElement {
 
   const [live, setLive] = useState<{ lat: number; zoom: number }>();
 
-  useEffect(() => {
-    let off: (() => void) | undefined;
-
-    const unsubscribe = onMapController((controller) => {
-      off?.();
-
-      off = controller.onMove(() => {
-        setLive({ lat: controller.center().lat, zoom: controller.zoom() });
-      });
-    });
-
-    return () => {
-      unsubscribe();
-
-      off?.();
-    };
-  }, []);
+  useEffect(
+    () =>
+      onMapController((controller) =>
+        controller.onMove(() => {
+          setLive({ lat: controller.center().lat, zoom: controller.zoom() });
+        }),
+      ),
+    [],
+  );
 
   const { lat, zoom } = live ?? { lat: storeLat, zoom: storeZoom };
 
-  const maxMeters =
-    (MAX_WIDTH * EQUATOR * Math.cos((lat * Math.PI) / 180)) / (256 * 2 ** zoom);
+  const maxMeters = MAX_WIDTH * metersPerPixel(zoom, lat);
 
   const meters = roundScale(maxMeters);
 

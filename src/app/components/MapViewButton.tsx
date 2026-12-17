@@ -9,7 +9,11 @@ import {
   setCompassTurning,
   setMapDragging,
 } from '@features/map/maplibre/overlays/dragState.js';
-import { mapRefocus, mapSetLocalPrefs } from '@features/map/model/actions.js';
+import {
+  mapRefocus,
+  mapSetLocalPrefs,
+  TERRAIN_3D_MODELS,
+} from '@features/map/model/actions.js';
 import { showIn3d } from '@features/map/showIn3d.js';
 import { PremiumGem } from '@features/premium/components/PremiumGem.js';
 import { useBecomePremium } from '@features/premium/hooks/useBecomePremium.js';
@@ -41,8 +45,6 @@ import { useDispatch } from 'react-redux';
 
 const trackExaggeration = trackOnCommit('terrain3dExaggeration');
 
-const MODELS = ['none', 'dtm', 'dsm-dtm'] as const;
-
 /**
  * Keeps the compass's needle on north and lying back as the map is tilted, on
  * every frame of a move: set on the element itself, not through the store,
@@ -53,12 +55,7 @@ function compassRef(el: HTMLSpanElement | null) {
     return;
   }
 
-  let off: (() => void) | undefined;
-
-  // A new map is followed instead.
-  const unsubscribe = onMapController((controller) => {
-    off?.();
-
+  return onMapController((controller) => {
     const update = () => {
       // The icon points north-east; the tilt is capped, as edge-on it vanishes.
       // Turned about the glyph's own centre, moved onto the button's.
@@ -67,14 +64,8 @@ function compassRef(el: HTMLSpanElement | null) {
 
     update();
 
-    off = controller.onMove(update);
+    return controller.onMove(update);
   });
-
-  return () => {
-    unsubscribe();
-
-    off?.();
-  };
 }
 
 /**
@@ -251,7 +242,7 @@ export function MapViewButton(): ReactElement {
             </div>
 
             <ButtonGroup size="sm" className="d-flex">
-              {MODELS.filter(
+              {TERRAIN_3D_MODELS.filter(
                 (value) => value !== 'dsm-dtm' || showsSurface,
               ).map((value) => (
                 <LongPressTooltip

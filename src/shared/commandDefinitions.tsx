@@ -15,6 +15,7 @@ import {
   mapRefocus,
   mapSetLocalPrefs,
   mapToggleLayer,
+  type Terrain3dModel,
 } from '@features/map/model/actions.js';
 import type { LayerKind } from '@features/map/model/layerKind.js';
 import type { MapPreset } from '@features/map/model/mapPreset.js';
@@ -113,7 +114,7 @@ export type CommandContext = {
   bearing: number;
   pitch: number;
   globe: boolean;
-  terrain3dModel: 'none' | 'dtm' | 'dsm-dtm';
+  terrain3dModel: Terrain3dModel;
 };
 
 type ModalCommand = {

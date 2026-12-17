@@ -121,12 +121,6 @@ type IconContentProps =
 
 export type IconProps = BaseIconProps & IconContentProps;
 
-export const markerIconOptions = {
-  iconSize: [24, 40] as [number, number],
-  iconAnchor: [12, 37] as [number, number],
-  popupAnchor: [0, -34] as [number, number],
-};
-
 /** A marker's box, the point in it that sits on the spot, and where its label hangs from that point, in CSS pixels. */
 export type MarkerShape = {
   size: [number, number];
@@ -148,8 +142,8 @@ export function markerShape(
   const round = markerType === 'ring' || markerType === 'square';
 
   return {
-    size: markerIconOptions.iconSize,
-    anchor: round ? [12, 12] : markerIconOptions.iconAnchor,
+    size: [24, 40],
+    anchor: round ? [12, 12] : [12, 37],
     labelAnchor: round ? [0, -10] : [0, -35],
   };
 }
@@ -230,8 +224,7 @@ export function MarkerIcon({
         stroke: halo,
         strokeWidth: HALO_STROKE,
         // Divided out of the group `opacity` the ring is stroked inside, so it
-        // lands at HALO_OPACITY whatever the marker's own alpha — the line
-        // halos it matches take theirs from a pane, not from the feature.
+        // lands at HALO_OPACITY, as a line's halo, whatever the marker's alpha.
         strokeOpacity: Math.min(1, HALO_OPACITY / opacity),
         // Round, or the default miter shoots a spike out of the pin's tip —
         // which is the marker's own anchor.

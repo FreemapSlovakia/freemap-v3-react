@@ -161,14 +161,6 @@ export function MapContextMenu(): ReactElement {
 
   // The map mounted now, and the next one after it.
   useEffect(() => {
-    let off: (() => void) | undefined;
-
-    const unsubscribe = onMapController((controller) => {
-      off?.();
-
-      off = controller.onContextMenu(handleContextMenu);
-    });
-
     function handleContextMenu({
       point,
       at,
@@ -200,11 +192,9 @@ export function MapContextMenu(): ReactElement {
       setContextMenu({ x: point.x, y: point.y, lat: at.lat, lon: at.lon });
     }
 
-    return () => {
-      unsubscribe();
-
-      off?.();
-    };
+    return onMapController((controller) =>
+      controller.onContextMenu(handleContextMenu),
+    );
   }, [closeMenu, handleMenuToggle, inMode]);
 
   // Its arrow points at a spot on screen, which a pan, zoom or rotation moves
@@ -215,12 +205,8 @@ export function MapContextMenu(): ReactElement {
       return;
     }
 
-    let off: (() => void) | undefined;
-
-    const unsubscribe = onMapController((controller) => {
-      off?.();
-
-      off = controller.onMove((byGesture) => {
+    return onMapController((controller) =>
+      controller.onMove((byGesture) => {
         if (byGesture || !controller.isVisible({ lat, lon })) {
           closeMenu();
 
@@ -230,14 +216,8 @@ export function MapContextMenu(): ReactElement {
         const { x, y } = controller.toPoint({ lat, lon });
 
         setContextMenu({ x, y, lat, lon });
-      });
-    });
-
-    return () => {
-      unsubscribe();
-
-      off?.();
-    };
+      }),
+    );
   }, [menuShown, closeMenu, lat, lon]);
 
   // Its items start tools and functions a map mode keeps away.
