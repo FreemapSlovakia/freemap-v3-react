@@ -1,5 +1,4 @@
 import { selectFeature } from '@app/store/actions.js';
-import { selectingModeSelector } from '@app/store/selectors.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { PointsOverlay } from '@features/map/maplibre/overlays/PointsOverlay.js';
 import { useOsmMapping } from '@osm/useOsmMapping.js';
@@ -16,8 +15,6 @@ export function ObjectsResult(): ReactElement | null {
   const m = useMessages();
 
   const dispatch = useDispatch();
-
-  const interactive = useAppSelector(selectingModeSelector);
 
   const objects = useAppSelector((state) => state.objects.objects);
 
@@ -91,11 +88,6 @@ export function ObjectsResult(): ReactElement | null {
   );
 
   return data ? (
-    <PointsOverlay
-      id="fm-objects"
-      data={data}
-      interactive={interactive}
-      onClick={handleClick}
-    />
+    <PointsOverlay id="fm-objects" data={data} onClick={handleClick} />
   ) : null;
 }

@@ -1,4 +1,8 @@
-import { setMapDragging } from '@features/map/maplibre/overlays/dragState.js';
+import {
+  setMapDragging,
+  swallowReleaseClick,
+} from '@features/map/maplibre/overlays/dragState.js';
+import { useOwnPresses } from '@features/map/maplibre/overlays/ownPresses.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import {
@@ -22,15 +26,6 @@ import { type Bbox, mapAreaSetSelecting } from '../model/actions.js';
 import classes from './MapAreaSelectionResult.module.css';
 
 const SOURCE = 'fm-map-area';
-
-// A drag's release fires a click on the map; it isn't one.
-function preventMapClick() {
-  window.preventMapClick = true;
-
-  window.setTimeout(() => {
-    window.preventMapClick = false;
-  });
-}
 
 // What each handle's drag changes: a corner its two edges, a side its own.
 // [w, s, e, n] indices for the longitude and the latitude, or null for none.
@@ -138,12 +133,12 @@ export function MapAreaSelectionResult(): ReactElement | null {
           rotationAlignment="map"
           pitchAlignment="map"
           draggable
-          onDragStart={preventMapClick}
+          onDragStart={swallowReleaseClick}
           onDrag={(e) => set(lonIndex, latIndex, e)}
           onDragEnd={(e) => {
             set(lonIndex, latIndex, e);
 
-            preventMapClick();
+            swallowReleaseClick();
           }}
         >
           <div
@@ -162,12 +157,12 @@ export function MapAreaSelectionResult(): ReactElement | null {
           rotationAlignment="map"
           pitchAlignment="map"
           draggable
-          onDragStart={preventMapClick}
+          onDragStart={swallowReleaseClick}
           onDrag={(e) => set(lonIndex, latIndex, e)}
           onDragEnd={(e) => {
             set(lonIndex, latIndex, e);
 
-            preventMapClick();
+            swallowReleaseClick();
           }}
         >
           <div className={clsx(classes['cornerHandle'], cursor)} />
@@ -180,7 +175,7 @@ export function MapAreaSelectionResult(): ReactElement | null {
         pitchAlignment="map"
         draggable
         onDragStart={() => {
-          preventMapClick();
+          swallowReleaseClick();
 
           moveStart.current = bbox;
         }}
@@ -207,7 +202,7 @@ export function MapAreaSelectionResult(): ReactElement | null {
         onDragEnd={() => {
           moveStart.current = null;
 
-          preventMapClick();
+          swallowReleaseClick();
         }}
       >
         <div className={classes['moveHandle']} />
@@ -216,12 +211,7 @@ export function MapAreaSelectionResult(): ReactElement | null {
   );
 }
 
-/**
- * A draggable handle whose presses stay its own: an HTML marker sits in the
- * canvas container, whose listeners would take a click, right-click or long
- * press on it for one on the map. Stopped at the marker's element, after its
- * own drag listeners there.
- */
+/** A draggable handle whose presses stay its own. */
 function Handle({
   onDragStart,
   onDragEnd,
@@ -241,28 +231,7 @@ function Handle({
     [],
   );
 
-  useEffect(() => {
-    const element = ref.current?.getElement();
-
-    if (!element) {
-      return;
-    }
-
-    const stop = (e: Event) => e.stopPropagation();
-
-    // Not `touchstart`, from which the map starts a marker's drag.
-    const events = ['click', 'dblclick', 'contextmenu'];
-
-    for (const type of events) {
-      element.addEventListener(type, stop);
-    }
-
-    return () => {
-      for (const type of events) {
-        element.removeEventListener(type, stop);
-      }
-    };
-  }, []);
+  useOwnPresses(ref);
 
   return (
     <Marker

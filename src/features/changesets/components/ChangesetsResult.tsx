@@ -215,7 +215,6 @@ export function ChangesetsResult(): ReactElement | null {
       <PointsOverlay
         id="fm-changesets"
         data={data}
-        interactive={interactive}
         onClick={handleClick}
         onHover={handleHover}
       />

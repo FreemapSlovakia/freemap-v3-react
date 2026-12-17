@@ -1,4 +1,7 @@
-import { inPickingModeSelector } from '@app/store/selectors.js';
+import {
+  inPickingModeSelector,
+  selectingModeSelector,
+} from '@app/store/selectors.js';
 import { areFeaturesHidden } from '@features/map/featuresOpacity.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useBsTheme } from '@shared/hooks/useBsTheme.js';
@@ -67,9 +70,10 @@ type Props = {
   /** The source's id, and its layers' prefix. */
   id: string;
   data: PointCollection;
-  /** Clicks taken (`selectingModeSelector`); hover labels show regardless. */
-  interactive: boolean;
-  onClick: (id: string, event: MouseEvent, at: LatLng) => void;
+  /** Without it clicks pass through; hover labels show regardless. */
+  onClick?: (id: string, event: MouseEvent, at: LatLng) => void;
+  /** Whether clicks are taken now; by default while no tool takes them. */
+  interactive?: boolean;
   /** More layers of this source, as the lines and areas'. */
   children?: ReactNode;
   /** Those of them hovered and clicked as the markers are. */
@@ -120,8 +124,9 @@ const labelLayout = (labelBox: string): SymbolLayerSpecification['layout'] => ({
 });
 
 /**
- * Markers with their labels: the marker under the points slot, its label boxed, shown always (under every
- * marker) or while hovered (over them) as `labelMode` says.
+ * Markers with their labels: the marker under the points slot, its label boxed,
+ * shown always (under every marker) or while hovered (over them) as `labelMode`
+ * says.
  */
 export function PointsOverlay({
   id,
@@ -181,6 +186,8 @@ export function PointsOverlay({
     (state) => !window.fmEmbedded && !inPickingModeSelector(state),
   );
 
+  const selecting = useAppSelector(selectingModeSelector);
+
   // Too faint to see, too faint to take a click meant for the map.
   const faint = areFeaturesHidden(featuresOpacity);
 
@@ -188,7 +195,7 @@ export function PointsOverlay({
     layers: [markersId, selectedMarkersId, ...hitLayers],
     source: id,
     hoverable: hoverable && !faint,
-    clickable: interactive && !faint,
+    clickable: Boolean(onClick) && (interactive ?? selecting) && !faint,
     onClick,
     onHover,
     onPointerMove,
@@ -267,7 +274,7 @@ export function PointsOverlay({
             // Placed first where they collide: the selected, then by priority.
             'symbol-sort-key': [
               'case',
-              ['boolean', ['get', 'selected'], false],
+              isSelected,
               -Number.MAX_SAFE_INTEGER,
               ['-', ['coalesce', ['get', 'labelPriority'], 0]],
             ],

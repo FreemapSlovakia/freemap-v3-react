@@ -41,7 +41,7 @@ const LABEL_GAP = 2;
  */
 export const LABEL_ICON_PADDING = new Array(4).fill(LABEL_GAP - MARGIN);
 
-export type LabelColors = { background: string; text: string };
+type LabelColors = { background: string; text: string };
 
 /** The page's body colors, so dark mode carries over. */
 export function labelColors(): LabelColors {
@@ -53,8 +53,7 @@ export function labelColors(): LabelColors {
   };
 }
 
-export const labelBoxId = (colors: LabelColors) =>
-  `fm-label-box:${colors.background}`;
+const labelBoxId = (colors: LabelColors) => `fm-label-box:${colors.background}`;
 
 /**
  * Adds the box a label's text is fitted into (`icon-text-fit`): a tooltip's
@@ -143,21 +142,13 @@ export function ensureLabelBox(map: RawMap, colors: LabelColors): string {
   return id;
 }
 
-/** A style rebuilt whole drops the images added at runtime; this redraws the label box. */
-export function restoreLabelBoxes(map: RawMap): () => void {
-  const onMissing = ({ id }: { id: string }) => {
-    const colors = labelColors();
+/** Redraws the label box MapLibre misses, if `id` is the current one. */
+export function restoreLabelBox(map: RawMap, id: string): void {
+  const colors = labelColors();
 
-    if (id === labelBoxId(colors)) {
-      ensureLabelBox(map, colors);
-    }
-  };
-
-  map.on('styleimagemissing', onMissing);
-
-  return () => {
-    map.off('styleimagemissing', onMissing);
-  };
+  if (id === labelBoxId(colors)) {
+    ensureLabelBox(map, colors);
+  }
 }
 
 /**

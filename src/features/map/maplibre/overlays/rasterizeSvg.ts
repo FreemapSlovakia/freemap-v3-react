@@ -33,11 +33,10 @@ export async function rasterizeSvg(
   };
 }
 
+type SvgImage = { svg: string; width: number; height: number };
+
 /** SVG images by their id, for putting them back. */
-const svgImages = new Map<
-  string,
-  { svg: string; width: number; height: number }
->();
+const svgImages = new Map<string, SvgImage>();
 
 const svgRasters = new Map<string, Promise<Raster>>();
 
@@ -48,11 +47,9 @@ const svgRasters = new Map<string, Promise<Raster>>();
 export async function ensureSvgImage(
   map: RawMap,
   id: string,
-  svg: string,
-  width: number,
-  height: number,
+  image: SvgImage,
 ): Promise<void> {
-  svgImages.set(id, { svg, width, height });
+  svgImages.set(id, image);
 
   if (map.hasImage(id)) {
     return;
@@ -65,32 +62,24 @@ export async function ensureSvgImage(
   let raster = svgRasters.get(key);
 
   if (!raster) {
-    raster = rasterizeSvg(svg, width, height, pixelRatio);
+    raster = rasterizeSvg(image.svg, image.width, image.height, pixelRatio);
 
     svgRasters.set(key, raster);
   }
 
-  const image = await raster;
+  const drawn = await raster;
 
   // Checked again: another call may have added it meanwhile.
   if (!map.hasImage(id)) {
-    map.addImage(id, image, { pixelRatio });
+    map.addImage(id, drawn, { pixelRatio });
   }
 }
 
-/** A style rebuilt whole drops the images added at runtime; this puts these back. */
-export function restoreSvgImages(map: RawMap): () => void {
-  const onMissing = ({ id }: { id: string }) => {
-    const image = svgImages.get(id);
+/** Puts back an SVG image MapLibre misses, if `id` is one. */
+export function restoreSvgImage(map: RawMap, id: string): void {
+  const image = svgImages.get(id);
 
-    if (image) {
-      void ensureSvgImage(map, id, image.svg, image.width, image.height);
-    }
-  };
-
-  map.on('styleimagemissing', onMissing);
-
-  return () => {
-    map.off('styleimagemissing', onMissing);
-  };
+  if (image) {
+    void ensureSvgImage(map, id, image);
+  }
 }

@@ -10,8 +10,6 @@ import { parseWeatherPointId } from '../model/pointId.js';
 
 const ICON = <FaCloudSun />;
 
-const ignoreClick = () => {};
-
 export function WeatherResult(): ReactElement | null {
   const id = useAppSelector((state) =>
     state.main.selection?.type === 'weather' ? state.main.selection.id : null,
@@ -36,12 +34,5 @@ export function WeatherResult(): ReactElement | null {
       : null;
   }, [id]);
 
-  return data ? (
-    <PointsOverlay
-      id="fm-weather"
-      data={data}
-      interactive={false}
-      onClick={ignoreClick}
-    />
-  ) : null;
+  return data ? <PointsOverlay id="fm-weather" data={data} /> : null;
 }

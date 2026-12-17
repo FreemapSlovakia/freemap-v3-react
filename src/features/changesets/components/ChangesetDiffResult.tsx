@@ -1,4 +1,3 @@
-import { selectingModeSelector } from '@app/store/selectors.js';
 import {
   type PointCollection,
   type PointProps,
@@ -125,9 +124,6 @@ export default function ChangesetDiffResult(): ReactElement | null {
     (state) => state.changesetInspector.inspected?.diff,
   );
 
-  // Not while a map-click tool takes the clicks.
-  const interactive = useAppSelector(selectingModeSelector);
-
   const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
 
   const dispatch = useDispatch();
@@ -160,7 +156,6 @@ export default function ChangesetDiffResult(): ReactElement | null {
       <PointsOverlay
         id={SOURCE}
         data={data}
-        interactive={interactive}
         onClick={handleClick}
         hitLayers={[
           layer('old-ways'),

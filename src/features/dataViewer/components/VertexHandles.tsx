@@ -3,10 +3,7 @@ import { pointerOwnedSelector } from '@app/store/selectors.js';
 import { setUrlUpdatingEnabled } from '@app/url/urlUpdating.js';
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
 import { isMapDragging } from '@features/map/maplibre/overlays/dragState.js';
-import {
-  type DragAt,
-  useFeatureDrag,
-} from '@features/map/maplibre/overlays/featureDrag.js';
+import { useFeatureDrag } from '@features/map/maplibre/overlays/featureDrag.js';
 import { lineDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
 import { MapTooltip } from '@features/map/maplibre/overlays/MapTooltip.js';
 import { useOverlayInteraction } from '@features/map/maplibre/overlays/overlayInteraction.js';
@@ -16,6 +13,7 @@ import { formatAzimuth } from '@shared/geoutils.js';
 import { HALO_OPACITY, SELECTION_COLOR } from '@shared/halo.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { isEventOnMap } from '@shared/mapUtils.js';
+import type { LatLon } from '@shared/types/common.js';
 import { bearing } from '@turf/bearing';
 import { distance } from '@turf/distance';
 import { bearingToAzimuth } from '@turf/helpers';
@@ -104,9 +102,9 @@ function parseId(id: string) {
   };
 }
 
-type Drag = ReturnType<typeof parseId> & { at: DragAt };
+type Drag = ReturnType<typeof parseId> & { at: LatLon };
 
-const lonLat = ({ lat, lon }: DragAt): Position => [lon, lat];
+const lonLat = ({ lat, lon }: LatLon): Position => [lon, lat];
 
 const midpoint = (a: Position, b: Position): Position => [
   (a[0]! + b[0]!) / 2,
@@ -160,7 +158,7 @@ export function VertexHandles({
 
   const [hovered, setHovered] = useState<string | null>(null);
 
-  const [cursor, setCursor] = useState<DragAt | null>(null);
+  const [cursor, setCursor] = useState<LatLon | null>(null);
 
   // The view, which decides which segments are long enough for a midpoint.
   const [viewKey, setViewKey] = useState(0);

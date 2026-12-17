@@ -1,5 +1,4 @@
 import { selectFeature } from '@app/store/actions.js';
-import { selectingModeSelector } from '@app/store/selectors.js';
 import { markerImageId } from '@features/map/maplibre/overlays/markerImages.js';
 import {
   type PointCollection,
@@ -81,8 +80,6 @@ export function EventsLayer(): ReactElement | null {
     (state) => state.map.zoom >= (eventsBody.minZoom ?? 0),
   );
 
-  const interactive = useAppSelector(selectingModeSelector);
-
   const dispatch = useDispatch();
 
   // Ticking, as "when" ranks and colours by what has started.
@@ -138,7 +135,6 @@ export function EventsLayer(): ReactElement | null {
     <PointsOverlay
       id="fm-events"
       data={data}
-      interactive={interactive}
       onClick={handleClick}
       ordered
       low

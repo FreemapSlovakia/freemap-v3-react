@@ -2,11 +2,8 @@ import { selectFeature } from '@app/store/actions.js';
 import { selectingModeSelector } from '@app/store/selectors.js';
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
 import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
-import {
-  type DragAt,
-  useFeatureDrag,
-} from '@features/map/maplibre/overlays/featureDrag.js';
-import { type LonLat, MapPin } from '@features/map/maplibre/overlays/MapPin.js';
+import { useFeatureDrag } from '@features/map/maplibre/overlays/featureDrag.js';
+import { MapPin } from '@features/map/maplibre/overlays/MapPin.js';
 import {
   markerIconOffset,
   markerImageId,
@@ -47,6 +44,7 @@ import {
   lineStyleFromProperties,
   pointStyleFromProperties,
 } from '@shared/styleFromProperties.js';
+import type { LatLon } from '@shared/types/common.js';
 import { Layer, Source } from '@vis.gl/react-maplibre';
 import type { FeatureCollection, LineString, Position } from 'geojson';
 import type { ExpressionSpecification } from 'maplibre-gl';
@@ -257,7 +255,7 @@ export default function DataViewerResult({
     shape: string;
   } | null>(null);
 
-  const [dragAt, setDragAt] = useState<DragAt | null>(null);
+  const [dragAt, setDragAt] = useState<LatLon | null>(null);
 
   const draggedIndex = dragged?.featureIndex;
 
@@ -724,7 +722,7 @@ export default function DataViewerResult({
           // A frozen cut is dragged along the track to adjust it, the only
           // way to aim one with a finger; the pin then takes its props again.
           {...(split.cursor.frozen && {
-            onDragEnd: ({ lat, lon }: LonLat) =>
+            onDragEnd: ({ lat, lon }: LatLon) =>
               split.handleDragEnd({ lat, lng: lon }),
           })}
         />

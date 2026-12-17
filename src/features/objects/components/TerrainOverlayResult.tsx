@@ -11,8 +11,6 @@ import { type ReactElement, useMemo } from 'react';
 
 const SOURCE = 'fm-terrain-overlay';
 
-const ignoreClick = () => {};
-
 export function TerrainOverlayResult(): ReactElement | null {
   const coordinates = useAppSelector(
     (state) => state.objects.route?.coordinates,
@@ -66,12 +64,7 @@ export function TerrainOverlayResult(): ReactElement | null {
   }
 
   return (
-    <PointsOverlay
-      id={SOURCE}
-      data={data}
-      interactive={false}
-      onClick={ignoreClick}
-    >
+    <PointsOverlay id={SOURCE} data={data}>
       <Layer
         id={`${SOURCE}/route`}
         source={SOURCE}

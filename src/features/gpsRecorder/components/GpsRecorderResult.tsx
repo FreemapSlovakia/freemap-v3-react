@@ -1,5 +1,4 @@
 import { openTool } from '@app/store/actions.js';
-import { selectingModeSelector } from '@app/store/selectors.js';
 import { lineDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
 import {
   type PointCollection,
@@ -40,9 +39,6 @@ export default function GpsRecorderResult(): ReactElement | null {
   const style = useAppSelector((state) => state.gpsRecorderSettings.style);
 
   const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
-
-  // Else the click belongs to the open tool.
-  const interactive = useAppSelector(selectingModeSelector);
 
   useTerrainRestyle(SOURCE, JSON.stringify([style, featuresOpacity]));
 
@@ -96,7 +92,6 @@ export default function GpsRecorderResult(): ReactElement | null {
     <PointsOverlay
       id={SOURCE}
       data={data}
-      interactive={interactive}
       onClick={handleClick}
       hitLayers={[layer('line'), layer('head')]}
     >

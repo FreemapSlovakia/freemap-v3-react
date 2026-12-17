@@ -1,5 +1,4 @@
 import { selectFeature } from '@app/store/actions.js';
-import { selectingModeSelector } from '@app/store/selectors.js';
 import { truncateLabel } from '@features/map/maplibre/overlays/labelBox.js';
 import { markerImageId } from '@features/map/maplibre/overlays/markerImages.js';
 import {
@@ -67,8 +66,6 @@ export function OsmNotesLayer(): ReactElement {
 
   const selectedId = useAppSelector((state) => state.osmNotes.selected?.id);
 
-  const interactive = useAppSelector(selectingModeSelector);
-
   const labelled = usePermanentLabels();
 
   const m = useOsmNotesMessages();
@@ -91,12 +88,5 @@ export function OsmNotesLayer(): ReactElement {
     [dispatch],
   );
 
-  return (
-    <PointsOverlay
-      id="fm-osm-notes"
-      data={data}
-      interactive={interactive}
-      onClick={handleClick}
-    />
-  );
+  return <PointsOverlay id="fm-osm-notes" data={data} onClick={handleClick} />;
 }

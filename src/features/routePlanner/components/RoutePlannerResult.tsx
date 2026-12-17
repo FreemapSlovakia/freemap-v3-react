@@ -8,14 +8,16 @@ import { Text } from '@features/l10n/Text.js';
 import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
 import { isMapDragging } from '@features/map/maplibre/overlays/dragState.js';
 import {
-  type DragAt,
   nearestOnLine,
   useFeatureDrag,
 } from '@features/map/maplibre/overlays/featureDrag.js';
 import { lineDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
 import { MapTooltip } from '@features/map/maplibre/overlays/MapTooltip.js';
 import { markerImageId } from '@features/map/maplibre/overlays/markerImages.js';
-import { hitsInteractiveOverlay } from '@features/map/maplibre/overlays/overlayInteraction.js';
+import {
+  featuresAt,
+  hitsInteractiveOverlay,
+} from '@features/map/maplibre/overlays/overlayInteraction.js';
 import {
   type PointCollection,
   PointsOverlay,
@@ -41,6 +43,7 @@ import {
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import { transportTypeDefs } from '@shared/transportTypeDefs.js';
+import type { LatLon } from '@shared/types/common.js';
 import { Layer, Source, useMap } from '@vis.gl/react-maplibre';
 import type { FeatureCollection } from 'geojson';
 import type {
@@ -105,8 +108,6 @@ const HANDLE_ABOVE = -markerShape('handle').labelAnchor[1];
 
 const isSelected: ExpressionSpecification = ['get', 'selected'];
 
-const ignoreClick = () => {};
-
 const hoverQuery = window.matchMedia('(hover: hover)');
 
 const POINT_LAYERS = [`${POINTS}/markers`, `${POINTS}/selected-markers`];
@@ -145,16 +146,7 @@ function HoverSpot(): ReactElement | null {
       : null;
   }, [hovered]);
 
-  return (
-    data && (
-      <PointsOverlay
-        id="fm-route-hover"
-        data={data}
-        interactive={false}
-        onClick={ignoreClick}
-      />
-    )
-  );
+  return data && <PointsOverlay id="fm-route-hover" data={data} />;
 }
 
 /** The route as drawn and its points. */
@@ -381,11 +373,11 @@ export function RoutePlannerResult(): ReactElement {
   // A point being dragged, which the store hears only on the drop.
   const [pointDrag, setPointDrag] = useState<{
     index: number;
-    at: DragAt;
+    at: LatLon;
   } | null>(null);
 
   // Where on the line a drag would add a point, or the drag has it.
-  const [lineGhost, setLineGhost] = useState<DragAt | null>(null);
+  const [lineGhost, setLineGhost] = useState<LatLon | null>(null);
 
   const lineDraggingRef = useRef(false);
 
@@ -530,11 +522,7 @@ export function RoutePlannerResult(): ReactElement {
       }
 
       // Nor over a point, whose press drags the point.
-      if (
-        map.queryRenderedFeatures(e.point, {
-          layers: POINT_LAYERS.filter((layer) => map.getLayer(layer)),
-        }).length > 0
-      ) {
+      if (featuresAt(map, e.point, POINT_LAYERS).length > 0) {
         setLineGhost(null);
 
         return;
@@ -861,22 +849,10 @@ export function RoutePlannerResult(): ReactElement {
         />
       ))}
 
-      {ghostData && (
-        <PointsOverlay
-          id="fm-route-ghost"
-          data={ghostData}
-          interactive={false}
-          onClick={ignoreClick}
-        />
-      )}
+      {ghostData && <PointsOverlay id="fm-route-ghost" data={ghostData} />}
 
       {milestones.features.length > 0 && (
-        <PointsOverlay
-          id={MILESTONES}
-          data={milestones}
-          interactive={false}
-          onClick={ignoreClick}
-        />
+        <PointsOverlay id={MILESTONES} data={milestones} />
       )}
 
       <PointsOverlay

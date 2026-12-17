@@ -12,9 +12,7 @@ export function SelectionTool(): null {
   );
 
   useMapClick(() => {
-    if (!window.preventMapClick) {
-      dispatch(selectFeature(null));
-    }
+    dispatch(selectFeature(null));
   }, selectionActive);
 
   return null;

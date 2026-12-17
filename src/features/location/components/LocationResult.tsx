@@ -51,13 +51,11 @@ export function LocationResult(): ReactElement | null {
 
     const id = `fm-heading-beam:${spread}`;
 
-    void ensureSvgImage(
-      map,
-      id,
-      beamSvg(options),
-      options.size,
-      options.size,
-    ).then(() => {
+    void ensureSvgImage(map, id, {
+      svg: beamSvg(options),
+      width: options.size,
+      height: options.size,
+    }).then(() => {
       if (current) {
         setBeamImage(id);
       }

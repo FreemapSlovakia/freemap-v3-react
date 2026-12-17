@@ -34,10 +34,29 @@ export const shapeNameOf = (
       ? 'round'
       : 'pin';
 
-const SHAPE_OF = {
-  pin: markerShape('pin'),
-  round: markerShape('ring'),
-  handle: markerShape('handle'),
+type Offsets = {
+  /** Where the image's corner is off the point. */
+  icon: [number, number];
+  /** Where a label hangs off it. */
+  label: [number, number];
+};
+
+function markerOffsets(type: MarkerIconProps['markerType']): Offsets {
+  const { anchor, labelAnchor } = markerShape(type);
+
+  return { icon: [-(anchor[0] + PAD), -(anchor[1] + PAD)], label: labelAnchor };
+}
+
+/** In pixels. */
+const OFFSETS: Record<MarkerShapeName, Offsets> = {
+  pin: markerOffsets('pin'),
+  round: markerOffsets('ring'),
+  handle: markerOffsets('handle'),
+  none: { icon: [0, 0], label: [0, 0] },
+  badge: {
+    icon: [-BADGE_SIZE / 2, -BADGE_SIZE / 2],
+    label: [0, -BADGE_MARK / 2],
+  },
 };
 
 /** The looks asked for, by image id; its key alone can't give back a glyph. */
@@ -82,28 +101,11 @@ export const byShape = (
  * `icon-offset` for an image anchored `top-left`: the marker's own anchor on
  * the point.
  */
-export const markerIconOffset = byShape((name) => {
-  if (name === 'none') {
-    return [0, 0];
-  }
-
-  if (name === 'badge') {
-    return [-BADGE_SIZE / 2, -BADGE_SIZE / 2];
-  }
-
-  const [x, y] = SHAPE_OF[name].anchor;
-
-  return [-(x + PAD), -(y + PAD)];
-});
+export const markerIconOffset = byShape((name) => OFFSETS[name].icon);
 
 /** Where a label hangs from the point, in pixels, by the feature's `shape`. */
-export function labelAnchorOf(name: MarkerShapeName): [number, number] {
-  return name === 'none'
-    ? [0, 0]
-    : name === 'badge'
-      ? [0, -BADGE_MARK / 2]
-      : SHAPE_OF[name].labelAnchor;
-}
+export const labelAnchorOf = (name: MarkerShapeName): [number, number] =>
+  OFFSETS[name].label;
 
 const rasters = new Map<string, Promise<Raster>>();
 
@@ -135,8 +137,8 @@ async function rasterize(
 
   const [width] = markerShape(props.markerType).size;
 
-  // The icon's width, the height its viewBox gives,
-  // from the top, which the shape's anchor counts from.
+  // The icon's width, the height its viewBox gives, from the top, which the
+  // shape's anchor counts from.
   const [, , vbWidth = 1, vbHeight = 1] = (inner.getAttribute('viewBox') ?? '')
     .split(/[\s,]+/)
     .map(Number);
@@ -204,37 +206,28 @@ export async function ensureMarkerImages(
 ): Promise<void> {
   const pixelRatio = map.getPixelRatio();
 
-  await Promise.all(
-    [...new Set(ids)].map(async (id) => {
-      if (map.hasImage(id)) {
-        return;
-      }
-
-      // Logged once, where it was drawn.
-      const raster = await rasterOf(id, pixelRatio)?.catch(() => undefined);
-
-      // Checked again: another call may have added it meanwhile.
-      if (raster && !map.hasImage(id)) {
-        map.addImage(id, raster, { pixelRatio });
-      }
-    }),
+  const drawn = await Promise.all(
+    [...new Set(ids)]
+      .filter((id) => !map.hasImage(id))
+      .map(async (id) => ({
+        id,
+        // A failure is logged once, where it was drawn.
+        raster: await rasterOf(id, pixelRatio)?.catch(() => undefined),
+      })),
   );
+
+  // Together, as each fires a `styledata`, which re-renders every layer.
+  for (const { id, raster } of drawn) {
+    // Checked again: another call may have added it meanwhile.
+    if (raster && !map.hasImage(id)) {
+      map.addImage(id, raster, { pixelRatio });
+    }
+  }
 }
 
-/**
- * A style rebuilt whole drops the images added at runtime; this puts back a
- * marker image MapLibre asks for, once drawn.
- */
-export function restoreMarkerImages(map: RawMap): () => void {
-  const onMissing = ({ id }: { id: string }) => {
-    if (id.startsWith(PREFIX)) {
-      void ensureMarkerImages(map, [id]);
-    }
-  };
-
-  map.on('styleimagemissing', onMissing);
-
-  return () => {
-    map.off('styleimagemissing', onMissing);
-  };
+/** Puts back a marker image MapLibre misses, once drawn, if `id` is one. */
+export function restoreMarkerImage(map: RawMap, id: string): void {
+  if (id.startsWith(PREFIX)) {
+    void ensureMarkerImages(map, [id]);
+  }
 }

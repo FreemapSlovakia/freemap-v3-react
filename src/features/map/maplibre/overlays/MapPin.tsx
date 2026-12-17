@@ -6,6 +6,7 @@ import {
 } from '@shared/components/MarkerIcon.js';
 import { wrapLon } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import type { LatLon } from '@shared/types/common.js';
 import { Marker } from '@vis.gl/react-maplibre';
 import type { Marker as MaplibreMarker } from 'maplibre-gl';
 import {
@@ -15,12 +16,15 @@ import {
   useRef,
   useState,
 } from 'react';
-import { isMapDragging, setMapDragging } from './dragState.js';
+import {
+  isMapDragging,
+  setMapDragging,
+  swallowReleaseClick,
+} from './dragState.js';
 import { MapTooltip } from './MapTooltip.js';
+import { useOwnPresses } from './ownPresses.js';
 
 const PIN = markerShape(undefined);
-
-export type LonLat = { lat: number; lon: number };
 
 type Props = {
   lat: number;
@@ -35,8 +39,8 @@ type Props = {
   /** The tooltip stays through a drag, following it: what it says is live. */
   dragTooltip?: boolean;
   onDragStart?: () => void;
-  onDrag?: (at: LonLat) => void;
-  onDragEnd?: (at: LonLat) => void;
+  onDrag?: (at: LatLon) => void;
+  onDragEnd?: (at: LatLon) => void;
   /**
    * Held at the drop until this changes, for a drop a processor answers later;
    * without it, the pin takes its props again on the drop.
@@ -50,10 +54,8 @@ type Props = {
 };
 
 /**
- * One of the app's pins as an HTML marker: one
- * that is dragged, or carries rich content, rather than one of many, which
- * `PointsOverlay` draws. Its presses stay its own, which the map's listeners
- * would take for a press on the map.
+ * One of the app's pins as an HTML marker: one that is dragged, or carries rich
+ * content, rather than one of many, which `PointsOverlay` draws.
  */
 export function MapPin({
   lat,
@@ -74,19 +76,19 @@ export function MapPin({
 
   const ref = useRef<MaplibreMarker>(null);
 
-  const draggable =
-    (owned || !pointerOwned) && Boolean(onDragStart || onDrag || onDragEnd);
+  const takesPointer = owned || !pointerOwned;
+
+  const draggable = takesPointer && Boolean(onDragStart || onDrag || onDragEnd);
 
   const interactive =
-    draggable ||
-    ((owned || !pointerOwned) && Boolean(tooltip) && !permanentTooltip);
+    draggable || (takesPointer && Boolean(tooltip) && !permanentTooltip);
 
   const [hovered, setHovered] = useState(false);
 
   const [dragging, setDragging] = useState(false);
 
   // Where a drag has it, which the store hears only on the drop.
-  const [dragAt, setDragAt] = useState<LonLat | null>(null);
+  const [dragAt, setDragAt] = useState<LatLon | null>(null);
 
   const draggingRef = useRef(false);
 
@@ -109,29 +111,7 @@ export function MapPin({
     [],
   );
 
-  // After the marker's own listeners on its element: they still run. Not
-  // `touchstart`, from which the map starts a marker's drag.
-  useEffect(() => {
-    const element = ref.current?.getElement();
-
-    if (!element || !interactive) {
-      return;
-    }
-
-    const stop = (e: Event) => e.stopPropagation();
-
-    const events = ['click', 'dblclick', 'contextmenu'];
-
-    for (const type of events) {
-      element.addEventListener(type, stop);
-    }
-
-    return () => {
-      for (const type of events) {
-        element.removeEventListener(type, stop);
-      }
-    };
-  }, [interactive]);
+  useOwnPresses(ref, interactive);
 
   const at = dragAt ?? { lat, lon };
 
@@ -159,7 +139,7 @@ export function MapPin({
 
           setMapDragging(true);
 
-          // A drop's release fires a click on the map; it isn't one.
+          // For the whole drag, until `swallowReleaseClick` clears it.
           window.preventMapClick = true;
 
           onDragStart?.();
@@ -182,9 +162,7 @@ export function MapPin({
 
           setMapDragging(false);
 
-          window.setTimeout(() => {
-            window.preventMapClick = false;
-          });
+          swallowReleaseClick();
 
           onDragEnd?.(wrapLon({ lat: lngLat.lat, lon: lngLat.lng }));
         }}

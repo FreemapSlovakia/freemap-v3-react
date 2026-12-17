@@ -7,6 +7,17 @@ const RESTYLE_ID = '__fm_restyle';
 // MapLibre's default paint transition, and a frame to spare.
 const EASED = 350;
 
+/** Runs `redraw` now and once the paint has eased; returns the undo. */
+function nowAndEased(redraw: () => void): () => void {
+  redraw();
+
+  const timer = window.setTimeout(redraw, EASED);
+
+  return () => {
+    window.clearTimeout(timer);
+  };
+}
+
 let restyles = 0;
 
 /**
@@ -35,13 +46,7 @@ export function useTerrainRestyle(source: string, styleKey: string): void {
       }
     };
 
-    restyle();
-
-    const timer = window.setTimeout(restyle, EASED);
-
-    return () => {
-      window.clearTimeout(timer);
-    };
+    return nowAndEased(restyle);
   }, [map, source, styleKey]);
 }
 
@@ -67,12 +72,6 @@ export function useTerrainRedrape(
       }
     };
 
-    redrape();
-
-    const timer = window.setTimeout(redrape, EASED);
-
-    return () => {
-      window.clearTimeout(timer);
-    };
+    return nowAndEased(redrape);
   }, [map, style]);
 }

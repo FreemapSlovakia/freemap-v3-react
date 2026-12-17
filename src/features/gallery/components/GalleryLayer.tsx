@@ -242,9 +242,7 @@ function GalleryPicker(): ReactElement | null {
   const zoom = useAppSelector((state) => state.map.zoom);
 
   useMapClick(({ at }) => {
-    if (!window.preventMapClick) {
-      dispatch(galleryRequestImages(at));
-    }
+    dispatch(galleryRequestImages(at));
   }, shows);
 
   return shows ? <CursorCircle id={PICKER} radius={5e6 / 2 ** zoom} /> : null;

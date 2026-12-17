@@ -13,6 +13,15 @@ export function setMapDragging(on: boolean): void {
   dragging = on;
 }
 
+/** A drag's release fires a click on the map; it isn't one (`useMapClick`). */
+export function swallowReleaseClick(): void {
+  window.preventMapClick = true;
+
+  window.setTimeout(() => {
+    window.preventMapClick = false;
+  });
+}
+
 let turning = false;
 
 /**

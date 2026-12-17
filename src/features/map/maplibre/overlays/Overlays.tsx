@@ -31,9 +31,9 @@ import { WikiLayer } from '@features/wiki/components/WikiLayer.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useMap } from '@vis.gl/react-maplibre';
 import { type ReactElement, useEffect } from 'react';
-import { restoreLabelBoxes } from './labelBox.js';
-import { restoreMarkerImages } from './markerImages.js';
-import { restoreSvgImages } from './rasterizeSvg.js';
+import { restoreLabelBox } from './labelBox.js';
+import { restoreMarkerImage } from './markerImages.js';
+import { restoreSvgImage } from './rasterizeSvg.js';
 
 /** The features drawn over the maps. */
 export function Overlays(): ReactElement {
@@ -109,18 +109,19 @@ export function Overlays(): ReactElement {
       return;
     }
 
-    const offMarkers = restoreMarkerImages(map);
+    // A style rebuilt whole drops the images added at runtime.
+    const onMissing = ({ id }: { id: string }) => {
+      restoreMarkerImage(map, id);
 
-    const offLabels = restoreLabelBoxes(map);
+      restoreLabelBox(map, id);
 
-    const offSvgs = restoreSvgImages(map);
+      restoreSvgImage(map, id);
+    };
+
+    map.on('styleimagemissing', onMissing);
 
     return () => {
-      offMarkers();
-
-      offLabels();
-
-      offSvgs();
+      map.off('styleimagemissing', onMissing);
     };
   }, [map]);
 

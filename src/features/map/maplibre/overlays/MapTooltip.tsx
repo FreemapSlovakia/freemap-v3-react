@@ -22,8 +22,8 @@ type Props = {
 };
 
 /**
- * Rich content above a point: an HTML marker,
- * which follows the point at once where a symbol would fade.
+ * Rich content above a point: an HTML marker, which follows the point at once
+ * where a symbol would fade.
  */
 export function MapTooltip({
   lat,

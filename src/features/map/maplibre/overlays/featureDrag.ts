@@ -1,5 +1,7 @@
 import { pointerOwnedSelector } from '@app/store/selectors.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { clamp } from '@shared/mathUtils.js';
+import type { LatLon } from '@shared/types/common.js';
 import { useMap } from '@vis.gl/react-maplibre';
 import type {
   LngLat,
@@ -8,12 +10,11 @@ import type {
   Map as MaplibreMap,
   MapMouseEvent,
   MapTouchEvent,
-  PointLike,
 } from 'maplibre-gl';
 import { useEffect, useRef } from 'react';
-import { setMapDragging } from './dragState.js';
-
-export type DragAt = { lat: number; lon: number };
+import type { Point } from '../../mapController.js';
+import { setMapDragging, swallowReleaseClick } from './dragState.js';
+import { featuresAt } from './overlayInteraction.js';
 
 /** Travel that tells a drag from a click, as MapLibre's click tolerance. */
 const DRAG_SLOP_PX = 3;
@@ -27,17 +28,17 @@ type Options = {
   /** Whether the feature with this `id` property may be dragged. */
   canDrag?: (id: string) => boolean;
   /** Once the press has travelled far enough to be a drag; `from` is where it began. */
-  onStart?: (id: string, from: DragAt) => void;
+  onStart?: (id: string, from: LatLon) => void;
   /** With the pointer's event, for its modifier keys. */
-  onMove: (id: string, at: DragAt, event: MouseEvent | TouchEvent) => void;
-  onDrop: (id: string, at: DragAt) => void;
+  onMove: (id: string, at: LatLon, event: MouseEvent | TouchEvent) => void;
+  onDrop: (id: string, at: LatLon) => void;
   /** The drag ends without a drop: a second finger came, or the hook went. */
   onCancel?: () => void;
   /** Drags while a mode owns the pointer, being that mode's own. */
   owned?: boolean;
 };
 
-const toAt = ({ lat, lng }: LngLat): DragAt => ({ lat, lon: lng });
+const toAt = ({ lat, lng }: LngLat): LatLon => ({ lat, lon: lng });
 
 /**
  * Drags a feature drawn by a layer, by mouse or one finger: the map's own pan
@@ -79,10 +80,7 @@ export function useFeatureDrag(options: Options): void {
         // Another drag took it, or an HTML marker over the layer was pressed.
         e.defaultPrevented ||
         (e.originalEvent.target as Element).closest?.('.maplibregl-marker') ||
-        (yieldTo &&
-          map.queryRenderedFeatures(e.point, {
-            layers: yieldTo.filter((layer) => map.getLayer(layer)),
-          }).length > 0) ||
+        (yieldTo && featuresAt(map, e.point, yieldTo).length > 0) ||
         id === undefined ||
         ('button' in e.originalEvent && e.originalEvent.button !== 0) ||
         ('touches' in e.originalEvent && e.originalEvent.touches.length !== 1)
@@ -112,7 +110,7 @@ export function useFeatureDrag(options: Options): void {
 
       const offset = { x: anchor.x - e.point.x, y: anchor.y - e.point.y };
 
-      endDrag = startDrag(map, featureId, e.point, offset, (cancelled) => {
+      endDrag = startDrag(featureId, e.point, offset, (cancelled) => {
         endDrag = undefined;
 
         if (cancelled) {
@@ -122,13 +120,12 @@ export function useFeatureDrag(options: Options): void {
     };
 
     const startDrag = (
-      map: MaplibreMap,
       id: string,
-      from: PointLike & { x: number; y: number },
-      offset: { x: number; y: number },
+      from: Point,
+      offset: Point,
       onEnd: (cancelled: boolean) => void,
     ) => {
-      let last: DragAt | undefined;
+      let last: LatLon | undefined;
 
       // A second finger calls the drag off: `point` is then the middle of all.
       const handleTouches = (e: MapTouchEvent) => {
@@ -211,12 +208,7 @@ export function useFeatureDrag(options: Options): void {
         // A touch's release carries no position: the last move's is the drop.
         optionsRef.current.onDrop(id, last);
 
-        // The release fires a click on the map; it isn't one.
-        window.preventMapClick = true;
-
-        window.setTimeout(() => {
-          window.preventMapClick = false;
-        });
+        swallowReleaseClick();
       };
 
       map.on('mousemove', handleMove);
@@ -255,14 +247,16 @@ export function useFeatureDrag(options: Options): void {
 export function nearestOnLine(
   map: MaplibreMap,
   coordinates: [number, number][],
-  point: { x: number; y: number },
-): DragAt | null {
+  point: Point,
+): LatLon | null {
   let best: { d: number; x: number; y: number } | null = null;
 
-  for (let i = 1; i < coordinates.length; i++) {
-    const a = map.project(coordinates[i - 1]!);
+  const points = coordinates.map((at) => map.project(at));
 
-    const b = map.project(coordinates[i]!);
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]!;
+
+    const b = points[i]!;
 
     const dx = b.x - a.x;
 
@@ -273,10 +267,7 @@ export function nearestOnLine(
     const t =
       len === 0
         ? 0
-        : Math.max(
-            0,
-            Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / len),
-          );
+        : clamp(((point.x - a.x) * dx + (point.y - a.y) * dy) / len, 0, 1);
 
     const x = a.x + t * dx;
 

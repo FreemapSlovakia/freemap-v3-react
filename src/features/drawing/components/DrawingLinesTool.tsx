@@ -26,11 +26,7 @@ export default function DrawingLinesTool(): null {
   const dispatch = useDispatch();
 
   useMapClick(({ unwrapped, event }) => {
-    if (
-      // see https://github.com/FreemapSlovakia/freemap-v3-react/issues/168
-      window.preventMapClick ||
-      !isEventOnMap(event)
-    ) {
+    if (!isEventOnMap(event)) {
       return;
     }
 

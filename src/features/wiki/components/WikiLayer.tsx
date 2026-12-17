@@ -1,5 +1,4 @@
 import { selectFeature } from '@app/store/actions.js';
-import { selectingModeSelector } from '@app/store/selectors.js';
 import { truncateLabel } from '@features/map/maplibre/overlays/labelBox.js';
 import {
   BADGE_MARK,
@@ -108,8 +107,6 @@ export function WikiLayer(): ReactElement | null {
 
   const selectedId = useAppSelector(selectedWikiId);
 
-  const interactive = useAppSelector(selectingModeSelector);
-
   const theme = useBsTheme();
 
   const dispatch = useDispatch();
@@ -134,21 +131,11 @@ export function WikiLayer(): ReactElement | null {
 
     let current = true;
 
+    const size = { width: BADGE_SIZE, height: BADGE_SIZE };
+
     void Promise.all([
-      ensureSvgImage(
-        map,
-        plain,
-        badgeSvg(false, bg, fg),
-        BADGE_SIZE,
-        BADGE_SIZE,
-      ),
-      ensureSvgImage(
-        map,
-        selected,
-        badgeSvg(true, bg, fg),
-        BADGE_SIZE,
-        BADGE_SIZE,
-      ),
+      ensureSvgImage(map, plain, { svg: badgeSvg(false, bg, fg), ...size }),
+      ensureSvgImage(map, selected, { svg: badgeSvg(true, bg, fg), ...size }),
     ]).then(() => {
       if (current) {
         setImages({ plain, selected });
@@ -177,11 +164,6 @@ export function WikiLayer(): ReactElement | null {
   );
 
   return data ? (
-    <PointsOverlay
-      id="fm-wiki"
-      data={data}
-      interactive={interactive}
-      onClick={handleClick}
-    />
+    <PointsOverlay id="fm-wiki" data={data} onClick={handleClick} />
   ) : null;
 }

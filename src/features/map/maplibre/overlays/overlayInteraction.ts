@@ -15,19 +15,17 @@ const interactiveLayers = new Set<string>();
 const pointerLayers = new Set<string>();
 
 /**
- * The topmost of the layers under the point: MapLibre fires each overlay's
- * listener where layers overlap.
+ * What these layers draw under the point, topmost first. Those not on the map
+ * are left out, as MapLibre answers a query naming one with an error.
  */
-function topmostLayer(
+export function featuresAt(
   map: RawMap,
   point: PointLike,
-  among: Set<string>,
-): string | undefined {
+  among: Iterable<string>,
+): MapGeoJSONFeature[] {
   const layers = [...among].filter((id) => map.getLayer(id));
 
-  return layers.length
-    ? map.queryRenderedFeatures(point, { layers })[0]?.layer.id
-    : undefined;
+  return layers.length ? map.queryRenderedFeatures(point, { layers }) : [];
 }
 
 /**
@@ -36,11 +34,7 @@ function topmostLayer(
  * both.
  */
 export function hitsInteractiveOverlay(map: RawMap, point: PointLike): boolean {
-  const layers = [...interactiveLayers].filter((id) => map.getLayer(id));
-
-  return (
-    layers.length > 0 && map.queryRenderedFeatures(point, { layers }).length > 0
-  );
+  return featuresAt(map, point, interactiveLayers).length > 0;
 }
 
 type Options = {
@@ -52,7 +46,7 @@ type Options = {
   /** Its click taken, which a map-click tool takes otherwise. */
   clickable: boolean;
   /** With the click, for its modifier keys, and where it landed. */
-  onClick: (id: string, event: MouseEvent, at: LatLng) => void;
+  onClick?: ((id: string, event: MouseEvent, at: LatLng) => void) | undefined;
   /** Told the hovered feature's `id`, or null as the pointer leaves it. */
   onHover?: (id: string | null) => void;
   /** Told every move over the layers, with the feature under it, if any. */
@@ -86,18 +80,10 @@ export function useOverlayInteraction({
 
   // Read at the click, so a new handler doesn't rebind the layers and drop
   // the hover the pointer still rests on.
-  const onClickRef = useRef(onClick);
-
-  const onHoverRef = useRef(onHover);
-
-  const onPointerMoveRef = useRef(onPointerMove);
+  const handlersRef = useRef({ onClick, onHover, onPointerMove });
 
   useEffect(() => {
-    onClickRef.current = onClick;
-
-    onHoverRef.current = onHover;
-
-    onPointerMoveRef.current = onPointerMove;
+    handlersRef.current = { onClick, onHover, onPointerMove };
   });
 
   useEffect(() => {
@@ -120,12 +106,13 @@ export function useOverlayInteraction({
         map.setFeatureState({ source, id }, { hover: true });
       }
 
-      onHoverRef.current?.(id === undefined ? null : String(id));
+      handlersRef.current.onHover?.(id === undefined ? null : String(id));
     };
 
-    // A click passes a hover-only overlay lying over a clickable one.
+    // MapLibre fires each overlay's listener where layers overlap; only the
+    // topmost counts. A click passes a hover-only overlay over a clickable one.
     const topFeature = (e: MapLayerMouseEvent, among: Set<string>) => {
-      const top = topmostLayer(map, e.point, among);
+      const top = featuresAt(map, e.point, among)[0]?.layer.id;
 
       return e.features?.find((feature) => feature.layer.id === top);
     };
@@ -139,7 +126,7 @@ export function useOverlayInteraction({
         setHovered(feature?.id);
       }
 
-      onPointerMoveRef.current?.(featureIdOf(feature), e.lngLat);
+      handlersRef.current.onPointerMove?.(featureIdOf(feature), e.lngLat);
 
       // The hand only where the click is the feature's, not a tool's; left to
       // the overlay on top where another lies over this one.
@@ -152,7 +139,7 @@ export function useOverlayInteraction({
       setHovered(undefined);
 
       if (e) {
-        onPointerMoveRef.current?.(null, e.lngLat);
+        handlersRef.current.onPointerMove?.(null, e.lngLat);
       }
 
       if (clickable) {
@@ -176,7 +163,7 @@ export function useOverlayInteraction({
       const id = featureIdOf(feature);
 
       if (clickable && id !== null) {
-        onClickRef.current(id, e.originalEvent, e.lngLat);
+        handlersRef.current.onClick?.(id, e.originalEvent, e.lngLat);
       }
     };
 

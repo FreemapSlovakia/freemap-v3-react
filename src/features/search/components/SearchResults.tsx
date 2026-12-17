@@ -1,4 +1,3 @@
-import { selectingModeSelector } from '@app/store/selectors.js';
 import type { DrawingStyle } from '@features/drawing/model/reducers/drawingSettingsReducer.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { lineDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
@@ -136,8 +135,6 @@ export function SearchResults(): ReactElement | null {
 
   const dispatch = useDispatch();
 
-  const interactive = useAppSelector(selectingModeSelector);
-
   // Clicking a result makes it the one being looked at, and changes nothing
   // else: the others stay on the map, and a kept one stays kept.
   const handleClick = useCallback(
@@ -151,8 +148,6 @@ export function SearchResults(): ReactElement | null {
     [shown, dispatch],
   );
 
-  const ignoreClick = useCallback(() => {}, []);
-
   if (!shown.length && !hovered) {
     return null;
   }
@@ -162,7 +157,6 @@ export function SearchResults(): ReactElement | null {
       <PointsOverlay
         id="fm-search"
         data={data}
-        interactive={interactive}
         onClick={handleClick}
         hitLayers={['fm-search/fill', 'fm-search/hit']}
       >
@@ -170,12 +164,7 @@ export function SearchResults(): ReactElement | null {
       </PointsOverlay>
 
       {/* Pointed at in the list, it takes no clicks, and the row says what it is. */}
-      <PointsOverlay
-        id="fm-search-preview"
-        data={previewData}
-        interactive={false}
-        onClick={ignoreClick}
-      >
+      <PointsOverlay id="fm-search-preview" data={previewData}>
         <ShapeLayers id="fm-search-preview" style={style} />
       </PointsOverlay>
     </>

@@ -1,11 +1,9 @@
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
-import {
-  type DragAt,
-  useFeatureDrag,
-} from '@features/map/maplibre/overlays/featureDrag.js';
+import { useFeatureDrag } from '@features/map/maplibre/overlays/featureDrag.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { SELECTION_COLOR } from '@shared/halo.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
+import type { LatLon } from '@shared/types/common.js';
 import { Layer, Source, useMap } from '@vis.gl/react-maplibre';
 import type { Feature } from 'geojson';
 import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
@@ -74,7 +72,7 @@ export function FeatureMover({
 
   const snap = useRef(false);
 
-  const transformTo = (to: DragAt): Affine | undefined => {
+  const transformTo = (to: LatLon): Affine | undefined => {
     const from = start.current;
 
     if (!map || !from) {
