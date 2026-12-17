@@ -728,7 +728,9 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'A csempe minden pixele pontosan egy képernyőpixelre esik, így a csempék törtszámú pixelarányú kijelzőn (pl. 1,25 vagy 1,75) is élesek maradnak. A térkép ekkor kissé nagyobbnak vagy kisebbnek látszik. Felülírja a felbontási skálát, és azokon a nagyítási szinteken pontos, ahová a nagyítási lépték érkezik.',
     featureScale: 'Elemek mérete',
     featureScaleHelp:
-      'Megnöveli a megjelenített feliratokat és vonalakat. Nincs hatással a műholdas, árnyékolt, WMS és vektoros (MapLibre) rétegekre.',
+      'Megnöveli a megjelenített feliratokat és vonalakat. Nincs hatással a műholdas, árnyékolt és WMS rétegekre.',
+    featureScaleVector: 'Vektoros térképek:',
+    featureScaleRaster: 'Raszteres térképek:',
     background: 'Térkép háttere',
     backgroundHelp:
       'Ott látszik, ahol egyik réteg sem rajzol: alaptérkép nélkül, olyan alaptérkép mellett, amely csak a világ egy részét fedi le vagy átlátszó, és ahol a csempék még töltődnek.',

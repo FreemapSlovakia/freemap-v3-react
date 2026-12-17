@@ -723,7 +723,9 @@ const messages: Messages = {
       'At low zooms the world is drawn as a globe; zoomed in, the map turns flat.',
     featureScale: 'Feature size',
     featureScaleHelp:
-      'Enlarges rendered labels and lines. Has no effect on satellite, shading, WMS, or vector (MapLibre) layers.',
+      'Enlarges rendered labels and lines. Has no effect on satellite, shading, or WMS layers.',
+    featureScaleVector: 'Vector maps:',
+    featureScaleRaster: 'Raster maps:',
     background: 'Map background',
     backgroundHelp:
       'Shows wherever no layer draws: with no base map on, beside a base map that covers only part of the world or is transparent, and where tiles are still loading.',

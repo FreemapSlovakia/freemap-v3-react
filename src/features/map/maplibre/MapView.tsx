@@ -15,6 +15,7 @@ import {
   duringProgrammaticMove,
   isProgrammaticMove,
 } from '@features/map/moveOrigin.js';
+import { rasterFeatureScale } from '@features/map/tileScale.js';
 import {
   restingLowestZoom,
   snapZoom,
@@ -263,6 +264,8 @@ export default function MapView(): ReactElement {
 
   const featureScale = useAppSelector((state) => state.map.featureScale);
 
+  const rasterScale = rasterFeatureScale(featureScale);
+
   const brightness = useAppSelector((state) => state.map.brightness);
 
   const backgroundColor = useAppSelector((state) => state.map.backgroundColor);
@@ -342,7 +345,7 @@ export default function MapView(): ReactElement {
         dpr,
         effectiveDpr: tileDensity(pixelExact, resolutionScale, dpr),
         resolutionScale,
-        featureScale,
+        featureScale: rasterScale,
         pixelExact,
         canPreview,
         overlayZIndex,
@@ -364,7 +367,7 @@ export default function MapView(): ReactElement {
       dpr,
       pixelExact,
       resolutionScale,
-      featureScale,
+      rasterScale,
       canPreview,
       overlayZIndex,
       presetById,
@@ -460,6 +463,7 @@ export default function MapView(): ReactElement {
     () =>
       buildMapStyle(layers, vectorStyles, {
         offset,
+        featureScale,
         // Tilted, no pixel meets one of the screen's.
         resampling:
           pixelExact && northUp && !tilted && !globe ? 'nearest' : 'linear',
@@ -482,6 +486,7 @@ export default function MapView(): ReactElement {
       layers,
       vectorStyles,
       offset,
+      featureScale,
       pixelExact,
       northUp,
       language,

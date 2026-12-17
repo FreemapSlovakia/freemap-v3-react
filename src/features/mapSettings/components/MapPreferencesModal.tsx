@@ -14,6 +14,7 @@ import { ensureCompassPermission } from '@features/location/ensureCompassPermiss
 import { locationSettingsInitialState } from '@features/location/model/settingsReducer.js';
 import { mapSetLocalPrefs } from '@features/map/model/actions.js';
 import { mapInitialState } from '@features/map/model/reducer.js';
+import { rasterFeatureScale } from '@features/map/tileScale.js';
 import {
   FitButtonGroup,
   FitToggleButtonGroup,
@@ -32,6 +33,7 @@ import { RgbaColorPicker } from '@shared/components/RgbaColorPicker.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useCanSaveSettings } from '@shared/hooks/useCanSaveSettings.js';
 import { useDirtyForm } from '@shared/hooks/useDirtyForm.js';
+import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
 import { LABEL_LANGUAGES } from '@shared/labelLanguages.js';
 import { isInvalidInt } from '@shared/numberValidator.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
@@ -90,6 +92,8 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
   );
 
   const [featureScale, setFeatureScale] = useState(initialFeatureScale);
+
+  const nf = useNumberFormat({ maximumFractionDigits: 1 });
 
   const initialZoomSnap = useAppSelector((state) => String(state.map.zoomSnap));
 
@@ -358,8 +362,8 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
           <ManualHeaderButton chapter="maps" />
         </Modal.Header>
 
-        <Modal.Body>
-          <fieldset className="mb-3 border rounded p-3">
+        <Modal.Body className="bg-body">
+          <fieldset className="mb-3 bg-body-tertiary border rounded p-3">
             <legend>
               <Text k="mapLayers.prefSections.controls" />
             </legend>
@@ -446,7 +450,7 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
             </Form.Group>
           </fieldset>
 
-          <fieldset className="mb-3 border rounded p-3">
+          <fieldset className="mb-3 bg-body-tertiary border rounded p-3">
             <legend>
               <Text k="mapLayers.prefSections.display" />
             </legend>
@@ -498,28 +502,33 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
             </Form.Group>
 
             <Form.Group className="mt-3">
-              <Form.Label className="d-block">
+              <Form.Label className="d-block" htmlFor="feature-scale">
                 <Text k="mapLayers.featureScale" />
                 <HintMark hint={m?.mapLayers.featureScaleHelp} />
               </Form.Label>
 
-              <FitToggleButtonGroup
-                type="radio"
-                name="featureScale"
+              <Form.Range
+                id="feature-scale"
+                min={0.5}
+                max={4}
+                step={0.1}
                 value={featureScale}
-                onChange={setFeatureScale}
-              >
-                {['0.5', '1', '2', '4'].map((scale) => (
-                  <ToggleButton
-                    key={scale}
-                    id={`fs-${scale}`}
-                    value={scale}
-                    variant="outline-primary"
-                  >
-                    {scale}×
-                  </ToggleButton>
-                ))}
-              </FitToggleButtonGroup>
+                onChange={(e) => setFeatureScale(e.currentTarget.value)}
+              />
+
+              <div className="d-flex flex-wrap column-gap-3">
+                <span>
+                  <Text k="mapLayers.featureScaleVector" />{' '}
+                  <strong>{nf.format(Number(featureScale))}×</strong>
+                </span>
+
+                <span>
+                  <Text k="mapLayers.featureScaleRaster" />{' '}
+                  <strong>
+                    {nf.format(rasterFeatureScale(Number(featureScale)))}×
+                  </strong>
+                </span>
+              </div>
             </Form.Group>
 
             <Form.Group className="mt-3">
@@ -544,7 +553,7 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
             </Form.Group>
           </fieldset>
 
-          <fieldset className="mb-3 border rounded p-3">
+          <fieldset className="mb-3 bg-body-tertiary border rounded p-3">
             <legend>
               <Text k="mapLayers.prefSections.labels" />
             </legend>
@@ -599,7 +608,7 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
             </Form.Group>
           </fieldset>
 
-          <fieldset className="mb-0 border rounded p-3">
+          <fieldset className="mb-0 bg-body-tertiary border rounded p-3">
             <legend>
               <Text k="mapLayers.prefSections.location" />
             </legend>

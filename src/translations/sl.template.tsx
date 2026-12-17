@@ -730,7 +730,9 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Vsak piksel ploščice pade na natanko en piksel zaslona, zato ploščice ostanejo ostre tudi na zaslonu z neceloštevilskim razmerjem pikslov, npr. 1,25 ali 1,75. Zemljevid je nato videti nekoliko večji ali manjši. Nadomesti lestvico ločljivosti in je natančen na ravneh povečave, na katerih se ustavi korak povečave.',
     featureScale: 'Velikost elementov',
     featureScaleHelp:
-      'Poveča izrisane oznake in črte. Ne vpliva na satelitske, senčene, WMS ali vektorske (MapLibre) sloje.',
+      'Poveča izrisane oznake in črte. Ne vpliva na satelitske, senčene ali WMS sloje.',
+    featureScaleVector: 'Vektorski zemljevidi:',
+    featureScaleRaster: 'Rastrski zemljevidi:',
     background: 'Ozadje zemljevida',
     backgroundHelp:
       'Vidi se povsod, kjer noben sloj ne riše: brez osnovnega zemljevida, ob osnovnem zemljevidu, ki pokriva le del sveta ali je prosojen, in kjer se ploščice še nalagajo.',

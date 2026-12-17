@@ -1,3 +1,4 @@
+import { rasterFeatureScale } from '@features/map/tileScale.js';
 import { tileDensity, zoomGridOffset } from '@features/map/zoomGrid.js';
 import { tileZoomOffset } from '../tileUrl.js';
 import { useAppSelector } from './useAppSelector.js';
@@ -24,7 +25,9 @@ export function useTileZoom(): (
 
   const dpr = tileDensity(pixelExact, resolutionScale, screenDpr);
 
-  const featureScale = useAppSelector((state) => state.map.featureScale);
+  const featureScale = useAppSelector((state) =>
+    rasterFeatureScale(state.map.featureScale),
+  );
 
   return (scaleWithDpi, maxNativeZoom = Infinity) => {
     const offset = tileZoomOffset(Boolean(scaleWithDpi), dpr, featureScale);

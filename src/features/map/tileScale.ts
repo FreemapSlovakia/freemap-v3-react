@@ -1,4 +1,11 @@
 /**
+ * The feature scale raster maps get: the nearest power of two, as they are
+ * enlarged by drawing the tiles of another whole zoom.
+ */
+export const rasterFeatureScale = (featureScale: number): number =>
+  2 ** Math.round(Math.log2(featureScale));
+
+/**
  * The `@Nx` variant a tile layer fetches, or `undefined` to leave the pick to
  * the screen's density. `featureScale` is the layer's own: 1 for a layer that
  * scales with DPI on a dense screen.

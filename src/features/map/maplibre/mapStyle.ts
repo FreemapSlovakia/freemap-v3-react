@@ -15,12 +15,15 @@ import {
   prefixFormatFonts,
 } from './glyphs.js';
 import { slotLayers } from './overlays/slots.js';
+import { scaleSizes } from './scaleSizes.js';
 import { DEFAULT_SPRITE, prefixImages } from './sprites.js';
 import { toMaplibreZoom } from './zoom.js';
 
 export type StyleOptions = {
   /** As for `toMaplibreZoom`. */
   offset: number;
+  /** How many times larger the vector maps' labels, icons and lines are. */
+  featureScale: number;
   resampling: 'linear' | 'nearest';
   /** The names labels read, or `null` for the style's own. */
   labels: LabelNames | null;
@@ -88,8 +91,9 @@ function resolveUrl(url: string, base: string): string {
 /**
  * A vector style's layer as drawn here: under its own id and source, from the
  * map's min zoom, labelled in the names asked for and in fonts from its glyphs
- * template, its images from `spriteIds` if those load under the map's id, faded
- * by the map's opacity. An opacity given by an expression is left as is.
+ * template, its images from `spriteIds` if those load under the map's id, its
+ * sizes scaled, faded by the map's opacity. An opacity given by an expression is
+ * left as is.
  */
 function vectorLayer(
   layer: LayerSpecification,
@@ -99,6 +103,7 @@ function vectorLayer(
   labels: LabelNames | null,
   fontsIndex: number | undefined,
   spriteIds: string[] | undefined,
+  featureScale: number,
 ): LayerSpecification {
   const out = structuredClone(layer) as LayerSpecification & {
     source?: string;
@@ -151,6 +156,10 @@ function vectorLayer(
     prefixImages(out, prefix, spriteIds);
   }
 
+  if (featureScale !== 1) {
+    scaleSizes(out, featureScale);
+  }
+
   if (opacity < 1) {
     for (const prop of OPACITY_PROPS[layer.type] ?? []) {
       const value = out.paint?.[prop] ?? 1;
@@ -173,7 +182,7 @@ function vectorLayer(
 export function buildMapStyle(
   layers: DrawnLayer[],
   styles: Readonly<Record<string, StyleSpecification>>,
-  { offset, resampling, labels, terrain, globe }: StyleOptions,
+  { offset, featureScale, resampling, labels, terrain, globe }: StyleOptions,
 ): StyleSpecification {
   const sources: Record<string, SourceSpecification> = {};
 
@@ -344,6 +353,7 @@ export function buildMapStyle(
             labels,
             glyphs,
             prefixed ? own.map(({ id }) => id) : undefined,
+            featureScale,
           ),
         ),
       };

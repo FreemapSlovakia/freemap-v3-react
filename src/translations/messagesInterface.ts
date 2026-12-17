@@ -456,6 +456,8 @@ export type Messages = {
     globeHelp: string;
     featureScale: string;
     featureScaleHelp: string;
+    featureScaleVector: string;
+    featureScaleRaster: string;
     background: string;
     backgroundHelp: string;
     backgroundCheckerboard: string;

@@ -711,7 +711,9 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Każdy piksel kafelka trafia dokładnie na jeden piksel ekranu, dzięki czemu kafelki pozostają ostre także na wyświetlaczu o ułamkowym współczynniku pikseli, np. 1,25 lub 1,75. Mapa wygląda wtedy nieco większa lub mniejsza. Zastępuje skalę rozdzielczości i jest dokładne na poziomach powiększenia, na których zatrzymuje się krok powiększenia.',
     featureScale: 'Rozmiar elementów',
     featureScaleHelp:
-      'Powiększa renderowane etykiety i linie. Nie ma wpływu na warstwy satelitarne, cieniowania, WMS ani wektorowe (MapLibre).',
+      'Powiększa renderowane etykiety i linie. Nie ma wpływu na warstwy satelitarne, cieniowania ani WMS.',
+    featureScaleVector: 'Mapy wektorowe:',
+    featureScaleRaster: 'Mapy rastrowe:',
     background: 'Tło mapy',
     backgroundHelp:
       'Widoczne wszędzie, gdzie żadna warstwa nie rysuje: bez mapy bazowej, obok mapy bazowej pokrywającej tylko część świata lub przezroczystej oraz tam, gdzie kafelki jeszcze się wczytują.',

@@ -729,7 +729,9 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Legt jedes Kachelpixel auf genau ein Bildschirmpixel, sodass Kacheln auch bei einem gebrochenen Pixelverhältnis wie 1,25 oder 1,75 scharf bleiben. Die Karte wirkt dann etwas größer oder kleiner. Ersetzt die Auflösungsskala und ist auf den Zoomstufen exakt, auf denen der Zoomschritt landet.',
     featureScale: 'Objektgröße',
     featureScaleHelp:
-      'Vergrößert gerenderte Beschriftungen und Linien. Hat keine Auswirkung auf Satelliten-, Schattierungs-, WMS- oder Vektor-Ebenen (MapLibre).',
+      'Vergrößert gerenderte Beschriftungen und Linien. Hat keine Auswirkung auf Satelliten-, Schattierungs- oder WMS-Ebenen.',
+    featureScaleVector: 'Vektorkarten:',
+    featureScaleRaster: 'Rasterkarten:',
     background: 'Kartenhintergrund',
     backgroundHelp:
       'Erscheint überall, wo keine Ebene zeichnet: ohne Basiskarte, neben einer Basiskarte, die nur einen Teil der Welt abdeckt oder transparent ist, und wo Kacheln noch laden.',

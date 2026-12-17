@@ -756,7 +756,9 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Coloca cada píxel de tesela exactamente sobre un píxel de la pantalla, para que las teselas se vean nítidas en una pantalla con una relación de píxeles fraccionaria, como 1,25 o 1,75. El mapa se ve entonces un poco más grande o más pequeño. Sustituye a la escala de resolución y es exacto en los niveles de zoom en los que se detiene el paso del zoom.',
     featureScale: 'Tamaño de los elementos',
     featureScaleHelp:
-      'Agranda las etiquetas y las líneas representadas. No afecta a las capas de satélite, de sombreado, WMS ni vectoriales (MapLibre).',
+      'Agranda las etiquetas y las líneas representadas. No afecta a las capas de satélite, de sombreado ni WMS.',
+    featureScaleVector: 'Mapas vectoriales:',
+    featureScaleRaster: 'Mapas ráster:',
     background: 'Fondo del mapa',
     backgroundHelp:
       'Se muestra donde ninguna capa dibuja: sin mapa base, junto a un mapa base que solo cubre parte del mundo o es transparente, y donde las teselas aún se están cargando.',

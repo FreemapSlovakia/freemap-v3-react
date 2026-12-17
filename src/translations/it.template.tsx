@@ -729,7 +729,9 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Fa corrispondere ogni pixel della tile a esattamente un pixel dello schermo, così le tile restano nitide anche su un display con un rapporto di pixel frazionario come 1,25 o 1,75. La mappa appare allora leggermente più grande o più piccola. Sostituisce la scala di risoluzione ed è esatto sui livelli di zoom su cui si ferma il passo dello zoom.',
     featureScale: 'Dimensione degli elementi',
     featureScaleHelp:
-      'Ingrandisce etichette e linee renderizzate. Non ha effetto sui livelli satellitari, di ombreggiatura, WMS o vettoriali (MapLibre).',
+      'Ingrandisce etichette e linee renderizzate. Non ha effetto sui livelli satellitari, di ombreggiatura o WMS.',
+    featureScaleVector: 'Mappe vettoriali:',
+    featureScaleRaster: 'Mappe raster:',
     background: 'Sfondo della mappa',
     backgroundHelp:
       'Si vede ovunque nessun livello disegni: senza mappa di base, accanto a una mappa di base che copre solo parte del mondo o è trasparente, e dove le tessere stanno ancora caricando.',

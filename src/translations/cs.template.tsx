@@ -722,7 +722,9 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Při malém přiblížení je svět vykreslen jako glóbus; při větším se mapa vyrovná.',
     featureScale: 'Velikost prvků',
     featureScaleHelp:
-      'Zvětšuje vykreslené popisky a čáry. Nemá vliv na satelitní, stínované, WMS ani vektorové (MapLibre) vrstvy.',
+      'Zvětšuje vykreslené popisky a čáry. Nemá vliv na satelitní, stínované ani WMS vrstvy.',
+    featureScaleVector: 'Vektorové mapy:',
+    featureScaleRaster: 'Rastrové mapy:',
     background: 'Pozadí mapy',
     backgroundHelp:
       'Zobrazí se všude, kde žádná vrstva nekreslí: bez podkladové mapy, vedle podkladové mapy, která pokrývá jen část světa nebo je průhledná, a tam, kde se dlaždice ještě načítají.',

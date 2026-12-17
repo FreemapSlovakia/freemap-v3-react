@@ -24,6 +24,7 @@ const SK: LabelNames = { languages: ['sk'], latin: true, local: false };
 
 const options = {
   offset: 0,
+  featureScale: 1,
   resampling: 'linear' as const,
   labels: null,
 };
