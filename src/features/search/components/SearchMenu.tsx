@@ -1,6 +1,7 @@
 import { selectFeature } from '@app/store/actions.js';
 import type { RootState } from '@app/store/store.js';
 import { encodePanel } from '@app/url/panelParam.js';
+import { noteMapMoved } from '@app/url/urlUpdating.js';
 import { useOpenManual } from '@features/documents/hooks/useOpenManual.js';
 import { EventSearchItem } from '@features/events/components/EventSearchItem.js';
 import { EVENTS_LAYER } from '@features/events/model/actions.js';
@@ -648,6 +649,10 @@ export function SearchMenu({ hidden, preventShortcut }: Props): ReactElement {
           trackMatomo(['trackEvent', 'Search', 'command', id]);
 
           for (const action of [match.command.action].flat()) {
+            if (mapRefocus.match(action)) {
+              noteMapMoved();
+            }
+
             dispatch(action);
           }
         }

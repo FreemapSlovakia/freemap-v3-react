@@ -1,3 +1,4 @@
+import { noteMapMoved } from '@app/url/urlUpdating.js';
 import { useLoadDataFiles } from '@features/dataViewer/hooks/useLoadDataFiles.js';
 import { dataViewerToggleElevationChart } from '@features/dataViewer/model/actions.js';
 import {
@@ -856,6 +857,8 @@ export function Main(): ReactElement {
 
       window.open(url.toString(), 'freemap');
     } else {
+      noteMapMoved();
+
       dispatch(mapRefocus({ ...homeView, gpsTracked: false }));
     }
   }, [dispatch]);

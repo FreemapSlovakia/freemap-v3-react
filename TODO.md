@@ -60,10 +60,6 @@ accessibility-only labels, which this app doesn't add — see `CLAUDE.md`).
       panel beside the footer's) would take Escape over, then let it close the
       modal. An `unguarded` dismiss also skips `askBeforeClosing` on Escape; only
       ModalProvider's question uses it, outside a guarded `Modal`.
-- [ ] **A pick from a list that moves the map is two Back presses.** The Map
-      layers panel's lists, the search results and the toposcope dial select,
-      then move the map in a step of its own. `rideEntry` only where the
-      selection changed: picked again, the move is all there is to go back from.
 - [ ] **Load a link's POI by its id.** A `panel=object/…` POI the objects layer
       hasn't loaded waits in `objects.awaitedSelection`, beside the one
       selection, and every selecting must let go of it. Selecting it at once

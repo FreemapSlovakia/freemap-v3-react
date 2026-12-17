@@ -76,6 +76,8 @@ export function MapControls(): ReactElement | null {
     // or the map follows a device. Pressing the button then means "take me
     // back", not "stop locating"; only a press while following turns it off.
     if (locate && !followingMe) {
+      noteMapMoved();
+
       dispatch(
         mapRefocus({
           ...(location && { lat: location.lat, lon: location.lon }),

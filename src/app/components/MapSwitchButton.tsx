@@ -1,4 +1,5 @@
 import { isGalleryFilterEmpty } from '@app/url/mapContentParts.js';
+import { noteMapMoved } from '@app/url/urlUpdating.js';
 import { hasRole } from '@features/auth/model/types.js';
 import { isCachedMapComplete } from '@features/cachedMaps/cachedTileMaps.js';
 import { EVENTS_LAYER } from '@features/events/model/actions.js';
@@ -321,6 +322,8 @@ export function MapSwitchButton(): ReactElement {
 
           const minZoom = x.dataset['focusMinZoom'];
 
+          noteMapMoved();
+
           dispatch(
             mapFitBbox({
               bbox,
@@ -336,6 +339,8 @@ export function MapSwitchButton(): ReactElement {
           (x instanceof HTMLElement || x instanceof SVGElement) &&
           x.dataset['refocusZoom']
         ) {
+          noteMapMoved();
+
           dispatch(mapRefocus({ zoom: Number(x.dataset['refocusZoom']) }));
 
           return true;
@@ -1040,6 +1045,8 @@ export function MapSwitchButton(): ReactElement {
           ? m?.mapLayers.outsideViewWarning
           : findLabel(def.minZoom!),
         onClick: () => {
+          noteMapMoved();
+
           dispatch(
             mapFitBbox({
               bbox: outOfCoverageBbox,
@@ -1055,6 +1062,8 @@ export function MapSwitchButton(): ReactElement {
         icon: <FaSearchPlus className="text-warning" />,
         tooltip: m?.mapLayers.minZoomWarning(def.minZoom!),
         onClick: () => {
+          noteMapMoved();
+
           dispatch(mapRefocus({ zoom: def.minZoom }));
         },
       });

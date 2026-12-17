@@ -369,6 +369,7 @@ export function EventsLayerList(): ReactElement {
 
                 void panToUncovered(dispatch, event.startPoint, {
                   ifHidden: true,
+                  rideEntry: event.id !== selectedId,
                 });
               }}
             >

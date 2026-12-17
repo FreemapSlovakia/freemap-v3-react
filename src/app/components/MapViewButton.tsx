@@ -1,3 +1,4 @@
+import { noteMapMoved } from '@app/url/urlUpdating.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
 import {
@@ -151,6 +152,8 @@ export function MapViewButton(): ReactElement {
               if (compassDrag.takeDragged()) {
                 return;
               }
+
+              noteMapMoved();
 
               if (bearing !== 0) {
                 trackMatomo(['trackEvent', 'Map', 'resetNorth']);

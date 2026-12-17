@@ -8,6 +8,7 @@ import {
 } from '@features/map/panToUncovered.js';
 import { integratedLayerDefMapSelector } from '@features/mapLibrary/model/selectors.js';
 import { osmLoad } from '@features/osm/model/osmActions.js';
+import { sameSelection } from '@shared/selection.js';
 import {
   featureIdsEqual,
   OsmFeatureIdSchema,
@@ -97,20 +98,32 @@ export const searchHighlightProcessor: Processor<typeof searchSelectResult> = {
         return;
       }
 
+      // Picked again, the move is all there is to go back from; not where the
+      // first pick was nothing but an id, with no place to move to.
+      const shown = sameSelection(selection, prevState.main.selection)
+        ? prevState.search.selectedResults.find((result) =>
+            featureIdsEqual(id, result.id),
+          )
+        : undefined;
+
+      const rideEntry = !shown || !hasGeometry(shown);
+
       // Only where it is out of sight, or behind a panel, and at the same zoom —
       // measured once a selection toolbar coming with it is up, as it may cover it.
       if (action.payload.focus === 'pan') {
         const at = extent;
 
-        fitOnceSettled(
-          () =>
+        fitOnceSettled(() => {
+          // Back may have been pressed meanwhile.
+          if (sameSelection(getState().main.selection, selection)) {
             void fitToUncovered(dispatch, at, {
               ifHidden: true,
               margin: GENEROUS_MARGIN_PX,
               keepZoom: true,
-            }),
-          prevState.main.selection?.type !== 'search',
-        );
+              rideEntry,
+            });
+          }
+        }, prevState.main.selection?.type !== 'search');
       } else {
         const defs = integratedLayerDefMapSelector(getState());
 
@@ -127,6 +140,7 @@ export const searchHighlightProcessor: Processor<typeof searchSelectResult> = {
               ? baseDef.maxNativeZoom
               : undefined) ?? 16,
           ),
+          rideEntry,
         });
       }
     }

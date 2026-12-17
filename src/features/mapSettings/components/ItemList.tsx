@@ -285,12 +285,27 @@ export function ItemList({
     // Into the part of the map nothing covers, once a closing panel is gone;
     // not moved where it is in view already, zoomed out only to fit, and never
     // past the store's zoom, which may be ahead of an animating map.
-    const bringIntoView = () =>
+    const bringIntoView = () => {
+      const now = store.getState();
+
+      const picked = after.main.selection;
+
+      // Back may have been pressed meanwhile.
+      if (picked && !sameSelection(now.main.selection, picked)) {
+        return;
+      }
+
       void fitToUncovered(dispatch, bbox, {
         ifHidden: true,
         margin: closing ? undefined : GENEROUS_MARGIN_PX,
-        maxZoom: store.getState().map.zoom,
+        maxZoom: now.map.zoom,
+        // Nothing newly opened, the move is all there is to go back from.
+        rideEntry:
+          (picked !== null && !sameSelection(picked, state.main.selection)) ||
+          after.changesetInspector.inspected?.id !==
+            state.changesetInspector.inspected?.id,
       });
+    };
 
     fitOnceSettled(bringIntoView, toolbarComing);
   };
