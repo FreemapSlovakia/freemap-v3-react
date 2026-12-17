@@ -612,5 +612,16 @@
     htmlWebpackPlugin.files.js.find((src) => src.startsWith(prefix))).filter(Boolean).map((src) => `
     <script src="${src}" defer></script>
     `).join('') %>
+
+    <% if (prod) { %>
+    <!-- The map's lazy chunk, which `main` asks for only once it runs. After
+         `main` and of a low priority, as the app starts without it. -->
+    <!-- prettier-ignore -->
+    <%= [...compilation.namedChunkGroups.get('maplibre-map').getFiles()]
+      .filter((file) => /\.(js|css)$/.test(file))
+      .map((file) => `
+    <link rel="preload" as="${file.endsWith('.css') ? 'style' : 'script'}" href="${file}" fetchpriority="low" />
+    `).join('') %>
+    <% } %>
   </body>
 </html>

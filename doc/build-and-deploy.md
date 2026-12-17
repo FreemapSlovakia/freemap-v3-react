@@ -15,6 +15,10 @@ So `npx rspack build --mode production` does **not** produce a production build 
 
 **To test real production output, set the env var:** `DEPLOYMENT=prod npx rspack build` (any value other than `dev`). Symptom of getting this wrong: CSS-module classes come out as readable `path-name__local` instead of opaque hashes, and you chase phantom config bugs.
 
+## The map's lazy chunk is preloaded by the page
+
+`src/index.ejs` writes `<link rel="preload">` for every file of the `maplibre-map` chunk group (the `webpackChunkName` of `mapViewFactory` in `Main.tsx`), production only, so the map downloads beside `main` instead of after it has run. Renaming the chunk fails the build.
+
 ## Native CSS nesting must be downleveled
 
 Plain `.css` / `.module.css` files in `src/` use native CSS nesting (`&`). The rspack pipeline runs them through `css-loader` only — **no PostCSS/autoprefixer** — so nesting ships verbatim unless lowered. Browsers without nesting support (Firefox < 117 incl. **ESR 115**, Chrome < 112, Safari < 16.5) then drop those rules → broken layout (e.g. `&>*{pointer-events:auto}` on toolbars and `[data-bs-theme=dark] &` theming vanish).
