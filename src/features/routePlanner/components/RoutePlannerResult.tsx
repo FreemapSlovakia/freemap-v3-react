@@ -451,9 +451,8 @@ export function RoutePlannerResult(): ReactElement {
     canDrag: (id) => routePlannerToolActive || selectedPoint === Number(id),
     onStart: () => setLineGhost(null),
     onMove: (id, at) => setPointDrag({ index: Number(id), at }),
+    onEnd: () => setPointDrag(null),
     onDrop: (id, at) => {
-      setPointDrag(null);
-
       const position = Number(id);
 
       const point = points[position];
@@ -467,7 +466,6 @@ export function RoutePlannerResult(): ReactElement {
         );
       }
     },
-    onCancel: () => setPointDrag(null),
   });
 
   const lineDraggable =
@@ -482,11 +480,12 @@ export function RoutePlannerResult(): ReactElement {
       lineDraggingRef.current = true;
     },
     onMove: (_, at) => setLineGhost(at),
-    onDrop: (id, at) => {
+    onEnd: () => {
       lineDraggingRef.current = false;
 
       setLineGhost(null);
-
+    },
+    onDrop: (id, at) => {
       const [, leg = 0] = id.split('/').map(Number);
 
       dispatch(
@@ -499,11 +498,6 @@ export function RoutePlannerResult(): ReactElement {
           position: leg,
         }),
       );
-    },
-    onCancel: () => {
-      lineDraggingRef.current = false;
-
-      setLineGhost(null);
     },
   });
 

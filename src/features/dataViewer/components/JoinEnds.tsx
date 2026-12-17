@@ -2,22 +2,17 @@ import { useOverlayInteraction } from '@features/map/maplibre/overlays/overlayIn
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { SECOND_SELECTION_COLOR } from '@shared/halo.js';
 import { Layer, Source } from '@vis.gl/react-maplibre';
-import type { FeatureCollection, Point, Position } from 'geojson';
+import type { FeatureCollection, Point } from 'geojson';
 import { type ReactElement, useMemo } from 'react';
+import type { JoinEnd } from '../hooks/useTrackJoin.js';
 import type { LineEnd } from '../joinTracks.js';
 
 const SOURCE = 'fm-data-viewer-join-ends';
 
 const LAYER = `${SOURCE}/circles`;
 
-type End = {
-  featureIndex: number;
-  end: LineEnd | undefined;
-  position: Position;
-};
-
 type Props = {
-  ends: End[];
+  ends: JoinEnd[];
   onEnd: (featureIndex: number, end: LineEnd | undefined) => void;
 };
 

@@ -57,6 +57,28 @@ describe('vertexFields', () => {
 
     expect(field('speeds').text).toBe('10.8');
   });
+
+  it('bounds a time by the nearest valid ones either way', () => {
+    const boundsAt = (times: unknown[], vertex: number) =>
+      vertexFields(
+        { ...track, properties: { coordinateProperties: { times } } },
+        0,
+        vertex,
+      ).timeBounds;
+
+    const [first, , last] = [
+      '2026-10-23T08:00:00Z',
+      null,
+      '2026-10-23T08:00:20Z',
+    ];
+
+    expect(boundsAt([first, null, last], 1)).toEqual({
+      min: Date.parse(first!),
+      max: Date.parse(last!),
+    });
+
+    expect(boundsAt([first, null, last], 0).min).toBeUndefined();
+  });
 });
 
 describe('parseVertexField', () => {

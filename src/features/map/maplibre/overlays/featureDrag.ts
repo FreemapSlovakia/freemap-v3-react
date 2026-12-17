@@ -32,8 +32,11 @@ type Options = {
   /** With the pointer's event, for its modifier keys. */
   onMove: (id: string, at: LatLon, event: MouseEvent | TouchEvent) => void;
   onDrop: (id: string, at: LatLon) => void;
-  /** The drag ends without a drop: a second finger came, or the hook went. */
-  onCancel?: () => void;
+  /**
+   * The drag is over: right before `onDrop`, or without one, as a second finger
+   * came or the hook went.
+   */
+  onEnd?: () => void;
   /** Drags while a mode owns the pointer, being that mode's own. */
   owned?: boolean;
 };
@@ -68,7 +71,7 @@ export function useFeatureDrag(options: Options): void {
 
     const layers = layersKey.split('\n');
 
-    let endDrag: ((cancelled: boolean) => void) | undefined;
+    let endDrag: (() => void) | undefined;
 
     const handleDown = (e: MapLayerMouseEvent | MapLayerTouchEvent) => {
       const { enabled, canDrag, yieldTo } = optionsRef.current;
@@ -97,7 +100,7 @@ export function useFeatureDrag(options: Options): void {
       // No pan, rotation or pinch from this press.
       e.preventDefault();
 
-      endDrag?.(true);
+      endDrag?.();
 
       // A point keeps where it was grabbed, not its anchor jumping to the
       // pointer; a line is dragged from the pointer.
@@ -110,27 +113,16 @@ export function useFeatureDrag(options: Options): void {
 
       const offset = { x: anchor.x - e.point.x, y: anchor.y - e.point.y };
 
-      endDrag = startDrag(featureId, e.point, offset, (cancelled) => {
-        endDrag = undefined;
-
-        if (cancelled) {
-          optionsRef.current.onCancel?.();
-        }
-      });
+      endDrag = startDrag(featureId, e.point, offset);
     };
 
-    const startDrag = (
-      id: string,
-      from: Point,
-      offset: Point,
-      onEnd: (cancelled: boolean) => void,
-    ) => {
+    const startDrag = (id: string, from: Point, offset: Point) => {
       let last: LatLon | undefined;
 
       // A second finger calls the drag off: `point` is then the middle of all.
       const handleTouches = (e: MapTouchEvent) => {
         if (e.originalEvent.touches.length > 1) {
-          end(true);
+          end();
         }
       };
 
@@ -140,7 +132,7 @@ export function useFeatureDrag(options: Options): void {
           'touches' in e.originalEvent &&
           e.originalEvent.touches.length > 1
         ) {
-          end(true);
+          end();
 
           return;
         }
@@ -168,7 +160,7 @@ export function useFeatureDrag(options: Options): void {
         optionsRef.current.onMove(id, last, e.originalEvent);
       };
 
-      const end = (cancelled: boolean) => {
+      const end = () => {
         map.off('mousemove', handleMove);
 
         map.off('touchmove', handleMove);
@@ -183,11 +175,13 @@ export function useFeatureDrag(options: Options): void {
 
         window.removeEventListener('mouseup', handleUp);
 
+        endDrag = undefined;
+
         if (last) {
           setMapDragging(false);
-        }
 
-        onEnd(cancelled && last !== undefined);
+          optionsRef.current.onEnd?.();
+        }
       };
 
       let ended = false;
@@ -199,7 +193,7 @@ export function useFeatureDrag(options: Options): void {
 
         ended = true;
 
-        end(false);
+        end();
 
         if (!last) {
           return;
@@ -234,7 +228,7 @@ export function useFeatureDrag(options: Options): void {
     map.on('touchstart', layers, handleDown);
 
     return () => {
-      endDrag?.(true);
+      endDrag?.();
 
       map.off('mousedown', layers, handleDown);
 
@@ -243,40 +237,45 @@ export function useFeatureDrag(options: Options): void {
   }, [map, layersKey]);
 }
 
+/** The point of the segment `a`–`b` nearest to `point`, and how far it is. */
+export function nearestOnSegment(
+  point: Point,
+  a: Point,
+  b: Point,
+): Point & { d: number } {
+  const dx = b.x - a.x;
+
+  const dy = b.y - a.y;
+
+  const len = dx * dx + dy * dy;
+
+  const t =
+    len === 0
+      ? 0
+      : clamp(((point.x - a.x) * dx + (point.y - a.y) * dy) / len, 0, 1);
+
+  const x = a.x + t * dx;
+
+  const y = a.y + t * dy;
+
+  return { x, y, d: Math.hypot(point.x - x, point.y - y) };
+}
+
 /** The point of a line's coordinates nearest to a screen point, on screen. */
 export function nearestOnLine(
   map: MaplibreMap,
   coordinates: [number, number][],
   point: Point,
 ): LatLon | null {
-  let best: { d: number; x: number; y: number } | null = null;
+  let best: ReturnType<typeof nearestOnSegment> | null = null;
 
   const points = coordinates.map((at) => map.project(at));
 
   for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1]!;
+    const nearest = nearestOnSegment(point, points[i - 1]!, points[i]!);
 
-    const b = points[i]!;
-
-    const dx = b.x - a.x;
-
-    const dy = b.y - a.y;
-
-    const len = dx * dx + dy * dy;
-
-    const t =
-      len === 0
-        ? 0
-        : clamp(((point.x - a.x) * dx + (point.y - a.y) * dy) / len, 0, 1);
-
-    const x = a.x + t * dx;
-
-    const y = a.y + t * dy;
-
-    const d = Math.hypot(point.x - x, point.y - y);
-
-    if (!best || d < best.d) {
-      best = { d, x, y };
+    if (!best || nearest.d < best.d) {
+      best = nearest;
     }
   }
 

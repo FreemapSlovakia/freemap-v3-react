@@ -1,6 +1,6 @@
 import type { DrawingStyle } from '@features/drawing/model/reducers/drawingSettingsReducer.js';
 import { splitColorAlpha } from '@shared/colorAlpha.js';
-import { cumulativeDistances } from '@shared/geoutils.js';
+import { cumulativeDistances, isClosedRing } from '@shared/geoutils.js';
 import { lineStyleFromProperties } from '@shared/styleFromProperties.js';
 import { flatten } from '@turf/flatten';
 import type {
@@ -71,10 +71,12 @@ export function lineCoordinates(geometry: Geometry | null): Position[][] {
   }
 }
 
-function shapeStyle(
+/** `category`: the color its feature is colorized by, instead of its own. */
+export function shapeStyle(
   properties: GeoJsonProperties,
   closed: boolean,
   defaultStyle: DrawingStyle,
+  category?: string,
 ) {
   const style = lineStyleFromProperties(properties, closed);
 
@@ -88,9 +90,9 @@ function shapeStyle(
 
   return {
     type: style.type,
-    strokeColor: stroke.color,
+    strokeColor: category || stroke.color,
     strokeOpacity: stroke.opacity,
-    fillColor: fill.color,
+    fillColor: category || fill.color,
     fillOpacity: fillSpec ? fill.opacity : defaultFillOpacity,
     width: style.width ?? defaultStyle.width,
     dashArray: style.dashArray ?? defaultStyle.dashArray,
@@ -127,18 +129,12 @@ export function lineEntries(
 
     const labelledIndex = lengths.indexOf(Math.max(...lengths));
 
-    const category = featureColors?.[featureIndex];
-
     return segments.map((coords, segmentIndex) => {
-      const closed =
-        coords.length > 2 &&
-        coords[0]![0] === coords.at(-1)![0] &&
-        coords[0]![1] === coords.at(-1)![1];
-
-      const { type, ...style } = shapeStyle(
+      const style = shapeStyle(
         feature.properties,
-        closed,
+        isClosedRing(coords),
         defaultStyle,
+        featureColors?.[featureIndex],
       );
 
       return {
@@ -147,8 +143,7 @@ export function lineEntries(
         coords,
         style: {
           ...style,
-          type: type === 'polygon' ? 'polygon' : 'line',
-          ...(category && { strokeColor: category, fillColor: category }),
+          type: style.type === 'polygon' ? 'polygon' : 'line',
         },
       };
     });
@@ -190,17 +185,13 @@ export function polygonAndPointEntries(
           feature.properties,
           true,
           defaultStyle,
+          featureColors?.[featureIndex],
         );
-
-        const category = featureColors?.[featureIndex];
 
         polygons.push({
           featureIndex,
           rings: geom.coordinates,
-          style: {
-            ...style,
-            ...(category && { strokeColor: category, fillColor: category }),
-          },
+          style,
           editable: feature.geometry.type === 'Polygon',
         });
       }

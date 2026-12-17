@@ -53,6 +53,23 @@ function numberText(value: unknown, scale = 1): string {
 /** The channels a line can be given by hand, in the order they are offered. */
 export const KNOWN_CHANNELS = [TIMES, ...Object.keys(CHANNEL_UNITS)];
 
+/** The first valid time past vertex `from`, going by `step`. */
+function nearestTime(
+  times: readonly unknown[],
+  from: number,
+  step: 1 | -1,
+): number | undefined {
+  for (let i = from + step; i >= 0 && i < times.length; i += step) {
+    const ms = toEpochMs(times[i]);
+
+    if (Number.isFinite(ms)) {
+      return ms;
+    }
+  }
+
+  return undefined;
+}
+
 /**
  * The editable values of one vertex: its position, elevation and every
  * per-point channel that holds plain numbers or text in its segment.
@@ -110,15 +127,9 @@ export function vertexFields(
     const value = segment[vertex] ?? null;
 
     if (key === TIMES) {
-      timeBounds.min = segment
-        .slice(0, vertex)
-        .map(toEpochMs)
-        .findLast(Number.isFinite);
+      timeBounds.min = nearestTime(segment, vertex, -1);
 
-      timeBounds.max = segment
-        .slice(vertex + 1)
-        .map(toEpochMs)
-        .find(Number.isFinite);
+      timeBounds.max = nearestTime(segment, vertex, 1);
 
       fields.push({
         key,

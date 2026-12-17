@@ -7,6 +7,13 @@ import { canJoinTracks, type LineEnd } from '../joinTracks.js';
 import { dataViewerJoinTracks } from '../model/actions.js';
 import { isTrackLine } from '../trackSelection.js';
 
+/** An end of a line to join with; `end` unset for a loop's one spot. */
+export type JoinEnd = {
+  featureIndex: number;
+  end: LineEnd | undefined;
+  position: Position;
+};
+
 /**
  * The armed join: while it is on, every line but the armed one offers itself as
  * what to join with, and a click there joins them.
@@ -43,15 +50,13 @@ export function useTrackJoin() {
     /** The candidate under the pointer, drawn apart so the pair is visible. */
     hovered: joinWith && hovered !== null ? hovered : null,
 
-    handleMove(featureIndex: number) {
-      if (isCandidate(featureIndex) && hovered !== featureIndex) {
-        setHovered(featureIndex);
-      }
-    },
-
-    // Unconditional: MapLibre may call it with a render-stale `hovered`.
-    handleOut() {
-      setHovered(null);
+    /** The pointer is over this feature, or over none. */
+    handleMove(featureIndex: number | null) {
+      setHovered(
+        featureIndex !== null && isCandidate(featureIndex)
+          ? featureIndex
+          : null,
+      );
     },
 
     /**
@@ -81,14 +86,7 @@ export function useTrackJoin() {
       joinWith?.end === undefined
         ? []
         : (trackGeojson?.features ?? []).flatMap(
-            (
-              feature,
-              featureIndex,
-            ): {
-              featureIndex: number;
-              end: LineEnd | undefined;
-              position: Position;
-            }[] => {
+            (feature, featureIndex): JoinEnd[] => {
               if (!isCandidate(featureIndex) || !isTrackLine(feature)) {
                 return [];
               }

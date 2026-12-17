@@ -2,21 +2,24 @@ import { selectFeature } from '@app/store/actions.js';
 import { pointerOwnedSelector } from '@app/store/selectors.js';
 import { setUrlUpdatingEnabled } from '@app/url/urlUpdating.js';
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
+import type { Point as ScreenPoint } from '@features/map/mapController.js';
 import { isMapDragging } from '@features/map/maplibre/overlays/dragState.js';
-import { useFeatureDrag } from '@features/map/maplibre/overlays/featureDrag.js';
+import {
+  nearestOnSegment,
+  useFeatureDrag,
+} from '@features/map/maplibre/overlays/featureDrag.js';
 import { lineDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
 import { MapTooltip } from '@features/map/maplibre/overlays/MapTooltip.js';
 import { useOverlayInteraction } from '@features/map/maplibre/overlays/overlayInteraction.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { formatDistance } from '@shared/distanceFormatter.js';
-import { formatAzimuth } from '@shared/geoutils.js';
+import { cumulativeDistances, formatAzimuth } from '@shared/geoutils.js';
 import { HALO_OPACITY, SELECTION_COLOR } from '@shared/halo.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { isEventOnMap } from '@shared/mapUtils.js';
 import type { LatLon } from '@shared/types/common.js';
 import { bearing } from '@turf/bearing';
 import { distance } from '@turf/distance';
-import { bearingToAzimuth } from '@turf/helpers';
 import { Layer, Source, useMap } from '@vis.gl/react-maplibre';
 import Color from 'color';
 import type {
@@ -26,7 +29,11 @@ import type {
   Point,
   Position,
 } from 'geojson';
-import type { MapMouseEvent } from 'maplibre-gl';
+import type {
+  ExpressionSpecification,
+  MapMouseEvent,
+  Map as RawMap,
+} from 'maplibre-gl';
 import {
   type ReactElement,
   type ReactNode,
@@ -69,14 +76,12 @@ const SEGMENT_REACH_PX = 16;
 
 const hoverQuery = window.matchMedia('(hover: hover)');
 
-/** The handle nearest the pointer: a vertex, or the point on a segment after vertex `i`. */
-type Near = {
-  kind: HandleKind;
-  index: number;
-  part: number;
-  i: number;
-  at: Position;
-};
+const handleOpacity: ExpressionSpecification = [
+  'case',
+  ['==', ['get', 'kind'], 'm'],
+  0.33,
+  1,
+];
 
 const VERTEX_RADIUS = 7;
 
@@ -85,24 +90,39 @@ const HIT_RADIUS = 16;
 
 const ABOVE = VERTEX_RADIUS + 4;
 
-type HandleKind = 'v' | 'm';
+/** A vertex's handle (`v`), or the one on the segment after that vertex (`m`). */
+type Handle = {
+  kind: 'v' | 'm';
+  index: number;
+  part: number;
+  vertex: number;
+};
 
-/** A handle's id: kind, feature, part and vertex (a midpoint's is the vertex it follows). */
-const handleId = (kind: HandleKind, index: number, part: number, i: number) =>
-  `${kind}:${index}:${part}:${i}`;
+type PlacedHandle = Handle & { at: Position };
 
-function parseId(id: string) {
-  const [kind, index, part, i] = id.split(':');
+const handleId = ({ kind, index, part, vertex }: Handle) =>
+  `${kind}:${index}:${part}:${vertex}`;
+
+function parseId(id: string): Handle {
+  const [kind, index, part, vertex] = id.split(':');
 
   return {
-    kind: kind as HandleKind,
+    kind: kind as Handle['kind'],
     index: Number(index),
     part: Number(part),
-    i: Number(i),
+    vertex: Number(vertex),
   };
 }
 
-type Drag = ReturnType<typeof parseId> & { at: LatLon };
+const isOf = (handle: Handle | null, { index, part }: EditedPart) =>
+  handle?.index === index && handle.part === part;
+
+const isHandle = (
+  handle: Handle | null,
+  kind: Handle['kind'],
+  part: EditedPart,
+  vertex: number,
+) => isOf(handle, part) && handle?.kind === kind && handle.vertex === vertex;
 
 const lonLat = ({ lat, lon }: LatLon): Position => [lon, lat];
 
@@ -111,39 +131,108 @@ const midpoint = (a: Position, b: Position): Position => [
   (a[1]! + b[1]!) / 2,
 ];
 
-/** Each vertex's distance from the one before, its sum along the line, and its azimuth. */
-function measure(vertices: Position[]) {
-  const result = [{ segDist: 0, cumDist: 0, azimuth: 0 }];
+const segmentCount = ({ ring, vertices: { length } }: EditedPart) =>
+  ring && length > 2 ? length : length - 1;
 
-  for (let i = 1; i < vertices.length; i++) {
-    const prev = vertices[i - 1]!;
+// Measured once per geometry, not on each pointer move; an edit replaces the
+// array, never changes it in place.
+const measured = new WeakMap<Position[], number[]>();
 
-    const p = vertices[i]!;
+/** The distance of each vertex from the first, along the line. */
+function distancesOf(vertices: Position[]): number[] {
+  let distances = measured.get(vertices);
 
-    const segDist = distance(prev, p, { units: 'meters' });
+  if (!distances) {
+    distances = cumulativeDistances(vertices);
 
-    result.push({
-      segDist,
-      cumDist: result[i - 1]!.cumDist + segDist,
-      azimuth: bearingToAzimuth(bearing(prev, p)),
-    });
+    measured.set(vertices, distances);
   }
 
-  return result;
+  return distances;
 }
 
 /**
- * The editing handles of the edited parts:
- * vertices to drag, select and delete, midpoints to drag or click a new vertex
- * out of, and while a part is drawn the preview of its next segment. Drawn by
- * the map, so a long track's thousands of vertices cost nothing as handles; a
- * midpoint only where its segment is long enough on screen to grab.
+ * The handle for a pointer at `point`: within grabbing distance a vertex; else
+ * the line under the pointer, so a short segment offers its insert handle too;
+ * else the vertex coming within reach. `screen` are the parts' vertices there.
+ */
+function nearestHandle(
+  map: RawMap,
+  parts: EditedPart[],
+  screen: ScreenPoint[][],
+  point: ScreenPoint,
+): PlacedHandle | null {
+  let vertex: PlacedHandle | null = null;
+
+  let vertexD = VERTEX_REACH_PX;
+
+  for (const [k, { index, part, vertices }] of parts.entries()) {
+    for (const [i, { x, y }] of screen[k]!.entries()) {
+      const d = Math.hypot(x - point.x, y - point.y);
+
+      if (d < vertexD) {
+        vertexD = d;
+
+        vertex = { kind: 'v', index, part, vertex: i, at: vertices[i]! };
+      }
+    }
+  }
+
+  if (vertexD <= SEGMENT_REACH_PX) {
+    return vertex;
+  }
+
+  let segment: (Handle & ScreenPoint) | null = null;
+
+  let segmentD = SEGMENT_REACH_PX;
+
+  for (const [k, part] of parts.entries()) {
+    const points = screen[k]!;
+
+    for (let i = 0; i < segmentCount(part); i++) {
+      const { x, y, d } = nearestOnSegment(
+        point,
+        points[i]!,
+        points[(i + 1) % points.length]!,
+      );
+
+      if (d < segmentD) {
+        segmentD = d;
+
+        segment = {
+          kind: 'm',
+          index: part.index,
+          part: part.part,
+          vertex: i,
+          x,
+          y,
+        };
+      }
+    }
+  }
+
+  if (!segment) {
+    return vertex;
+  }
+
+  const { x, y, ...handle } = segment;
+
+  return { ...handle, at: map.unproject([x, y]).toArray() };
+}
+
+/**
+ * The editing handles of the edited parts: vertices to drag, select and delete,
+ * midpoints to drag or click a new vertex out of, and while a part is drawn the
+ * preview of its next segment.
  */
 export function VertexHandles({
   parts,
 }: {
   parts: EditedPart[];
 }): ReactElement | null {
+  // It reads the live map as it renders, which the compiler would freeze.
+  'use no memo';
+
   const map = useMap().current?.getMap();
 
   const dispatch = useDispatch();
@@ -154,11 +243,11 @@ export function VertexHandles({
     (state) => state.trackViewer.trackGeojson?.features,
   );
 
-  const [drag, setDrag] = useState<Drag | null>(null);
+  const [drag, setDrag] = useState<PlacedHandle | null>(null);
 
   const [hovered, setHovered] = useState<string | null>(null);
 
-  const [cursor, setCursor] = useState<LatLon | null>(null);
+  const [cursor, setCursor] = useState<Position | null>(null);
 
   // The view, which decides which segments are long enough for a midpoint.
   const [viewKey, setViewKey] = useState(0);
@@ -183,7 +272,7 @@ export function VertexHandles({
   // every vertex on screen has one while there are few enough.
   const pointerMode = hoverQuery.matches && !drawn;
 
-  const [near, setNear] = useState<Near | null>(null);
+  const [near, setNear] = useState<PlacedHandle | null>(null);
 
   // Its index may point elsewhere once vertices are added or removed.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new geometry stales it
@@ -225,88 +314,14 @@ export function VertexHandles({
         return;
       }
 
-      // The nearest vertex within reach, and how far.
-      let vertex: Near | null = null;
+      const next = nearestHandle(map, parts, screen, point);
 
-      let vertexD = VERTEX_REACH_PX;
-
-      for (const [k, part] of parts.entries()) {
-        for (const [i, at] of screen[k]!.entries()) {
-          const d = Math.hypot(at.x - point.x, at.y - point.y);
-
-          if (d < vertexD) {
-            vertexD = d;
-
-            vertex = {
-              kind: 'v',
-              index: part.index,
-              part: part.part,
-              i,
-              at: part.vertices[i]!,
-            };
-          }
-        }
-      }
-
-      // Within grabbing distance a vertex wins; else the line under the
-      // pointer, so a short segment offers its insert handle too; else the
-      // vertex coming within reach.
-      let best: Near | null = vertexD <= SEGMENT_REACH_PX ? vertex : null;
-
-      let bestD = SEGMENT_REACH_PX;
-
-      if (!best) {
-        for (const [k, part] of parts.entries()) {
-          const pts = screen[k]!;
-
-          const n = pts.length;
-
-          for (let i = 0; i < (part.ring && n > 2 ? n : n - 1); i++) {
-            const a = pts[i]!;
-
-            const b = pts[(i + 1) % n]!;
-
-            const dx = b.x - a.x;
-
-            const dy = b.y - a.y;
-
-            const len = dx * dx + dy * dy;
-
-            const t =
-              len === 0
-                ? 0
-                : Math.max(
-                    0,
-                    Math.min(
-                      1,
-                      ((point.x - a.x) * dx + (point.y - a.y) * dy) / len,
-                    ),
-                  );
-
-            const x = a.x + t * dx;
-
-            const y = a.y + t * dy;
-
-            const d = Math.hypot(point.x - x, point.y - y);
-
-            if (d < bestD) {
-              bestD = d;
-
-              const { lat, lng } = map.unproject([x, y]);
-
-              best = {
-                kind: 'm',
-                index: part.index,
-                part: part.part,
-                i,
-                at: [lng, lat],
-              };
-            }
-          }
-        }
-      }
-
-      setNear(best ?? vertex);
+      // The same vertex still renders nothing anew.
+      setNear((prev) =>
+        prev && next && prev.at === next.at && handleId(prev) === handleId(next)
+          ? prev
+          : next,
+      );
     };
 
     const clear = () => {
@@ -339,11 +354,7 @@ export function VertexHandles({
     }
 
     const onMove = ({ lngLat, originalEvent }: MapMouseEvent) =>
-      setCursor(
-        isEventOnMap(originalEvent)
-          ? { lat: lngLat.lat, lon: lngLat.lng }
-          : null,
-      );
+      setCursor(isEventOnMap(originalEvent) ? lngLat.toArray() : null);
 
     const onOut = () => setCursor(null);
 
@@ -360,135 +371,91 @@ export function VertexHandles({
 
   // The part's vertices with a drag's applied: the dragged vertex where it is.
   const positionsOf = (part: EditedPart): Position[] =>
-    drag?.kind === 'v' && drag.index === part.index && drag.part === part.part
-      ? part.vertices.with(drag.i, lonLat(drag.at))
+    drag?.kind === 'v' && isOf(drag, part)
+      ? part.vertices.with(drag.vertex, drag.at)
       : part.vertices;
+
+  // By touch and while drawing: every vertex on screen has a handle while
+  // there are few enough to grab, none beyond, and all at the deepest zoom,
+  // there being no closer look to take.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `viewKey` is the view they are counted in
+  const showAll = useMemo(() => {
+    if (pointerMode) {
+      return false;
+    }
+
+    if (!map || map.getZoom() >= map.getMaxZoom() - MAX_ZOOM_SLACK) {
+      return true;
+    }
+
+    const { clientWidth: w, clientHeight: h } = map.getContainer();
+
+    let onScreen = 0;
+
+    for (const part of parts) {
+      for (const v of part.vertices) {
+        const { x, y } = map.project(v as [number, number]);
+
+        if (x >= 0 && y >= 0 && x <= w && y <= h) {
+          onScreen++;
+        }
+      }
+    }
+
+    return onScreen <= MAX_TOUCH_HANDLES;
+  }, [parts, map, viewKey, pointerMode]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `viewKey` is the view the midpoints are measured in
   const handles = useMemo((): FeatureCollection<Point> => {
     const features: Feature<Point>[] = [];
 
-    // By touch and while drawing: every vertex on screen has a handle while
-    // there are few enough to grab, none beyond, and all at the deepest zoom,
-    // there being no closer look to take.
-    let showAll = !map || map.getZoom() >= map.getMaxZoom() - MAX_ZOOM_SLACK;
+    for (const part of parts) {
+      const { index, vertices, color, selectedVertex } = part;
 
-    if (!showAll && map && !pointerMode) {
-      const { clientWidth: w, clientHeight: h } = map.getContainer();
+      const add = (kind: Handle['kind'], vertex: number, at: Position) => {
+        features.push({
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: at },
+          properties: {
+            id: handleId({ kind, index, part: part.part, vertex }),
+            kind,
+            color,
+            selected: kind === 'v' && vertex === selectedVertex,
+          },
+        });
+      };
 
-      let onScreen = 0;
+      // With a mouse, the one handle that came to the pointer, or is dragged.
+      const own = drag ?? (pointerMode ? near : null);
 
-      for (const part of parts) {
-        for (const v of part.vertices) {
-          const { x, y } = map.project(v as [number, number]);
-
-          if (x >= 0 && y >= 0 && x <= w && y <= h) {
-            onScreen++;
-          }
+      for (const [i, at] of positionsOf(part).entries()) {
+        if (showAll || i === selectedVertex || isHandle(own, 'v', part, i)) {
+          add('v', i, at);
         }
       }
 
-      showAll = onScreen <= MAX_TOUCH_HANDLES;
-    }
+      if (own?.kind === 'm' && isOf(own, part)) {
+        add('m', own.vertex, own.at);
+      }
 
-    for (const part of parts) {
-      const { index, vertices, ring, color } = part;
-
-      const n = vertices.length;
-
-      const positions = positionsOf(part);
-
-      const mine = (h: { index: number; part: number } | null) =>
-        h !== null && h.index === index && h.part === part.part;
-
-      if (pointerMode) {
-        for (const [i, position] of positions.entries()) {
-          if (
-            i === part.selectedVertex ||
-            (drag?.kind === 'v' && mine(drag) && drag.i === i) ||
-            (!drag && near?.kind === 'v' && mine(near) && near.i === i)
-          ) {
-            features.push({
-              type: 'Feature',
-              geometry: { type: 'Point', coordinates: position },
-              properties: {
-                id: handleId('v', index, part.part, i),
-                kind: 'v',
-                color,
-                selected: part.selectedVertex === i,
-              },
-            });
-          }
-        }
-
-        const mid =
-          drag?.kind === 'm' && mine(drag)
-            ? { i: drag.i, at: lonLat(drag.at) }
-            : !drag && near?.kind === 'm' && mine(near)
-              ? near
-              : undefined;
-
-        if (mid) {
-          features.push({
-            type: 'Feature',
-            geometry: { type: 'Point', coordinates: mid.at },
-            properties: {
-              id: handleId('m', index, part.part, mid.i),
-              kind: 'm',
-              color,
-              selected: false,
-            },
-          });
-        }
-
+      if (!showAll) {
         continue;
       }
 
-      for (const [i, position] of positions.entries()) {
-        const kept =
-          i === part.selectedVertex ||
-          (drag?.kind === 'v' &&
-            drag.index === index &&
-            drag.part === part.part &&
-            drag.i === i);
+      for (let i = 0; i < segmentCount(part); i++) {
+        const j = (i + 1) % vertices.length;
 
-        if (!kept && !showAll) {
+        // Not where one is dragged out, nor beside a dragged vertex, whose
+        // segments are moving.
+        if (
+          isHandle(drag, 'm', part, i) ||
+          isHandle(drag, 'v', part, i) ||
+          isHandle(drag, 'v', part, j)
+        ) {
           continue;
         }
 
-        features.push({
-          type: 'Feature',
-          geometry: { type: 'Point', coordinates: position },
-          properties: {
-            id: handleId('v', index, part.part, i),
-            kind: 'v',
-            color,
-            selected: part.selectedVertex === i,
-          },
-        });
-      }
-
-      for (let i = 0; i < (ring && n > 2 ? n : n - 1); i++) {
-        const j = (i + 1) % n;
-
-        const draggedMid =
-          drag?.kind === 'm' &&
-          drag.index === index &&
-          drag.part === part.part &&
-          drag.i === i;
-
-        // Not beside a dragged vertex, whose segments are moving.
-        const besideDragged =
-          drag?.kind === 'v' &&
-          drag.index === index &&
-          drag.part === part.part &&
-          (drag.i === i || drag.i === j);
-
-        if (besideDragged || (!draggedMid && !showAll)) {
-          continue;
-        }
-
-        if (!draggedMid && map) {
+        if (map) {
           const a = map.project(vertices[i] as [number, number]);
 
           const b = map.project(vertices[j] as [number, number]);
@@ -498,33 +465,19 @@ export function VertexHandles({
           }
         }
 
-        features.push({
-          type: 'Feature',
-          geometry: {
-            type: 'Point',
-            coordinates: draggedMid
-              ? lonLat(drag.at)
-              : midpoint(vertices[i]!, vertices[j]!),
-          },
-          properties: {
-            id: handleId('m', index, part.part, i),
-            kind: 'm',
-            color,
-            selected: false,
-          },
-        });
+        add('m', i, midpoint(vertices[i]!, vertices[j]!));
       }
     }
 
     return { type: 'FeatureCollection', features };
-  }, [parts, drag, map, viewKey, pointerMode, near]);
+  }, [parts, drag, map, viewKey, pointerMode, near, showAll]);
 
   // The segments a drag moves, dotted, and the drawn part's next segment.
   const lines = useMemo((): FeatureCollection<LineString> => {
     const features: Feature<LineString>[] = [];
 
     for (const part of parts) {
-      const { index, vertices, ring } = part;
+      const { vertices, ring } = part;
 
       const n = vertices.length;
 
@@ -534,18 +487,18 @@ export function VertexHandles({
         width: part.width,
       };
 
-      if (drag && drag.index === index && drag.part === part.part) {
-        const at = lonLat(drag.at);
+      if (drag && isOf(drag, part)) {
+        const { kind, vertex, at } = drag;
+
+        const next = vertices[(vertex + 1) % n]!;
 
         const coordinates =
-          drag.kind === 'm'
-            ? [vertices[drag.i]!, at, vertices[(drag.i + 1) % n]!]
+          kind === 'm'
+            ? [vertices[vertex]!, at, next]
             : [
-                ...(drag.i > 0 || ring ? [vertices.at(drag.i - 1)!] : []),
+                ...(vertex > 0 || ring ? [vertices.at(vertex - 1)!] : []),
                 at,
-                ...(drag.i < n - 1 || ring
-                  ? [vertices[(drag.i + 1) % n]!]
-                  : []),
+                ...(vertex < n - 1 || ring ? [next] : []),
               ];
 
         features.push({
@@ -564,7 +517,7 @@ export function VertexHandles({
             type: 'LineString',
             coordinates: [
               last,
-              lonLat(cursor),
+              cursor,
               ...(ring && n > 1 ? [vertices[0]!] : []),
             ],
           },
@@ -580,23 +533,9 @@ export function VertexHandles({
     return { type: 'FeatureCollection', features };
   }, [parts, drag, cursor]);
 
-  const address = (index: number, part: number, vertex: number) => ({
-    index,
-    part,
-    vertex,
-  });
-
-  const insertAt = (
-    index: number,
-    part: number,
-    after: number,
-    at: Position,
-  ) => {
+  const insertAfter = ({ index, part, vertex }: Handle, position: Position) => {
     dispatch(
-      dataViewerInsertVertex({
-        ...address(index, part, after + 1),
-        position: at,
-      }),
+      dataViewerInsertVertex({ index, part, vertex: vertex + 1, position }),
     );
 
     dispatch(drawingMeasure({}));
@@ -612,47 +551,37 @@ export function VertexHandles({
     onMove: (id, at) => {
       const handle = parseId(id);
 
-      setDrag({ ...handle, at });
+      const position = lonLat(at);
 
-      if (handle.kind === 'v') {
-        setVertexDragPreview({
-          ...address(handle.index, handle.part, handle.i),
-          position: lonLat(at),
-        });
+      setDrag({ ...handle, at: position });
+
+      const { kind, ...address } = handle;
+
+      if (kind === 'v') {
+        setVertexDragPreview({ ...address, position });
       }
     },
-    onDrop: (id, at) => {
+    onEnd: () => {
       setNear(null);
-
-      const { kind, index, part, i } = parseId(id);
 
       setUrlUpdatingEnabled(true);
 
       setVertexDragPreview(undefined);
 
       setDrag(null);
+    },
+    onDrop: (id, at) => {
+      const handle = parseId(id);
+
+      const { kind, ...address } = handle;
 
       if (kind === 'v') {
-        dispatch(
-          dataViewerMoveVertex({
-            ...address(index, part, i),
-            position: lonLat(at),
-          }),
-        );
+        dispatch(dataViewerMoveVertex({ ...address, position: lonLat(at) }));
 
         dispatch(drawingMeasure({}));
       } else {
-        insertAt(index, part, i, lonLat(at));
+        insertAfter(handle, lonLat(at));
       }
-    },
-    onCancel: () => {
-      setNear(null);
-
-      setUrlUpdatingEnabled(true);
-
-      setVertexDragPreview(undefined);
-
-      setDrag(null);
     },
   });
 
@@ -662,29 +591,25 @@ export function VertexHandles({
     hoverable: !pointerOwned,
     clickable: !pointerOwned,
     onClick: (id) => {
-      const { kind, index, part, i } = parseId(id);
+      const handle = parseId(id);
+
+      const { kind, index, part, vertex } = handle;
 
       if (kind === 'v') {
-        dispatch(selectFeature({ type: 'vertex', id: index, part, vertex: i }));
+        dispatch(selectFeature({ type: 'vertex', id: index, part, vertex }));
       } else if (!pointerMode) {
         // Under the pointer anywhere along the line, a click would insert on
         // every click; there only a drag does, as on the route line.
-        const vertices = parts.find(
-          (p) => p.index === index && p.part === part,
-        )?.vertices;
+        const vertices = parts.find((p) => isOf(handle, p))?.vertices;
 
-        // The pointer's point on the segment, or its midpoint.
-        const at =
-          near?.kind === 'm' &&
-          near.index === index &&
-          near.part === part &&
-          near.i === i
-            ? near.at
-            : vertices &&
-              midpoint(vertices[i]!, vertices[(i + 1) % vertices.length]!);
-
-        if (at) {
-          insertAt(index, part, i, at);
+        if (vertices) {
+          insertAfter(
+            handle,
+            midpoint(
+              vertices[vertex]!,
+              vertices[(vertex + 1) % vertices.length]!,
+            ),
+          );
         }
       }
     },
@@ -701,42 +626,43 @@ export function VertexHandles({
 
   const vPart = shownVertex?.part;
 
-  const vI = shownVertex?.i;
+  const vVertex = shownVertex?.vertex;
 
   // Once per vertex, not per drag move: on a long track it reads every channel.
   const values = useMemo(
     () =>
-      vIndex === undefined || vPart === undefined || vI === undefined
+      vIndex === undefined || vPart === undefined || vVertex === undefined
         ? []
-        : shownVertexValues(features?.[vIndex], vPart, vI),
-    [features, vIndex, vPart, vI],
+        : shownVertexValues(features?.[vIndex], vPart, vVertex),
+    [features, vIndex, vPart, vVertex],
   );
 
   const tooltip = ((): { at: Position; content: ReactNode } | null => {
-    if (shown?.kind === 'v') {
-      const part = parts.find(
-        (p) => p.index === shown.index && p.part === shown.part,
-      );
+    if (shownVertex) {
+      const { vertex } = shownVertex;
 
-      const positions = part && positionsOf(part);
+      const part = parts.find((p) => isOf(shownVertex, p));
+
+      const at = part && positionsOf(part)[vertex];
 
       // Gone, as the hovered vertex may be after a delete.
-      if (part && positions && shown.i < positions.length) {
-        const m =
-          shown.i > 0 && !part.ring
-            ? measure(positions.slice(0, shown.i + 1)).at(-1)!
-            : undefined;
+      if (at) {
+        const from = part.ring ? undefined : part.vertices[vertex - 1];
 
-        if (m || values.length) {
+        if (from || values.length) {
           return {
-            at: positions[shown.i]!,
+            at,
             content: (
               <>
-                {m && (
+                {from && (
                   <Measurement
-                    sum={shown.i > 1 ? m.cumDist : undefined}
-                    segment={m.segDist}
-                    azimuth={m.azimuth}
+                    before={
+                      vertex > 1
+                        ? distancesOf(part.vertices)[vertex - 1]
+                        : undefined
+                    }
+                    from={from}
+                    to={at}
                     language={language}
                   />
                 )}
@@ -755,28 +681,29 @@ export function VertexHandles({
 
     const last = drawn?.vertices.at(-1);
 
-    if (drawn && !drawn.ring && last && cursor && !drag) {
-      const to = lonLat(cursor);
-
-      const segment = distance(last, to, { units: 'meters' });
-
-      if (segment > 0) {
-        return {
-          at: midpoint(last, to),
-          content: (
-            <Measurement
-              sum={
-                drawn.vertices.length > 1
-                  ? measure(drawn.vertices).at(-1)!.cumDist + segment
-                  : undefined
-              }
-              segment={segment}
-              azimuth={bearingToAzimuth(bearing(last, to))}
-              language={language}
-            />
-          ),
-        };
-      }
+    if (
+      drawn &&
+      !drawn.ring &&
+      last &&
+      cursor &&
+      !drag &&
+      distance(last, cursor) > 0
+    ) {
+      return {
+        at: midpoint(last, cursor),
+        content: (
+          <Measurement
+            before={
+              drawn.vertices.length > 1
+                ? distancesOf(drawn.vertices).at(-1)
+                : undefined
+            }
+            from={last}
+            to={cursor}
+            language={language}
+          />
+        ),
+      };
     }
 
     return null;
@@ -847,15 +774,10 @@ export function VertexHandles({
             'circle-radius': VERTEX_RADIUS,
             'circle-pitch-scale': 'viewport',
             'circle-color': ['get', 'color'],
-            'circle-opacity': ['case', ['==', ['get', 'kind'], 'm'], 0.33, 1],
+            'circle-opacity': handleOpacity,
             'circle-stroke-color': 'rgba(255, 255, 255, 0.75)',
             'circle-stroke-width': 1,
-            'circle-stroke-opacity': [
-              'case',
-              ['==', ['get', 'kind'], 'm'],
-              0.33,
-              1,
-            ],
+            'circle-stroke-opacity': handleOpacity,
           }}
         />
 
@@ -880,27 +802,31 @@ export function VertexHandles({
   );
 }
 
+/** The segment's length and azimuth, and the line's up to its end. */
 function Measurement({
-  sum,
-  segment,
-  azimuth,
+  before,
+  from,
+  to,
   language,
 }: {
-  sum: number | undefined;
-  segment: number;
-  azimuth: number;
+  /** The line's length up to `from`; unset where the segment is its first. */
+  before: number | undefined;
+  from: Position;
+  to: Position;
   language: string;
 }): ReactElement {
+  const segment = distance(from, to, { units: 'meters' });
+
   return (
     <div>
-      {sum !== undefined && (
+      {before !== undefined && (
         <>
-          ↦ {formatDistance(sum, language)}
+          ↦ {formatDistance(before + segment, language)}
           <br />
         </>
       )}
       ↔ {formatDistance(segment, language)} · ∡{' '}
-      {formatAzimuth(azimuth, language)}
+      {formatAzimuth(bearing(from, to), language)}
     </div>
   );
 }

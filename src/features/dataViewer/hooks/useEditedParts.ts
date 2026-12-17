@@ -1,13 +1,9 @@
-import type {
-  LineCap,
-  LineJoin,
-} from '@features/drawing/model/actions/drawingLineActions.js';
-import { splitColorAlpha } from '@shared/colorAlpha.js';
+import { selectedFeatureIndexSelector } from '@app/store/selectors.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
-import { lineStyleFromProperties } from '@shared/styleFromProperties.js';
 import type { Position } from 'geojson';
 import { useMemo } from 'react';
 import { isPoint } from '../featureEditing.js';
+import { shapeStyle } from '../model/renderEntries.js';
 import { isTrackLine } from '../trackSelection.js';
 import { editableParts } from '../vertexEditing.js';
 
@@ -22,9 +18,6 @@ export type EditedPart = {
   color: string;
   opacity: number;
   width: number;
-  dashArray: number[] | undefined;
-  lineCap: LineCap;
-  lineJoin: LineJoin;
   selectedVertex: number | undefined;
   /** Whether map clicks append to this part. */
   drawing: boolean;
@@ -57,10 +50,7 @@ export function useEditedParts(): EditedPart[] {
     (state) => state.trackViewer.joinWith !== null,
   );
 
-  const selectedIndex =
-    selection?.type === 'feature' || selection?.type === 'vertex'
-      ? selection.id
-      : undefined;
+  const selectedIndex = useAppSelector(selectedFeatureIndexSelector);
 
   return useMemo(() => {
     const out: EditedPart[] = [];
@@ -92,9 +82,11 @@ export function useEditedParts(): EditedPart[] {
         feature.geometry.type === 'Polygon' ||
         feature.geometry.type === 'MultiPolygon';
 
-      const style = lineStyleFromProperties(feature.properties, ring);
-
-      const stroke = splitColorAlpha(style.color ?? defaultStyle.color);
+      const { strokeColor, strokeOpacity, width } = shapeStyle(
+        feature.properties,
+        ring,
+        defaultStyle,
+      );
 
       for (const [part, vertices] of parts.entries()) {
         out.push({
@@ -102,12 +94,9 @@ export function useEditedParts(): EditedPart[] {
           part,
           vertices,
           ring,
-          color: stroke.color,
-          opacity: stroke.opacity,
-          width: style.width ?? defaultStyle.width,
-          dashArray: style.dashArray ?? defaultStyle.dashArray,
-          lineCap: style.lineCap ?? 'round',
-          lineJoin: style.lineJoin ?? 'round',
+          color: strokeColor,
+          opacity: strokeOpacity,
+          width,
           selectedVertex:
             selection?.type === 'vertex' &&
             selection.id === index &&

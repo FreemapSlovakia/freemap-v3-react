@@ -139,10 +139,6 @@ export function FeatureMover({
     onDrop: (_, at) => {
       const done = transformTo(at);
 
-      setTransform(null);
-
-      start.current = null;
-
       if (!done) {
         return;
       }
@@ -153,11 +149,7 @@ export function FeatureMover({
 
       trackMatomo(['trackEvent', 'DataViewer', op, feature.geometry.type]);
     },
-    onCancel: () => {
-      setTransform(null);
-
-      start.current = null;
-    },
+    onEnd: () => setTransform(null),
   });
 
   // The cursor says what a drag of it does.

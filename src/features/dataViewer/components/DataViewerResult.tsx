@@ -1,5 +1,8 @@
 import { selectFeature } from '@app/store/actions.js';
-import { selectingModeSelector } from '@app/store/selectors.js';
+import {
+  selectedFeatureIndexSelector,
+  selectingModeSelector,
+} from '@app/store/selectors.js';
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
 import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
 import { useFeatureDrag } from '@features/map/maplibre/overlays/featureDrag.js';
@@ -48,7 +51,7 @@ import type { LatLon } from '@shared/types/common.js';
 import { Layer, Source } from '@vis.gl/react-maplibre';
 import type { FeatureCollection, LineString, Position } from 'geojson';
 import type { ExpressionSpecification } from 'maplibre-gl';
-import { type ReactElement, useMemo, useRef, useState } from 'react';
+import { type ReactElement, useMemo, useState } from 'react';
 import { FaFlag, FaPlay, FaStop } from 'react-icons/fa';
 import { RiScissorsFill } from 'react-icons/ri';
 import { useDispatch } from 'react-redux';
@@ -199,10 +202,7 @@ export default function DataViewerResult({
 
   const selection = useAppSelector((state) => state.main.selection);
 
-  const selectedIndex =
-    selection?.type === 'feature' || selection?.type === 'vertex'
-      ? selection.id
-      : undefined;
+  const selectedIndex = useAppSelector(selectedFeatureIndexSelector);
 
   const transforming = useAppSelector(
     (state) => state.trackViewer.transforming,
@@ -253,9 +253,8 @@ export default function DataViewerResult({
     featureIndex: number;
     icon: string;
     shape: string;
+    at: LatLon;
   } | null>(null);
-
-  const [dragAt, setDragAt] = useState<LatLon | null>(null);
 
   const draggedIndex = dragged?.featureIndex;
 
@@ -281,8 +280,8 @@ export default function DataViewerResult({
   const timeFormat = useDateTimeFormat({ hour: 'numeric', minute: '2-digit' });
 
   const data = useMemo((): PointCollection => {
-    // As `WaypointMarker`: its own style, the track viewer's default for the
-    // rest; an imported one with no icon wears the flag.
+    // Its own style, the track viewer's default for the rest; an imported one
+    // with no icon wears the flag.
     const waypointLook = ({
       properties,
       featureIndex,
@@ -322,10 +321,8 @@ export default function DataViewerResult({
       waypointLook,
     });
 
-    const validTime = (time: Date | undefined) =>
-      time && !Number.isNaN(new Date(time).getTime())
-        ? timeFormat.format(new Date(time))
-        : undefined;
+    const formatTime = (time: Date | undefined) =>
+      time && timeFormat.format(time);
 
     const endpoint = (
       p: (typeof startPoints)[number],
@@ -359,14 +356,14 @@ export default function DataViewerResult({
       features: [
         ...collection.features,
         ...startPoints.flatMap((p) =>
-          endpoint(p, START_COLOR, START_ICON, validTime(p.startTime)),
+          endpoint(p, START_COLOR, START_ICON, formatTime(p.startTime)),
         ),
         ...finishPoints.flatMap((p) =>
           endpoint(
             p,
             FINISH_COLOR,
             FINISH_ICON,
-            [validTime(p.finishTime), formatDistance(p.length, language)]
+            [formatTime(p.finishTime), formatDistance(p.length, language)]
               .filter(Boolean)
               .join(', '),
           ),
@@ -416,17 +413,13 @@ export default function DataViewerResult({
           featureIndex: parseFeatureId(id).featureIndex,
           icon: marker.icon,
           shape: marker.shape,
+          at: from,
         });
-
-        setDragAt(from);
       }
     },
-    onMove: (_id, at) => setDragAt(at),
+    onMove: (_id, at) => setDragged((dragged) => dragged && { ...dragged, at }),
+    onEnd: () => setDragged(null),
     onDrop: (id, at) => {
-      setDragged(null);
-
-      setDragAt(null);
-
       const { lat, lon } = wrapLon(at);
 
       dispatch(
@@ -440,16 +433,11 @@ export default function DataViewerResult({
 
       dispatch(drawingMeasure({ elevation: true }));
     },
-    onCancel: () => {
-      setDragged(null);
-
-      setDragAt(null);
-    },
   });
 
   const dragData = useMemo(
     (): FeatureCollection | null =>
-      dragged && dragAt
+      dragged
         ? {
             type: 'FeatureCollection',
             features: [
@@ -457,14 +445,14 @@ export default function DataViewerResult({
                 type: 'Feature',
                 geometry: {
                   type: 'Point',
-                  coordinates: [dragAt.lon, dragAt.lat],
+                  coordinates: [dragged.at.lon, dragged.at.lat],
                 },
                 properties: { icon: dragged.icon, shape: dragged.shape },
               },
             ],
           }
         : null,
-    [dragged, dragAt],
+    [dragged],
   );
 
   const split = useTrackSplit(selectedIndex);
@@ -493,8 +481,6 @@ export default function DataViewerResult({
     dispatch(drawingMeasure({}));
   };
 
-  const pointedRef = useRef<number | null>(null);
-
   const handlePointerMove = (id: string | null, at: LatLng) => {
     if (!split.armed && !join.armed) {
       return;
@@ -503,20 +489,9 @@ export default function DataViewerResult({
     const featureIndex =
       id === null || id.endsWith(PIN) ? null : parseFeatureId(id).featureIndex;
 
-    // The hooks hear the pointer leave a feature.
-    if (featureIndex !== pointedRef.current) {
-      pointedRef.current = featureIndex;
+    split.handleMove(featureIndex, at);
 
-      split.handleOut();
-
-      join.handleOut();
-    }
-
-    if (featureIndex !== null) {
-      split.handleMove(featureIndex, at);
-
-      join.handleMove(featureIndex);
-    }
+    join.handleMove(featureIndex);
   };
 
   const haloWidth =
@@ -535,18 +510,15 @@ export default function DataViewerResult({
       properties: { color, width },
     });
 
-    const toPositions = (part: { lat: number; lng: number }[]) =>
-      part.map(({ lat, lng }) => [lng, lat]);
-
     return {
       type: 'FeatureCollection',
       features: split.preview
         ? [
             ...split.preview.head.map((part) =>
-              halo(toPositions(part), SELECTION_COLOR, haloWidth),
+              halo(part, SELECTION_COLOR, haloWidth),
             ),
             ...split.preview.tail.map((part) =>
-              halo(toPositions(part), SECOND_SELECTION_COLOR, haloWidth),
+              halo(part, SECOND_SELECTION_COLOR, haloWidth),
             ),
           ]
         : lines
