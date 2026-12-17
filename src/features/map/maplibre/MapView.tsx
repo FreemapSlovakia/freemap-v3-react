@@ -424,6 +424,12 @@ export default function MapView(): ReactElement {
 
   const language = useAppSelector((state) => state.l10n.language);
 
+  const labelLanguages = useAppSelector((state) => state.map.labelLanguages);
+
+  const labelLatin = useAppSelector((state) => state.map.labelLatin);
+
+  const labelLocal = useAppSelector((state) => state.map.labelLocal);
+
   // Tile pixels are copied, not blended, only while they meet device pixels
   // one to one.
   const [northUp, setNorthUp] = useState(true);
@@ -453,7 +459,11 @@ export default function MapView(): ReactElement {
         // Tilted, no pixel meets one of the screen's.
         resampling:
           pixelExact && northUp && !tilted && !globe ? 'nearest' : 'linear',
-        language,
+        labels: {
+          languages: labelLanguages ?? [language],
+          latin: labelLatin,
+          local: labelLocal,
+        },
         terrain: {
           tiles: TERRAIN_TILES,
           model: terrain3dModel,
@@ -472,6 +482,9 @@ export default function MapView(): ReactElement {
       pixelExact,
       northUp,
       language,
+      labelLanguages,
+      labelLatin,
+      labelLocal,
       tilted,
       terrain3dModel,
       terrain3dExaggeration,

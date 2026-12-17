@@ -443,7 +443,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'zainstalowane mapy, dostępne mapy, biblioteka map, katalog, zainstaluj, odinstaluj, dodaj mapy, więcej map, konfiguracja warstw, warstwy, zarządzanie mapami, pasek narzędzi, menu, przezroczystość, skrót, własne mapy, własna mapa, wms, tms, dodaj źródło mapy',
         'modal-offline-maps': 'pobrane mapy, pamięć',
         'modal-browse-cache': 'pamięć podręczna, kafelki, cache',
-        'modal-map-preferences': 'ustawienia, opcje, przezroczystość nakładek',
+        'modal-map-preferences':
+          'ustawienia, opcje, przezroczystość nakładek, język nazw, obce nazwy, transliteracja',
         'modal-elevation-settings': 'profil wysokościowy, wysokość, wykres',
         'clear-map-features': 'usuń wszystko, wyczyść, zresetuj mapę',
         'weather-forecast':
@@ -681,6 +682,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     prefSections: {
       zoom: 'Powiększenie',
       display: 'Wyświetlanie',
+      labels: 'Etykiety map wektorowych',
       location: 'Lokalizacja',
     },
     zoomSnapHelp:
@@ -700,6 +702,29 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     backgroundHelp:
       'Widoczne wszędzie, gdzie żadna warstwa nie rysuje: bez mapy bazowej, obok mapy bazowej pokrywającej tylko część świata lub przezroczystej oraz tam, gdzie kafelki jeszcze się wczytują.',
     backgroundCheckerboard: 'Szachownica',
+    labels: {
+      language: 'Język',
+      languageHelp:
+        'Nazwy będą wyświetlane w wybranym języku, jeśli są w nim zdefiniowane w OpenStreetMap.',
+      app: 'Język aplikacji',
+      local: 'Nazwy lokalne',
+      latin: 'Alfabet łaciński zamiast innego pisma',
+      latinHelp: (
+        <>
+          Pokazywać nazwy w alfabecie łacińskim, jeśli są zdefiniowane w
+          OpenStreetMap, brakuje nazwy w wybranym języku, a nazwa lokalna jest w
+          piśmie, którego wybrany język nie używa. Na przykład: <i>Agrinio</i>{' '}
+          zamiast <i>Αγρίνιο</i>
+        </>
+      ),
+      both: 'Także nazwy lokalne',
+      bothHelp: (
+        <>
+          Pokazywać także nazwę lokalną, jeśli jest inna. Na przykład:{' '}
+          <i>Wiedeń, Wien</i>
+        </>
+      ),
+    },
     layer: {
       layer: 'Warstwa',
       base: 'Podstawowa',

@@ -461,7 +461,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'modal-offline-maps': 'mappe scaricate, archiviazione',
         'modal-browse-cache': 'cache, tasselli in cache, archiviazione',
         'modal-map-preferences':
-          'impostazioni, opzioni, opacità delle sovrapposizioni',
+          'impostazioni, opzioni, opacità delle sovrapposizioni, lingua dei nomi, toponimi, traslitterazione',
         'modal-elevation-settings': 'profilo altimetrico, quota, grafico',
         'clear-map-features': 'rimuovi tutto, cancella, azzera mappa',
         'weather-forecast':
@@ -700,6 +700,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     prefSections: {
       zoom: 'Zoom',
       display: 'Visualizzazione',
+      labels: 'Etichette delle mappe vettoriali',
       location: 'Posizione',
     },
     zoomSnapHelp:
@@ -719,6 +720,29 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     backgroundHelp:
       'Si vede ovunque nessun livello disegni: senza mappa di base, accanto a una mappa di base che copre solo parte del mondo o è trasparente, e dove le tessere stanno ancora caricando.',
     backgroundCheckerboard: 'Scacchiera',
+    labels: {
+      language: 'Lingua',
+      languageHelp:
+        'I nomi saranno mostrati nella lingua scelta se sono definiti in questa lingua in OpenStreetMap.',
+      app: 'Lingua dell’applicazione',
+      local: 'Nomi locali',
+      latin: 'Alfabeto latino al posto di altre scritture',
+      latinHelp: (
+        <>
+          Mostrare i nomi in alfabeto latino se sono definiti in OpenStreetMap,
+          manca il nome nella lingua scelta e il nome locale è in una scrittura
+          che la lingua scelta non usa. Per esempio: <i>Agrinio</i> al posto di{' '}
+          <i>Αγρίνιο</i>
+        </>
+      ),
+      both: 'Anche i nomi locali',
+      bothHelp: (
+        <>
+          Mostrare anche il nome locale se è diverso. Per esempio:{' '}
+          <i>Vienna, Wien</i>
+        </>
+      ),
+    },
     layer: {
       layer: 'Livello',
       base: 'Base',

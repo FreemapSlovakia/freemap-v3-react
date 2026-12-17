@@ -458,7 +458,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'telepített térképek, elérhető térképek, térképtár, katalógus, telepítés, eltávolítás, térképek hozzáadása, további térképek, rétegek beállítása, rétegek, térképek kezelése, eszköztár, menü, átlátszóság, gyorsbillentyű, egyéni térképek, saját térkép, wms, tms, térképforrás hozzáadása',
         'modal-offline-maps': 'letöltött térképek, tárhely',
         'modal-browse-cache': 'gyorsítótár, csempék, tárhely',
-        'modal-map-preferences': 'beállítások, opciók, fedvény átlátszósága',
+        'modal-map-preferences':
+          'beállítások, opciók, fedvény átlátszósága, nevek nyelve, idegen nevek, átírás',
         'modal-elevation-settings':
           'magassági profil, tengerszint feletti magasság, diagram',
         'clear-map-features': 'összes törlése, törlés, térkép visszaállítása',
@@ -699,6 +700,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     prefSections: {
       zoom: 'Nagyítás',
       display: 'Megjelenítés',
+      labels: 'Vektoros térképek feliratai',
       location: 'Helyzet',
     },
     zoomSnapHelp:
@@ -718,6 +720,28 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     backgroundHelp:
       'Ott látszik, ahol egyik réteg sem rajzol: alaptérkép nélkül, olyan alaptérkép mellett, amely csak a világ egy részét fedi le vagy átlátszó, és ahol a csempék még töltődnek.',
     backgroundCheckerboard: 'Sakktáblaminta',
+    labels: {
+      language: 'Nyelv',
+      languageHelp:
+        'A nevek a választott nyelven jelennek meg, ha ezen a nyelven szerepelnek az OpenStreetMapben.',
+      app: 'Az alkalmazás nyelve',
+      local: 'Helyi nevek',
+      latin: 'Latin betűk más írás helyett',
+      latinHelp: (
+        <>
+          Latin betűs nevek megjelenítése, ha szerepelnek az OpenStreetMapben, a
+          választott nyelven nincs név, és a helyi név olyan írással van,
+          amelyet a választott nyelv nem használ. Például: <i>Αγρίνιο</i>{' '}
+          helyett <i>Agrinio</i>
+        </>
+      ),
+      both: 'Helyi nevek is',
+      bothHelp: (
+        <>
+          A helyi név megjelenítése is, ha eltér. Például: <i>Bécs, Wien</i>
+        </>
+      ),
+    },
     layer: {
       layer: 'Réteg',
       base: 'Alap',

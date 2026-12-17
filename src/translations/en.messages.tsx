@@ -501,7 +501,8 @@ const messages: Messages = {
           'installed maps, available maps, map library, catalog, catalogue, install, uninstall, add maps, more maps, layers configuration, layers, manage maps, toolbar, menu, opacity, shortcut, custom maps, own map, wms, tms, add map source',
         'modal-offline-maps': 'downloaded maps, storage',
         'modal-browse-cache': 'cached tiles, storage',
-        'modal-map-preferences': 'settings, options, overlay opacity',
+        'modal-map-preferences':
+          'settings, options, overlay opacity, label language, names in another language, transliteration',
         'modal-elevation-settings': 'altitude, profile, chart settings',
         'clear-map-features': 'remove all, erase, reset map',
         'weather-forecast':
@@ -680,6 +681,7 @@ const messages: Messages = {
     prefSections: {
       zoom: 'Zoom',
       display: 'Display',
+      labels: 'Vector map labels',
       location: 'Location',
     },
     zoomSnapHelp:
@@ -713,6 +715,29 @@ const messages: Messages = {
     backgroundHelp:
       'Shows wherever no layer draws: with no base map on, beside a base map that covers only part of the world or is transparent, and where tiles are still loading.',
     backgroundCheckerboard: 'Checkerboard',
+    labels: {
+      language: 'Language',
+      languageHelp:
+        'Names will be shown in the chosen language if they are defined in it in OpenStreetMap.',
+      app: 'Language of the app',
+      local: 'Local names',
+      latin: 'Latin script instead of other scripts',
+      latinHelp: (
+        <>
+          Show names in Latin script if they are defined in OpenStreetMap, the
+          name in the chosen language is missing and the local name is in a
+          script the chosen language does not use. For example: <i>Agrinio</i>{' '}
+          instead of <i>Αγρίνιο</i>
+        </>
+      ),
+      both: 'Local names too',
+      bothHelp: (
+        <>
+          Show the local name too if it differs. For example:{' '}
+          <i>Vienna, Wien</i>
+        </>
+      ),
+    },
     lookupStyle: 'Lookup style',
     resetApp: 'Reset application',
     resetAppConfirm:

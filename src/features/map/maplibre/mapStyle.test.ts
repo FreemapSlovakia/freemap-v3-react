@@ -1,5 +1,8 @@
 import { createExpression } from '@maplibre/maplibre-gl-style-spec';
-import { localizedTextField } from '@shared/localizedLabels.js';
+import {
+  type LabelNames,
+  localizedTextField,
+} from '@shared/localizedLabels.js';
 import type { StyleSpecification } from 'maplibre-gl';
 import { describe, expect, it } from 'vitest';
 import type {
@@ -17,11 +20,13 @@ const slotIds = new Set(slotLayers.map((layer) => layer.id));
 const mapLayerIds = (style: StyleSpecification) =>
   style.layers.map((l) => l.id).filter((id) => !slotIds.has(id));
 
+const SK: LabelNames = { languages: ['sk'], latin: true, local: false };
+
 const options = {
   offset: 0,
   brightness: [0, 1] as [number, number],
   resampling: 'linear' as const,
-  language: null,
+  labels: null,
 };
 
 const raster = (id: string): RasterLayerSpec => ({
@@ -360,11 +365,11 @@ describe('buildMapStyle', () => {
   it('labels names in the language, refs left alone', () => {
     const out = buildMapStyle([vector('VO', 'https://v/style.json')], styles, {
       ...options,
-      language: 'sk',
+      labels: SK,
     });
 
     expect(out.layers.find((l) => l.id === 'VO/names')).toMatchObject({
-      layout: { 'text-field': localizedTextField('{name}', 'sk') },
+      layout: { 'text-field': localizedTextField('{name}', SK) },
     });
 
     expect(out.layers.find((l) => l.id === 'VO/refs')).toMatchObject({
@@ -481,9 +486,10 @@ function label(
   textField: unknown,
   properties: Record<string, unknown>,
   zoom = 14,
+  names: LabelNames = SK,
 ): string {
   const expression = createExpression(
-    localizedTextField(textField, 'sk'),
+    localizedTextField(textField, names),
     'formatted',
   );
 
@@ -591,6 +597,41 @@ describe('localizedTextField', () => {
     expect(label('{name_en}', { name_en: 'Vienna' })).toBe('Vienna');
   });
 
+  it('keeps a script the chosen language uses, or every one', () => {
+    const uk: LabelNames = { ...SK, languages: ['uk'] };
+
+    const varna = { name: 'Варна', 'name:latin': 'Varna' };
+
+    expect(label('{name}', varna, 14, uk)).toBe('Варна');
+    expect(label('{name}', agrinio, 14, uk)).toBe('Agrinio');
+    expect(label('{name}', agrinio, 14, { ...SK, latin: false })).toBe(
+      'Αγρίνιο',
+    );
+  });
+
+  it('reads the local names when no language is asked for', () => {
+    const local: LabelNames = { languages: [], latin: true, local: true };
+
+    expect(label('{name:en}', patras, 14, local)).toBe('Πάτρα');
+  });
+
+  it('adds the local name where it differs', () => {
+    const both: LabelNames = { ...SK, local: true };
+
+    expect(label('{name}', patras, 14, both)).toBe('Patra\nΠάτρα');
+    expect(label('{name}', { name: 'Győr' }, 14, both)).toBe('Győr');
+    expect(label('{name_en}', { name_en: 'Vienna' }, 14, both)).toBe('Vienna');
+
+    expect(
+      label(
+        '{name:latin}\n{name:nonlatin} {ele}m',
+        { ...patras, ele: 5 },
+        14,
+        both,
+      ),
+    ).toBe('Patra\nΠάτρα 5m');
+  });
+
   it('localizes a legacy zoom function', () => {
     const textField = {
       stops: [
@@ -614,11 +655,11 @@ describe('localizedTextField', () => {
   });
 
   it('keeps refs, house numbers and labels without a name', () => {
-    expect(localizedTextField(['get', 'ref'], 'sk')).toBeUndefined();
-    expect(localizedTextField('{housenumber}', 'sk')).toBeUndefined();
+    expect(localizedTextField(['get', 'ref'], SK)).toBeUndefined();
+    expect(localizedTextField('{housenumber}', SK)).toBeUndefined();
 
     expect(
-      localizedTextField(['concat', ['get', 'ele'], ' m'], 'sk'),
+      localizedTextField(['concat', ['get', 'ele'], ' m'], SK),
     ).toBeUndefined();
   });
 });

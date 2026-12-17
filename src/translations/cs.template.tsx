@@ -455,7 +455,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'nainstalované mapy, dostupné mapy, knihovna map, katalog, instalovat, odinstalovat, přidat mapy, další mapy, nastavení vrstev, vrstvy, správa map, panel nástrojů, nabídka, průhlednost, zkratka, vlastní mapy, vlastní mapa, wms, tms, přidat mapu',
         'modal-offline-maps': 'stažené mapy, úložiště',
         'modal-browse-cache': 'mezipaměť, dlaždice, úložiště',
-        'modal-map-preferences': 'nastavení, volby, průhlednost překrytí',
+        'modal-map-preferences':
+          'nastavení, volby, průhlednost překrytí, jazyk názvů, cizí názvy, přepis do latinky',
         'modal-elevation-settings': 'výškový profil, nadmořská výška, graf',
         'clear-map-features': 'vyčistit, smazat vše, vymazat mapu',
         'weather-forecast':
@@ -679,6 +680,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     prefSections: {
       zoom: 'Přiblížení',
       display: 'Zobrazení',
+      labels: 'Popisky vektorových map',
       location: 'Poloha',
     },
     zoomSnapHelp:
@@ -712,6 +714,29 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     backgroundHelp:
       'Zobrazí se všude, kde žádná vrstva nekreslí: bez podkladové mapy, vedle podkladové mapy, která pokrývá jen část světa nebo je průhledná, a tam, kde se dlaždice ještě načítají.',
     backgroundCheckerboard: 'Šachovnice',
+    labels: {
+      language: 'Jazyk',
+      languageHelp:
+        'Názvy se budou zobrazovat ve zvoleném jazyce, pokud jsou v něm definovány v OpenStreetMap.',
+      app: 'Jazyk aplikace',
+      local: 'Místní názvy',
+      latin: 'Latinka místo jiného písma',
+      latinHelp: (
+        <>
+          Zobrazovat názvy v latince, pokud jsou definovány v OpenStreetMap,
+          název ve zvoleném jazyce chybí a místní název je v písmu, které
+          zvolený jazyk nepoužívá. Například: <i>Agrinio</i> místo{' '}
+          <i>Αγρίνιο</i>
+        </>
+      ),
+      both: 'I místní názvy',
+      bothHelp: (
+        <>
+          Zobrazovat i místní název, pokud se liší. Například:{' '}
+          <i>Vídeň, Wien</i>
+        </>
+      ),
+    },
     layer: {
       layer: 'Vrstva',
       base: 'Základní',

@@ -534,7 +534,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'mapas descargados, almacenamiento, sin conexión, offline',
         'modal-browse-cache': 'caché, teselas en caché, almacenamiento',
         'modal-map-preferences':
-          'configuración, ajustes, opciones, opacidad de capas',
+          'configuración, ajustes, opciones, opacidad de capas, idioma de los nombres, topónimos, transliteración',
         'modal-elevation-settings':
           'altitud, elevación, perfil, configuración del gráfico',
         'clear-map-features':
@@ -727,6 +727,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     prefSections: {
       zoom: 'Zoom',
       display: 'Visualización',
+      labels: 'Etiquetas de los mapas vectoriales',
       location: 'Ubicación',
     },
     zoomSnapHelp:
@@ -746,6 +747,29 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     backgroundHelp:
       'Se muestra donde ninguna capa dibuja: sin mapa base, junto a un mapa base que solo cubre parte del mundo o es transparente, y donde las teselas aún se están cargando.',
     backgroundCheckerboard: 'Tablero de ajedrez',
+    labels: {
+      language: 'Idioma',
+      languageHelp:
+        'Los nombres se mostrarán en el idioma elegido si están definidos en ese idioma en OpenStreetMap.',
+      app: 'Idioma de la aplicación',
+      local: 'Nombres locales',
+      latin: 'Alfabeto latino en lugar de otras escrituras',
+      latinHelp: (
+        <>
+          Mostrar los nombres en alfabeto latino si están definidos en
+          OpenStreetMap, falta el nombre en el idioma elegido y el nombre local
+          está en una escritura que el idioma elegido no usa. Por ejemplo:{' '}
+          <i>Agrinio</i> en lugar de <i>Αγρίνιο</i>
+        </>
+      ),
+      both: 'También los nombres locales',
+      bothHelp: (
+        <>
+          Mostrar también el nombre local si es distinto. Por ejemplo:{' '}
+          <i>Viena, Wien</i>
+        </>
+      ),
+    },
     lookupStyle: 'Estilo del resultado',
     resetApp: 'Restablecer la aplicación',
     resetAppConfirm:

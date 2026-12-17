@@ -443,7 +443,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'cartes installées, cartes disponibles, bibliothèque de cartes, catalogue, installer, désinstaller, ajouter des cartes, plus de cartes, configuration des couches, couches, gérer les cartes, barre d’outils, menu, opacité, raccourci, cartes personnalisées, carte personnalisée, wms, tms, ajouter une source',
         'modal-offline-maps': 'cartes téléchargées, stockage',
         'modal-browse-cache': 'cache, tuiles en cache, stockage',
-        'modal-map-preferences': 'paramètres, options, opacité des calques',
+        'modal-map-preferences':
+          'paramètres, options, opacité des calques, langue des noms, toponymes, translittération',
         'modal-elevation-settings': 'profil altimétrique, altitude, graphique',
         'clear-map-features': 'tout effacer, supprimer, réinitialiser la carte',
         'weather-forecast':
@@ -710,6 +711,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     prefSections: {
       zoom: 'Zoom',
       display: 'Affichage',
+      labels: 'Étiquettes des cartes vectorielles',
       location: 'Position',
     },
     zoomSnapHelp:
@@ -729,6 +731,29 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     backgroundHelp:
       'Apparaît partout où aucune couche ne dessine : sans carte de base, à côté d’une carte de base qui ne couvre qu’une partie du monde ou est transparente, et là où des tuiles se chargent encore.',
     backgroundCheckerboard: 'Damier',
+    labels: {
+      language: 'Langue',
+      languageHelp:
+        'Les noms seront affichés dans la langue choisie s’ils sont définis dans cette langue dans OpenStreetMap.',
+      app: 'Langue de l’application',
+      local: 'Noms locaux',
+      latin: 'Alphabet latin à la place d’autres écritures',
+      latinHelp: (
+        <>
+          Afficher les noms en alphabet latin s’ils sont définis dans
+          OpenStreetMap, que le nom dans la langue choisie manque et que le nom
+          local est dans une écriture que la langue choisie n’utilise pas. Par
+          exemple : <i>Agrinio</i> à la place de <i>Αγρίνιο</i>
+        </>
+      ),
+      both: 'Noms locaux aussi',
+      bothHelp: (
+        <>
+          Afficher aussi le nom local s’il diffère. Par exemple :{' '}
+          <i>Vienne, Wien</i>
+        </>
+      ),
+    },
     lookupStyle: 'Style du résultat',
     resetApp: 'Réinitialiser l’application',
     resetAppConfirm:

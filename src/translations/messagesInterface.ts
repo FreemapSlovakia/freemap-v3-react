@@ -422,6 +422,7 @@ export type Messages = {
     prefSections: {
       zoom: string;
       display: string;
+      labels: string;
       location: string;
     };
     zoomSnapHelp: string;
@@ -447,6 +448,16 @@ export type Messages = {
     background: string;
     backgroundHelp: string;
     backgroundCheckerboard: string;
+    labels: {
+      language: string;
+      languageHelp: string;
+      app: string;
+      local: string;
+      latin: string;
+      latinHelp: JSX.Element;
+      both: string;
+      bothHelp: JSX.Element;
+    };
     lookupStyle: string;
     resetApp: string;
     resetAppConfirm: string;

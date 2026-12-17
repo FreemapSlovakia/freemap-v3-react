@@ -1,4 +1,15 @@
 import type { ExpressionSpecification } from 'maplibre-gl';
+import { labelLanguageCodes, scriptRanges } from './labelLanguages.js';
+
+/** Which names the labels read. */
+export type LabelNames = {
+  /** In the order they are tried; none for the local names. */
+  languages: string[];
+  /** A Latin name over a local one in a script none of `languages` uses. */
+  latin: boolean;
+  /** The local name too, where it differs. */
+  local: boolean;
+};
 
 // A name key: `name`, `name:latin`, `name_en`, …
 const NAME_KEY = /^name([:_].*)?$/;
@@ -22,45 +33,88 @@ const isOptions = (value: unknown) =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
- * The feature's name in the language, else its local name, else, where that is
- * not in the Latin script every UI language uses, a Latin one, else what the
- * style itself reads. `name:xx` is OpenMapTiles, `name_xx` Shortbread.
+ * The feature's name in the first of the languages that has one, else its local
+ * name or, over one in an unfamiliar script, a Latin one; else what the style
+ * itself reads. `name:xx` is OpenMapTiles, `name_xx` Shortbread.
  */
 function localizedName(
-  language: string,
+  { languages, latin, local }: LabelNames,
+  separator: string,
   original: unknown[],
 ): ExpressionSpecification {
+  const localName: ExpressionSpecification = ['get', 'name'];
+
+  if (!languages.length) {
+    return ['coalesce', localName, original as ExpressionSpecification];
+  }
+
   const initial: ExpressionSpecification = [
     'slice',
-    ['to-string', ['get', 'name']],
+    ['to-string', localName],
     0,
     1,
   ];
 
-  return [
+  const within = ([from, to]: [string, string]): ExpressionSpecification => [
+    'all',
+    ['>=', initial, from],
+    ['<', initial, to],
+  ];
+
+  const fallback: ExpressionSpecification = latin
+    ? [
+        'case',
+        // Past Latin, and neither Latin Extended Additional nor punctuation.
+        [
+          'all',
+          [
+            'any',
+            within(['\u0370', '\u1e00']),
+            within(['\u1f00', '\u2000']),
+            ['>=', initial, '\u2c00'],
+          ],
+          ['!', ['any', ...languages.flatMap(scriptRanges).map(within)]],
+        ],
+        [
+          'coalesce',
+          ['get', 'name:latin'],
+          ['get', 'name:en'],
+          ['get', 'name_en'],
+          localName,
+        ],
+        localName,
+      ]
+    : localName;
+
+  const name: ExpressionSpecification = [
     'coalesce',
-    ['get', `name:${language}`],
-    ['get', `name_${language}`],
-    [
-      'case',
-      // Past Latin, and neither Latin Extended Additional nor punctuation.
-      [
-        'any',
-        ['all', ['>=', initial, 'Ͱ'], ['<', initial, 'Ḁ']],
-        ['all', ['>=', initial, 'ἀ'], ['<', initial, ' ']],
-        ['>=', initial, 'Ⰰ'],
-      ],
-      [
-        'coalesce',
-        ['get', 'name:latin'],
-        ['get', 'name:en'],
-        ['get', 'name_en'],
-        ['get', 'name'],
-      ],
-      ['get', 'name'],
-    ],
+    ...languages
+      .flatMap(labelLanguageCodes)
+      .flatMap((code): ExpressionSpecification[] => [
+        ['get', `name:${code}`],
+        ['get', `name_${code}`],
+      ]),
+    fallback,
     original as ExpressionSpecification,
   ];
+
+  return local
+    ? [
+        'let',
+        'shown',
+        name,
+        [
+          'case',
+          [
+            'any',
+            ['!', ['has', 'name']],
+            ['==', ['to-string', ['var', 'shown']], ['to-string', localName]],
+          ],
+          ['var', 'shown'],
+          ['concat', ['var', 'shown'], separator, localName],
+        ],
+      ]
+    : name;
 }
 
 /** A token string (`{name} {ele}m`) as an expression. */
@@ -109,12 +163,14 @@ function isZoomFunction(
 }
 
 /**
- * A vector style's `text-field` with every name in it read in the given
- * language, the rest of the label as it was; `undefined` when it reads no name.
+ * A vector style's `text-field` with every name in it read as `names` says,
+ * the rest of the label as it was; `undefined` when it reads no name. The
+ * separator goes before a local name shown too.
  */
 export function localizedTextField(
   textField: unknown,
-  language: string,
+  names: LabelNames,
+  separator = '\n',
 ): ExpressionSpecification | undefined {
   let found = false;
 
@@ -126,7 +182,7 @@ export function localizedTextField(
     if (isNameOnly(value)) {
       found = true;
 
-      return localizedName(language, value);
+      return localizedName(names, separator, value);
     }
 
     if (value[0] === 'concat' || value[0] === 'format') {

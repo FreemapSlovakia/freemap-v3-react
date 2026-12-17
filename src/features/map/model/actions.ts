@@ -249,6 +249,9 @@ export const mapSetLocalPrefs = createAction<{
   terrain3dModel?: 'none' | 'dtm' | 'dsm-dtm';
   terrain3dExaggeration?: number;
   globe?: boolean;
+  labelLanguages?: string[] | null;
+  labelLatin?: boolean;
+  labelLocal?: boolean;
 }>('MAP_SET_LOCAL_PREFS');
 
 export const mapSetBounds =

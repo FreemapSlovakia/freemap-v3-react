@@ -455,7 +455,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'modal-offline-maps': 'prenesene karte, shramba',
         'modal-browse-cache': 'predpomnilnik, ploščice, shramba',
         'modal-map-preferences':
-          'nastavitve, možnosti, prosojnost prekrivnih slojev',
+          'nastavitve, možnosti, prosojnost prekrivnih slojev, jezik imen, tuja imena, prečrkovanje',
         'modal-elevation-settings': 'višinski profil, nadmorska višina, graf',
         'clear-map-features': 'odstrani vse, izbriši, ponastavi karto',
         'weather-forecast':
@@ -702,6 +702,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     prefSections: {
       zoom: 'Povečava',
       display: 'Prikaz',
+      labels: 'Napisi vektorskih zemljevidov',
       location: 'Lokacija',
     },
     zoomSnapHelp:
@@ -721,6 +722,28 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     backgroundHelp:
       'Vidi se povsod, kjer noben sloj ne riše: brez osnovnega zemljevida, ob osnovnem zemljevidu, ki pokriva le del sveta ali je prosojen, in kjer se ploščice še nalagajo.',
     backgroundCheckerboard: 'Šahovnica',
+    labels: {
+      language: 'Jezik',
+      languageHelp:
+        'Imena bodo prikazana v izbranem jeziku, če so v njem določena v OpenStreetMap.',
+      app: 'Jezik aplikacije',
+      local: 'Krajevna imena',
+      latin: 'Latinica namesto druge pisave',
+      latinHelp: (
+        <>
+          Prikaži imena v latinici, če so določena v OpenStreetMap, imena v
+          izbranem jeziku ni, krajevno ime pa je v pisavi, ki je izbrani jezik
+          ne uporablja. Na primer: <i>Agrinio</i> namesto <i>Αγρίνιο</i>
+        </>
+      ),
+      both: 'Tudi krajevna imena',
+      bothHelp: (
+        <>
+          Prikaži tudi krajevno ime, če se razlikuje. Na primer:{' '}
+          <i>Dunaj, Wien</i>
+        </>
+      ),
+    },
     lookupStyle: 'Slog zadetka',
     resetApp: 'Ponastavi aplikacijo',
     resetAppConfirm:

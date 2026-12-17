@@ -1,4 +1,7 @@
-import { localizedTextField } from '@shared/localizedLabels.js';
+import {
+  type LabelNames,
+  localizedTextField,
+} from '@shared/localizedLabels.js';
 import type {
   LayerSpecification,
   SourceSpecification,
@@ -20,8 +23,8 @@ export type StyleOptions = {
   /** Where black and white land on raster layers; see `brightnessRange`. */
   brightness: [min: number, max: number];
   resampling: 'linear' | 'nearest';
-  /** The labels' language, or `null` for the style's own. */
-  language: string | null;
+  /** The names labels read, or `null` for the style's own. */
+  labels: LabelNames | null;
   /**
    * The Terrarium tiles of each elevation model, up to their deepest zoom, the
    * one 3D terrain is drawn from, and whether it is. Every model's source
@@ -85,7 +88,7 @@ function resolveUrl(url: string, base: string): string {
 
 /**
  * A vector style's layer as drawn here: under its own id and source, from the
- * map's min zoom, labelled in the language and in fonts from its glyphs
+ * map's min zoom, labelled in the names asked for and in fonts from its glyphs
  * template, faded by the map's opacity. An opacity given by an expression is
  * left as is.
  */
@@ -94,7 +97,7 @@ function vectorLayer(
   prefix: string,
   minZoom: number | undefined,
   opacity: number,
-  language: string | null,
+  labels: LabelNames | null,
   fontsIndex: number | undefined,
 ): LayerSpecification {
   const out = structuredClone(layer) as LayerSpecification & {
@@ -113,8 +116,17 @@ function vectorLayer(
     out.minzoom = Math.max(out.minzoom ?? 0, minZoom);
   }
 
-  if (language && out.layout && 'text-field' in out.layout) {
-    const localized = localizedTextField(out.layout['text-field'], language);
+  if (labels && out.layout && 'text-field' in out.layout) {
+    // A label along a line has one row.
+    const onLine = !['point', undefined].includes(
+      out.layout['symbol-placement'] as string | undefined,
+    );
+
+    const localized = localizedTextField(
+      out.layout['text-field'],
+      labels,
+      onLine ? ' / ' : '\n',
+    );
 
     if (localized) {
       out.layout['text-field'] = localized;
@@ -157,7 +169,7 @@ function vectorLayer(
 export function buildMapStyle(
   layers: DrawnLayer[],
   styles: Readonly<Record<string, StyleSpecification>>,
-  { offset, brightness, resampling, language, terrain, globe }: StyleOptions,
+  { offset, brightness, resampling, labels, terrain, globe }: StyleOptions,
 ): StyleSpecification {
   const sources: Record<string, SourceSpecification> = {};
 
@@ -320,7 +332,7 @@ export function buildMapStyle(
             layer.id,
             minZoom,
             layer.opacity,
-            language,
+            labels,
             glyphs,
           ),
         ),

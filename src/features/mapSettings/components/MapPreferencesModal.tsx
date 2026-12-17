@@ -28,6 +28,7 @@ import { RgbaColorPicker } from '@shared/components/RgbaColorPicker.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useCanSaveSettings } from '@shared/hooks/useCanSaveSettings.js';
 import { useDirtyForm } from '@shared/hooks/useDirtyForm.js';
+import { LABEL_LANGUAGES } from '@shared/labelLanguages.js';
 import { isInvalidInt } from '@shared/numberValidator.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import {
@@ -35,6 +36,7 @@ import {
   type ReactElement,
   type SubmitEvent,
   useCallback,
+  useMemo,
   useState,
 } from 'react';
 import { Form, ToggleButton } from 'react-bootstrap';
@@ -51,6 +53,12 @@ const ZOOM_SNAPS = [
   // No grid at all, so it is worded rather than numbered.
   { value: '0', label: undefined },
 ] as const;
+
+/** The label language's `<select>` value for the places' own names. */
+const LOCAL = 'local';
+
+const labelLanguageValue = (languages: string[] | null) =>
+  languages ? (languages[0] ?? LOCAL) : '';
 
 type Props = { show: boolean };
 
@@ -102,6 +110,31 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
 
   const [checkerboard, setCheckerboard] = useState(initialCheckerboard);
 
+  const initialLabelLanguage = useAppSelector((state) =>
+    labelLanguageValue(state.map.labelLanguages),
+  );
+
+  const [labelLanguage, setLabelLanguage] = useState(initialLabelLanguage);
+
+  const initialLabelLatin = useAppSelector((state) => state.map.labelLatin);
+
+  const [labelLatin, setLabelLatin] = useState(initialLabelLatin);
+
+  const initialLabelLocal = useAppSelector((state) => state.map.labelLocal);
+
+  const [labelLocal, setLabelLocal] = useState(initialLabelLocal);
+
+  const language = useAppSelector((state) => state.l10n.language);
+
+  const labelLanguages = useMemo(() => {
+    const names = new Intl.DisplayNames(language, { type: 'language' });
+
+    return LABEL_LANGUAGES.map((code) => ({
+      code,
+      name: names.of(code) ?? code,
+    })).sort((a, b) => a.name.localeCompare(b.name, language));
+  }, [language]);
+
   const initialHeadingSource = useAppSelector(
     (state) => state.locationSettings.headingSource,
   );
@@ -149,6 +182,12 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
 
     setCheckerboard(mapInitialState.backgroundCheckerboard);
 
+    setLabelLanguage(labelLanguageValue(mapInitialState.labelLanguages));
+
+    setLabelLatin(mapInitialState.labelLatin);
+
+    setLabelLocal(mapInitialState.labelLocal);
+
     setHeadingSource(locationSettingsInitialState.headingSource);
 
     setShowBearingLine(locationSettingsInitialState.showBearingLine);
@@ -171,7 +210,10 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
       zoomSnap !== initialZoomSnap ||
       pixelExact !== initialPixelExact ||
       background !== initialBackground ||
-      checkerboard !== initialCheckerboard
+      checkerboard !== initialCheckerboard ||
+      labelLanguage !== initialLabelLanguage ||
+      labelLatin !== initialLabelLatin ||
+      labelLocal !== initialLabelLocal
     ) {
       dispatch(
         mapSetLocalPrefs({
@@ -182,12 +224,33 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
           pixelExact,
           backgroundColor: background,
           backgroundCheckerboard: checkerboard,
+          labelLanguages:
+            labelLanguage === ''
+              ? null
+              : labelLanguage === LOCAL
+                ? []
+                : [labelLanguage],
+          labelLatin,
+          labelLocal,
         }),
       );
     }
 
     if (pixelExact && !initialPixelExact) {
       trackMatomo(['trackEvent', 'MapSettings', 'pixelExact']);
+    }
+
+    if (labelLanguage !== initialLabelLanguage) {
+      trackMatomo([
+        'trackEvent',
+        'MapSettings',
+        'labelLanguage',
+        labelLanguage || 'app',
+      ]);
+    }
+
+    if (labelLocal && !initialLabelLocal) {
+      trackMatomo(['trackEvent', 'MapSettings', 'labelLocal']);
     }
 
     if (headingSource !== initialHeadingSource) {
@@ -235,6 +298,9 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
     pixelExact !== initialPixelExact ||
     background !== initialBackground ||
     checkerboard !== initialCheckerboard ||
+    labelLanguage !== initialLabelLanguage ||
+    labelLatin !== initialLabelLatin ||
+    labelLocal !== initialLabelLocal ||
     headingSource !== initialHeadingSource ||
     showBearingLine !== initialShowBearingLine;
 
@@ -253,6 +319,9 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
     pixelExact === mapInitialState.pixelExact &&
     background === mapInitialState.backgroundColor &&
     checkerboard === mapInitialState.backgroundCheckerboard &&
+    labelLanguage === labelLanguageValue(mapInitialState.labelLanguages) &&
+    labelLatin === mapInitialState.labelLatin &&
+    labelLocal === mapInitialState.labelLocal &&
     headingSource === locationSettingsInitialState.headingSource &&
     showBearingLine === locationSettingsInitialState.showBearingLine;
 
@@ -424,6 +493,61 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
                 checked={checkerboard}
                 onChange={(e) => setCheckerboard(e.currentTarget.checked)}
               />
+            </Form.Group>
+          </fieldset>
+
+          <fieldset className="mb-3 border rounded p-3">
+            <legend>
+              <Text k="mapLayers.prefSections.labels" />
+            </legend>
+
+            <Form.Group>
+              <Form.Label htmlFor="label-language">
+                <Text k="mapLayers.labels.language" />
+                <HintMark hint={m?.mapLayers.labels.languageHelp} />
+              </Form.Label>
+
+              <Form.Select
+                id="label-language"
+                value={labelLanguage}
+                onChange={(e) => setLabelLanguage(e.currentTarget.value)}
+              >
+                <option value="">{m?.mapLayers.labels.app}</option>
+
+                <option value={LOCAL}>{m?.mapLayers.labels.local}</option>
+
+                <hr />
+
+                {labelLanguages.map(({ code, name }) => (
+                  <option key={code} value={code}>
+                    {name}
+                  </option>
+                ))}
+              </Form.Select>
+
+              <div className="mt-2 d-flex">
+                <Form.Check
+                  id="chk-label-latin"
+                  label={m?.mapLayers.labels.latin}
+                  checked={labelLatin}
+                  disabled={labelLanguage === LOCAL}
+                  onChange={(e) => setLabelLatin(e.currentTarget.checked)}
+                />
+
+                <HintMark hint={m?.mapLayers.labels.latinHelp} />
+              </div>
+
+              <div className="mt-2 d-flex">
+                <Form.Check
+                  id="chk-label-local"
+                  label={m?.mapLayers.labels.both}
+                  checked={labelLocal}
+                  disabled={labelLanguage === LOCAL}
+                  onChange={(e) => setLabelLocal(e.currentTarget.checked)}
+                />
+
+                <HintMark hint={m?.mapLayers.labels.bothHelp} />
+              </div>
             </Form.Group>
           </fieldset>
 

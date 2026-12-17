@@ -459,7 +459,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'modal-offline-maps': 'heruntergeladene karten, speicher',
         'modal-browse-cache': 'zwischenspeicher, cache, kacheln, speicher',
         'modal-map-preferences':
-          'einstellungen, optionen, deckkraft der überlagerung',
+          'einstellungen, optionen, deckkraft der überlagerung, namen, fremdsprache, umschrift, transliteration',
         'modal-elevation-settings': 'höhenprofil, höhe, diagramm',
         'clear-map-features': 'alles entfernen, löschen, karte zurücksetzen',
         'weather-forecast':
@@ -700,6 +700,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     prefSections: {
       zoom: 'Zoom',
       display: 'Darstellung',
+      labels: 'Beschriftungen der Vektorkarten',
       location: 'Standort',
     },
     zoomSnapHelp:
@@ -719,6 +720,29 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     backgroundHelp:
       'Erscheint überall, wo keine Ebene zeichnet: ohne Basiskarte, neben einer Basiskarte, die nur einen Teil der Welt abdeckt oder transparent ist, und wo Kacheln noch laden.',
     backgroundCheckerboard: 'Schachbrettmuster',
+    labels: {
+      language: 'Sprache',
+      languageHelp:
+        'Die Namen werden in der gewählten Sprache angezeigt, sofern sie in OpenStreetMap in dieser Sprache definiert sind.',
+      app: 'Sprache der App',
+      local: 'Lokale Namen',
+      latin: 'Lateinische statt anderer Schrift',
+      latinHelp: (
+        <>
+          Namen in lateinischer Schrift anzeigen, wenn sie in OpenStreetMap
+          definiert sind, der Name in der gewählten Sprache fehlt und der lokale
+          Name in einer Schrift steht, die die gewählte Sprache nicht verwendet.
+          Zum Beispiel: <i>Agrinio</i> statt <i>Αγρίνιο</i>
+        </>
+      ),
+      both: 'Auch lokale Namen',
+      bothHelp: (
+        <>
+          Auch den lokalen Namen anzeigen, wenn er abweicht. Zum Beispiel:{' '}
+          <i>Prag, Praha</i>
+        </>
+      ),
+    },
     layer: {
       layer: 'Ebene',
       base: 'Basis',

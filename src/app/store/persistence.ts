@@ -190,6 +190,9 @@ export const PersistedMapSchema = z
       .catch(undefined),
     terrain3dExaggeration: z.number().min(0).max(5).optional().catch(undefined),
     globe: z.boolean().optional().catch(undefined),
+    labelLanguages: z.array(z.string()).nullable().optional().catch(undefined),
+    labelLatin: z.boolean().optional().catch(undefined),
+    labelLocal: z.boolean().optional().catch(undefined),
     // Out of range after a change of steps, it alone falls back.
     brightness: z
       .number()
@@ -751,6 +754,9 @@ const PERSIST: PersistEntry[] = [
       terrain3dModel: m.terrain3dModel,
       terrain3dExaggeration: m.terrain3dExaggeration,
       globe: m.globe,
+      labelLanguages: m.labelLanguages,
+      labelLatin: m.labelLatin,
+      labelLocal: m.labelLocal,
       brightness: m.brightness,
       // A reload must not open on features nobody can see.
       featuresOpacity: areFeaturesHidden(m.featuresOpacity)

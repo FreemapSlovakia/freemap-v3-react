@@ -541,7 +541,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'modal-offline-maps': 'stiahnuté mapy, úložisko',
         'modal-browse-cache': 'vyrovnávacia pamäť, dlaždice, úložisko',
         'modal-map-preferences':
-          'predvoľby, preferencie, voľby, priehľadnosť prekrytia',
+          'predvoľby, preferencie, voľby, priehľadnosť prekrytia, jazyk názvov, cudzie názvy, prepis do latinky',
         'modal-elevation-settings': 'výškový profil, nadmorská výška, graf',
         'clear-map-features': 'vyčistiť, zmazať všetko, vymazať mapu',
         'weather-forecast':
@@ -712,6 +712,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     prefSections: {
       zoom: 'Priblíženie',
       display: 'Zobrazenie',
+      labels: 'Popisy vektorových máp',
       location: 'Poloha',
     },
     zoomSnapHelp:
@@ -745,6 +746,28 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     backgroundHelp:
       'Zobrazí sa všade, kde žiadna vrstva nekreslí: bez podkladovej mapy, vedľa podkladovej mapy, ktorá pokrýva len časť sveta alebo je priehľadná, a tam, kde sa dlaždice ešte načítavajú.',
     backgroundCheckerboard: 'Šachovnica',
+    labels: {
+      language: 'Jazyk',
+      languageHelp:
+        'Názvy sa budú zobrazovať vo zvolenom jazyku, ak sú v ňom definované v OpenStreetMap.',
+      app: 'Jazyk aplikácie',
+      local: 'Miestne názvy',
+      latin: 'Latinka namiesto iného písma',
+      latinHelp: (
+        <>
+          Zobrazovať názvy v latinke, ak sú definované v OpenStreetMap, názov vo
+          zvolenom jazyku chýba a miestny názov je v písme, ktoré zvolený jazyk
+          nepoužíva. Napríklad: <i>Agrinio</i> namiesto <i>Αγρίνιο</i>
+        </>
+      ),
+      both: 'Vrátane miestnych názvov',
+      bothHelp: (
+        <>
+          Zobrazovať aj miestny názov, ak sa líši. Napríklad:{' '}
+          <i>Viedeň, Wien</i>
+        </>
+      ),
+    },
     lookupStyle: 'Štýl nálezu',
     resetApp: 'Obnoviť aplikáciu',
     resetAppConfirm:

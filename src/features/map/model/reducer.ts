@@ -104,6 +104,15 @@ export interface MapState extends MapStateBase {
   /** The world as a globe at low zooms, MapLibre turning flat as it zooms in. */
   globe: boolean;
   /**
+   * The languages vector maps' labels are in, in the order they are tried; none
+   * for the local names, null for the app's language.
+   */
+  labelLanguages: string[] | null;
+  /** Labels a Latin name over a local one in an unfamiliar script. */
+  labelLatin: boolean;
+  /** Labels the local name too, where it differs. */
+  labelLocal: boolean;
+  /**
    * The map layers darkened (below 0) or lightened (above) by steps, up to
    * `BRIGHTNESS_STEPS`, so the features on them stand out.
    */
@@ -163,6 +172,9 @@ export const mapInitialState: MapState = {
   terrain3dModel: 'dtm',
   terrain3dExaggeration: 1,
   globe: false,
+  labelLanguages: null,
+  labelLatin: true,
+  labelLocal: false,
   brightness: 0,
   shadingDrafts: {},
   shadingRenderer: null,
@@ -1129,6 +1141,18 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
 
       if (payload.terrain3dExaggeration !== undefined) {
         state.terrain3dExaggeration = payload.terrain3dExaggeration;
+      }
+
+      if (payload.labelLanguages !== undefined) {
+        state.labelLanguages = payload.labelLanguages;
+      }
+
+      if (payload.labelLatin !== undefined) {
+        state.labelLatin = payload.labelLatin;
+      }
+
+      if (payload.labelLocal !== undefined) {
+        state.labelLocal = payload.labelLocal;
       }
 
       if (payload.globe !== undefined) {
