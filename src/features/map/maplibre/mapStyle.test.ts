@@ -364,6 +364,14 @@ describe('buildMapStyle', () => {
         ],
       ],
       [
+        ['coalesce', ['get', 'a'], ['image', 'b']],
+        [
+          'coalesce',
+          ['image', ['concat', 'B/default:', ['get', 'a']]],
+          ['image', 'B/default:b'],
+        ],
+      ],
+      [
         ['concat', 'default:', ['get', 'a']],
         ['concat', 'B/', 'default:', ['get', 'a']],
       ],
@@ -425,7 +433,7 @@ describe('buildMapStyle', () => {
     expect(out.sprite).toEqual([
       { id: 'default', url: 'https://s/sprite' },
       // Its own URL, as MapLibre refuses one named twice.
-      { id: 'B/default', url: 'https://s/sprite#B' },
+      { id: 'B/default', url: 'https://s/sprite#B%2Fdefault' },
     ]);
 
     const iconImages = (map: string) =>
@@ -487,6 +495,35 @@ describe('buildMapStyle', () => {
 
     expect(out.layers.find((l) => l.id === 'VO/bg')?.minzoom).toBe(12);
     expect(out.layers.find((l) => l.id === 'VO/roads')?.minzoom).toBe(12);
+  });
+
+  it('fades an opacity given by an expression too', () => {
+    const faded = {
+      ...style,
+      layers: [
+        {
+          id: 'roads',
+          type: 'line',
+          source: 'omt',
+          'source-layer': 'transportation',
+          paint: {
+            'line-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0, 9, 1],
+          },
+        },
+      ],
+    } as StyleSpecification;
+
+    const out = buildMapStyle(
+      [vector('VO', 'https://v/style.json', { opacity: 0.5 })],
+      { 'https://v/style.json': faded },
+      options,
+    );
+
+    expect(out.layers[0]).toMatchObject({
+      paint: {
+        'line-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0, 9, 0.5],
+      },
+    });
   });
 
   it('fades numeric opacities by the map opacity', () => {
@@ -586,6 +623,27 @@ describe('buildMapStyle', () => {
     expect(out.sprite).toEqual([
       { id: 'default', url: 'https://s/sprite' },
       { id: 'B/poi', url: 'https://w/sprites/poi' },
+    ]);
+  });
+
+  it('names no sprite URL twice, and every one in full', () => {
+    const twice: StyleSpecification = {
+      ...style,
+      sprite: [
+        { id: 'default', url: '//s/a' },
+        { id: 'poi', url: '//s/a' },
+      ],
+    };
+
+    const out = buildMapStyle(
+      [vector('A', 'https://v/style.json')],
+      { 'https://v/style.json': twice },
+      options,
+    );
+
+    expect(out.sprite).toEqual([
+      { id: 'default', url: 'https://s/a' },
+      { id: 'poi', url: 'https://s/a#A%2Fpoi' },
     ]);
   });
 

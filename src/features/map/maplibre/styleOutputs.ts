@@ -41,6 +41,54 @@ export function mapOutputs(
 }
 
 /**
+ * A style's number (or numbers, a legacy function or an expression) times `by`,
+ * at least `min`. Where a feature has none, `fallback` is multiplied, or
+ * MapLibre would draw its own default as it is. A `list` known only as it is
+ * drawn is left as is, as no expression multiplies one.
+ */
+export function multiply(
+  value: unknown,
+  by: number,
+  options: { min?: number; list?: boolean; fallback?: number } = {},
+): unknown {
+  const { min, list, fallback } = options;
+
+  const walk = (item: unknown) => multiply(item, by, options);
+
+  if (typeof value === 'number') {
+    return min === undefined ? value * by : Math.max(min, value * by);
+  }
+
+  if (value === null || typeof value !== 'object') {
+    return value;
+  }
+
+  if (Array.isArray(value) && typeof value[0] !== 'string') {
+    return value.map(walk);
+  }
+
+  const mapped = mapOutputs(
+    // A property function gives a feature without the property its default.
+    fallback !== undefined && 'property' in value && !('default' in value)
+      ? { ...value, default: fallback }
+      : value,
+    walk,
+  );
+
+  if (mapped !== undefined || list) {
+    return mapped ?? value;
+  }
+
+  const product = [
+    '*',
+    by,
+    fallback === undefined ? value : ['coalesce', value, fallback],
+  ];
+
+  return min === undefined ? product : ['max', min, product];
+}
+
+/**
  * A legacy function: `{ stops: [[at, output], …], default }` or
  * `{ type: 'identity', property, default }`.
  */

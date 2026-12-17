@@ -40,7 +40,7 @@ describe('scaleSizes', () => {
       ['zoom'],
       2,
       10,
-      ['*', 2, ['get', 'w']],
+      ['*', 2, ['coalesce', ['get', 'w'], 1]],
     ]);
 
     expect(scaledWidth(['match', ['get', 'class'], 'a', 1, 2])).toEqual([
@@ -69,13 +69,23 @@ describe('scaleSizes', () => {
   });
 
   it('keeps what a missing value falls back to', () => {
-    const scaled = ['*', 2, ['coalesce', ['get', 'w'], 6]];
+    const scaled = ['*', 2, ['coalesce', ['coalesce', ['get', 'w'], 6], 1]];
 
     expect(scaledWidth(['coalesce', ['get', 'w'], 6])).toEqual(scaled);
 
     expect(
       scaledWidth({ type: 'identity', property: 'w', default: 6 }),
     ).toEqual(scaled);
+
+    // MapLibre's own default, scaled.
+    expect(
+      scaledWidth({ type: 'categorical', property: 'w', stops: [['a', 3]] }),
+    ).toEqual({
+      type: 'categorical',
+      property: 'w',
+      stops: [['a', 6]],
+      default: 2,
+    });
   });
 
   it('keeps a zoom curve outermost in a coalesce', () => {

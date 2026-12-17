@@ -1,4 +1,4 @@
-import { mapOutputs } from './styleOutputs.js';
+import { multiply } from './styleOutputs.js';
 
 // Sizes in pixels, or factors of one. Not those in ems or line widths
 // (`text-offset`, `line-dasharray`), which follow, as `icon-offset` does
@@ -35,7 +35,6 @@ const MINIMA: Record<string, number> = {
   'symbol-spacing': 1,
 };
 
-/** Several numbers, which no expression multiplies. */
 const LISTS = new Set([
   'icon-padding',
   'icon-text-fit-padding',
@@ -54,38 +53,6 @@ const DEFAULTS: Record<
   symbol: { layout: { 'icon-size': 1, 'text-size': 16 } },
 };
 
-/**
- * A size (a number, numbers, a legacy function or an expression) of `prop`
- * times `scale`; a list known only as it is drawn is left as is.
- */
-function scaleSize(value: unknown, prop: string, scale: number): unknown {
-  const walk = (item: unknown) => scaleSize(item, prop, scale);
-
-  const min = MINIMA[prop];
-
-  if (typeof value === 'number') {
-    return min === undefined ? value * scale : Math.max(min, value * scale);
-  }
-
-  if (value === null || typeof value !== 'object') {
-    return value;
-  }
-
-  if (Array.isArray(value) && typeof value[0] !== 'string') {
-    return value.map(walk);
-  }
-
-  const mapped = mapOutputs(value, walk);
-
-  if (mapped !== undefined || LISTS.has(prop)) {
-    return mapped ?? value;
-  }
-
-  const scaled = ['*', scale, value];
-
-  return min === undefined ? scaled : ['max', min, scaled];
-}
-
 /** Enlarges a style layer's labels, icons and lines, as `featureScale` asks. */
 export function scaleSizes(
   layer: {
@@ -103,7 +70,11 @@ export function scaleSizes(
 
     for (const prop of SIZE_PROPS[group]) {
       if (props[prop] !== undefined) {
-        props[prop] = scaleSize(props[prop], prop, scale);
+        props[prop] = multiply(props[prop], scale, {
+          min: MINIMA[prop],
+          list: LISTS.has(prop),
+          fallback: DEFAULTS[layer.type]?.[group]?.[prop],
+        });
       }
     }
 

@@ -42,7 +42,14 @@ function prefixImage(value: unknown, prefix: string, ids: string[]): unknown {
       case 'coalesce':
         // Of images, the first one there is counts, not the first one set.
         if (JSON.stringify(value).includes('["image",')) {
-          return value.map((item, i) => (i > 0 ? walk(item) : item));
+          return value.map((item, i) => {
+            const image = i > 0 ? walk(item) : item;
+
+            // As an image, or a missing name, prefixed, would count as set.
+            return Array.isArray(image) && image[0] === 'concat'
+              ? ['image', image]
+              : image;
+          });
         }
 
         break;

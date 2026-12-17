@@ -17,6 +17,7 @@ import {
 import { slotLayers } from './overlays/slots.js';
 import { scaleSizes } from './scaleSizes.js';
 import { DEFAULT_SPRITE, prefixImages } from './sprites.js';
+import { multiply } from './styleOutputs.js';
 import { toMaplibreZoom } from './zoom.js';
 
 export type StyleOptions = {
@@ -81,7 +82,7 @@ const OPACITY_PROPS: Partial<Record<LayerSpecification['type'], string[]>> = {
  * templates kept intact.
  */
 function resolveUrl(url: string, base: string): string {
-  return /^([a-z][a-z\d+.-]*:|\/\/)/i.test(url)
+  return /^[a-z][a-z\d+.-]*:/i.test(url)
     ? url
     : new URL(url, new URL(base, globalThis.location?.href)).href
         .replaceAll('%7B', '{')
@@ -92,8 +93,7 @@ function resolveUrl(url: string, base: string): string {
  * A vector style's layer as drawn here: under its own id and source, from the
  * map's min zoom, labelled in the names asked for and in fonts from its glyphs
  * template, its images from `spriteIds` if those load under the map's id, its
- * sizes scaled, faded by the map's opacity. An opacity given by an expression is
- * left as is.
+ * sizes scaled, faded by the map's opacity.
  */
 function vectorLayer(
   layer: LayerSpecification,
@@ -162,11 +162,10 @@ function vectorLayer(
 
   if (opacity < 1) {
     for (const prop of OPACITY_PROPS[layer.type] ?? []) {
-      const value = out.paint?.[prop] ?? 1;
-
-      if (typeof value === 'number') {
-        out.paint = { ...out.paint, [prop]: value * opacity };
-      }
+      out.paint = {
+        ...out.paint,
+        [prop]: multiply(out.paint?.[prop] ?? 1, opacity, { fallback: 1 }),
+      };
     }
   }
 
@@ -333,15 +332,19 @@ export function buildMapStyle(
           ]),
         ),
         glyphs: glyphs !== undefined,
-        sprites: own.map((sprite) => {
+        // TODO one that can't be loaded takes every map's icons with it, as
+        // MapLibre loads them all at once.
+        sprites: own.map((sprite, i) => {
           const url = resolve(sprite.url);
 
           return {
             id: prefixed ? `${layer.id}/${sprite.id}` : sprite.id,
             // MapLibre refuses a style naming one URL twice.
-            url: sprites.some((other) => other.url === url)
-              ? `${url}#${encodeURIComponent(layer.id)}`
-              : url,
+            url:
+              sprites.some((other) => other.url === url) ||
+              own.slice(0, i).some((other) => resolve(other.url) === url)
+                ? `${url}#${encodeURIComponent(`${layer.id}/${sprite.id}`)}`
+                : url,
           };
         }),
         layers: style.layers.map((styleLayer) =>
