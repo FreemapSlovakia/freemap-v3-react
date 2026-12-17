@@ -40,11 +40,9 @@ import {
   type ShadingPreset,
   shadingPreset,
 } from '../model/shadingPresets.js';
+import { useShadingSupported } from '../renderer/shadingSupport.js';
 import { useShadingMessages } from '../translations/useShadingMessages.js';
-import {
-  useShadingOnServer,
-  useShadingSupported,
-} from '../useShadingOnServer.js';
+import { useShadingOnServer } from '../useShadingOnServer.js';
 import { ParameterizedShadingModal } from './ParameterizedShadingModal.js';
 import { ShadingColorPicker } from './ShadingColorPicker.js';
 import {

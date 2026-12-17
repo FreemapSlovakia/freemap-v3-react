@@ -71,7 +71,7 @@ bool valid(float h) {
 }
 
 float getElev(ivec2 coord) {
-  // Clamped to the edge, as the WGSL sampler was.
+  // Clamped here, as texelFetch ignores the texture's wrapping.
   return texelFetch(elev, clamp(coord, ivec2(0), texSize - 1), 0).r;
 }
 

@@ -7,15 +7,8 @@ import {
   WEEKDAY_TIME,
 } from '@shared/hooks/useDateTimeFormat.js';
 import type { ReactElement } from 'react';
+import type { RouteFigures } from '../model/routeFigures.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
-
-/** Metres and seconds so far, and since the previous waypoint (`…Diff`). */
-export type RouteFigures = {
-  distance: number;
-  duration: number;
-  distanceDiff?: number;
-  durationDiff?: number;
-};
 
 /**
  * A route's figures as its labels and the itinerary show them; each line only

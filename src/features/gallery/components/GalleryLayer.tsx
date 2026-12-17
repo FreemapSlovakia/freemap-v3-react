@@ -3,6 +3,7 @@ import { CursorCircle } from '@features/map/maplibre/overlays/CursorCircle.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useMapClick } from '@features/map/useMapClick.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { objectToURLSearchParams } from '@shared/stringUtils.js';
 import { Layer, Source, useMap } from '@vis.gl/react-maplibre';
 import { type ReactElement, useEffect, useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
@@ -12,7 +13,7 @@ import {
   marbleSortKey,
   thinOrder,
 } from '../galleryStyle.js';
-import { createFilter, GALLERY_SOURCES } from '../galleryUtils.js';
+import { createFilter, GALLERY_TILES_URL } from '../galleryUtils.js';
 import { galleryRequestImages } from '../model/actions.js';
 import { GalleryThumbnails } from './GalleryThumbnails.js';
 import {
@@ -27,9 +28,6 @@ const SOURCE = 'fm-gallery';
 const PICKER = 'fm-gallery-picker';
 
 const PAGE_LOADED = Date.now();
-
-/** The tiles' path, which `transformRequest` sends a signed-in user's token to. */
-export const GALLERY_TILES_URL = `${process.env['API_URL']}/gallery/picture-tiles/`;
 
 // A marble's outer radius at full size, from the store's zoom 12; three quarters
 // of it at 10, where photos crowd.
@@ -69,34 +67,24 @@ export function GalleryLayer({
 
   useEffect(() => map && attachMarbleImages(map), [map]);
 
-  const sources = filter.sources ?? GALLERY_SOURCES;
-
   // The filter, the fields the colouring needs, and what makes a tile stale: a
   // photo changed, or another user's own private ones.
   const tiles = useMemo(() => {
-    const sp = new URLSearchParams();
+    const sp = objectToURLSearchParams(createFilter(filter));
 
-    for (const [k, v] of Object.entries(createFilter(filter))) {
-      for (const item of Array.isArray(v) ? v : v == null ? [] : [v]) {
-        sp.append(k, String(item));
+    const fields = new Set([
+      'pano',
+      'azimuth',
+      'fov',
+      colorizeField(colorizeBy),
+      // The better rated get a thumbnail first.
+      showThumbnails && 'rating',
+    ]);
+
+    for (const field of fields) {
+      if (field) {
+        sp.append('fields', field);
       }
-    }
-
-    sp.append('fields', 'pano');
-
-    sp.append('fields', 'azimuth');
-
-    sp.append('fields', 'fov');
-
-    const field = colorizeField(colorizeBy);
-
-    if (field) {
-      sp.append('fields', field);
-    }
-
-    // The better rated get a thumbnail first.
-    if (showThumbnails && field !== 'rating') {
-      sp.append('fields', 'rating');
     }
 
     // A dense tile would pass MapLibre's 32767 icons a layer and tile, and
@@ -128,7 +116,7 @@ export function GalleryLayer({
   const alpha = opacity * featuresOpacity;
 
   // An empty `sources` reads server-side as every source.
-  if (sources.length === 0) {
+  if (filter.sources?.length === 0) {
     return null;
   }
 

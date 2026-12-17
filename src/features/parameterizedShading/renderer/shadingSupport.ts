@@ -1,27 +1,15 @@
-// Whether this browser can shade: the map runs on WebGL2, so unless the
-// shading program fails to build in its context.
-let supported = true;
+import { makeSlot } from '@shared/storeSlot.js';
 
-const listeners = new Set<() => void>();
-
-export function shadingSupported(): boolean {
-  return supported;
-}
+// The map runs on WebGL2, so a browser can shade unless the shading program
+// fails to build in its context.
+const unsupported = makeSlot<true>(Object.is);
 
 /** The shading program can't build here; the map then asks the server. */
 export function markShadingUnsupported(): void {
-  if (supported !== false) {
-    supported = false;
-
-    for (const listener of listeners) {
-      listener();
-    }
-  }
+  unsupported.set(true);
 }
 
-/** For `useSyncExternalStore`. */
-export function subscribeShadingSupport(listener: () => void): () => void {
-  listeners.add(listener);
-
-  return () => listeners.delete(listener);
+/** Whether this browser can shade, found out as late as the first tile. */
+export function useShadingSupported(): boolean {
+  return !unsupported.useValue();
 }

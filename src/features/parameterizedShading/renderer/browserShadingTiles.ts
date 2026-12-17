@@ -7,6 +7,8 @@ import type { ElevationJob } from './elevationWorker.js';
 import type { TileCoords } from './shadingRenderer.js';
 import { browserShadingOf, noteDrawnTile } from './shadingStore.js';
 
+// TODO: destroy it once the last shading map is gone (`forgetBrowserShading`),
+// but not under a tile still decoding; its workers now live as long as the page.
 let pool: WorkerPool | undefined;
 
 function decode(job: ElevationJob) {
@@ -25,16 +27,18 @@ type Fetched = { data: ArrayBuffer; headers: Headers };
 /**
  * Loads tile `coords` of elevation `url` for the shading under `key` and
  * answers a blank tile, which the map's `ShadingLayer` shades before it shows.
- * `fetchElevation` fetches as the tile protocol does, with the request's signal.
- * With `enlarge`, `url` is the tile `up` zooms over `coords`, whose part is
- * enlarged and, shaded, marked with `text` (`lockedMarks`).
  */
 export async function loadBrowserShadingTile(
   key: string,
   url: string,
   coords: TileCoords,
   signal: AbortSignal,
+  /** As the tile protocol fetches, with the request's signal. */
   fetchElevation: (url: string) => Promise<Fetched>,
+  /**
+   * `url` is then the tile `up` zooms over `coords`, whose part is enlarged
+   * and, shaded, marked with `text` (`lockedMarks`).
+   */
   enlarge?: { up: number; text: () => string | undefined },
 ): Promise<{ data: ImageBitmap; headers: Headers }> {
   // MapLibre frees a request's slot only once its promise settles, so this

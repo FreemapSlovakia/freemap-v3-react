@@ -3,6 +3,7 @@ import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { clamp } from '@shared/mathUtils.js';
 import type { LatLon } from '@shared/types/common.js';
 import { useMap } from '@vis.gl/react-maplibre';
+import type { Position } from 'geojson';
 import type {
   LngLat,
   MapLayerMouseEvent,
@@ -261,21 +262,23 @@ export function nearestOnSegment(
   return { x, y, d: Math.hypot(point.x - x, point.y - y) };
 }
 
-/** The point of a line's coordinates nearest to a screen point, on screen. */
-export function nearestOnLine(
+/** The point of the lines nearest to a screen point, on screen. */
+export function nearestOnLines(
   map: MaplibreMap,
-  coordinates: [number, number][],
+  lines: Position[][],
   point: Point,
 ): LatLon | null {
   let best: ReturnType<typeof nearestOnSegment> | null = null;
 
-  const points = coordinates.map((at) => map.project(at));
+  for (const line of lines) {
+    const points = line.map((at) => map.project(at as [number, number]));
 
-  for (let i = 1; i < points.length; i++) {
-    const nearest = nearestOnSegment(point, points[i - 1]!, points[i]!);
+    for (let i = 1; i < points.length; i++) {
+      const nearest = nearestOnSegment(point, points[i - 1]!, points[i]!);
 
-    if (!best || nearest.d < best.d) {
-      best = nearest;
+      if (!best || nearest.d < best.d) {
+        best = nearest;
+      }
     }
   }
 

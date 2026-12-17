@@ -1,6 +1,9 @@
 import { isHeicFile } from '@shared/heicSupport.js';
 import { filterTagCount, type GalleryFilter } from './model/actions.js';
 
+/** The photo tiles' path, sent a signed-in user's token (`authorizeRequest`). */
+export const GALLERY_TILES_URL = `${process.env['API_URL']}/gallery/picture-tiles/`;
+
 export type GallerySource = 'gallery' | 'wikimedia';
 
 /** Whether a dropped file is a photo the gallery upload takes: JPEG or HEIC/HEIF. */

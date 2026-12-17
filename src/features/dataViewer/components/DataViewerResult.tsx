@@ -4,6 +4,7 @@ import {
   selectingModeSelector,
 } from '@app/store/selectors.js';
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
+import { ColorizedNoDataLayer } from '@features/map/maplibre/overlays/ColorizedNoDataLayer.js';
 import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
 import { useFeatureDrag } from '@features/map/maplibre/overlays/featureDrag.js';
 import { MapPin } from '@features/map/maplibre/overlays/MapPin.js';
@@ -18,11 +19,7 @@ import {
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
-import {
-  availableColorizer,
-  NO_DATA_COLOR,
-  NO_DATA_OPACITY,
-} from '@shared/colorizers/colorize.js';
+import { availableColorizer } from '@shared/colorizers/colorize.js';
 import { colorizedRuns } from '@shared/colorizers/colorizedRuns.js';
 import { colorizers } from '@shared/colorizers/index.js';
 import { useUnlockedColorizingMode } from '@shared/colorizers/premiumColorize.js';
@@ -533,8 +530,6 @@ export default function DataViewerResult({
 
   useTerrainRestyle(SOURCE, String(featuresOpacity));
 
-  useTerrainRestyle(`${COLORIZE_SOURCE}/no-data`, String(featuresOpacity));
-
   const layer = (suffix: string) => `${SOURCE}/${suffix}`;
 
   const strokeOpacity: ExpressionSpecification = [
@@ -723,23 +718,12 @@ export default function DataViewerResult({
         )}
 
       {colorized && (
-        <Source
+        <ColorizedNoDataLayer
           id={`${COLORIZE_SOURCE}/no-data`}
-          type="geojson"
           data={colorized.noData}
-        >
-          <Layer
-            id={`${COLORIZE_SOURCE}/no-data`}
-            type="line"
-            beforeId={SLOTS.lines}
-            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{
-              'line-color': NO_DATA_COLOR,
-              'line-width': 4,
-              'line-opacity': NO_DATA_OPACITY * featuresOpacity,
-            }}
-          />
-        </Source>
+          width={4}
+          opacity={featuresOpacity}
+        />
       )}
 
       {/* A layer per line, as a gradient is one per layer. TODO hundreds of

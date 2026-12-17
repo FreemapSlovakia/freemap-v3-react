@@ -1,17 +1,25 @@
 import type { Feature, LineString } from 'geojson';
-import type { Alternative, StepMode } from './actions.js';
+import type {
+  Alternative,
+  RoutePoint,
+  RoutingMode,
+  StepMode,
+  Waypoint,
+} from './actions.js';
 import {
   INACTIVE_ALTERNATIVE_COLOR,
   STEP_MODE_COLORS,
   stepModeDashArray,
+  stopNumber,
+  type WaypointKind,
+  waypointKind,
 } from './routeColors.js';
+import { isShaping } from './shaping.js';
 
 export type RouteLineProps = {
   /** `<alternative>/<leg>`: what a click selects. */
   id: string;
   shape: 'none';
-  alt: number;
-  leg: number;
   active: boolean;
   /** Of the selected stretch, wearing the selection casing. */
   selected: boolean;
@@ -69,8 +77,6 @@ export function routeLines(
             properties: {
               id: `${alt}/${legIndex}`,
               shape: 'none' as const,
-              alt,
-              leg: legIndex,
               active,
               selected:
                 active &&
@@ -90,5 +96,40 @@ export function routeLines(
         ];
       }),
     );
+  });
+}
+
+export type RoutePointMarker = {
+  kind: WaypointKind;
+  /** None for a start, a finish, a shaping point and before the result. */
+  number: number | undefined;
+  shaping: boolean;
+  /** The ends over the points between, the shaping ones lowest. */
+  order: number;
+};
+
+/** What the map marks each of the route's points with. */
+export function routePointMarkers(
+  points: readonly RoutePoint[],
+  {
+    finishOnly,
+    mode,
+    waypoints,
+  }: { finishOnly: boolean; mode: RoutingMode; waypoints: Waypoint[] },
+): RoutePointMarker[] {
+  return points.map((_, i) => {
+    const kind = waypointKind(i, points.length, finishOnly, mode);
+
+    const shaping = isShaping(points, i, mode);
+
+    return {
+      kind,
+      number:
+        kind !== 'stop' || i === 0 || shaping
+          ? undefined
+          : stopNumber(i, mode, waypoints, points),
+      shaping,
+      order: kind !== 'stop' ? 10 : shaping ? 0 : 1,
+    };
   });
 }

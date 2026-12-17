@@ -293,16 +293,20 @@ function showSavedRoute(
   };
 }
 
+/** A GraphHopper round trip or isochrone takes a start alone. */
+export function isStartOnly({
+  transportType,
+  mode,
+}: Pick<RoutePlannerState, 'transportType' | 'mode'>): boolean {
+  return transportTypeDefs[transportType]?.api === 'gh' && mode !== 'route';
+}
+
 function selectedPickMode(
   state: RoutePlannerState,
   { payload }: { payload: Selection | null },
 ): RoutePlannerState {
-  // A GH roundtrip or isochrone has only a start: selecting other things
-  // leaves its picking as it was.
-  if (
-    transportTypeDefs[state.transportType].api === 'gh' &&
-    state.mode !== 'route'
-  ) {
+  // Selecting other things leaves the picking as it was.
+  if (isStartOnly(state)) {
     return payload?.type === 'route-point'
       ? { ...state, pickMode: 'start' }
       : state;
@@ -404,12 +408,7 @@ export const routePlannerReducer = createReducer(
       .addCase(routePlannerSetStart, (state, { payload }) => ({
         ...state,
         points:
-          (!(
-            transportTypeDefs[state.transportType].api === 'gh' &&
-            state.mode !== 'route'
-          ) &&
-            getStart(state)) ||
-          state.finishOnly
+          (!isStartOnly(state) && getStart(state)) || state.finishOnly
             ? [{ ...payload }, ...state.points]
             : [
                 { transport: state.points[0]?.transport, ...payload },
@@ -585,10 +584,7 @@ export const routePlannerReducer = createReducer(
         }),
       )
       .addCase(routePlannerSetMode, (state, { payload: mode }) => {
-        if (
-          transportTypeDefs[state.transportType].api === 'gh' &&
-          mode !== 'route'
-        ) {
+        if (isStartOnly({ transportType: state.transportType, mode })) {
           state.finishOnly = false;
 
           state.points.splice(1);

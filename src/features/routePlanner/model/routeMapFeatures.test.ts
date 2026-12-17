@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { INACTIVE_ALTERNATIVE_COLOR, STEP_MODE_COLORS } from './routeColors.js';
 import { alternative, step } from './routeFixtures.js';
-import { routeLines } from './routeMapFeatures.js';
+import { routeLines, routePointMarkers } from './routeMapFeatures.js';
 
 const twoLegs = {
   ...alternative([
@@ -64,5 +64,46 @@ describe('routeLines', () => {
     expect(
       lines.map((line) => `${line.properties.id}:${line.properties.selected}`),
     ).toEqual(['1/0:false', '1/1:false', '0/0:false', '0/1:true']);
+  });
+});
+
+describe('routePointMarkers', () => {
+  const at = { lat: 0, lon: 0 };
+
+  const mark = (
+    points: Parameters<typeof routePointMarkers>[0],
+    options: Partial<Parameters<typeof routePointMarkers>[1]> = {},
+  ) =>
+    routePointMarkers(points, {
+      finishOnly: false,
+      mode: 'route',
+      waypoints: [],
+      ...options,
+    }).map(({ kind, number, shaping, order }) =>
+      [kind, number ?? '-', shaping ? 'shaping' : '', order].join(' ').trim(),
+    );
+
+  it('numbers the stops between the ends, the shaping points left out', () => {
+    expect(mark([at, { ...at, shaping: true }, at, at])).toEqual([
+      'start -  10',
+      'stop - shaping 0',
+      'stop 1  1',
+      'finish -  10',
+    ]);
+  });
+
+  it('leaves a stop unnumbered until the router has ordered it', () => {
+    expect(mark([at, at, at], { mode: 'roundtrip' })).toEqual([
+      'start -  10',
+      'stop -  1',
+      'stop -  1',
+    ]);
+  });
+
+  it('leaves the first point unnumbered where only a finish is set', () => {
+    expect(mark([at, at], { finishOnly: true })).toEqual([
+      'stop -  1',
+      'finish -  10',
+    ]);
   });
 });

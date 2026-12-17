@@ -128,6 +128,7 @@ import { pathDetailKeys, routeColorizeFeatures } from '../model/pathDetails.js';
 import {
   getFinish,
   getStart,
+  isStartOnly,
   routePlannerAlternativesApplicable,
   routePlannerHasTransportOverride,
   routePlannerOptimizeApplicable,
@@ -738,13 +739,11 @@ export default function RoutePlannerMenu(): ReactElement {
 
   const activeTTDef = transportTypeDefs[activeTransportType];
 
-  // Mirrors the map click handler in `RoutePlannerResult`: a GH
-  // roundtrip or isochrone has only a start, which any armed click sets.
+  // As the map click in `RoutePlannerResult` sets it.
   const startArmed =
     pickPointMode === 'start' ||
     (pickPointMode !== null &&
-      activeTTDef?.api === 'gh' &&
-      activeMode !== 'route');
+      isStartOnly({ transportType: activeTransportType, mode: activeMode }));
 
   const inactiveKbd = useEscapeKbd(routePlannerSetPickMode(null));
 

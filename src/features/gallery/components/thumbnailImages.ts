@@ -1,3 +1,4 @@
+import { lruSet, lruTrim } from '@shared/lru.js';
 import type { Map as RawMap } from 'maplibre-gl';
 
 const PREFIX = 'fm-gallery-thumbnail:';
@@ -123,6 +124,12 @@ export function createThumbnailImages(map: RawMap) {
     }
   };
 
+  const remove = (url: string) => {
+    if (map.hasImage(PREFIX + url)) {
+      map.removeImage(PREFIX + url);
+    }
+  };
+
   const onMissing = ({ id }: { id: string }) => {
     if (id.startsWith(PREFIX)) {
       add(id);
@@ -160,8 +167,6 @@ export function createThumbnailImages(map: RawMap) {
             data: drawThumbnail(photo, pixelRatio),
             pixelRatio,
           });
-
-          add(PREFIX + url);
 
           settled = true;
         }
@@ -203,7 +208,15 @@ export function createThumbnailImages(map: RawMap) {
   return {
     idOf: (url: string) => PREFIX + url,
 
-    has: (url: string) => images.has(url),
+    /**
+     * Whether it is loaded, and then in the map's style: added only here, the
+     * loaded ones together, as each changes the style.
+     */
+    ready(url: string): boolean {
+      add(PREFIX + url);
+
+      return images.has(url);
+    },
 
     isMissing,
 
@@ -230,9 +243,7 @@ export function createThumbnailImages(map: RawMap) {
         const image = images.get(url);
 
         if (image) {
-          images.delete(url);
-
-          images.set(url, image);
+          lruSet(images, url, image);
         } else if (!loading.has(url) && !isMissing(url)) {
           queue.push(url);
         }
@@ -240,17 +251,10 @@ export function createThumbnailImages(map: RawMap) {
 
       loadNext();
 
-      for (const url of images.keys()) {
-        if (images.size <= MAX_IMAGES || wanted.has(url)) {
-          break;
-        }
-
-        images.delete(url);
-
-        if (map.hasImage(PREFIX + url)) {
-          map.removeImage(PREFIX + url);
-        }
-      }
+      // The wanted ones are the latest used, so never among the dropped.
+      lruTrim(images, Math.max(MAX_IMAGES, wanted.size), (_, url) =>
+        remove(url),
+      );
     },
 
     dispose() {
@@ -268,9 +272,7 @@ export function createThumbnailImages(map: RawMap) {
       }
 
       for (const url of images.keys()) {
-        if (map.hasImage(PREFIX + url)) {
-          map.removeImage(PREFIX + url);
-        }
+        remove(url);
       }
     },
   };

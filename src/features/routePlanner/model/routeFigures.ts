@@ -1,4 +1,3 @@
-import type { RouteFigures } from '../components/RouteSummary.js';
 import type {
   Alternative,
   RoutePoint,
@@ -6,6 +5,14 @@ import type {
   Waypoint,
 } from './actions.js';
 import { joinStretch } from './shaping.js';
+
+/** Metres and seconds so far, and since the previous waypoint (`…Diff`). */
+export type RouteFigures = {
+  distance: number;
+  duration: number;
+  distanceDiff?: number;
+  durationDiff?: number;
+};
 
 type Route = {
   alternative: Alternative | undefined;

@@ -5,35 +5,30 @@ import {
 } from '@app/store/selectors.js';
 import { DATA_VIEWER_SOURCE } from '@features/dataViewer/model/dataViewerFeatures.js';
 import { Text } from '@features/l10n/Text.js';
+import { ColorizedNoDataLayer } from '@features/map/maplibre/overlays/ColorizedNoDataLayer.js';
 import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
 import { isMapDragging } from '@features/map/maplibre/overlays/dragState.js';
 import {
-  nearestOnLine,
+  nearestOnLines,
   useFeatureDrag,
 } from '@features/map/maplibre/overlays/featureDrag.js';
 import { lineDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
 import { MapTooltip } from '@features/map/maplibre/overlays/MapTooltip.js';
 import { markerImageId } from '@features/map/maplibre/overlays/markerImages.js';
-import {
-  featuresAt,
-  hitsInteractiveOverlay,
-} from '@features/map/maplibre/overlays/overlayInteraction.js';
+import { featuresAt } from '@features/map/maplibre/overlays/overlayInteraction.js';
 import {
   type PointCollection,
   PointsOverlay,
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
-import {
-  colorizeGeometrySource,
-  NO_DATA_COLOR,
-  NO_DATA_OPACITY,
-} from '@shared/colorizers/colorize.js';
+import { useMapClick } from '@features/map/useMapClick.js';
+import { colorizeGeometrySource } from '@shared/colorizers/colorize.js';
 import { colorizedRuns } from '@shared/colorizers/colorizedRuns.js';
 import { colorizers } from '@shared/colorizers/index.js';
 import { useZoomColorize } from '@shared/colorizers/useZoomColorize.js';
 import { markerShape } from '@shared/components/MarkerIcon.js';
-import { wrapLon } from '@shared/geoutils.js';
+import { lineSegments, wrapLon } from '@shared/geoutils.js';
 import {
   HALO_COLOR,
   HALO_OPACITY,
@@ -42,14 +37,12 @@ import {
 } from '@shared/halo.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
-import { transportTypeDefs } from '@shared/transportTypeDefs.js';
 import type { LatLon } from '@shared/types/common.js';
-import { Layer, Source, useMap } from '@vis.gl/react-maplibre';
-import type { FeatureCollection } from 'geojson';
+import { Layer, useMap } from '@vis.gl/react-maplibre';
 import type {
   ExpressionSpecification,
+  LineLayerSpecification,
   MapLayerMouseEvent,
-  MapMouseEvent,
 } from 'maplibre-gl';
 import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
 import { FaCloudSun, FaPlay, FaStop } from 'react-icons/fa';
@@ -66,16 +59,16 @@ import {
   routePlannerSetPoint,
   routePlannerSetStart,
 } from '../model/actions.js';
-import { ISOCHRONE_FILL_OPACITY, isochroneColor } from '../model/isochrones.js';
-import { routeMilestones } from '../model/milestones.js';
 import { routeColorizeFeatures } from '../model/pathDetails.js';
-import { directLegsSelector } from '../model/reducer.js';
-import { stopNumber } from '../model/routeColors.js';
+import { directLegsSelector, isStartOnly } from '../model/reducer.js';
+import { WAYPOINT_COLORS } from '../model/routeColors.js';
 import { pointFigures, summaryFigures } from '../model/routeFigures.js';
-import { routeLines } from '../model/routeMapFeatures.js';
+import { routeLines, routePointMarkers } from '../model/routeMapFeatures.js';
 import { isShaping, stretchBounds } from '../model/shaping.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
 import { maneuverIcon } from './maneuverIcon.js';
+import { RouteIsochrones } from './RouteIsochrones.js';
+import { RouteMilestones } from './RouteMilestones.js';
 import { RouteLabel, RouteSummary } from './RouteSummary.js';
 
 const LINES = 'fm-route';
@@ -84,22 +77,16 @@ const POINTS = 'fm-route-points';
 
 const COLORIZE = 'fm-route-colorize';
 
-const ISOCHRONES = 'fm-route-isochrones';
-
-const MILESTONES = 'fm-route-milestones';
-
-const START_COLOR = '#409a40';
-
-const FINISH_COLOR = '#d9534f';
-
-const WAYPOINT_COLOR = '#3e64d5';
+// Takes the clicks and drags of the line.
+const HIT_LAYER = `${LINES}/hit`;
 
 // The glyph of a shaping point the route turns back at.
 const TURN_BACK_COLOR = '#f0ad4e';
 
-const START_ICON = <FaPlay color={START_COLOR} />;
-
-const FINISH_ICON = <FaStop color={FINISH_COLOR} />;
+const END_ICONS = {
+  start: <FaPlay color={WAYPOINT_COLORS.start} />,
+  finish: <FaStop color={WAYPOINT_COLORS.finish} />,
+};
 
 // How far above its point a tooltip's arrow sits: a pin's head, a handle's.
 const PIN_ABOVE = -markerShape('pin').labelAnchor[1];
@@ -107,6 +94,14 @@ const PIN_ABOVE = -markerShape('pin').labelAnchor[1];
 const HANDLE_ABOVE = -markerShape('handle').labelAnchor[1];
 
 const isSelected: ExpressionSpecification = ['get', 'selected'];
+
+const isLine: ExpressionSpecification = ['==', ['geometry-type'], 'LineString'];
+
+const LINE_LAYOUT: LineLayerSpecification['layout'] = {
+  'line-cap': 'round',
+  'line-join': 'round',
+  'line-sort-key': ['get', 'order'],
+};
 
 const hoverQuery = window.matchMedia('(hover: hover)');
 
@@ -216,8 +211,7 @@ export function RoutePlannerResult(): ReactElement {
 
   const interactive = selecting || routePlannerToolActive;
 
-  const onlyStart =
-    transportTypeDefs[transportType]?.api === 'gh' && mode !== 'route';
+  const onlyStart = isStartOnly({ transportType, mode });
 
   const alternative = alternatives[activeAlternativeIndex];
 
@@ -227,12 +221,6 @@ export function RoutePlannerResult(): ReactElement {
 
   const renderGeojson = useAppSelector(
     (state) => state.routePlanner.renderGeojson,
-  );
-
-  const isochrones = useAppSelector((state) => state.routePlanner.isochrones);
-
-  const milestonesMode = useAppSelector(
-    (state) => state.routePlanner.milestones,
   );
 
   const activeColorizer = colorizeBy ? colorizers[colorizeBy] : null;
@@ -270,64 +258,12 @@ export function RoutePlannerResult(): ReactElement {
     colorized && (colorized.runs.length || colorized.noData.features.length),
   );
 
-  const isochroneData = useMemo(
-    (): FeatureCollection | null =>
-      isochrones && {
-        type: 'FeatureCollection',
-        features: isochrones.map((isochrone) => {
-          const bucket = Number(isochrone.properties?.['bucket']);
-
-          return {
-            ...isochrone,
-            properties: {
-              color: isochroneColor(bucket, isochrones.length),
-              // Only the outermost ring is filled; the inner ones would stack
-              // their fills into an opaque blob.
-              filled: bucket === isochrones.length - 1,
-            },
-          };
-        }),
-      },
-    [isochrones],
-  );
-
-  const milestones = useMemo(
-    (): PointCollection => ({
-      type: 'FeatureCollection',
-      features: routeMilestones(alternative, milestonesMode, zoom).map(
-        (milestone, i) => ({
-          ...milestone,
-          properties: {
-            id: String(i),
-            shape: 'none',
-            labelMode: 'permanent',
-            labelText: String(milestone.properties.label),
-          },
-        }),
-      ),
-    }),
-    [alternative, milestonesMode, zoom],
-  );
-
   // A map click sets the point being picked.
-  useEffect(() => {
-    if (!map || window.fmEmbedded || tool !== 'route-planner') {
-      return;
-    }
-
-    const onClick = ({ lngLat, point, originalEvent }: MapMouseEvent) => {
-      if (window.preventMapClick || hitsInteractiveOverlay(map, point)) {
-        return;
-      }
-
-      const at = wrapLon({ lat: lngLat.lat, lon: lngLat.lng });
-
+  useMapClick(
+    ({ at, event }) => {
       // In route mode a new start or finish joins the route with a new leg.
       const direct =
-        directLegs &&
-        originalEvent.shiftKey &&
-        points.length > 0 &&
-        pickMode !== null;
+        directLegs && event.shiftKey && points.length > 0 && pickMode !== null;
 
       if (direct) {
         trackMatomo(['trackEvent', 'RoutePlanner', 'directLeg']);
@@ -348,27 +284,29 @@ export function RoutePlannerResult(): ReactElement {
           }),
         );
       }
-    };
+    },
+    tool === 'route-planner' && !window.fmEmbedded,
+  );
 
-    map.on('click', onClick);
+  // A leg is selected with the legs it shares a stretch with.
+  const [firstLeg, lastLeg] =
+    selectedSegment === undefined
+      ? []
+      : stretchBounds(points, mode, selectedSegment);
 
-    return () => {
-      map.off('click', onClick);
-    };
-  }, [map, tool, pickMode, onlyStart, directLegs, points.length, dispatch]);
-
-  const lines = useMemo((): PointCollection => {
-    // A leg is selected with the legs it shares a stretch with.
-    const stretch =
-      selectedSegment === undefined
-        ? undefined
-        : stretchBounds(points, mode, selectedSegment);
-
-    return {
+  const lines = useMemo(
+    (): PointCollection => ({
       type: 'FeatureCollection',
-      features: routeLines(alternatives, activeAlternativeIndex, stretch),
-    };
-  }, [alternatives, activeAlternativeIndex, selectedSegment, points, mode]);
+      features: routeLines(
+        alternatives,
+        activeAlternativeIndex,
+        firstLeg === undefined || lastLeg === undefined
+          ? undefined
+          : [firstLeg, lastLeg],
+      ),
+    }),
+    [alternatives, activeAlternativeIndex, firstLeg, lastLeg],
+  );
 
   // A point being dragged, which the store hears only on the drop.
   const [pointDrag, setPointDrag] = useState<{
@@ -382,25 +320,21 @@ export function RoutePlannerResult(): ReactElement {
   const lineDraggingRef = useRef(false);
 
   const pointData = useMemo((): PointCollection => {
-    const features = points.flatMap((stored, i) => {
-      const point = pointDrag?.index === i ? pointDrag.at : stored;
+    const features = routePointMarkers(points, {
+      finishOnly,
+      mode,
+      waypoints,
+    }).flatMap(({ kind, number, shaping, order }, i) => {
+      const point = pointDrag?.index === i ? pointDrag.at : points[i]!;
 
-      const isStart = i === 0 && !finishOnly;
-
-      const isEnd = mode !== 'roundtrip' && i === points.length - 1;
-
-      const shaping = isShaping(points, i, mode);
+      const shape = shaping ? ('handle' as const) : ('pin' as const);
 
       const icon = markerImageId({
-        ...(isStart
-          ? { faIcon: START_ICON }
-          : isEnd
-            ? { faIcon: FINISH_ICON }
-            : i === 0 || shaping
-              ? {}
-              : { label: String(stopNumber(i, mode, waypoints, points)) }),
-        markerType: shaping ? 'handle' : 'pin',
-        color: isStart ? START_COLOR : isEnd ? FINISH_COLOR : WAYPOINT_COLOR,
+        ...(kind === 'stop'
+          ? { label: number?.toString() }
+          : { faIcon: END_ICONS[kind] }),
+        markerType: shape,
+        color: WAYPOINT_COLORS[kind],
         glyphColor: turnBacks.has(i) ? TURN_BACK_COLOR : undefined,
         halo: selectedPoint === i ? SELECTION_COLOR : undefined,
       });
@@ -416,11 +350,10 @@ export function RoutePlannerResult(): ReactElement {
               properties: {
                 id: String(i),
                 icon,
-                shape: shaping ? ('handle' as const) : ('pin' as const),
+                shape,
                 selected: selectedPoint === i,
                 opacity: markerOpacity,
-                // The ends over the points between, the shaping ones lowest.
-                order: isStart || isEnd ? 10 : shaping ? 0 : 1,
+                order,
               },
             },
           ]
@@ -472,7 +405,7 @@ export function RoutePlannerResult(): ReactElement {
     !window.fmEmbedded && !onlyStart && routePlannerToolActive;
 
   useFeatureDrag({
-    layers: [layer('hit')],
+    layers: [HIT_LAYER],
     // To the points over it, the data viewer's selected one dragged too.
     yieldTo: [...POINT_LAYERS, `${DATA_VIEWER_SOURCE}/selected-markers`],
     enabled: lineDraggable,
@@ -507,8 +440,6 @@ export function RoutePlannerResult(): ReactElement {
       return;
     }
 
-    const id = `${LINES}/hit`;
-
     const handleMove = (e: MapLayerMouseEvent) => {
       // Nor under anything dragged across the line.
       if (lineDraggingRef.current || isMapDragging()) {
@@ -524,26 +455,11 @@ export function RoutePlannerResult(): ReactElement {
 
       const geometry = e.features?.[0]?.geometry;
 
-      const lines =
-        geometry?.type === 'LineString'
-          ? [geometry.coordinates]
-          : geometry?.type === 'MultiLineString'
-            ? geometry.coordinates
-            : [];
-
-      const nearest = lines
-        .map((line) => nearestOnLine(map, line as [number, number][], e.point))
-        .filter((at) => at !== null)
-        .map((at) => ({
-          at,
-          d: Math.hypot(
-            map.project([at.lon, at.lat]).x - e.point.x,
-            map.project([at.lon, at.lat]).y - e.point.y,
-          ),
-        }))
-        .sort((a, b) => a.d - b.d)[0];
-
-      setLineGhost(nearest?.at ?? null);
+      setLineGhost(
+        geometry?.type === 'LineString' || geometry?.type === 'MultiLineString'
+          ? nearestOnLines(map, lineSegments(geometry), e.point)
+          : null,
+      );
     };
 
     const handleLeave = () => {
@@ -552,14 +468,14 @@ export function RoutePlannerResult(): ReactElement {
       }
     };
 
-    map.on('mousemove', id, handleMove);
+    map.on('mousemove', HIT_LAYER, handleMove);
 
-    map.on('mouseleave', id, handleLeave);
+    map.on('mouseleave', HIT_LAYER, handleLeave);
 
     return () => {
-      map.off('mousemove', id, handleMove);
+      map.off('mousemove', HIT_LAYER, handleMove);
 
-      map.off('mouseleave', id, handleLeave);
+      map.off('mouseleave', HIT_LAYER, handleLeave);
 
       setLineGhost(null);
     };
@@ -568,12 +484,11 @@ export function RoutePlannerResult(): ReactElement {
   // A shaping handle in route mode, as the drop adds; a pin otherwise. Not
   // over a point, whose press drags the point.
   const ghostData = useMemo((): PointCollection | null => {
+    const shape = mode === 'route' ? 'handle' : 'pin';
+
     const icon =
       lineGhost &&
-      markerImageId({
-        markerType: mode === 'route' ? 'handle' : 'pin',
-        color: WAYPOINT_COLOR,
-      });
+      markerImageId({ markerType: shape, color: WAYPOINT_COLORS.stop });
 
     return lineGhost && icon
       ? {
@@ -588,7 +503,7 @@ export function RoutePlannerResult(): ReactElement {
               properties: {
                 id: 'ghost',
                 icon,
-                shape: mode === 'route' ? 'handle' : 'pin',
+                shape,
                 selected: false,
                 opacity: 0.5,
               },
@@ -598,13 +513,10 @@ export function RoutePlannerResult(): ReactElement {
       : null;
   }, [lineGhost, mode]);
 
-  const restyleKey = JSON.stringify([lineWidth, lineOpacity, featuresOpacity]);
-
-  useTerrainRestyle(LINES, restyleKey);
-
-  useTerrainRestyle(ISOCHRONES, restyleKey);
-
-  useTerrainRestyle(`${COLORIZE}/no-data`, restyleKey);
+  useTerrainRestyle(
+    LINES,
+    JSON.stringify([lineWidth, lineOpacity, featuresOpacity]),
+  );
 
   const handleLineClick = (id: string) => {
     const [alt = 0, leg = 0] = id.split('/').map(Number);
@@ -654,20 +566,15 @@ export function RoutePlannerResult(): ReactElement {
 
   const hovered = hoveredPoint === undefined ? undefined : points[hoveredPoint];
 
-  const hoverTooltip = (() => {
-    if (
-      hoveredPoint === undefined ||
-      !hovered ||
-      hoveredPoint === labelAt ||
-      pointDrag
-    ) {
+  const route = { alternative, points, mode, waypoints };
+
+  const pointTooltip = (i: number): ReactElement | null => {
+    if (i === labelAt || pointDrag) {
       return null;
     }
 
-    const i = hoveredPoint;
-
     if (mode === 'roundtrip' && i === points.length - 1) {
-      return <RouteSummary {...pointFigures(points.length - 2, route())} />;
+      return <RouteSummary {...pointFigures(i - 1, route)} />;
     }
 
     if (i === 0 && !finishOnly) {
@@ -682,26 +589,19 @@ export function RoutePlannerResult(): ReactElement {
 
     return (
       <RouteSummary
-        {...pointFigures(i - 1, route())}
+        {...pointFigures(i - 1, route)}
         // Not on a finish-only route's start, which is reached by no leg.
         arrival={i > 0 ? times?.arrival : undefined}
         // Only where a stop holds the route there.
         leave={times?.leave !== times?.arrival ? times?.leave : undefined}
       />
     );
-  })();
+  };
 
-  function route() {
-    return { alternative, points, mode, waypoints };
-  }
+  const hoverTooltip =
+    hovered && hoveredPoint !== undefined ? pointTooltip(hoveredPoint) : null;
 
   const opacity = lineOpacity * featuresOpacity;
-
-  const isLine: ExpressionSpecification = [
-    '==',
-    ['geometry-type'],
-    'LineString',
-  ];
 
   return (
     <>
@@ -712,7 +612,7 @@ export function RoutePlannerResult(): ReactElement {
         data={lines}
         interactive={interactive}
         onClick={handleLineClick}
-        hitLayers={[layer('hit')]}
+        hitLayers={[HIT_LAYER]}
       >
         {/* The casing, and a selected stretch's in the selection's color. */}
         <Layer
@@ -721,11 +621,7 @@ export function RoutePlannerResult(): ReactElement {
           type="line"
           beforeId={SLOTS.halo}
           filter={isLine}
-          layout={{
-            'line-cap': 'round',
-            'line-join': 'round',
-            'line-sort-key': ['get', 'order'],
-          }}
+          layout={LINE_LAYOUT}
           paint={{
             'line-color': ['case', isSelected, SELECTION_COLOR, HALO_COLOR],
             'line-width': lineWidth + HALO_WIDTH,
@@ -754,11 +650,7 @@ export function RoutePlannerResult(): ReactElement {
                 ]
               : isLine
           }
-          layout={{
-            'line-cap': 'round',
-            'line-join': 'round',
-            'line-sort-key': ['get', 'order'],
-          }}
+          layout={LINE_LAYOUT}
           paint={{
             'line-color': ['get', 'color'],
             'line-width': lineWidth,
@@ -774,7 +666,7 @@ export function RoutePlannerResult(): ReactElement {
 
         {/* Clicks within the casing; connectors take none. */}
         <Layer
-          id={layer('hit')}
+          id={HIT_LAYER}
           source={LINES}
           type="line"
           beforeId={SLOTS.lines}
@@ -787,50 +679,15 @@ export function RoutePlannerResult(): ReactElement {
         />
       </PointsOverlay>
 
-      {isochroneData && (
-        <Source id={ISOCHRONES} type="geojson" data={isochroneData}>
-          <Layer
-            id={`${ISOCHRONES}/fill`}
-            type="fill"
-            beforeId={SLOTS.lines}
-            filter={['get', 'filled']}
-            paint={{
-              'fill-color': ['get', 'color'],
-              'fill-opacity': ISOCHRONE_FILL_OPACITY * opacity,
-            }}
-          />
-
-          <Layer
-            id={`${ISOCHRONES}/line`}
-            type="line"
-            beforeId={SLOTS.lines}
-            paint={{
-              'line-color': ['get', 'color'],
-              'line-width': lineWidth,
-              'line-opacity': opacity,
-            }}
-          />
-        </Source>
-      )}
+      <RouteIsochrones width={lineWidth} opacity={opacity} />
 
       {colorized && showColorized && (
-        <Source
+        <ColorizedNoDataLayer
           id={`${COLORIZE}/no-data`}
-          type="geojson"
           data={colorized.noData}
-        >
-          <Layer
-            id={`${COLORIZE}/no-data`}
-            type="line"
-            beforeId={SLOTS.lines}
-            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{
-              'line-color': NO_DATA_COLOR,
-              'line-width': Math.max(1, lineWidth - 2),
-              'line-opacity': NO_DATA_OPACITY * opacity,
-            }}
-          />
-        </Source>
+          width={Math.max(1, lineWidth - 2)}
+          opacity={opacity}
+        />
       )}
 
       {colorized?.runs.map((run) => (
@@ -845,9 +702,7 @@ export function RoutePlannerResult(): ReactElement {
 
       {ghostData && <PointsOverlay id="fm-route-ghost" data={ghostData} />}
 
-      {milestones.features.length > 0 && (
-        <PointsOverlay id={MILESTONES} data={milestones} />
-      )}
+      <RouteMilestones alternative={alternative} />
 
       <PointsOverlay
         id={POINTS}

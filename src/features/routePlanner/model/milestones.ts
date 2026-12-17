@@ -1,7 +1,9 @@
-import { along } from '@turf/along';
-import { lineString } from '@turf/helpers';
+import { bearing } from '@turf/bearing';
+import { destination } from '@turf/destination';
+import { distance } from '@turf/distance';
+import { lineString, point } from '@turf/helpers';
 import { length } from '@turf/length';
-import type { Feature, Point } from 'geojson';
+import type { Feature, Point, Position } from 'geojson';
 import type { Alternative } from './actions.js';
 import { alternativeCoordinates } from './routeGeometry.js';
 
@@ -13,6 +15,37 @@ function pctSeq(step: number) {
   }
 
   return arr;
+}
+
+/**
+ * The places ascending distances (km, over zero) along a line, as turf's
+ * `along` gives each, found in one pass.
+ */
+export function pointsAlong(
+  coordinates: Position[],
+  distances: number[],
+): Feature<Point>[] {
+  let i = 0;
+
+  let travelled = 0;
+
+  return distances.map((at) => {
+    while (travelled < at && i < coordinates.length - 1) {
+      travelled += distance(coordinates[i]!, coordinates[i + 1]!);
+
+      i++;
+    }
+
+    const here = coordinates[i]!;
+
+    return travelled > at
+      ? destination(
+          here,
+          at - travelled,
+          bearing(here, coordinates[i - 1]!) - 180,
+        )
+      : point(here);
+  });
 }
 
 /**
@@ -35,19 +68,17 @@ export function routeMilestones(
     return [];
   }
 
-  const line = lineString(coordinates);
-
-  const len = length(line);
+  const len = length(lineString(coordinates));
 
   if (len <= 0) {
     return [];
   }
 
-  const at = (distance: number, label: number) => {
-    const milestone = along(line, distance);
-
-    return { ...milestone, properties: { label } };
-  };
+  const marks = (labels: number[], kmPerLabel: number) =>
+    pointsAlong(
+      coordinates,
+      labels.map((label) => kmPerLabel * label),
+    ).map((mark, i) => ({ ...mark, properties: { label: labels[i]! } }));
 
   if (mode === 'abs') {
     const step =
@@ -65,13 +96,13 @@ export function routeMilestones(
                   ? 25
                   : 50;
 
-    const milestones = [];
+    const labels: number[] = [];
 
     for (let d = step; d < len; d += step) {
-      milestones.push(at(d, d));
+      labels.push(d);
     }
 
-    return milestones;
+    return marks(labels, 1);
   }
 
   const pxLen = (len * 2 ** zoom) / 1000;
@@ -91,5 +122,5 @@ export function routeMilestones(
               ? pctSeq(2)
               : pctSeq(1);
 
-  return steps.map((pct) => at((len / 100) * pct, pct));
+  return marks(steps, len / 100);
 }

@@ -1,6 +1,7 @@
 import { selectFeature } from '@app/store/actions.js';
 import { selectingModeSelector } from '@app/store/selectors.js';
 import type { RootState } from '@app/store/store.js';
+import { ColorizedNoDataLayer } from '@features/map/maplibre/overlays/ColorizedNoDataLayer.js';
 import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
 import { MapTooltip } from '@features/map/maplibre/overlays/MapTooltip.js';
 import { markerImageId } from '@features/map/maplibre/overlays/markerImages.js';
@@ -10,11 +11,7 @@ import {
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
-import {
-  availableColorizer,
-  NO_DATA_COLOR,
-  NO_DATA_OPACITY,
-} from '@shared/colorizers/colorize.js';
+import { availableColorizer } from '@shared/colorizers/colorize.js';
 import { colorizedRuns } from '@shared/colorizers/colorizedRuns.js';
 import { colorizers } from '@shared/colorizers/index.js';
 import { useUnlockedColorizingMode } from '@shared/colorizers/premiumColorize.js';
@@ -281,8 +278,6 @@ export function TrackingResult(): ReactElement | null {
 
   useTerrainRestyle(ACCURACY, restyleKey);
 
-  useTerrainRestyle(`${COLORIZE}/no-data`, restyleKey);
-
   const noData = useMemo(
     (): FeatureCollection<LineString> => ({
       type: 'FeatureCollection',
@@ -432,19 +427,12 @@ export function TrackingResult(): ReactElement | null {
       </PointsOverlay>
 
       {showLine && noData.features.length > 0 && (
-        <Source id={`${COLORIZE}/no-data`} type="geojson" data={noData}>
-          <Layer
-            id={`${COLORIZE}/no-data`}
-            type="line"
-            beforeId={SLOTS.lines}
-            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{
-              'line-color': NO_DATA_COLOR,
-              'line-width': ['max', 1, ['-', ['get', 'width'], 2]],
-              'line-opacity': NO_DATA_OPACITY * featuresOpacity,
-            }}
-          />
-        </Source>
+        <ColorizedNoDataLayer
+          id={`${COLORIZE}/no-data`}
+          data={noData}
+          width={['max', 1, ['-', ['get', 'width'], 2]]}
+          opacity={featuresOpacity}
+        />
       )}
 
       {showLine &&

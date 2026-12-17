@@ -1,18 +1,17 @@
 import type { ExpressionSpecification } from 'maplibre-gl';
 import {
+  AGE_RATE,
   AGE_YEAR_S,
   ageColor,
   ratingColor,
   SEASON_START_S,
+  SEASON_WHEEL_S,
+  SEASON_YEAR_S,
   seasonColor,
 } from './colorScales.js';
 import { EXTRA_LICENSE_COLORS, LICENSE_COLORS } from './licenseColors.js';
 import { GALLERY_COLOR, MUTED_COLOR, NO_DATA_COLOR } from './marbleColors.js';
 import type { GalleryColorizeBy } from './model/actions.js';
-
-const SEASON_YEAR_S = 31_557_600;
-
-const SEASON_WHEEL_S = 366 * 24 * 60 * 60;
 
 // Each scale sampled into a MapLibre interpolation of the same value: exact
 // where the scale is linear, within a step's change where it isn't.
@@ -44,9 +43,18 @@ const num = (key: string): ExpressionSpecification => [
   ['get', key],
 ];
 
+/** Uploaded to the gallery, not from Wikimedia. */
 const isOwn: ExpressionSpecification = ['==', ['get', 'source'], 0];
 
-/** The marble's fill for a colorize mode, as `renderGalleryTile` paints it. */
+const isMine = (myUserId: number | null): ExpressionSpecification => [
+  'all',
+  isOwn,
+  ['==', ['get', 'userId'], myUserId ?? -1],
+];
+
+const isPremium: ExpressionSpecification = ['==', ['get', 'premium'], true];
+
+/** The marble's fill for a colorize mode. */
 export function marbleColor(
   colorizeBy: GalleryColorizeBy | null,
   { now, myUserId }: { now: number; myUserId: number | null },
@@ -66,8 +74,8 @@ export function marbleColor(
       // `ageT`, in the expression's terms.
       const t: ExpressionSpecification = [
         '/',
-        ['*', 0.333, years],
-        ['+', 1, ['*', 0.333, years]],
+        ['*', AGE_RATE, years],
+        ['+', 1, ['*', AGE_RATE, years]],
       ];
 
       return [
@@ -128,20 +136,10 @@ export function marbleColor(
     }
 
     case 'mine':
-      return [
-        'case',
-        ['all', isOwn, ['==', ['get', 'userId'], myUserId ?? -1]],
-        GALLERY_COLOR,
-        MUTED_COLOR,
-      ];
+      return ['case', isMine(myUserId), GALLERY_COLOR, MUTED_COLOR];
 
     case 'premium':
-      return [
-        'case',
-        ['==', ['get', 'premium'], true],
-        GALLERY_COLOR,
-        MUTED_COLOR,
-      ];
+      return ['case', isPremium, GALLERY_COLOR, MUTED_COLOR];
 
     case 'license':
       return [
@@ -159,31 +157,25 @@ export function marbleColor(
   }
 }
 
-/** Which marbles go on top, as `renderGalleryTile` orders them. */
+/** Which marbles go on top. */
 export function marbleSortKey(
   colorizeBy: GalleryColorizeBy | null,
   myUserId: number | null,
 ): ExpressionSpecification {
-  switch (colorizeBy) {
-    case 'rating':
-    case 'createdAt':
-    case 'takenAt':
-      return ['coalesce', num(colorizeBy), 0];
+  const order = thinOrder(colorizeBy);
 
+  switch (order) {
     case 'mine':
-      return [
-        'case',
-        ['all', isOwn, ['==', ['get', 'userId'], myUserId ?? -1]],
-        1,
-        0,
-      ];
+      return ['case', isMine(myUserId), 1, 0];
 
     case 'premium':
-      return ['case', ['==', ['get', 'premium'], true], 1, 0];
+      return ['case', isPremium, 1, 0];
+
+    case 'own':
+      return ['case', isOwn, 1, 0];
 
     default:
-      // Own photos over Wikimedia ones.
-      return ['case', isOwn, 1, 0];
+      return ['coalesce', num(order), 0];
   }
 }
 

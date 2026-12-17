@@ -93,24 +93,9 @@ export function GalleryThumbnails({
     // or its tiles change: a place may have tens of thousands.
     let inView: ThumbnailCandidate[] | undefined;
 
-    let picked: ThumbnailCandidate[] = [];
-
     let timer: number | undefined;
 
     let gone = false;
-
-    const show = () => {
-      setShown({
-        type: 'FeatureCollection',
-        features: picked
-          .filter(({ id }) => images.has(urlOf(id)))
-          .map(({ id, lon, lat }) => ({
-            type: 'Feature',
-            properties: { id: String(id), icon: images.idOf(urlOf(id)) },
-            geometry: { type: 'Point', coordinates: [lon, lat] },
-          })),
-      });
-    };
 
     const findInView = () => {
       const { clientWidth, clientHeight } = map.getContainer();
@@ -155,10 +140,12 @@ export function GalleryThumbnails({
         return;
       }
 
+      // Not `??=`, for which the React Compiler would skip the component.
       inView = inView ?? findInView();
 
-      picked = pickThumbnails(
-        inView.filter(({ id }) => !images.isMissing(urlOf(id))),
+      const picked = pickThumbnails(
+        // Lazily, as the picking ends long before thousands of them do.
+        inView.values().filter(({ id }) => !images.isMissing(urlOf(id))),
         THUMBNAIL_WIDTH,
         THUMBNAIL_HEIGHT,
         MAX_THUMBNAILS,
@@ -169,7 +156,16 @@ export function GalleryThumbnails({
         schedule,
       );
 
-      show();
+      setShown({
+        type: 'FeatureCollection',
+        features: picked
+          .filter(({ id }) => images.ready(urlOf(id)))
+          .map(({ id, lon, lat }) => ({
+            type: 'Feature',
+            properties: { id: String(id), icon: images.idOf(urlOf(id)) },
+            geometry: { type: 'Point', coordinates: [lon, lat] },
+          })),
+      });
     };
 
     // Images come one by one, as tiles do. Picked again, as another photo takes

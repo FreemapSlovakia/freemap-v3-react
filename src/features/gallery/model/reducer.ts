@@ -7,6 +7,7 @@ import {
 } from '@shared/coordinatesParser.js';
 import { toDatetimeLocal } from '@shared/dateUtils.js';
 import { latLonToString } from '@shared/geoutils.js';
+import { mod } from '@shared/mathUtils.js';
 import type { LatLon } from '@shared/types/common.js';
 import type { PictureModel } from '../components/GalleryEditForm.js';
 import { DEFAULT_PHOTO_LICENSE } from '../licenses.js';
@@ -211,9 +212,7 @@ export const galleryReducer = createReducer(galleryInitialState, (builder) =>
       const azimuth =
         state.pickingAzimuth === null
           ? null
-          : (Math.round((((state.pickingAzimuth % 360) + 360) % 360) * 10) /
-              10) %
-            360;
+          : (Math.round(mod(state.pickingAzimuth, 360) * 10) / 10) % 360;
 
       if (state.pickingPositionForId === -1) {
         // the edit form can be dropped mid-picking (a newly loaded image resets

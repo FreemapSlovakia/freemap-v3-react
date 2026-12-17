@@ -46,7 +46,7 @@ export function compareThumbnails(
 
 /** The first of the candidates, in their order, whose boxes don't overlap. */
 export function pickThumbnails<T extends { x: number; y: number }>(
-  candidates: T[],
+  candidates: Iterable<T>,
   width: number,
   height: number,
   limit: number,

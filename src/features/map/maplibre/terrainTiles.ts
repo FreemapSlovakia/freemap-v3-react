@@ -1,5 +1,5 @@
 import type { User } from '@features/auth/model/types.js';
-import { GALLERY_TILES_URL } from '@features/gallery/components/GalleryLayer.js';
+import { GALLERY_TILES_URL } from '@features/gallery/galleryUtils.js';
 import { isPremium } from '@features/premium/premium.js';
 import { TERRAIN_TILES_URL } from '@shared/mapDefinitions.js';
 import type { RequestParameters } from 'maplibre-gl';
