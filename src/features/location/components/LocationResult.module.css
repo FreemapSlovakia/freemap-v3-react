@@ -1,0 +1,9 @@
+/* A dot rather than a crosshair: a measured position, where the bearing line's
+   crosshair says "aim here". */
+.dot {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 2.5px solid #fff;
+  border-radius: 50%;
+}
