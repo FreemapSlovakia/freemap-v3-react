@@ -68,22 +68,14 @@ the emitted CSS and reasoning "this one is fetched later, so it wins" is how the
 panorama's grips were declared fixed twice while still being black in
 production.
 
-Two fixes, and which one applies depends on why the stylesheet is duplicated:
+So give every shared stylesheet that the check names an eager importer, whether
+its users are lazy components themselves or share a component that brings it
+along. Where a feature must override a shared rule, raise the overriding rule's
+specificity as well, so that load order doesn't matter at all.
 
-- **An eager importer**, where the users are top-level lazy components.
-  `FloatingWindow.module.css` had three, and the import in `Main.tsx` removed it
-  from all of them.
-- **Raise the overriding rule's specificity**, so load order stops mattering at
-  all. This is the only option when the stylesheet belongs to a shared
-  _component_, since it follows that component into every chunk that uses it and
-  no import changes that. (`optimization.removeAvailableModules` does not help
-  either — those chunks do not all descend from one parent.)
-
-`SelectToggle.module.css` is the second case and already takes the second fix: it
-is one rule, written `.toggle.toggle` to outrank a Bootstrap selector, so nothing
-the load order does can reach it. It is in the plugin's `benign` list for that
-reason — a warning that fires on every build and is always fine teaches people to
-skip the whole check.
+**Such a stylesheet comes before Bootstrap in `main.css`**, as `index.tsx` imports
+`Main.tsx` ahead of `index.scss`. A one-class rule of it loses a tie with
+Bootstrap (`.form-control`), so double the class there (`.text.text`).
 
 Feature-local CSS reaching several chunks is not flagged: a message that renders
 a component pulls it into all nine of that feature's language chunks, and only
