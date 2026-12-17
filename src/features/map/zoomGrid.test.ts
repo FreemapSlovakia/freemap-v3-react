@@ -46,14 +46,13 @@ describe('tileDensity', () => {
 });
 
 describe('snapZoom', () => {
-  it('snaps onto the shifted grid', () => {
-    expect(snapZoom(13, 1, 0.2)).toBeCloseTo(13.2);
-    expect(snapZoom(13.6, 1, 0.2)).toBeCloseTo(13.2);
-    expect(snapZoom(13.8, 1, 0.2)).toBeCloseTo(14.2);
-    expect(snapZoom(13.3, 0.5, -0.3)).toBeCloseTo(13.2);
+  it('snaps onto the nearest step', () => {
+    expect(snapZoom(13.4, 1)).toBe(13);
+    expect(snapZoom(13.6, 1)).toBe(14);
+    expect(snapZoom(13.3, 0.5)).toBe(13.5);
   });
 
   it('leaves a zoom alone with no grid', () => {
-    expect(snapZoom(13.37, 0, 0.2)).toBe(13.37);
+    expect(snapZoom(13.37, 0)).toBe(13.37);
   });
 });

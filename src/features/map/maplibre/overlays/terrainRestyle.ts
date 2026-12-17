@@ -1,10 +1,11 @@
 import { useMap } from '@vis.gl/react-maplibre';
+import type { Map as RawMap, StyleSpecification } from 'maplibre-gl';
 import { useEffect } from 'react';
 
 const RESTYLE_ID = '__fm_restyle';
 
-/** MapLibre's default paint transition, and a frame to spare. */
-export const EASED = 350;
+// MapLibre's default paint transition, and a frame to spare.
+const EASED = 350;
 
 let restyles = 0;
 
@@ -42,4 +43,36 @@ export function useTerrainRestyle(source: string, styleKey: string): void {
       window.clearTimeout(timer);
     };
   }, [map, source, styleKey]);
+}
+
+/**
+ * The same for the map layers: raster sources take no feature state, so the
+ * draped textures are dropped instead.
+ */
+export function useTerrainRedrape(
+  map: RawMap | undefined,
+  style: StyleSpecification,
+): void {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs as the style changes
+  useEffect(() => {
+    if (!map) {
+      return;
+    }
+
+    const redrape = () => {
+      if (map.terrain) {
+        map.terrain.tileManager.releaseAllRTT();
+
+        map.triggerRepaint();
+      }
+    };
+
+    redrape();
+
+    const timer = window.setTimeout(redrape, EASED);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [map, style]);
 }

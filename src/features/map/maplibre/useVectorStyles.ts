@@ -15,6 +15,15 @@ function fetchStyle(url: string): Promise<StyleSpecification> {
   let request = requests.get(url);
 
   if (!request) {
+    // The validator is large, and only vector maps need it.
+    const validator = import(
+      /* webpackChunkName: "style-validator" */
+      './validParts.js'
+    );
+
+    // Awaited only once the style is in, which may fail first.
+    validator.catch(() => {});
+
     request = fetch(url).then((res) => {
       if (!res.ok) {
         const message = `style ${url}: HTTP ${res.status}`;
@@ -35,11 +44,7 @@ function fetchStyle(url: string): Promise<StyleSpecification> {
           throw new PermanentError(`style ${url}: not a style`);
         }
 
-        // The validator is large, and only vector maps need it.
-        const { validParts } = await import(
-          /* webpackChunkName: "style-validator" */
-          './validParts.js'
-        );
+        const { validParts } = await validator;
 
         return validParts(json as StyleSpecification);
       });

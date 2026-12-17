@@ -1,4 +1,5 @@
 import type { TileCover } from '@shared/tileCoverage.js';
+import type { TileCoords } from './viewTiles.js';
 
 /** The scheme `tileProtocol.ts` answers. */
 export const TILE_PROTOCOL = 'fmtile';
@@ -7,9 +8,9 @@ export type ProtocolTileOptions = {
   /**
    * Fetched only where `url`'s coverage doesn't say `skip`: the layer under a
    * detail skips where the detail covers its tile whole (`full`), the detail
-   * where it has nothing (`none`). A detail
-   * tile that fails where the layer under it was skipped is fetched from
-   * `fallback` instead, up to its deepest zoom.
+   * where it has nothing (`none`). A detail tile that fails where the layer
+   * under it was skipped is fetched from `fallback` instead, up to its deepest
+   * zoom.
    */
   coverage?: {
     url: string;
@@ -144,4 +145,64 @@ export function protocolTiles(
     // Encoded, so MapLibre fills only the leading `{z}/{x}/{y}`.
     return `${TILE_PROTOCOL}://{z}/{x}/{y}?${params}`;
   });
+}
+
+/** What a filled `protocolTiles` URL asks for. */
+export function parseProtocolTile(url: string): {
+  coords: TileCoords;
+  template: string;
+  options: ProtocolTileOptions;
+} {
+  const { pathname, searchParams: params } = new URL(
+    url.replace(`${TILE_PROTOCOL}://`, 'http://x/'),
+  );
+
+  const [z = 0, x = 0, y = 0] = pathname.slice(1).split('/').map(Number);
+
+  const get = (name: string) => params.get(name) ?? undefined;
+
+  const coverageUrl = get('c');
+
+  const fallback = get('f');
+
+  const proxyType = get('p');
+
+  return {
+    coords: { z, x, y },
+    template: get('t') ?? '',
+    options: {
+      coverage: coverageUrl
+        ? {
+            url: coverageUrl,
+            skip: get('s') as TileCover,
+            fallback: fallback
+              ? { template: fallback, maxZoom: Number(get('fz')) }
+              : undefined,
+          }
+        : undefined,
+      attribution: get('a'),
+      proxy: proxyType
+        ? {
+            type: proxyType,
+            always: params.has('pa'),
+            tile: params.has('pr'),
+            scale: Number(get('ps') ?? 1),
+          }
+        : undefined,
+      tag: get('k'),
+      browsed: params.has('d'),
+      shading: get('sh'),
+      overzoom: Number(get('o') ?? 0),
+      premium: params.has('pz')
+        ? {
+            fromZoom: Number(get('pz')),
+            token: params.has('pk'),
+            // An empty text isn't a missing one, which leaves a tile unmarked.
+            locked: params.has('pl')
+              ? { text: get('pt'), masked: params.has('pm') }
+              : undefined,
+          }
+        : undefined,
+    },
+  };
 }

@@ -1,22 +1,17 @@
 import { isProgrammaticMove } from '@features/map/moveOrigin.js';
-import { wrapLon } from '@shared/geoutils.js';
+import { nearLon, wrapLon } from '@shared/geoutils.js';
 import type { LatLon } from '@shared/types/common.js';
 import {
   type MapMouseEvent,
-  type MapTouchEvent,
   MercatorCoordinate,
   type Map as RawMap,
 } from 'maplibre-gl';
 import type { Bbox, MapController } from '../mapController.js';
 import { restingLowestZoom } from '../zoomGrid.js';
+import { onMapContextMenu } from './contextMenu.js';
 import { onFrontOfGlobe } from './globe.js';
 import { hitsInteractiveOverlay } from './overlays/overlayInteraction.js';
 import { lowestStoreZoom, toMaplibreZoom, toStoreZoom } from './zoom.js';
-
-// How long a press is held to count as long, and how far the finger may move.
-const LONG_PRESS_MS = 600;
-
-const LONG_PRESS_TOLERANCE_PX = 15;
 
 // How far a tilted view's bounds reach, in screen sizes around the center.
 const NEAR_SCREENS = 1.5;
@@ -76,7 +71,7 @@ export function viewBounds(map: RawMap): Bbox {
     return [-180, south, 180, north];
   }
 
-  const wrapped = ((((west + 180) % 360) + 360) % 360) - 180;
+  const wrapped = nearLon(west, 0);
 
   return [wrapped, south, wrapped + width, north];
 }
@@ -314,120 +309,7 @@ export function maplibreController(
       };
     },
 
-    onContextMenu: (fn) => {
-      // A held finger is a long press: MapLibre raises no `contextmenu` for
-      // one, and iOS sends none.
-      let timer: number | undefined;
-
-      let start: { x: number; y: number } | undefined;
-
-      // The browser's own after a long press we took, if it sends one.
-      let tookUntil = 0;
-
-      // The held finger's press, which a feature's drag may have taken.
-      let press: MapTouchEvent | undefined;
-
-      const cancel = () => {
-        window.clearTimeout(timer);
-
-        timer = undefined;
-      };
-
-      const onContextMenu = (e: MapMouseEvent) => {
-        // Android's own comes before the timer runs out: one menu, not two.
-        cancel();
-
-        if (Date.now() < tookUntil || press?.defaultPrevented) {
-          // The DOM event's: MapLibre's own only stops its handlers.
-          e.originalEvent.preventDefault();
-
-          return;
-        }
-
-        fn({
-          point: e.point,
-          at: wrapLon({ lat: e.lngLat.lat, lon: e.lngLat.lng }),
-          event: e.originalEvent,
-        });
-      };
-
-      const onTouchStart = (e: MapTouchEvent) => {
-        cancel();
-
-        press = e;
-
-        // A marker's press is its own: a drag starts there, or a swing.
-        if (
-          e.originalEvent.touches.length !== 1 ||
-          (e.originalEvent.target as Element).closest?.('.maplibregl-marker')
-        ) {
-          return;
-        }
-
-        start = { x: e.point.x, y: e.point.y };
-
-        const { point, lngLat, originalEvent } = e;
-
-        timer = window.setTimeout(() => {
-          timer = undefined;
-
-          // A feature's drag took the press.
-          if (e.defaultPrevented) {
-            return;
-          }
-
-          tookUntil = Date.now() + 1000;
-
-          fn({
-            point,
-            at: wrapLon({ lat: lngLat.lat, lon: lngLat.lng }),
-            event: originalEvent,
-          });
-        }, LONG_PRESS_MS);
-      };
-
-      const onTouchMove = (e: MapTouchEvent) => {
-        if (
-          start &&
-          Math.hypot(e.point.x - start.x, e.point.y - start.y) >
-            LONG_PRESS_TOLERANCE_PX
-        ) {
-          cancel();
-        }
-      };
-
-      map.on('contextmenu', onContextMenu);
-
-      map.on('touchstart', onTouchStart);
-
-      map.on('touchmove', onTouchMove);
-
-      map.on('touchend', cancel);
-
-      const forgetPress = () => {
-        press = undefined;
-      };
-
-      map.on('mousedown', forgetPress);
-
-      map.on('touchcancel', cancel);
-
-      return () => {
-        cancel();
-
-        map.off('contextmenu', onContextMenu);
-
-        map.off('touchstart', onTouchStart);
-
-        map.off('touchmove', onTouchMove);
-
-        map.off('touchend', cancel);
-
-        map.off('mousedown', forgetPress);
-
-        map.off('touchcancel', cancel);
-      };
-    },
+    onContextMenu: (fn) => onMapContextMenu(map, fn),
 
     // Not `panTo`'s own movement, which would end at each move.
     stop: () => {

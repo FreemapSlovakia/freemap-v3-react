@@ -202,18 +202,24 @@ function premiumTiles(
 
 /**
  * A tile map's layers: its own tiles, and its detail over them.
- * `serverShading`: shading tiles, which follow the display's density alone and
- * name their datasets by the terrain service's dictionary; with `shading`,
- * elevation tiles shaded in the browser.
+ * `terrain`: the terrain service's, which follow the display's density alone and
+ * name their datasets by its dictionary; with `shading`, elevation tiles shaded
+ * in the browser.
  */
 function tileLayers(
   def: LayerDef & { technology: 'tile' },
   inst: LayerInstance,
   opacity: number,
   options: RasterOptions,
-  fixedScale: number | undefined,
-  serverShading = false,
-  shading?: Shading,
+  {
+    fixedScale,
+    terrain = false,
+    shading,
+  }: {
+    fixedScale?: number | undefined;
+    terrain?: boolean;
+    shading?: Shading | undefined;
+  },
 ): DrawnLayer[] {
   const { dpr, effectiveDpr, featureScale } = options;
 
@@ -224,7 +230,7 @@ function tileLayers(
   // following on its own as MapLibre counts it by tile size.
   const isHdpi = Boolean(def.scaleWithDpi) && effectiveDpr > 1.4;
 
-  const layerFeatureScale = isHdpi || serverShading ? 1 : featureScale;
+  const layerFeatureScale = isHdpi || terrain ? 1 : featureScale;
 
   const scale =
     forcedTileScale({
@@ -259,14 +265,13 @@ function tileLayers(
   const proxy = catalogProxy && { ...catalogProxy, tile: true, scale };
 
   // MapLibre can't draw tiles served without CORS.
-  if (def.cors === false && !proxy && !serverShading) {
+  if (def.cors === false && !proxy && !terrain) {
     return [];
   }
 
   // The renderer and the terrain service name the datasets each tile drew,
   // which the credit lists.
-  const attribution =
-    serverShading || reportsTileCodes(def) ? inst.type : undefined;
+  const attribution = terrain || reportsTileCodes(def) ? inst.type : undefined;
 
   const detail = 'detail' in def ? def.detail : undefined;
 
@@ -425,7 +430,7 @@ function wmsLayer(
     wms: inst.type,
     tileSize: 256,
     minZoom: def.minZoom,
-    maxzoom: def.maxNativeZoom ?? 22,
+    maxzoom: maxzoomOf(def.maxNativeZoom),
     opacity,
   };
 }
@@ -581,9 +586,10 @@ export function drawnLayers(
             inst,
             opacity,
             options,
-            undefined,
-            true,
-            browserShading ? shading : undefined,
+            {
+              terrain: true,
+              shading: browserShading ? shading : undefined,
+            },
           ),
         );
       }
@@ -614,7 +620,7 @@ export function drawnLayers(
         );
 
       case 'tile':
-        return at(tileLayers(def, inst, opacity, options, fixedScale));
+        return at(tileLayers(def, inst, opacity, options, { fixedScale }));
 
       default:
         return [];

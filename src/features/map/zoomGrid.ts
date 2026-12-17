@@ -47,10 +47,10 @@ export function restingLowestZoom(
   snap: number,
   max = Number.POSITIVE_INFINITY,
 ): number {
-  return Math.max(lowest, Math.min(snapZoom(lowest, snap, 0), max));
+  return Math.max(lowest, Math.min(snapZoom(lowest, snap), max));
 }
 
-/** `zoom` pulled onto the `snap` grid (0 = none) shifted by `offset`. */
-export function snapZoom(zoom: number, snap: number, offset: number): number {
-  return snap ? Math.round((zoom - offset) / snap) * snap + offset : zoom;
+/** `zoom` pulled onto the `snap` grid (0 = none). */
+export function snapZoom(zoom: number, snap: number): number {
+  return snap ? Math.round(zoom / snap) * snap : zoom;
 }

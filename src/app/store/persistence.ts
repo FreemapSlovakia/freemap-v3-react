@@ -65,6 +65,7 @@ import {
   withoutFeaturesLayerKey,
 } from '@features/map/model/reducer.js';
 import { effectiveZoomSnap } from '@features/map/model/zoomSnap.js';
+import { snapZoom } from '@features/map/zoomGrid.js';
 import { mapDetailsInitialState } from '@features/mapDetails/model/reducer.js';
 import {
   MyMapsOwnerFilterSchema,
@@ -726,9 +727,7 @@ const PERSIST: PersistEntry[] = [
             builtInDefOf(type) ??
             merged.customLayers.find((def) => def.type === type),
         ),
-        zoom: zoomSnap
-          ? Math.round(merged.zoom / zoomSnap) * zoomSnap
-          : merged.zoom,
+        zoom: snapZoom(merged.zoom, zoomSnap),
       };
     },
     persist: (m) => ({

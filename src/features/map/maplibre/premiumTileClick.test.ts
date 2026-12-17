@@ -1,7 +1,10 @@
 import type { TileCover } from '@shared/tileCoverage.js';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { RasterLayerSpec } from './drawnLayers.js';
 import { isPremiumTileAt } from './premiumTileClick.js';
+
+// Registers its protocol with MapLibre as it loads.
+vi.mock('./tileProtocol.js', () => ({ setTilesTilted: () => {} }));
 
 const layer: RasterLayerSpec = {
   kind: 'raster',
@@ -14,6 +17,8 @@ const layer: RasterLayerSpec = {
   locked: { fromZoom: 2, coverageUrl: 'c' },
 };
 
+const tile = (z: number, x: number, y: number) => ({ z, x, y });
+
 // The middle of tile x/y at zoom 2.
 const at = (x: number, y: number) => ({
   lon: (x + 0.5) * 90 - 180,
@@ -22,25 +27,26 @@ const at = (x: number, y: number) => ({
 });
 
 const check = (
-  keys: string[] | undefined,
+  tiles: ReturnType<typeof tile>[] | undefined,
   point: ReturnType<typeof at>,
   cover: TileCover = 'full',
-) => isPremiumTileAt([layer], () => keys, new Map([['c', () => cover]]), point);
+) =>
+  isPremiumTileAt([layer], () => tiles, new Map([['c', () => cover]]), point);
 
 describe('isPremiumTileAt', () => {
   it('finds all but the teaser quarter', () => {
-    expect(check(['/2/1/1', '/2/2/1'], at(1, 1))).toBe(true);
+    expect(check([tile(2, 1, 1), tile(2, 2, 1)], at(1, 1))).toBe(true);
 
-    expect(check(['/2/1/1', '/2/2/1'], at(2, 1))).toBe(false);
+    expect(check([tile(2, 1, 1), tile(2, 2, 1)], at(2, 1))).toBe(false);
   });
 
   it('finds none where a coarser tile or nothing is drawn', () => {
-    expect(check(['/1/0/0', '/2/1/1'], at(0, 1))).toBe(false);
+    expect(check([tile(1, 0, 0), tile(2, 1, 1)], at(0, 1))).toBe(false);
 
     expect(check(undefined, at(1, 1))).toBe(false);
   });
 
   it('finds none where a detail has no data', () => {
-    expect(check(['/2/1/1'], at(1, 1), 'none')).toBe(false);
+    expect(check([tile(2, 1, 1)], at(1, 1), 'none')).toBe(false);
   });
 });

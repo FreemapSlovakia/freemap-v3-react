@@ -17,7 +17,8 @@ import type { DrawnLayer } from './drawnLayers.js';
 import { isTeaserTile } from './lockedTile.js';
 import { isMapDragging } from './overlays/dragState.js';
 import { hitsInteractiveOverlay } from './overlays/overlayInteraction.js';
-import { drawnTileKeys } from './viewTiles.js';
+import { setTilesTilted } from './tileProtocol.js';
+import { drawnTiles, type TileCoords } from './viewTiles.js';
 
 const DOUBLE_CLICK_MS = 300;
 
@@ -36,11 +37,11 @@ function holds(z: number, x: number, y: number, { lat, lon }: LatLon) {
 
 /**
  * Whether a tile marked as premium's is drawn here, by each layer's drawn tiles
- * (`drawnTileKeys`), whose zooms differ on a tilted map.
+ * (`drawnTiles`), whose zooms differ on a tilted map.
  */
 export function isPremiumTileAt(
   layers: DrawnLayer[],
-  drawnKeys: (layerId: string) => string[] | undefined,
+  drawn: (layerId: string) => TileCoords[] | undefined,
   coverages: ReadonlyMap<string, TileCoverage>,
   at: LatLon,
 ): boolean {
@@ -53,20 +54,13 @@ export function isPremiumTileAt(
 
     const coverage = coverageUrl ? coverages.get(coverageUrl) : undefined;
 
-    return drawnKeys(layer.id)?.some((key) => {
-      const [z, x, y] = key.split('/').slice(-3).map(Number) as [
-        number,
-        number,
-        number,
-      ];
-
-      return (
+    return drawn(layer.id)?.some(
+      ({ z, x, y }) =>
         z >= fromZoom &&
         !isTeaserTile(x, y) &&
         holds(z, x, y, at) &&
-        coverage?.(z, x, y) !== 'none'
-      );
-    });
+        coverage?.(z, x, y) !== 'none',
+    );
   });
 }
 
@@ -75,7 +69,7 @@ export function isPremiumTileAt(
  * they are drawn; those out of view are dropped. It reaches MapLibre internals
  * (`style.tileManagers`), typed by its own declarations.
  */
-export function refreshPremiumTiles(map: RawMap, layers: DrawnLayer[]): void {
+function refreshPremiumTiles(map: RawMap, layers: DrawnLayer[]): void {
   for (const layer of layers) {
     const manager = map.style?.tileManagers[layer.id];
 
@@ -97,11 +91,37 @@ export function refreshPremiumTiles(map: RawMap, layers: DrawnLayer[]): void {
   }
 }
 
+/** The tiles marked as premium's: their clicks, and their look as the map tilts. */
+export function usePremiumTiles(
+  map: RawMap | undefined,
+  layers: DrawnLayer[],
+  tilted: boolean,
+): void {
+  usePremiumTileClick(map, layers, !tilted);
+
+  const tiltedRef = useRef(tilted);
+
+  // Their sources stay, so only the premium tiles load anew, the old ones shown
+  // until then.
+  useEffect(() => {
+    setTilesTilted(tilted);
+
+    if (tiltedRef.current !== tilted) {
+      tiltedRef.current = tilted;
+
+      if (map) {
+        refreshPremiumTiles(map, layers);
+      }
+    }
+  }, [tilted, map, layers]);
+}
+
 /**
  * A click on a tile marked as premium's opens the purchase, the pointer saying
- * so; not on a tilted map, which has no marks, nor while a tool takes the map's clicks, nor a selection, which one ends.
+ * so; not on a tilted map, which has no marks, nor while a tool takes the map's
+ * clicks, nor a selection, which one ends.
  */
-export function usePremiumTileClick(
+function usePremiumTileClick(
   map: RawMap | undefined,
   layers: DrawnLayer[],
   flat: boolean,
@@ -140,7 +160,7 @@ export function usePremiumTileClick(
 
   const isLockedAt = (at: LatLon) =>
     map !== undefined &&
-    isPremiumTileAt(locked, (id) => drawnTileKeys(map, id, ''), coverages, at);
+    isPremiumTileAt(locked, (id) => drawnTiles(map, id), coverages, at);
 
   const isLockedAtRef = useRef(isLockedAt);
 

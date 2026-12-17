@@ -1,4 +1,7 @@
+import type { RootState } from '@app/store/store.js';
 import type { Map as RawMap } from 'maplibre-gl';
+import type { Store } from 'redux';
+import { zoomGridOffset } from '../zoomGrid.js';
 
 /**
  * MapLibre counts zoom on a 512 px world, the store on a 256 px one (as tile
@@ -37,6 +40,20 @@ export function toStoreZoom(maplibreZoom: number, offset = 0): number {
   // Rounded so float error can't read as a zoom change.
   return Math.round((maplibreZoom + 1 - offset) * 1e9) / 1e9;
 }
+
+/**
+ * The zoom offset now, read from the store where an effect or a handler can't
+ * wait for a render.
+ */
+export const offsetNow = (store: Store<RootState>): number =>
+  zoomGridOffset(store.getState().map.pixelExact);
+
+/**
+ * The step MapLibre snaps to. The store's grid is its too, the two zooms being
+ * a whole level apart; a shifted one it can't snap to, so `MapView` does.
+ */
+export const maplibreZoomSnap = (zoomSnap: number, offset: number): number =>
+  offset ? 0 : zoomSnap;
 
 /** The least zoom the map can reach now: where the world fills the screen. */
 export function lowestStoreZoom(map: RawMap, offset: number): number {

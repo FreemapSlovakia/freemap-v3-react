@@ -1,4 +1,3 @@
-import { GALLERY_TILES_URL } from '@features/gallery/components/GalleryLayer.js';
 import { isCompassTurning } from './overlays/dragState.js';
 import '@app/maplibreWorker.js';
 import type { RootState } from '@app/store/store.js';
@@ -37,8 +36,7 @@ import { isPremium } from '@features/premium/premium.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useDevicePixelRatio } from '@shared/hooks/useDevicePixelRatio.js';
 import { useOnline } from '@shared/hooks/useOnline.js';
-import { TERRAIN_TILES_URL } from '@shared/mapDefinitions.js';
-import { setViewTiles } from '@shared/tileAttribution.js';
+import { angleDiff } from '@shared/mathUtils.js';
 import {
   type MapEvent,
   Map as MaplibreGlMap,
@@ -46,18 +44,11 @@ import {
   type MapStyleDataEvent,
   type ViewStateChangeEvent,
 } from '@vis.gl/react-maplibre';
-import {
-  GPUInitializationError,
-  type MapSourceDataEvent,
-  type Map as RawMap,
-} from 'maplibre-gl';
-import {
-  refreshPremiumTiles,
-  usePremiumTileClick,
-} from './premiumTileClick.js';
+import { GPUInitializationError, type Map as RawMap } from 'maplibre-gl';
+import { usePremiumTiles } from './premiumTileClick.js';
 import { syncShadingLayers } from './shadingLayer.js';
 // Imported for its side effect: answers the `fmtile://` tiles of `protocolTiles`.
-import { setPremiumTileToken, setTilesTilted } from './tileProtocol.js';
+import { setPremiumTileToken } from './tileProtocol.js';
 import './glyphProtocol.js';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useMessages } from '@features/l10n/l10nInjector.js';
@@ -67,45 +58,35 @@ import { useRadarPool } from '@features/weatherRadar/radarPool.js';
 import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-bootstrap';
 import { useDispatch, useStore } from 'react-redux';
-import type { Store } from 'redux';
-import { type Bbox, setMapController } from '../mapController.js';
+import { setMapController } from '../mapController.js';
 import { syncBrightnessLayer } from './brightnessLayer.js';
 import { dragRotateOptions, effectiveDragRotation } from './dragRotate.js';
-import { drawnLayers, type RasterLayerSpec } from './drawnLayers.js';
+import { type DrawnLayer, drawnLayers } from './drawnLayers.js';
 import { maplibreController, viewBounds } from './maplibreController.js';
 import { buildMapStyle } from './mapStyle.js';
 import { keepOverlays } from './overlays/keepOverlays.js';
 import { Overlays } from './overlays/Overlays.js';
-import { EASED } from './overlays/terrainRestyle.js';
+import { useTerrainRedrape } from './overlays/terrainRestyle.js';
 import { attachSteppedWheelZoom } from './steppedWheelZoom.js';
+import {
+  authorizeRequest,
+  TERRAIN_TILES,
+  terrainMaxZoom,
+} from './terrainTiles.js';
+import { useIdleMarker } from './useIdleMarker.js';
+import { useTileCredits } from './useTileCredits.js';
 import { useVectorStyles } from './useVectorStyles.js';
 import { useWmsFailureToast } from './useWmsFailureToast.js';
-import { drawnTileKeys, polygonsOverlap, tileKeysInView } from './viewTiles.js';
 import {
   lowestStoreZoom,
+  maplibreZoomSnap,
+  offsetNow,
   snapGestureZoom,
   toMaplibreZoom,
   toStoreZoom,
 } from './zoom.js';
 
 const EPSILON = 1e-9;
-
-// Each 3D terrain model's tiles.
-const TERRAIN_TILES = {
-  dtm: [`${TERRAIN_TILES_URL}/terrarium/{z}/{x}/{y}`],
-  'dsm-dtm': [`${TERRAIN_TILES_URL}/dsm-dtm/terrarium/{z}/{x}/{y}`],
-};
-
-// The terrain's deepest tiles (the finest source, Slovakia's DMR), and the
-// deepest a request without a premium token gets real data for.
-const TERRAIN_MAX_ZOOM = 18;
-
-const TERRAIN_FREE_MAX_ZOOM = 15;
-
-// A terrain tile's zoom, from its URL, whichever model's.
-const TERRAIN_ZOOM = new RegExp(
-  `^${TERRAIN_TILES_URL?.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/(?:[a-z-]+/)?terrarium/(\\d+)/`,
-);
 
 const RESIZE_SETTLE_MS = 200;
 
@@ -137,10 +118,8 @@ function isOver(map: RawMap, view: View, offset: number): boolean {
 
 /** Whether the map is turned and tilted as the view. */
 function isOriented(map: RawMap, view: View): boolean {
-  const turn = Math.abs(map.getBearing() - view.bearing) % 360;
-
   return (
-    Math.min(turn, 360 - turn) <= ANGLE_EPSILON &&
+    Math.abs(angleDiff(map.getBearing(), view.bearing)) <= ANGLE_EPSILON &&
     Math.abs(map.getPitch() - view.pitch) <= ANGLE_EPSILON
   );
 }
@@ -221,23 +200,6 @@ function showView(
   sync();
 }
 
-/** Pixel-exact where it applies: on a screen of fractional density. */
-function isPixelExact(pixelExact: boolean, dpr: number) {
-  return pixelExact && zoomGridOffset(true, dpr) !== 0;
-}
-
-/**
- * The zoom offset now, read from the store where an effect or a handler can't
- * wait for a render.
- */
-function offsetNow(store: Store<RootState>): number {
-  const ratio = window.devicePixelRatio || 1;
-
-  return isPixelExact(store.getState().map.pixelExact, ratio)
-    ? zoomGridOffset(true, ratio)
-    : 0;
-}
-
 /** The map, drawn by MapLibre. */
 export default function MapView(): ReactElement {
   const ref = useRef<MapRef>(null);
@@ -282,16 +244,15 @@ export default function MapView(): ReactElement {
 
   const dpr = useDevicePixelRatio();
 
-  const pixelExact = isPixelExact(
+  // MapLibre's zoom sits this far off whole levels, so that a tile level is
+  // drawn one tile pixel per device pixel.
+  const offset = zoomGridOffset(
     useAppSelector((state) => state.map.pixelExact),
     dpr,
   );
 
-  // MapLibre's zoom sits this far off whole levels, so that a tile level is
-  // drawn one tile pixel per device pixel.
-  const offset = pixelExact ? zoomGridOffset(true, dpr) : 0;
-
-  const currentOffset = () => offsetNow(store);
+  // Where it applies: on a screen of fractional density.
+  const pixelExact = offset !== 0;
 
   const canPreview = useAppSelector((state) =>
     hasRole(state.auth.user, 'layerPreview'),
@@ -452,18 +413,28 @@ export default function MapView(): ReactElement {
 
   const globe = useAppSelector((state) => state.map.globe);
 
-  // Past the free zooms a token is sent (`transformRequest`); without one the
-  // server refuses all but the teaser quarter, and mixed tiles would show
-  // seams, so the free deepest zoom is drawn enlarged instead.
-  const terrainMaxZoom = useAppSelector((state) =>
-    isPremium(state.auth.user) ? TERRAIN_MAX_ZOOM : TERRAIN_FREE_MAX_ZOOM,
+  // The layers as the style reads them, new only as they differ: not by a
+  // shading edit, nor by radar frames published again.
+  const styleLayersKey = useMemo(
+    () =>
+      JSON.stringify(
+        layers.map((layer) =>
+          layer.kind === 'raster' ? { ...layer, shading: undefined } : layer,
+        ),
+      ),
+    [layers],
+  );
+
+  const styleLayers = useMemo(
+    () => JSON.parse(styleLayersKey) as DrawnLayer[],
+    [styleLayersKey],
   );
 
   // The whole style, which react-maplibre hands to MapLibre to apply what
   // changed; a new object is diffed even when equal, so it is memoized.
   const mapStyle = useMemo(
     () =>
-      buildMapStyle(layers, vectorStyles, {
+      buildMapStyle(styleLayers, vectorStyles, {
         offset,
         featureScale,
         // Tilted, no pixel meets one of the screen's.
@@ -477,7 +448,7 @@ export default function MapView(): ReactElement {
         terrain: {
           tiles: TERRAIN_TILES,
           model: terrain3dModel,
-          maxzoom: terrainMaxZoom,
+          maxzoom: terrainMaxZoom(premium),
           // Relief on a tilted map only, where it shows.
           on: tilted && terrain3dModel !== 'none',
           exaggeration: terrain3dExaggeration,
@@ -485,7 +456,7 @@ export default function MapView(): ReactElement {
         globe,
       }),
     [
-      layers,
+      styleLayers,
       vectorStyles,
       offset,
       featureScale,
@@ -499,64 +470,32 @@ export default function MapView(): ReactElement {
       terrain3dModel,
       terrain3dExaggeration,
       globe,
-      terrainMaxZoom,
+      premium,
     ],
   );
-
-  // The premium token on terrain tiles from the premium zoom up only, as the
-  // tile layers send it: free tiles stay shared in caches. Read per request,
-  // as MapLibre takes this once, at creation.
-  function transformRequest(url: string) {
-    const user = store.getState().auth.user;
-
-    // A signed-in user's own private photos are in theirs.
-    if (user && url.startsWith(GALLERY_TILES_URL)) {
-      return { url, headers: { Authorization: `Bearer ${user.authToken}` } };
-    }
-
-    const z = TERRAIN_ZOOM.exec(url)?.[1];
-
-    return user &&
-      isPremium(user) &&
-      z !== undefined &&
-      Number(z) > TERRAIN_FREE_MAX_ZOOM
-      ? { url, headers: { Authorization: `Bearer ${user.authToken}` } }
-      : { url };
-  }
 
   // None over vector maps alone; see `effectiveZoomSnap`.
   const zoomSnap = useAppSelector((state) => effectiveZoomSnap(state.map));
 
-  // The store's grid is MapLibre's too, the two zooms being a whole level
-  // apart; a shifted grid MapLibre can't snap to, so `handleMoveEnd` does.
-  const maplibreZoomSnap = offset ? 0 : zoomSnap;
+  const mapZoomSnap = maplibreZoomSnap(zoomSnap, offset);
 
   useEffect(() => {
-    ref.current?.getMap().setZoomSnap(maplibreZoomSnap);
-  }, [maplibreZoomSnap]);
+    ref.current?.getMap().setZoomSnap(mapZoomSnap);
+  }, [mapZoomSnap]);
 
   // A raster map added over a free zoom: the store rounds the zoom it is sent,
   // and the map follows.
   useEffect(() => {
     const current = store.getState().map.zoom;
 
-    if (
-      zoomSnap &&
-      Math.abs(snapZoom(current, zoomSnap, 0) - current) > EPSILON
-    ) {
+    if (Math.abs(snapZoom(current, zoomSnap) - current) > EPSILON) {
       dispatch(mapRefocus({ zoom: current }));
     }
   }, [zoomSnap, store, dispatch]);
 
-  const shownRef = useRef<{
-    lat: number;
-    lon: number;
-    zoom: number;
-    offset: number;
-    bearing: number;
-    pitch: number;
-    following: boolean;
-  }>(undefined);
+  const shownRef = useRef<View & { offset: number; following: boolean }>(
+    undefined,
+  );
 
   // Whether a followed position waits for the map to stop moving.
   const positionWaitsRef = useRef(false);
@@ -609,243 +548,13 @@ export default function MapView(): ReactElement {
     }
   }, [loadedMap, brightness]);
 
-  usePremiumTileClick(loadedMap, layers, !tilted);
+  usePremiumTiles(loadedMap, layers, tilted);
 
-  const tiltedRef = useRef(tilted);
+  const updateCredits = useTileCredits(loadedMap, layers);
 
-  // Their sources stay, so only the premium tiles load anew, the old ones shown
-  // until then.
-  useEffect(() => {
-    setTilesTilted(tilted);
+  useTerrainRedrape(loadedMap, mapStyle);
 
-    if (tiltedRef.current !== tilted) {
-      tiltedRef.current = tilted;
-
-      if (loadedMap) {
-        refreshPremiumTiles(loadedMap, layers);
-      }
-    }
-  }, [tilted, loadedMap, layers]);
-
-  // The layers whose tiles name their datasets, and the types credited last.
-  const creditedLayersRef = useRef<RasterLayerSpec[]>([]);
-
-  const creditedTypesRef = useRef(new Set<string>());
-
-  // The tiles on screen of each layer that credits by its tiles, for the
-  // credit to read their datasets off (`tileAttribution.ts`).
-  function updateCredits(map: RawMap) {
-    const bounds = viewBounds(map);
-
-    // The map's own: the store's may be ahead of it.
-    const storeZoom = toStoreZoom(map.getZoom(), currentOffset());
-
-    // Turned or tilted, the bounds take in tiles off screen, which MapLibre
-    // never loads and which would leave the credit unknown.
-    const container = map.getContainer();
-
-    const screen = [
-      { x: 0, y: 0 },
-      { x: container.clientWidth, y: 0 },
-      { x: container.clientWidth, y: container.clientHeight },
-      { x: 0, y: container.clientHeight },
-    ];
-
-    // So is the globe's face, which no mercator rectangle is. Corners behind
-    // it project onto the screen too, which may credit a hidden tile but never
-    // misses a drawn one.
-    const reaches =
-      map.getBearing() || map.getPitch() || store.getState().map.globe
-        ? ([west, south, east, north]: Bbox) =>
-            polygonsOverlap(
-              screen,
-              [
-                [west, north],
-                [east, north],
-                [east, south],
-                [west, south],
-              ].map(([lon, lat]) => map.project([lon!, lat!])),
-            )
-        : undefined;
-
-    const types = new Set<string>();
-
-    for (const layer of creditedLayersRef.current) {
-      const type = layer.attribution;
-
-      // Not drawn below its min zoom.
-      if (!type || (layer.minZoom !== undefined && storeZoom < layer.minZoom)) {
-        continue;
-      }
-
-      types.add(type);
-
-      // The tiles drawn, as MapLibre picked them; computed at one zoom only
-      // before it draws any, which a tilted view's coarser far tiles miss.
-      setViewTiles(
-        type,
-        drawnTileKeys(map, layer.id, type) ??
-          tileKeysInView(
-            type,
-            bounds,
-            map.getZoom(),
-            layer.tileSize,
-            layer.maxzoom,
-            reaches,
-          ),
-      );
-    }
-
-    for (const type of creditedTypesRef.current) {
-      if (!types.has(type)) {
-        setViewTiles(type, undefined);
-      }
-    }
-
-    creditedTypesRef.current = types;
-  }
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `updateCredits` reads refs and the store only
-  useEffect(() => {
-    creditedLayersRef.current = layers.filter(
-      (layer): layer is RasterLayerSpec =>
-        layer.kind === 'raster' && layer.attribution !== undefined,
-    );
-
-    if (loadedMap) {
-      updateCredits(loadedMap);
-    }
-  }, [layers, loadedMap]);
-
-  // The drawn tiles change as a credited layer's tiles load, not only at
-  // `moveend`; and `idle` never comes while something animates (the radar).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `updateCredits` reads refs and the store only
-  useEffect(() => {
-    if (!loadedMap) {
-      return;
-    }
-
-    let frame: number | undefined;
-
-    const update = () => {
-      frame ??= requestAnimationFrame(() => {
-        frame = undefined;
-
-        updateCredits(loadedMap);
-      });
-    };
-
-    const handleSourceData = (e: MapSourceDataEvent) => {
-      if (
-        e.tile &&
-        creditedLayersRef.current.some((layer) => layer.id === e.sourceId)
-      ) {
-        update();
-      }
-    };
-
-    loadedMap.on('sourcedata', handleSourceData);
-
-    loadedMap.on('idle', update);
-
-    return () => {
-      loadedMap.off('sourcedata', handleSourceData);
-
-      loadedMap.off('idle', update);
-
-      if (frame !== undefined) {
-        cancelAnimationFrame(frame);
-      }
-    };
-  }, [loadedMap]);
-
-  // The map layers' `useTerrainRestyle`: raster sources take no feature state,
-  // so the draped textures are dropped instead, again once the paint has eased.
-  useEffect(() => {
-    if (!loadedMap) {
-      return;
-    }
-
-    const redrape = () => {
-      if (loadedMap.terrain) {
-        loadedMap.terrain.tileManager.releaseAllRTT();
-
-        loadedMap.triggerRepaint();
-      }
-    };
-
-    redrape();
-
-    const timer = window.setTimeout(redrape, EASED);
-
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [loadedMap, mapStyle]);
-
-  // `data-idle` on the map's element while MapLibre is idle (every tile in,
-  // nothing moving), for scripts that capture the map, such as the manual's.
-  useEffect(() => {
-    if (!loadedMap) {
-      return;
-    }
-
-    const el = loadedMap.getContainer();
-
-    const idle = () => {
-      el.setAttribute('data-idle', '');
-    };
-
-    const busy = () => {
-      el.removeAttribute('data-idle');
-    };
-
-    // Data that lands without a frame to draw it gets no `idle`; one is asked
-    // for while busy.
-    const data = () => {
-      if (!el.hasAttribute('data-idle')) {
-        loadedMap.triggerRepaint();
-      }
-    };
-
-    loadedMap.on('idle', idle);
-
-    loadedMap.on('dataloading', busy);
-
-    loadedMap.on('movestart', busy);
-
-    loadedMap.on('data', data);
-
-    if (loadedMap.loaded() && !loadedMap.isMoving()) {
-      idle();
-    } else {
-      loadedMap.triggerRepaint();
-    }
-
-    return () => {
-      loadedMap.off('idle', idle);
-
-      loadedMap.off('dataloading', busy);
-
-      loadedMap.off('movestart', busy);
-
-      loadedMap.off('data', data);
-
-      busy();
-    };
-  }, [loadedMap]);
-
-  // Gone with the map.
-  useEffect(
-    () => () => {
-      for (const type of creditedTypesRef.current) {
-        setViewTiles(type, undefined);
-      }
-
-      creditedTypesRef.current = new Set();
-    },
-    [],
-  );
+  useIdleMarker(loadedMap);
 
   // `pixelRatio` is fixed at creation, so a change takes a new map.
   const mapKey = pixelExact
@@ -903,12 +612,7 @@ export default function MapView(): ReactElement {
   useEffect(
     () =>
       loadedMap && offset && zoomSnap
-        ? attachSteppedWheelZoom(loadedMap, () => ({
-            step: zoomSnap,
-            offset,
-            minZoom: loadedMap.getMinZoom(true),
-            maxZoom: loadedMap.getMaxZoom(),
-          }))
+        ? attachSteppedWheelZoom(loadedMap, zoomSnap, offset)
         : undefined,
     [loadedMap, offset, zoomSnap],
   );
@@ -1000,7 +704,7 @@ export default function MapView(): ReactElement {
   function syncStore(map: RawMap): boolean {
     const state = store.getState().map;
 
-    const moveOffset = currentOffset();
+    const moveOffset = offsetNow(store);
 
     const newZoom = toStoreZoom(map.getZoom(), moveOffset);
 
@@ -1048,8 +752,9 @@ export default function MapView(): ReactElement {
 
     centerBeforeZoom.current = undefined;
 
-    // A zoom that carried the center along anchored on a point the user picked (wheel, pinch, double-click), which ends following;
-    // one that kept it (`+`/`-`) doesn't.
+    // A zoom that carried the center along anchored on a point the user picked
+    // (wheel, pinch, double-click), which ends following; one that kept it
+    // (`+`/`-`) doesn't.
     const delta = 5 / 2 ** state.zoom;
 
     const zoomedToPoint =
@@ -1079,7 +784,9 @@ export default function MapView(): ReactElement {
 
         // Before the render that sets it, or a map just tilted is moved to its
         // old step, off the store's zoom, and following ends.
-        map.setZoomSnap(moveOffset ? 0 : effectiveZoomSnap(synced));
+        map.setZoomSnap(
+          maplibreZoomSnap(effectiveZoomSnap(synced), moveOffset),
+        );
 
         showView(map, synced, moveOffset, dispatch);
       }
@@ -1164,10 +871,10 @@ export default function MapView(): ReactElement {
     e.target.setStyle = (style, options) =>
       setStyle(style, { ...options, transformStyle: keepOverlays });
 
-    const loadOffset = currentOffset();
+    const loadOffset = offsetNow(store);
 
     e.target.setZoomSnap(
-      loadOffset ? 0 : effectiveZoomSnap(store.getState().map),
+      maplibreZoomSnap(effectiveZoomSnap(store.getState().map), loadOffset),
     );
 
     // Created asynchronously, the map may have missed view changes.
@@ -1211,9 +918,12 @@ export default function MapView(): ReactElement {
         onPitch={(e: ViewStateChangeEvent) =>
           setTilted(e.target.getPitch() > 0)
         }
-        transformRequest={transformRequest}
+        // The user is read per request, as MapLibre takes this once, at creation.
+        transformRequest={(url: string) =>
+          authorizeRequest(url, store.getState().auth.user)
+        }
         // Only the starting value; the effect above carries later changes.
-        zoomSnap={maplibreZoomSnap}
+        zoomSnap={mapZoomSnap}
         // Pixel-exact draws at the screen's own density, as it ignores the
         // resolution scale.
         pixelRatio={pixelExact ? dpr : (resolutionScale ?? undefined)}

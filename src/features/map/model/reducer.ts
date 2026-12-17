@@ -20,6 +20,7 @@ import { isUninstalledByDefault } from '@shared/mapLibrary/installed.js';
 import { builtInDefOf } from '@shared/mapLibrary/mapIndex.js';
 import { currentSite } from '@shared/sites.js';
 import { areFeaturesHidden } from '../featuresOpacity.js';
+import { snapZoom } from '../zoomGrid.js';
 import {
   type DragRotation,
   type LayerSettings,
@@ -196,9 +197,7 @@ export const mapInitialState: MapState = {
  * a link written under a finer setting, or a saved map.
  */
 function acceptZoom(state: MapState, zoom: number): number {
-  const zoomSnap = effectiveZoomSnap(state);
-
-  return zoomSnap ? Math.round(zoom / zoomSnap) * zoomSnap : zoom;
+  return snapZoom(zoom, effectiveZoomSnap(state));
 }
 
 type AccountSettings = Pick<

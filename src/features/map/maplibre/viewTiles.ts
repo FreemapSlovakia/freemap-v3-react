@@ -1,4 +1,7 @@
-import type { Bbox } from '../mapController.js';
+import type { Map as RawMap } from 'maplibre-gl';
+import type { Bbox, Point } from '../mapController.js';
+
+export type TileCoords = { z: number; x: number; y: number };
 
 // Past this many, the view is too wide to name tile by tile; its credit is
 // then unknown, as for a tile that hasn't reported.
@@ -74,43 +77,38 @@ export function tileKeysInView(
   return keys;
 }
 
-type TileManagerLike = {
-  getVisibleCoordinates?: () => {
-    canonical: { z: number; x: number; y: number };
-  }[];
-};
+/**
+ * The tiles MapLibre draws of `sourceId` now, each at the zoom it picked for it
+ * (a tilted view's far tiles coarser), all of them loaded, one in each copy of
+ * the world; undefined where it draws none yet. Read off MapLibre internals
+ * (`style.tileManagers`), typed by its own declarations.
+ */
+export function drawnTiles(
+  map: RawMap,
+  sourceId: string,
+): TileCoords[] | undefined {
+  const coords =
+    map.style?.tileManagers[sourceId]?.getVisibleCoordinates() ?? [];
+
+  return coords.length ? coords.map(({ canonical }) => canonical) : undefined;
+}
 
 /**
- * The `<type>/<z>/<x>/<y>` keys of the tiles MapLibre draws of `sourceId`
- * now, each at the zoom it picked for it (a tilted view's far tiles coarser),
- * all of them loaded; undefined where it draws none yet, or the internals
- * read here (`style.tileManagers`) aren't there.
+ * The `<type>/<z>/<x>/<y>` keys of `drawnTiles`.
  * TODO tiles still loading are left out, so until they load the credit names
  * the loaded part of the view only, rather than being unknown.
  */
 export function drawnTileKeys(
-  map: { style?: unknown },
+  map: RawMap,
   sourceId: string,
   type: string,
 ): string[] | undefined {
-  const manager = (
-    map.style as { tileManagers?: Record<string, TileManagerLike> } | undefined
-  )?.tileManagers?.[sourceId];
+  const tiles = drawnTiles(map, sourceId);
 
-  const coords = manager?.getVisibleCoordinates?.();
-
-  if (!coords?.length) {
-    return undefined;
-  }
-
-  return [
-    ...new Set(
-      coords.map(({ canonical: { z, x, y } }) => `${type}/${z}/${x}/${y}`),
-    ),
-  ];
+  return (
+    tiles && [...new Set(tiles.map(({ z, x, y }) => `${type}/${z}/${x}/${y}`))]
+  );
 }
-
-type Point = { x: number; y: number };
 
 /** Whether two convex polygons overlap, by the separating axis theorem. */
 export function polygonsOverlap(a: Point[], b: Point[]): boolean {
