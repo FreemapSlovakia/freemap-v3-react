@@ -1,3 +1,4 @@
+import { createExpression } from '@maplibre/maplibre-gl-style-spec';
 import { localizedTextField } from '@shared/localizedLabels.js';
 import type { StyleSpecification } from 'maplibre-gl';
 import { describe, expect, it } from 'vitest';
@@ -363,16 +364,7 @@ describe('buildMapStyle', () => {
     });
 
     expect(out.layers.find((l) => l.id === 'VO/names')).toMatchObject({
-      layout: {
-        'text-field': [
-          'case',
-          ['has', 'name:sk'],
-          ['get', 'name:sk'],
-          ['has', 'name_sk'],
-          ['get', 'name_sk'],
-          ['get', 'name'],
-        ],
-      },
+      layout: { 'text-field': localizedTextField('{name}', 'sk') },
     });
 
     expect(out.layers.find((l) => l.id === 'VO/refs')).toMatchObject({
@@ -484,53 +476,135 @@ describe('buildMapStyle', () => {
   });
 });
 
-describe('localizedTextField', () => {
-  it('localizes a name, by token or expression', () => {
-    expect(localizedTextField('{name}', 'sk')).toBeDefined();
+/** What the label reads for a feature, as MapLibre evaluates it. */
+function label(
+  textField: unknown,
+  properties: Record<string, unknown>,
+  zoom = 14,
+): string {
+  const expression = createExpression(
+    localizedTextField(textField, 'sk'),
+    'formatted',
+  );
 
-    expect(
-      localizedTextField(['coalesce', ['get', 'name:latin']], 'sk'),
-    ).toBeDefined();
+  if (expression.result === 'error') {
+    throw new Error(expression.value.map((err) => err.message).join());
+  }
+
+  return String(
+    expression.value.evaluate({ zoom }, { type: 'Point', properties }),
+  );
+}
+
+describe('localizedTextField', () => {
+  const patras = { name: 'Πάτρα', 'name:latin': 'Patras', 'name:sk': 'Patra' };
+
+  const agrinio = { name: 'Αγρίνιο', 'name:latin': 'Agrinio' };
+
+  it('reads the name in the language, in either schema', () => {
+    expect(label('{name}', patras)).toBe('Patra');
+
+    expect(label('{name:en}', { name: 'Wien', name_sk: 'Viedeň' })).toBe(
+      'Viedeň',
+    );
+  });
+
+  it('falls back to a Latin name only for a name in another script', () => {
+    expect(label('{name}', agrinio)).toBe('Agrinio');
+
+    expect(label('{name}', { name: 'Αστακός', name_en: 'Astakos' })).toBe(
+      'Astakos',
+    );
+
+    expect(label('{name}', { name: 'Αστακός' })).toBe('Αστακός');
+
+    for (const name of ['Győr', 'Ấp Bắc', '„U Zlatého“', '1. mája']) {
+      expect(label('{name}', { name, 'name:en': 'English' })).toBe(name);
+    }
   });
 
   it('replaces only the name in a combined label', () => {
+    const ele = ['concat', ['get', 'name'], '\n', ['get', 'ele'], ' m'];
+
+    expect(label(ele, { ...patras, ele: 5 })).toBe('Patra\n5 m');
+
+    expect(label('{name} {ele}m', { ...patras, ele: 5 })).toBe('Patra 5m');
+  });
+
+  it('lets a label of an unnamed feature fall through', () => {
     expect(
-      localizedTextField(
-        ['format', ['get', 'name'], {}, '\n', {}, ['get', 'ele'], {}],
-        'sk',
-      ),
-    ).toEqual([
-      'format',
-      [
-        'case',
-        ['has', 'name:sk'],
-        ['get', 'name:sk'],
-        ['has', 'name_sk'],
-        ['get', 'name_sk'],
-        ['get', 'name'],
-      ],
-      {},
-      '\n',
-      {},
-      ['get', 'ele'],
-      {},
-    ]);
+      label(['coalesce', ['get', 'name:en'], ['get', 'ref']], { ref: 'D1' }),
+    ).toBe('D1');
   });
 
   it('reads two joined names as one', () => {
     expect(
-      localizedTextField(
+      label(
         ['concat', ['get', 'name:latin'], '\n', ['get', 'name:nonlatin']],
-        'sk',
+        patras,
       ),
-    ).toEqual([
-      'case',
-      ['has', 'name:sk'],
-      ['get', 'name:sk'],
-      ['has', 'name_sk'],
-      ['get', 'name_sk'],
-      ['get', 'name'],
-    ]);
+    ).toBe('Patra');
+
+    expect(
+      label('{name:latin}\n{name:nonlatin} {ele}m', { ...patras, ele: 5 }),
+    ).toBe('Patra 5m');
+  });
+
+  it('reads joined names as one in brackets, sections and coalesces', () => {
+    expect(label('{name} ({name:en})', patras)).toBe('Patra');
+
+    expect(label('{name} ({name:en}) {ele}m', { ...patras, ele: 5 })).toBe(
+      'Patra 5m',
+    );
+
+    expect(
+      label(
+        [
+          'format',
+          ['get', 'name:latin'],
+          {},
+          '\n',
+          {},
+          ['get', 'name:nonlatin'],
+          { 'font-scale': 0.8 },
+          ['get', 'ele'],
+          {},
+        ],
+        { ...patras, ele: '5' },
+      ),
+    ).toBe('Patra5');
+
+    expect(
+      label(
+        [
+          'concat',
+          ['coalesce', ['get', 'name:latin'], ''],
+          '\n',
+          ['coalesce', ['get', 'name:nonlatin'], ''],
+        ],
+        patras,
+      ),
+    ).toBe('Patra');
+  });
+
+  it('keeps the name the style reads when there is no other', () => {
+    expect(label('{name_en}', { name_en: 'Vienna' })).toBe('Vienna');
+  });
+
+  it('localizes a legacy zoom function', () => {
+    const textField = {
+      stops: [
+        [8, ' '],
+        [9, '{iata}'],
+        [12, '{name:en}'],
+      ],
+    };
+
+    const airport = { ...patras, iata: 'GPA' };
+
+    expect(label(textField, airport, 5)).toBe(' ');
+    expect(label(textField, airport, 10)).toBe('GPA');
+    expect(label(textField, airport, 12)).toBe('Patra');
   });
 
   it('routes the fonts of a legacy zoom function', () => {
