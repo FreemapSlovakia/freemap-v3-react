@@ -13,4 +13,5 @@ allowBuilds:
 minimumReleaseAge: 0
 
 patchedDependencies:
+  '@restart/ui@1.9.4': patches/@restart__ui@1.9.4.patch
   maplibre-gl@6.22.0: patches/maplibre-gl@6.22.0.patch
