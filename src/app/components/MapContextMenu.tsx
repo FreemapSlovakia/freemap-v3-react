@@ -147,6 +147,8 @@ export function MapContextMenu(): ReactElement {
     ],
   };
 
+  const { lat, lon } = contextMenu;
+
   const toggleRef = useRef<HTMLButtonElement>(null);
 
   const inMode = useAppSelector(mapModeSelector);
@@ -206,7 +208,8 @@ export function MapContextMenu(): ReactElement {
   }, [closeMenu, handleMenuToggle, inMode]);
 
   // Its arrow points at a spot on screen, which a pan, zoom or rotation moves
-  // the place away from.
+  // the place away from. On the app's own move, as GPS following makes with every
+  // fix, the menu goes with the place while that stays in view.
   useEffect(() => {
     if (!menuShown) {
       return;
@@ -217,7 +220,17 @@ export function MapContextMenu(): ReactElement {
     const unsubscribe = onMapController((controller) => {
       off?.();
 
-      off = controller.onMove(closeMenu);
+      off = controller.onMove((byGesture) => {
+        if (byGesture || !controller.isVisible({ lat, lon })) {
+          closeMenu();
+
+          return;
+        }
+
+        const { x, y } = controller.toPoint({ lat, lon });
+
+        setContextMenu({ x, y, lat, lon });
+      });
     });
 
     return () => {
@@ -225,7 +238,7 @@ export function MapContextMenu(): ReactElement {
 
       off?.();
     };
-  }, [menuShown, closeMenu]);
+  }, [menuShown, closeMenu, lat, lon]);
 
   // Its items start tools and functions a map mode keeps away.
   useEffect(() => {

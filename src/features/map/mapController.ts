@@ -85,8 +85,11 @@ export interface MapController {
   panTo(center: LatLon): void;
   /** Calls `fn` whenever a move ends; returns the undo. */
   onMoveEnd(fn: () => void): () => void;
-  /** Calls `fn` on every frame of a move, rotation and tilt included; returns the undo. */
-  onMove(fn: () => void): () => void;
+  /**
+   * Calls `fn` on every frame of a move, rotation and tilt included, with
+   * whether a gesture makes it; returns the undo.
+   */
+  onMove(fn: (byGesture: boolean) => void): () => void;
 }
 
 type Listener = (controller: MapController) => void;

@@ -1,7 +1,4 @@
-import {
-  duringProgrammaticMove,
-  isProgrammaticMove,
-} from '@features/map/moveOrigin.js';
+import { duringProgrammaticMove } from '@features/map/moveOrigin.js';
 import type { Map as RawMap } from 'maplibre-gl';
 
 // Wheel pixels a step takes: a mouse notch is more, a trackpad's small deltas
@@ -43,8 +40,11 @@ export function attachSteppedWheelZoom(
   // forgotten when it ends, so another move's notch starts from the map.
   let target: number | undefined;
 
+  // While `easeTo` starts, ending the wheel's ease before it.
+  let starting = false;
+
   function onMoveEnd() {
-    if (!isProgrammaticMove()) {
+    if (!starting) {
       target = undefined;
     }
   }
@@ -87,12 +87,18 @@ export function attachSteppedWheelZoom(
     // must not be taken for a gesture that ended off the grid.
     // The wheel event rides along, so the zoom counts as the user's gesture
     // (it ends GPS following as MapLibre's own wheel zoom does).
-    duringProgrammaticMove(() =>
-      map.easeTo(
-        { zoom: target, around, duration: DURATION_MS },
-        { originalEvent: e },
-      ),
-    );
+    starting = true;
+
+    try {
+      duringProgrammaticMove(() =>
+        map.easeTo(
+          { zoom: target, around, duration: DURATION_MS },
+          { originalEvent: e },
+        ),
+      );
+    } finally {
+      starting = false;
+    }
 
     // Reduced motion ends the ease at once, its `moveend` taken for the app's.
     if (!map.isMoving()) {

@@ -1,3 +1,4 @@
+import { isProgrammaticMove } from '@features/map/moveOrigin.js';
 import type { LatLon } from '@shared/types/common.js';
 import {
   type MapMouseEvent,
@@ -457,10 +458,14 @@ export function maplibreController(
 
     // `move` fires on rotation and tilt too.
     onMove: (fn) => {
-      map.on('move', fn);
+      // The wheel's own ease starts as the app's move, but carries its event.
+      const onMapMove = (e: { originalEvent?: unknown }) =>
+        fn(!isProgrammaticMove() || e.originalEvent !== undefined);
+
+      map.on('move', onMapMove);
 
       return () => {
-        map.off('move', fn);
+        map.off('move', onMapMove);
       };
     },
   };
