@@ -22,6 +22,28 @@
   flex-wrap: wrap;
 }
 
+/* The Map layers panel with the ad to its right, or below it where the ad
+   doesn't fit. After `.menus`, whose `pointer-events` it overrides. */
+.panel-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: var(--fm-space-2);
+  flex-basis: 100%;
+  pointer-events: none;
+}
+
+/* A fixed basis, so that rotating ads of various widths all wrap alike. */
+.ad-slot {
+  display: flex;
+  flex: 1 1 24rem;
+  min-width: 0;
+
+  & > * {
+    pointer-events: auto;
+  }
+}
+
 /* A panel that has gone full screen is confined to the header's stacking
    context: whatever z-index it gives itself is settled inside the header, so
    covering the bottom controls is the header's to do. */

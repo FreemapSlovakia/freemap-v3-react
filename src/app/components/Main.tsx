@@ -1281,21 +1281,22 @@ export function Main(): ReactElement {
                 />
               )}
 
-              {/* Hidden, not unmounted, as the floating panels below. */}
-              {showMapLayersPanel && (
-                <div
-                  className={inMode ? 'd-none' : undefined}
-                  style={{ flexBasis: '100%', pointerEvents: 'none' }}
-                >
-                  <AsyncComponent factory={mapLayersPanelFactory} />
-                </div>
-              )}
+              <div className={classes.panelRow}>
+                {/* Hidden, not unmounted, as the floating panels below. */}
+                {showMapLayersPanel && (
+                  <div className={inMode ? 'd-none' : undefined}>
+                    <AsyncComponent factory={mapLayersPanelFactory} />
+                  </div>
+                )}
 
-              {/* Below the panel: a rotating ad changes its height, which
-                  would move the panel up and down. */}
-              {showAds && !askingCookieConsent && !showElevationChart && (
-                <AsyncComponent factory={adFactory} />
-              )}
+                {/* After the panel: a rotating ad changes its height, which
+                    would move a panel under it up and down. */}
+                {showAds && !askingCookieConsent && !showElevationChart && (
+                  <div className={classes.adSlot}>
+                    <AsyncComponent factory={adFactory} />
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Hidden, not unmounted: rebuilding a panorama or a profile is

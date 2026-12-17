@@ -98,84 +98,79 @@ export default function Ad(): ReactElement | null {
   }
 
   return (
-    <>
-      {/* A row of its own, so it doesn't move about as the toolbars wrap. */}
-      <div style={{ flexBasis: '100%' }} />
+    <div className="mt-2 d-flex flex-column">
+      <div
+        className="border rounded-top rounded-start fm-toolbar"
+        ref={ref}
+        onClickCapture={(e) => {
+          if (ad && (e.target as HTMLElement).closest('a')) {
+            trackMatomo([
+              'trackEvent',
+              'Ad',
+              'click',
+              ad,
+              adViews.get(ad) ?? 0,
+            ]);
+          }
+        }}
+      >
+        {ad === 'self' ? (
+          adm && <SelfAd {...adm.self} />
+        ) : ad === 'rovas' ? (
+          adm?.rovas()
+        ) : ad === 'zdilaAuthorship' ? (
+          adm?.zdilaAuthorship()
+        ) : ad === 'zdilaMapNative' ? (
+          adm?.zdilaMapNative()
+        ) : ad === 'tShirt' ? (
+          <a
+            href="https://nabezky.sk/freemap_t-shirt"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img
+              className="border rounded w-100"
+              src={tShirt}
+              style={{ maxWidth: '360px' }}
+              alt="Freemap T-Shirt"
+            />
+          </a>
+        ) : null}
+      </div>
 
-      <div className="mt-2 d-flex flex-column">
-        <div
-          className="border rounded-top rounded-start fm-toolbar"
-          ref={ref}
-          onClickCapture={(e) => {
-            if (ad && (e.target as HTMLElement).closest('a')) {
-              trackMatomo([
-                'trackEvent',
-                'Ad',
-                'click',
-                ad,
-                adViews.get(ad) ?? 0,
-              ]);
-            }
-          }}
-        >
-          {ad === 'self' ? (
-            adm && <SelfAd {...adm.self} />
-          ) : ad === 'rovas' ? (
-            adm?.rovas()
-          ) : ad === 'zdilaAuthorship' ? (
-            adm?.zdilaAuthorship()
-          ) : ad === 'zdilaMapNative' ? (
-            adm?.zdilaMapNative()
-          ) : ad === 'tShirt' ? (
-            <a
-              href="https://nabezky.sk/freemap_t-shirt"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <img
-                className="border rounded w-100"
-                src={tShirt}
-                style={{ maxWidth: '360px' }}
-                alt="Freemap T-Shirt"
-              />
-            </a>
-          ) : null}
-        </div>
-
-        <div className="align-self-end d-flex me-2">
-          {small && (
-            <Button
-              className="py-0 rounded-bottom me-1"
-              style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}
-              variant="warning"
-              size="sm"
-              onClick={() => {
-                adClosed = true;
-
-                setClosed(true);
-
-                if (ad) {
-                  trackMatomo(['trackEvent', 'Ad', 'close', ad]);
-                }
-              }}
-              disabled={closeTime > 0}
-            >
-              <Text k="general.close" />{' '}
-              {closeTime > 0 ? ` (${closeTime})` : null}
-            </Button>
-          )}
-
+      <div className="align-self-end d-flex me-2">
+        {small && (
           <Button
-            className="py-0 rounded-bottom"
+            className="py-0 rounded-bottom me-1"
             style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}
             variant="warning"
             size="sm"
-            onClick={becomePremium}
+            onClick={() => {
+              adClosed = true;
+
+              setClosed(true);
+
+              if (ad) {
+                trackMatomo(['trackEvent', 'Ad', 'close', ad]);
+              }
+            }}
+            disabled={closeTime > 0}
           >
-            <Text k="general.remove" />
+            <Text k="general.close" />{' '}
+            {closeTime > 0 ? ` (${closeTime})` : null}
           </Button>
-        </div>
+        )}
+
+        <Button
+          className="py-0 rounded-bottom"
+          style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}
+          variant="warning"
+          size="sm"
+          onClick={becomePremium}
+        >
+          <Text k="general.remove" />
+        </Button>
       </div>
-    </>
+    </div>
   );
 }
