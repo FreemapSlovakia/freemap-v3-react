@@ -114,8 +114,9 @@ OSM element ids, bounding boxes, tile numbers, pasted GeoJSON; POIs by category
 (Objects); events; and the app's own functions, maps and manual chapters.
 
 **Maps and shading** — **parametric terrain shading** of all Europe, designed from
-layers (hillshade, slope, colour relief, contours, …) or presets (Swiss style,
-hypsometric tints, watercolour, night, …), rendered on the server or in the browser
+layers (hillshade, slope, colour relief, contours, and terrain analysis: curvature,
+roughness, topographic position, local dominance, sky view / openness) or presets
+(Swiss style, hypsometric tints, breaks of slope, watercolour, night, …), rendered on the server or in the browser
 (WebGL2, shown as it is edited). A map library: the built-in maps plus **1,442 Editor Layer
 Index maps** (aerial and historic imagery, historic and national maps) and 21 curated
 ones; custom TMS/WMS/vector maps; presets; any map as base or overlay with opacity.

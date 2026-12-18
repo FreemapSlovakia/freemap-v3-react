@@ -90,6 +90,11 @@ export type ShadingMessages = {
     roughness: string;
     localDominance: string;
     convexConcave: string;
+    breaksOfSlope: string;
+    drainage: string;
+    earthworks: string;
+    pencil: string;
+    lava: string;
     archaeological: string;
     snow: string;
     contour: string;

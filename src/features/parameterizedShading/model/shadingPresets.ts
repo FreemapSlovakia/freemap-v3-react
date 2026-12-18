@@ -4,6 +4,7 @@ import {
 } from './createShadingComponent.js';
 import {
   type Color,
+  type CurvatureMode,
   DEFAULT_CURVATURE_RADIUS,
   DEFAULT_LOCAL_DOMINANCE_RADIUS,
   DEFAULT_OBSERVER_HEIGHT,
@@ -31,6 +32,9 @@ export const MAP_PRESETS = [
   'roughness',
   'localDominance',
   'convexConcave',
+  'breaksOfSlope',
+  'drainage',
+  'earthworks',
   'archaeological',
   'contourLines',
   'contour',
@@ -51,6 +55,8 @@ export const ARTISTIC_PRESETS = [
   'neon',
   'watercolor',
   'autumn',
+  'pencil',
+  'lava',
 ] as const;
 
 export const SHADING_PRESETS = [...MAP_PRESETS, ...ARTISTIC_PRESETS] as const;
@@ -191,6 +197,19 @@ const skyView = (
   colorStops: stops.map(([value, color]) => ({ value, color })),
 });
 
+/** Surface curvature coloured by stops over its value. */
+const surfaceCurvature = (
+  curvatureMode: CurvatureMode,
+  stops: [number, Color][],
+): ShadingComponent => ({
+  id: 0,
+  type: 'surface-curvature',
+  ...levels,
+  curvatureMode,
+  exaggeration: 1,
+  colorStops: stops.map(([value, color]) => ({ value, color })),
+});
+
 const contours = (
   interval: number,
   lineWidth: number,
@@ -284,6 +303,43 @@ function buildOwn(preset: ShadingPreset, p: PresetParams): Shading {
       return {
         backgroundColor: [0xf5, 0xf0, 0xe6, 1],
         components: [slope([0x1a, 0x1a, 0x1a, 0.9]), igor(315, [0, 0, 0, 0.5])],
+      };
+
+    // Edges of the land drawn in graphite, both creases and crests.
+    case 'pencil':
+      return {
+        backgroundColor: [0xf5, 0xf1, 0xe8, 1],
+        components: [
+          surfaceCurvature('mean', [
+            [-0.04, [0x2b, 0x2b, 0x2b, 0.85]],
+            [-0.004, [0x2b, 0x2b, 0x2b, 0]],
+            [0.004, [0x2b, 0x2b, 0x2b, 0]],
+            [0.04, [0x2b, 0x2b, 0x2b, 0.6]],
+          ]),
+          slope([0x2b, 0x2b, 0x2b, 0.25]),
+        ],
+      };
+
+    // Rugged ground glowing from red to yellow on black.
+    case 'lava':
+      return {
+        backgroundColor: [0x1a, 0x0f, 0x0a, 1],
+        components: [
+          {
+            id: 0,
+            type: 'roughness',
+            ...levels,
+            roughnessMode: 'tri',
+            exaggeration: 1,
+            colorStops: [
+              { value: 0.5, color: [0xff, 0x45, 0x00, 0] },
+              { value: 1.5, color: [0xff, 0x45, 0x00, 0.6] },
+              { value: 3, color: [0xff, 0xa5, 0x00, 0.85] },
+              { value: 6, color: [0xff, 0xff, 0x99, 1] },
+            ],
+          },
+          igor(315, [0, 0, 0, 0.5]),
+        ],
       };
 
     case 'blueprint':
@@ -588,20 +644,69 @@ function buildOwn(preset: ShadingPreset, p: PresetParams): Shading {
       return {
         backgroundColor: [0xb4, 0xb4, 0xb4, 1],
         components: [
+          surfaceCurvature('profile', [
+            [-0.04, [0, 0, 0, 0.9]],
+            [-0.004, [0, 0, 0, 0]],
+            [0.004, [255, 255, 255, 0]],
+            [0.04, [255, 255, 255, 0.9]],
+          ]),
+          igor(315, [0, 0, 0, 0.3]),
+        ],
+      };
+
+    // Convex breaks of slope orange, concave ones blue, as on a geomorphological map.
+    case 'breaksOfSlope':
+      return {
+        backgroundColor: [0xf4, 0xf0, 0xe6, 1],
+        components: [
+          surfaceCurvature('profile', [
+            [-0.04, [0x1e, 0x5a, 0xb4, 0.85]],
+            [-0.008, [0x1e, 0x5a, 0xb4, 0]],
+            [0.008, [0xc8, 0x64, 0x1e, 0]],
+            [0.04, [0xc8, 0x64, 0x1e, 0.85]],
+          ]),
+          igor(315, [0, 0, 0, 0.3]),
+        ],
+      };
+
+    // Gullies and hollows, where water gathers, blue over a hillshade.
+    case 'drainage':
+      return {
+        backgroundColor: [0, 0, 0, 0],
+        components: [
+          surfaceCurvature('plan', [
+            [-0.06, [0x1e, 0x5a, 0xb4, 0.9]],
+            [-0.008, [0x1e, 0x5a, 0xb4, 0]],
+          ]),
+          igor(315, [0, 0, 0, 0.4]),
+        ],
+      };
+
+    // Ditches dark and banks light, for earthworks under a forest.
+    case 'earthworks':
+      return {
+        backgroundColor: [0xb4, 0xb4, 0xb4, 1],
+        components: [
           {
             id: 0,
-            type: 'surface-curvature',
+            type: 'local-dominance',
             ...levels,
-            curvatureMode: 'profile',
             exaggeration: 1,
+            radius: 10,
+            radiusUnit: 'px',
+            observerHeight: DEFAULT_OBSERVER_HEIGHT,
             colorStops: [
-              { value: -0.04, color: [0, 0, 0, 0.9] },
-              { value: -0.004, color: [0, 0, 0, 0] },
-              { value: 0.004, color: [255, 255, 255, 0] },
-              { value: 0.04, color: [255, 255, 255, 0.9] },
+              { value: 0, color: [0, 0, 0, 0.8] },
+              { value: 1, color: [0, 0, 0, 0.35] },
+              { value: 2, color: [0, 0, 0, 0] },
             ],
           },
-          igor(315, [0, 0, 0, 0.3]),
+          surfaceCurvature('mean', [
+            [-0.032, [0, 0, 0, 0.6]],
+            [-0.004, [0, 0, 0, 0]],
+            [0.004, [255, 255, 255, 0]],
+            [0.032, [255, 255, 255, 0.7]],
+          ]),
         ],
       };
 
@@ -660,8 +765,11 @@ const OPTIONAL_BACKGROUND: ReadonlySet<ShadingPreset> = new Set([
   'ridgesValleys',
   'openness',
   'convexConcave',
+  'breaksOfSlope',
+  'earthworks',
   'archaeological',
   'snow',
+  'pencil',
 ]);
 
 /** Whether the preset covers what is beneath even without a background asked for. */

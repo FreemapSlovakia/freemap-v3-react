@@ -9,18 +9,39 @@ import {
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
-import { type ReactElement, useState } from 'react';
+import { Fragment, type ReactElement, useState } from 'react';
 import { Dropdown, Form } from 'react-bootstrap';
-import { BsCircleFill, BsTransparency } from 'react-icons/bs';
 import { FaPlus, FaSwatchbook, FaTrash } from 'react-icons/fa';
-import { SHADING_COMPONENT_TYPES } from '../model/Shading.js';
+import type { ShadingComponentType } from '../model/Shading.js';
 import {
   ARTISTIC_PRESETS,
   isOpaquePreset,
   MAP_PRESETS,
+  SHADING_PRESETS,
   type ShadingPreset,
+  shadingPreset,
 } from '../model/shadingPresets.js';
+import { renderSwatches, type Swatch } from '../renderer/presetSwatch.js';
 import { useShadingMessages } from '../translations/useShadingMessages.js';
+import classes from './ShadingControl.module.css';
+
+const CHECKERBOARD =
+  'repeating-conic-gradient(#c8c8c8 0 25%, #fff 0 50%) 50% / 0.5em 0.5em';
+
+/** The Add menu: lighting, then elevation, then the form of the ground, then what is seen from it. */
+const ADD_MENU_GROUPS = [
+  ['hillshade-igor', 'hillshade-classic', 'slope-igor', 'slope-classic'],
+  ['aspect', 'color-relief', 'contours'],
+  ['surface-curvature', 'curvature', 'roughness'],
+  ['sky-view', 'local-dominance'],
+] as const satisfies readonly (readonly ShadingComponentType[])[];
+
+// Every type must be in the menu.
+true satisfies [
+  Exclude<ShadingComponentType, (typeof ADD_MENU_GROUPS)[number][number]>,
+] extends [never]
+  ? true
+  : false;
 
 type Props = {
   canRemove: boolean;
@@ -58,10 +79,46 @@ export function ShadingToolbar({
 
   const [append, setAppend] = useState(false);
 
+  // Drawn when the menu first opens, not on every panel render.
+  const [swatches, setSwatches] = useState<Map<string, Swatch> | null>();
+
+  function loadSwatches(open: boolean) {
+    if (!open || swatches !== undefined) {
+      return;
+    }
+
+    const keys = SHADING_PRESETS.flatMap((preset) =>
+      [false, true].map((bg) => ({ preset, bg })),
+    );
+
+    const drawn = renderSwatches(
+      keys.map(({ preset, bg }) =>
+        shadingPreset(preset, () => 0, undefined, bg),
+      ),
+    );
+
+    setSwatches(
+      drawn
+        ? new Map(
+            keys.map(({ preset, bg }, i) => [`${preset}:${bg}`, drawn[i]]),
+          )
+        : null,
+    );
+  }
+
   const presetItem = (preset: ShadingPreset) => {
     const alwaysOpaque = isOpaquePreset(preset);
 
-    const opaque = alwaysOpaque || (withBackground && !append);
+    const bg = withBackground && !append;
+
+    const opaque = alwaysOpaque || bg;
+
+    const swatch = swatches?.get(`${preset}:${bg}`);
+
+    // An overlay's colour as it lays over the map, yet never too faint to see.
+    const color = swatch
+      ? `rgb(${swatch.rgb.join(' ')} / ${opaque ? 1 : Math.max(swatch.alpha, 0.35)})`
+      : 'var(--bs-secondary)';
 
     return (
       <Dropdown.Item
@@ -70,11 +127,15 @@ export function ShadingToolbar({
         eventKey={preset}
         disabled={append && alwaysOpaque}
       >
-        {opaque ? (
-          <BsCircleFill className="text-secondary" />
-        ) : (
-          <BsTransparency className="text-secondary" />
-        )}
+        <span
+          className={classes.presetSwatch}
+          style={{
+            // An overlay over a checkerboard, as transparency is shown.
+            background: opaque
+              ? color
+              : `linear-gradient(${color}, ${color}), ${CHECKERBOARD}`,
+          }}
+        />
         <MenuLabel>
           <Text m={sm} k={`presetNames.${preset}`} />
         </MenuLabel>
@@ -107,17 +168,23 @@ export function ShadingToolbar({
             </>
           )}
 
-          {SHADING_COMPONENT_TYPES.map((st) => (
-            <Dropdown.Item
-              as="button"
-              key={st}
-              eventKey={st}
-              disabled={!canAddComponent}
-            >
-              <MenuLabel>
-                <Text m={sm} k={`types.${st}`} />
-              </MenuLabel>
-            </Dropdown.Item>
+          {ADD_MENU_GROUPS.map((group, i) => (
+            <Fragment key={group[0]}>
+              {i > 0 && <Dropdown.Divider />}
+
+              {group.map((st) => (
+                <Dropdown.Item
+                  as="button"
+                  key={st}
+                  eventKey={st}
+                  disabled={!canAddComponent}
+                >
+                  <MenuLabel>
+                    <Text m={sm} k={`types.${st}`} />
+                  </MenuLabel>
+                </Dropdown.Item>
+              ))}
+            </Fragment>
           ))}
         </FmDropdownMenu>
       </Dropdown>
@@ -132,6 +199,7 @@ export function ShadingToolbar({
 
       <Dropdown
         className="ms-auto"
+        onToggle={loadSwatches}
         onSelect={(key) =>
           key !== null && onPreset(key as ShadingPreset, append)
         }
