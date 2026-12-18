@@ -1,6 +1,12 @@
 import {
+  LOCAL_DOMINANCE_STOPS,
+  ROUGHNESS_STOPS,
+} from './createShadingComponent.js';
+import {
   type Color,
   DEFAULT_CURVATURE_RADIUS,
+  DEFAULT_LOCAL_DOMINANCE_RADIUS,
+  DEFAULT_OBSERVER_HEIGHT,
   isOpaqueShading,
   type Shading,
   type ShadingComponent,
@@ -22,6 +28,9 @@ export const MAP_PRESETS = [
   'ridgesValleys',
   'skyView',
   'openness',
+  'roughness',
+  'localDominance',
+  'convexConcave',
   'archaeological',
   'contourLines',
   'contour',
@@ -539,6 +548,63 @@ function buildOwn(preset: ShadingPreset, p: PresetParams): Shading {
         ],
       };
 
+    // Rugged ground warm to dark over a light hillshade.
+    case 'roughness':
+      return {
+        backgroundColor: [0, 0, 0, 0],
+        components: [
+          {
+            id: 0,
+            type: 'roughness',
+            ...levels,
+            roughnessMode: 'tri',
+            exaggeration: 1,
+            colorStops: ROUGHNESS_STOPS,
+          },
+          igor(315, [0, 0, 0, 0.4]),
+        ],
+      };
+
+    // Hollows dark, what stands out clear.
+    case 'localDominance':
+      return {
+        backgroundColor: [0, 0, 0, 0],
+        components: [
+          {
+            id: 0,
+            type: 'local-dominance',
+            ...levels,
+            exaggeration: 1,
+            radius: DEFAULT_LOCAL_DOMINANCE_RADIUS,
+            radiusUnit: 'px',
+            observerHeight: DEFAULT_OBSERVER_HEIGHT,
+            colorStops: LOCAL_DOMINANCE_STOPS,
+          },
+        ],
+      };
+
+    // Convex ground light and concave dark, sharp at breaks of slope.
+    case 'convexConcave':
+      return {
+        backgroundColor: [0xb4, 0xb4, 0xb4, 1],
+        components: [
+          {
+            id: 0,
+            type: 'surface-curvature',
+            ...levels,
+            curvatureMode: 'profile',
+            exaggeration: 1,
+            colorStops: [
+              { value: -0.04, color: [0, 0, 0, 0.9] },
+              { value: -0.004, color: [0, 0, 0, 0] },
+              { value: 0.004, color: [255, 255, 255, 0] },
+              { value: 0.04, color: [255, 255, 255, 0.9] },
+            ],
+          },
+          igor(315, [0, 0, 0, 0.3]),
+        ],
+      };
+
     // Index lines every 100 m over 20 m ones.
     case 'contourLines':
       return {
@@ -593,6 +659,7 @@ const OPTIONAL_BACKGROUND: ReadonlySet<ShadingPreset> = new Set([
   'watercolor',
   'ridgesValleys',
   'openness',
+  'convexConcave',
   'archaeological',
   'snow',
 ]);

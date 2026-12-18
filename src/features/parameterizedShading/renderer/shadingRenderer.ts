@@ -1,11 +1,14 @@
 import type { ElevationTile } from '@shared/elevationTile.js';
 import {
   type Color,
+  CURVATURE_MODES,
   componentRadius,
   MAX_COLOR_STOPS,
   MAX_SHADING_COMPONENTS,
+  ROUGHNESS_MODES,
   SHADING_COMPONENT_TYPES,
   type Shading,
+  type ShadingComponent,
   SKY_MODES,
 } from '../model/Shading.js';
 import {
@@ -29,6 +32,20 @@ export const SHADING_BLOCK_BYTES =
 const block = new ArrayBuffer(SHADING_BLOCK_BYTES);
 
 const blockView = new DataView(block);
+
+/** The shader's `mode`. */
+function componentMode(component: ShadingComponent) {
+  switch (component.type) {
+    case 'sky-view':
+      return SKY_MODES.indexOf(component.skyMode);
+    case 'roughness':
+      return ROUGHNESS_MODES.indexOf(component.roughnessMode);
+    case 'surface-curvature':
+      return CURVATURE_MODES.indexOf(component.curvatureMode);
+    default:
+      return 0;
+  }
+}
 
 /** The `Shading` uniform block for elevation tile `z`/`y` with `border`. */
 export function packShadingBlock(
@@ -81,12 +98,16 @@ export function packShadingBlock(
     const stops = component.colorStops.slice(0, MAX_COLOR_STOPS);
 
     u32(stops.length);
-    f32('interval' in component ? component.interval : NaN);
+    f32(
+      component.type === 'contours'
+        ? component.interval
+        : component.type === 'local-dominance'
+          ? component.observerHeight
+          : NaN,
+    );
     f32('lineWidth' in component ? component.lineWidth : NaN);
     u32(componentRadius(component, z, y));
-    u32(
-      component.type === 'sky-view' ? SKY_MODES.indexOf(component.skyMode) : 0,
-    );
+    u32(componentMode(component));
     offset += 4;
 
     for (const stop of stops) {

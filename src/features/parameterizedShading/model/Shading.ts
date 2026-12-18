@@ -11,6 +11,9 @@ export const SHADING_COMPONENT_TYPES = [
   'curvature',
   'contours',
   'sky-view',
+  'roughness',
+  'local-dominance',
+  'surface-curvature',
 ] as const;
 
 // Unchosen, a desktop shades in the browser; a phone or a data saver takes the
@@ -47,6 +50,21 @@ export type RadiusUnit = (typeof RADIUS_UNITS)[number];
 export const SKY_MODES = ['svf', 'pos', 'neg'] as const;
 
 export type SkyMode = (typeof SKY_MODES)[number];
+
+/** Riley's terrain ruggedness index, or the range of the 3×3 heights. */
+export const ROUGHNESS_MODES = ['tri', 'range'] as const;
+
+export type RoughnessMode = (typeof ROUGHNESS_MODES)[number];
+
+/** Along the slope, across it, or their mean. */
+export const CURVATURE_MODES = ['profile', 'plan', 'mean'] as const;
+
+export type CurvatureMode = (typeof CURVATURE_MODES)[number];
+
+export const DEFAULT_LOCAL_DOMINANCE_RADIUS = 20;
+
+/** Local dominance's observer, pixels over the ground. */
+export const DEFAULT_OBSERVER_HEIGHT = 1.7;
 
 /** Ground metres per pixel along the middle of tile row `y` at zoom `z`, as terrain-tiles takes it. */
 export function centreGroundPx(z: number, y: number) {
@@ -205,6 +223,31 @@ export const ShadingComponentSchema = z.discriminatedUnion('type', [
     exaggeration: z.number(),
     ...RadiusShape,
   }),
+  /** Stops over how much the 3×3 heights differ, per metre of ground. */
+  z.object({
+    ...ShadingComponentBaseShape,
+    type: z.literal('roughness'),
+    roughnessMode: z.enum(ROUGHNESS_MODES),
+    exaggeration: z.number(),
+  }),
+  /**
+   * Stops over how steeply an observer `observerHeight` pixels up looks down on
+   * the ring from half `radius` to `radius`, 1 on flat ground.
+   */
+  z.object({
+    ...ShadingComponentBaseShape,
+    type: z.literal('local-dominance'),
+    exaggeration: z.number(),
+    ...RadiusShape,
+    observerHeight: z.number(),
+  }),
+  /** Stops over the 3×3 curvature per pixel of ground, positive on convex ground. */
+  z.object({
+    ...ShadingComponentBaseShape,
+    type: z.literal('surface-curvature'),
+    curvatureMode: z.enum(CURVATURE_MODES),
+    exaggeration: z.number(),
+  }),
 ]);
 
 export type ShadingComponent = z.infer<typeof ShadingComponentSchema>;
@@ -315,6 +358,22 @@ export function serializeShading(shading: Shading) {
         sub.push(serializeRadius(component));
         stopPairs();
         break;
+      case 'roughness':
+        sub.push(component.roughnessMode);
+        sub.push(component.exaggeration.toFixed(1));
+        stopPairs();
+        break;
+      case 'local-dominance':
+        sub.push(component.exaggeration.toFixed(1));
+        sub.push(serializeRadius(component));
+        sub.push(component.observerHeight.toFixed(1));
+        stopPairs();
+        break;
+      case 'surface-curvature':
+        sub.push(component.curvatureMode);
+        sub.push(component.exaggeration.toFixed(1));
+        stopPairs();
+        break;
     }
 
     parts.push(sub.join('_'));
@@ -378,7 +437,19 @@ const PARAM_COUNTS: Record<ShadingComponentType, number> = {
   curvature: 1,
   contours: 2,
   'sky-view': 3,
+  roughness: 2,
+  'local-dominance': 3,
+  'surface-curvature': 2,
 };
+
+/** Types whose links always carried an exaggeration. */
+const LATER_TYPES: ReadonlySet<ShadingComponentType> = new Set([
+  'curvature',
+  'sky-view',
+  'roughness',
+  'local-dominance',
+  'surface-curvature',
+]);
 
 const isShadingComponentType = (
   type: string | undefined,
@@ -407,8 +478,8 @@ export function parseShading(serialized: string): Shading {
       );
 
       // Links from before exaggeration have one parameter fewer; their last
-      // one is still the colour. Curvature and sky view came later.
-      if (colors.length === 0 && type !== 'curvature' && type !== 'sky-view') {
+      // one is still the colour.
+      if (colors.length === 0 && !LATER_TYPES.has(type)) {
         const last = params.pop();
 
         if (last !== undefined) {
@@ -483,6 +554,44 @@ export function parseShading(serialized: string): Shading {
             skyMode: SKY_MODES.find((m) => m === mode) ?? 'svf',
             exaggeration: Number(params.shift()),
             ...parseRadius(params.shift()),
+          };
+        }
+        case 'roughness': {
+          const mode = params.shift();
+
+          return {
+            ...base,
+            type,
+            roughnessMode: ROUGHNESS_MODES.find((m) => m === mode) ?? 'tri',
+            exaggeration: Number(params.shift()),
+          };
+        }
+        case 'local-dominance': {
+          const exaggeration = Number(params.shift());
+
+          const { radius, radiusUnit } = parseRadius(params.shift());
+
+          const observerHeight = Number(params.shift());
+
+          return {
+            ...base,
+            type,
+            exaggeration,
+            radius,
+            radiusUnit,
+            observerHeight: Number.isFinite(observerHeight)
+              ? observerHeight
+              : DEFAULT_OBSERVER_HEIGHT,
+          };
+        }
+        case 'surface-curvature': {
+          const mode = params.shift();
+
+          return {
+            ...base,
+            type,
+            curvatureMode: CURVATURE_MODES.find((m) => m === mode) ?? 'mean',
+            exaggeration: Number(params.shift()),
           };
         }
         case 'contours':

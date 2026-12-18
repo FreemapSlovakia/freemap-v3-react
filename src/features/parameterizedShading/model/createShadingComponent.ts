@@ -1,6 +1,8 @@
 import {
   type ColorStop,
   DEFAULT_CURVATURE_RADIUS,
+  DEFAULT_LOCAL_DOMINANCE_RADIUS,
+  DEFAULT_OBSERVER_HEIGHT,
   type ShadingComponent,
   type ShadingComponentType,
   type SkyMode,
@@ -12,6 +14,32 @@ const CURVATURE_STOPS: ColorStop[] = [
   { value: -0.007, color: [0xee, 0xd6, 0xb0, 0] },
   { value: 0.007, color: [0x2e, 0x58, 0x66, 0] },
   { value: 0.07, color: [0x2e, 0x58, 0x66, 1] },
+];
+
+/**
+ * Concave ground teal, convex cream, flat ground clear. On whole percents of
+ * the colour picker's scale (0.004), so touching it moves nothing.
+ */
+const SURFACE_CURVATURE_STOPS: ColorStop[] = [
+  { value: -0.048, color: [0x2e, 0x58, 0x66, 1] },
+  { value: -0.004, color: [0x2e, 0x58, 0x66, 0] },
+  { value: 0.004, color: [0xee, 0xd6, 0xb0, 0] },
+  { value: 0.048, color: [0xee, 0xd6, 0xb0, 1] },
+];
+
+/** Smooth ground clear, rugged warm to dark. */
+export const ROUGHNESS_STOPS: ColorStop[] = [
+  { value: 0.8, color: [0xff, 0xf3, 0xb0, 0] },
+  { value: 1.8, color: [0xf4, 0xa2, 0x59, 0.7] },
+  { value: 3.5, color: [0xbc, 0x4b, 0x51, 0.85] },
+  { value: 7, color: [0x3d, 0x1e, 0x4f, 0.95] },
+];
+
+/** Hollows dark, flat ground grey, what stands out clear. */
+export const LOCAL_DOMINANCE_STOPS: ColorStop[] = [
+  { value: 0, color: [0, 0, 0, 0.9] },
+  { value: 1, color: [0, 0, 0, 0.45] },
+  { value: 3, color: [0, 0, 0, 0] },
 ];
 
 /** Enclosed ground dark and open ground clear; openness lightens ridges too. */
@@ -101,6 +129,32 @@ export function createDefaultShadingComponent(
         exaggeration: 1,
         radius: 10,
         radiusUnit: 'px',
+      };
+    case 'roughness':
+      return {
+        type,
+        ...base,
+        colorStops: ROUGHNESS_STOPS,
+        roughnessMode: 'tri',
+        exaggeration: 1,
+      };
+    case 'local-dominance':
+      return {
+        type,
+        ...base,
+        colorStops: LOCAL_DOMINANCE_STOPS,
+        exaggeration: 1,
+        radius: DEFAULT_LOCAL_DOMINANCE_RADIUS,
+        radiusUnit: 'px',
+        observerHeight: DEFAULT_OBSERVER_HEIGHT,
+      };
+    case 'surface-curvature':
+      return {
+        type,
+        ...base,
+        colorStops: SURFACE_CURVATURE_STOPS,
+        curvatureMode: 'mean',
+        exaggeration: 1,
       };
     case 'contours':
       return {

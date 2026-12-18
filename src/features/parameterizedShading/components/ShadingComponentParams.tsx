@@ -23,11 +23,15 @@ import {
 } from 'react-icons/md';
 import { skyViewStops } from '../model/createShadingComponent.js';
 import {
+  CURVATURE_MODES,
+  type CurvatureMode,
   centreGroundPx,
   MAX_RADIUS_M,
   MAX_RADIUS_PX,
   RADIUS_UNITS,
   type RadiusUnit,
+  ROUGHNESS_MODES,
+  type RoughnessMode,
   type Shading,
   type ShadingComponent,
   SKY_MODES,
@@ -324,6 +328,60 @@ export function ShadingComponentParams({
         </Form.Group>
       )}
 
+      {component.type === 'roughness' && (
+        <Form.Group controlId="roughness-mode">
+          <Form.Label>
+            <Text m={sm} k="skyMode" />
+          </Form.Label>
+
+          <Form.Select
+            value={component.roughnessMode}
+            onChange={(e) => {
+              const mode = e.currentTarget.value as RoughnessMode;
+
+              update((c) => {
+                if (c.type === 'roughness') {
+                  c.roughnessMode = mode;
+                }
+              });
+            }}
+          >
+            {ROUGHNESS_MODES.map((mode) => (
+              <option key={mode} value={mode}>
+                {sm?.roughnessModes[mode]}
+              </option>
+            ))}
+          </Form.Select>
+        </Form.Group>
+      )}
+
+      {component.type === 'surface-curvature' && (
+        <Form.Group controlId="curvature-mode">
+          <Form.Label>
+            <Text m={sm} k="skyMode" />
+          </Form.Label>
+
+          <Form.Select
+            value={component.curvatureMode}
+            onChange={(e) => {
+              const mode = e.currentTarget.value as CurvatureMode;
+
+              update((c) => {
+                if (c.type === 'surface-curvature') {
+                  c.curvatureMode = mode;
+                }
+              });
+            }}
+          >
+            {CURVATURE_MODES.map((mode) => (
+              <option key={mode} value={mode}>
+                {sm?.curvatureModes[mode]}
+              </option>
+            ))}
+          </Form.Select>
+        </Form.Group>
+      )}
+
       {'exaggeration' in component && (
         <div onPointerDown={handleSliderPointerDown}>
           {/* Logarithmic, so 1 sits in the middle of 0.1–10. */}
@@ -424,6 +482,31 @@ export function ShadingComponentParams({
                   c.radius = radius;
 
                   c.radiusUnit = radiusUnit;
+                }
+              })
+            }
+          />
+        </Form.Group>
+      )}
+
+      {component.type === 'local-dominance' && (
+        <Form.Group controlId="observer-height">
+          <Form.Label>
+            <MdHeight /> <Text m={sm} k="observerHeight" />
+          </Form.Label>
+
+          <NumberField
+            min={0.1}
+            max={MAX_RADIUS_PX}
+            step={0.1}
+            value={component.observerHeight}
+            fractionDigits={1}
+            unit="px"
+            // To what the link keeps, so server tiles draw the same.
+            onChange={(value) =>
+              update((c) => {
+                if (c.type === 'local-dominance') {
+                  c.observerHeight = Math.round(value * 10) / 10;
                 }
               })
             }

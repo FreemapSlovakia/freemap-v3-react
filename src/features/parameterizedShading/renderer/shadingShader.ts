@@ -37,12 +37,15 @@ struct ShadingComponent {
   float brightness;
   float exaggeration;
   uint colorCount;
+  // Between contours, metres; for local dominance the observer's height, pixels.
   float interval;
   float lineWidth;
   // In pixels, as resolved for this tile.
   uint radius;
-  // 0 sky-view factor, 1 positive openness, 2 negative openness.
-  uint skyMode;
+  // Sky view: 0 sky-view factor, 1 positive openness, 2 negative openness.
+  // Roughness: 0 terrain ruggedness index, 1 range of heights.
+  // Surface curvature: 0 profile, 1 plan, 2 mean.
+  uint mode;
   float pad;
   ColorStop colors[NUM_STOPS];
 };
@@ -87,6 +90,15 @@ float groundPx(int y) {
   float lat = atan(sinh(mercY));
 
   return EQUATOR_M * cos(lat) / rows / tiles;
+}
+
+// atan(v.y, v.x), which some drivers get wrong where either is 0.
+float angleOf(vec2 v) {
+  if (v.y == 0.0) {
+    return v.x < 0.0 ? PI : 0.0;
+  }
+
+  return v.x != 0.0 ? atan(v.y, v.x) : HALF_PI * sign(v.y);
 }
 
 // Height change per pixel, by Horn's method; false when a neighbour has no data.
@@ -233,6 +245,121 @@ bool getSkyView(ivec2 pos, float exaggeration, uint radius, uint mode, out float
   return n > 0.0;
 }
 
+// How much the heights of the 8 neighbours differ, per pixel of ground: the
+// root of their summed squared differences from the centre (Riley's terrain
+// ruggedness index), or the range of all 9. False when one has no data.
+bool getRoughness(ivec2 pos, float exaggeration, uint mode, out float roughness) {
+  float centre = getElev(pos);
+
+  float sum = 0.0;
+
+  float lo = centre;
+
+  float hi = centre;
+
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      float h = getElev(pos + ivec2(x, y));
+
+      if (!valid(h)) {
+        return false;
+      }
+
+      sum += (h - centre) * (h - centre);
+
+      lo = min(lo, h);
+
+      hi = max(hi, h);
+    }
+  }
+
+  roughness = (mode == 0u ? sqrt(sum) : hi - lo) / groundPx(pos.y) * exaggeration;
+
+  return true;
+}
+
+// Local dominance after Hesse: how steeply an observer standing here looks down
+// on the ground between half of radius and radius away, against 1 on flat
+// ground. Pixels without data are left out; false when none is left.
+bool getLocalDominance(ivec2 pos, float exaggeration, uint radius, float observer, out float dominance) {
+  int outer = int(min(radius, shading.border));
+
+  int inner = max(outer / 2, 1);
+
+  int stride = max((outer - inner + 7) / 8, 1);
+
+  float scale = exaggeration / groundPx(pos.y);
+
+  float h0 = getElev(pos);
+
+  float sum = 0.0;
+
+  float flatSum = 0.0;
+
+  for (int k = 0; k < 16; k++) {
+    for (int d = inner; d <= outer; d += stride) {
+      vec2 o = floor(SKY_DIRECTIONS[k] * float(d) + 0.5);
+
+      float h = getElev(pos + ivec2(o));
+
+      if (valid(h)) {
+        float dist = length(o);
+
+        // A ring further out covers more ground.
+        float weight = (2.0 * dist + 1.0) / dist;
+
+        sum += max((h0 - h) * scale + observer, 0.0) * weight;
+
+        flatSum += observer * weight;
+      }
+    }
+  }
+
+  dominance = sum / flatSum;
+
+  return flatSum > 0.0;
+}
+
+// Curvature of the 3×3 neighbourhood (Zevenbergen & Thorne), per pixel of
+// ground and positive on convex ground: the second derivative along the slope
+// (profile), across it (plan), or their mean. Flat ground takes the mean.
+// False when a pixel has no data.
+bool getSurfaceCurvature(ivec2 pos, float exaggeration, uint mode, out float curvature) {
+  float nn = getElev(pos + ivec2(-1, -1));
+  float nz = getElev(pos + ivec2(-1, 0));
+  float np = getElev(pos + ivec2(-1, 1));
+  float zn = getElev(pos + ivec2(0, -1));
+  float zz = getElev(pos);
+  float zp = getElev(pos + ivec2(0, 1));
+  float pn = getElev(pos + ivec2(1, -1));
+  float pz = getElev(pos + ivec2(1, 0));
+  float pp = getElev(pos + ivec2(1, 1));
+
+  if (!(valid(nn) && valid(nz) && valid(np) && valid(zn) && valid(zz) && valid(zp) && valid(pn) && valid(pz) && valid(pp))) {
+    return false;
+  }
+
+  float p = (pz - nz) * 0.5;
+  float q = (zp - zn) * 0.5;
+  float r = pz + nz - 2.0 * zz;
+  float t = zp + zn - 2.0 * zz;
+  float s = (pp - pn - np + nn) * 0.25;
+
+  float g2 = p * p + q * q;
+
+  float k = (r + t) * 0.5;
+
+  if (mode == 0u && g2 > 0.0) {
+    k = (p * p * r + 2.0 * p * q * s + q * q * t) / g2;
+  } else if (mode == 1u && g2 > 0.0) {
+    k = (q * q * r - 2.0 * p * q * s + p * p * t) / g2;
+  }
+
+  curvature = -k / groundPx(pos.y) * exaggeration;
+
+  return true;
+}
+
 vec4 interpolateColor(int c, float t) {
   int count = int(shading.components[c].colorCount);
 
@@ -332,7 +459,7 @@ void main() {
 
       // atan(0, 0) is undefined in GLSL; a flat pixel's intensity is 0 anyway.
       if (slopeAngle > 0.0) {
-        float aspectDiff = abs(mod(atan(normal.y, normal.x), TAU) - mod(shading.components[i].azimuth - HALF_PI, TAU));
+        float aspectDiff = abs(mod(angleOf(normal.xy), TAU) - mod(shading.components[i].azimuth - HALF_PI, TAU));
 
         if (aspectDiff > PI) {
           aspectDiff = TAU - aspectDiff;
@@ -377,7 +504,7 @@ void main() {
       intensity = 1.0;
 
       if (normal.z <= 0.9999) {
-        float angle = atan(normal.x, -normal.y);
+        float angle = angleOf(vec2(-normal.y, normal.x));
 
         color = interpolateColor(i, angle < 0.0 ? angle + TAU : angle);
       }
@@ -408,8 +535,35 @@ void main() {
 
       float v;
 
-      if (getSkyView(pos2, exaggeration, shading.components[i].radius, shading.components[i].skyMode, v)) {
+      if (getSkyView(pos2, exaggeration, shading.components[i].radius, shading.components[i].mode, v)) {
         color = interpolateColor(i, v);
+      }
+    } else if (method == 9u) {
+      // roughness
+      intensity = 1.0;
+
+      float roughness;
+
+      if (getRoughness(pos2, exaggeration, shading.components[i].mode, roughness)) {
+        color = interpolateColor(i, roughness);
+      }
+    } else if (method == 10u) {
+      // local dominance
+      intensity = 1.0;
+
+      float dominance;
+
+      if (getLocalDominance(pos2, exaggeration, shading.components[i].radius, shading.components[i].interval, dominance)) {
+        color = interpolateColor(i, dominance);
+      }
+    } else if (method == 11u) {
+      // surface curvature
+      intensity = 1.0;
+
+      float curvature;
+
+      if (getSurfaceCurvature(pos2, exaggeration, shading.components[i].mode, curvature)) {
+        color = interpolateColor(i, curvature);
       }
     }
 

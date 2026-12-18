@@ -45,6 +45,13 @@ describe('gradient on a single-colour type', () => {
     '00000000!curvature_1.0_2.0m_-0.070_EED6B0FF_0.070_2E5866FF',
     'FFFFFFFF!sky-view_svf_1.0_10_0.600_000000CC_1.000_00000000',
     '00000000!sky-view~1.20~0.05_pos_2.0_20.0m_70.000_000000CC_90.000_00000000_110.000_FFFFFFCC',
+    '00000000!roughness_tri_1.0_0.800_FFF3B000_7.000_3D1E4FF2',
+    '00000000!roughness~1.50~0.10_range_2.0_0.800_FFF3B000_7.000_3D1E4FF2',
+    '00000000!local-dominance_1.0_20_1.7_0.000_000000E6_3.000_00000000',
+    '00000000!local-dominance_2.0_12.5m_3.0_0.000_000000E6_3.000_00000000',
+    '00000000!surface-curvature_profile_1.0_-0.050_2E5866FF_0.050_EED6B0FF',
+    '00000000!surface-curvature_plan_1.0_-0.050_2E5866FF_0.050_EED6B0FF',
+    '00000000!surface-curvature_mean_2.0_-0.050_2E5866FF_0.050_EED6B0FF',
   ])('%s reads back as written', (s) => {
     expect(serializeShading(parseShading(s))).toBe(s);
   });
