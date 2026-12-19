@@ -23,8 +23,13 @@ export function setStore(s: MyStore): void {
 };
 
 window.addEventListener('error', (evt) => {
+  // Firefox can dispatch an error event with nothing in it.
+  if (!evt.message && !evt.error) {
+    return;
+  }
+
   // Benign: the browser only defers the notifications to the next frame.
-  if (evt.message.startsWith('ResizeObserver loop')) {
+  if (evt.message?.startsWith('ResizeObserver loop')) {
     return;
   }
 

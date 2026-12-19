@@ -114,7 +114,8 @@ export const DrawingSettingsCompatSchema = z.preprocess(
       }
     }
 
-    return { style, recentColors };
+    // An explicit `undefined` would override the default when rehydrating.
+    return recentColors === undefined ? { style } : { style, recentColors };
   },
   z.object({
     style: DrawingStyleSchema.partial(),

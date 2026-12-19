@@ -1,4 +1,4 @@
-import { httpRequest } from '@app/httpRequest.js';
+import { HttpError, httpRequest } from '@app/httpRequest.js';
 import { clearMapFeatures } from '@app/store/actions.js';
 import type { ProcessorHandler } from '@app/store/middleware/processorMiddleware.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
@@ -333,6 +333,14 @@ const handle: ProcessorHandler = async ({ dispatch, getState, action }) => {
     new URLSearchParams({ transportType, mode }).toString(),
   ]);
 
+  const rnfToastAction = toastsAdd({
+    id: 'routePlanner',
+    messageKey: 'routeNotFound',
+    messageLoader: loadRoutePlannerMessages,
+    style: 'warning',
+    timeout: 5000,
+  });
+
   if (ttDef.api === 'gh' && mode === 'isochrone') {
     const response = await httpRequest({
       getState,
@@ -347,9 +355,35 @@ const handle: ProcessorHandler = async ({ dispatch, getState, action }) => {
           reverse_flow: isochroneParams.reverseFlow,
           point: `${points[0]!.lat},${points[0]!.lon}`,
         }),
-      expectedStatus: 200,
+      expectedStatus: [200, 400],
       cancelActions: cancelTypes,
     });
+
+    if (response.status === 400) {
+      const body = await response.text();
+
+      // The point is off every road the profile can use.
+      if (!body.includes('Point not found')) {
+        throw new HttpError(400, body);
+      }
+
+      // As for a route below: a map landed meanwhile and answers for itself.
+      const state = getState();
+
+      if (
+        state.myMaps.loadMeta ||
+        state.myMaps.restoring ||
+        storedRouteIsShowing(state.routePlanner)
+      ) {
+        return;
+      }
+
+      dispatch(clearResultAction);
+
+      dispatch(rnfToastAction);
+
+      return;
+    }
 
     dispatch(
       routePlannerSetIsochrones({
@@ -363,14 +397,6 @@ const handle: ProcessorHandler = async ({ dispatch, getState, action }) => {
 
     return;
   }
-
-  const rnfToastAction = toastsAdd({
-    id: 'routePlanner',
-    messageKey: 'routeNotFound',
-    messageLoader: loadRoutePlannerMessages,
-    style: 'warning',
-    timeout: 5000,
-  });
 
   const segments =
     mode === 'route' && routePremiumUnlockedSelector(getState())
