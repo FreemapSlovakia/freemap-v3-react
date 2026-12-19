@@ -278,6 +278,49 @@ from the selection toolbar (**Edit**).
         event two regions list posted once; its copies of the yearbook's
         events give way to them (`defersTo`), as to those entered by hand.
         Nitra and Banská Bystrica kraj and most of the east publish none.
+  - [x] DVL, Denmark's walks (`dvl.mjs`): every tour in one embedded array of
+        `dvl.dk/ture/soeg`, the times and meeting place in each page's
+        JSON-LD, no LLM; meetings, talks and courses left out. One without
+        coordinates is placed only by a full address. Not `/api/`, which its
+        robots.txt disallows.
+  - [x] Naturfreunde, Austria's hikes (`naturfreunde.mjs`): the JSON search
+        behind `naturfreunde.at/events`, one event per date, none over two
+        days; a page each, 10 s apart as its robots.txt asks. A third have
+        coordinates; for the others the LLM reads where the walk itself
+        starts, not the pick-up in town (`meetingPlace`, `language: 'de'`),
+        and `austrianPlace.mjs` finds it on Photon: names repeat all over
+        Austria, so the nearest to the group's home is taken, its state known
+        from the site's own tree of groups. Placed at the town or the summit
+        only, the description says so.
+  - [ ] Schweizer Wanderwege, Switzerland's guided hikes, the cantonal
+        associations' included (`sww.mjs`): a paged list and a page each, 10 s
+        apart, no LLM; placed at the start's pin, else the meeting point's,
+        else the GPX's first point. The list orders hikes of one day anew for
+        each page, so it is read until its whole count is found. **Off
+        (`enabled: false`) until they agree** (asked 2026-12-19): the terms are silent about this site
+        but forbid reuse of their wandernacht.ch.
+  - [ ] Asked for permission on 2026-12-19, no parser yet: ADEPS's _points
+        verts_, Wallonia (999 walks; CC BY 4.0 on odwb.be, whose robots.txt
+        disallows `/api/`), wandel.be, Flanders (1,219, HTML, coordinates on
+        the detail page), DNT, Norway (1,149 _fottur_, the JSON behind
+        `dnt.no/aktivitetskalender`, places as text).
+  - [ ] Not asked yet, their terms require it: Eifelverein (~1,000) and
+        Schwarzwaldverein (~590, detail pages behind a bot check), Germany;
+        KWbN, the Netherlands (625); LDWA, UK (286, OS grid references); HPS,
+        Croatia (~95); FEEC, Catalonia. Terms silent: FederTrek, Italy (~80,
+        coordinates at the town, some wrong), FLMP, Luxembourg (70–90 a year,
+        JSON-LD), STF, Sweden (~150, no coordinates).
+  - [ ] Needs a free key: the German tourist board's knowledge graph
+        (open-data-germany.org; a licence per object), discover.swiss (the
+        Swiss parks; check that its open part holds events).
+  - [ ] Look again: Aragón's _andadas populares_ (fam.es, ~55 a year) from
+        February, Bulgaria's BTS plan from January, Friluftsfrämjandet, Sweden,
+        in March, Puglia's open data in spring.
+  - Nothing usable (December 2026): Portugal, Andorra, Malta, Finland, the
+        Baltics, Slovenia (8 hikes, no places), Serbia, Bosnia, North
+        Macedonia, Montenegro, Albania, Kosovo, Greece, Cyprus, Moldova,
+        Turkey, Ukraine, Ireland; Romania has only EKE Kolozsvár's monthly
+        page, entered by hand. The Ramblers (UK) block robots.
   - [ ] Poland: nothing harvested (checked December 2026). PTTK's central
         calendar (`pttk.pl/imprezy`) is empty, no open dataset lists hikes,
         and the branches' calendars are small or sell coach trips; the best,
