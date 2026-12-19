@@ -20,6 +20,9 @@ import { useModalEscape } from './Modal.js';
 
 const DISMISS_PRIORITY = -1;
 
+/** More than a classic scrollbar takes. */
+const RESTORE_MARGIN = 24;
+
 /** Labels of this priority and below are collapsed. */
 const FooterCollapse = createContext(Number.NEGATIVE_INFINITY);
 
@@ -59,7 +62,7 @@ export function FmModalFooter({
 
     el.classList.add(classes.measure);
 
-    let required = el.getBoundingClientRect().width;
+    const full = el.getBoundingClientRect().width;
 
     const widths = new Map<number, number>();
 
@@ -74,19 +77,35 @@ export function FmModalFooter({
 
     el.classList.remove(classes.measure);
 
-    let next = Number.NEGATIVE_INFINITY;
+    const byPriority = [...widths].sort(([a], [b]) => a - b);
 
-    for (const [priority, width] of [...widths].sort(([a], [b]) => a - b)) {
-      if (required <= available) {
-        break;
+    const thresholdFor = (room: number) => {
+      let required = full;
+
+      let next = Number.NEGATIVE_INFINITY;
+
+      for (const [priority, width] of byPriority) {
+        if (required <= room) {
+          break;
+        }
+
+        required -= width;
+
+        next = priority;
       }
 
-      required -= width;
+      return next;
+    };
 
-      next = priority;
-    }
+    const tight = thresholdFor(available);
 
-    setThreshold(next);
+    // Showing labels can take room away (a scrollbar comes with the taller
+    // row), so they return only with a margin to spare, or it loops.
+    // TODO: a content-sized row shrinks as its labels drop, so they never return;
+    // after content shrinks, labels fitting with less than the margin stay hidden.
+    const loose = thresholdFor(available - RESTORE_MARGIN);
+
+    setThreshold((prev) => Math.min(Math.max(prev, tight), loose));
   }, [el]);
 
   // Every render: labels change with the language, and buttons come and go.
