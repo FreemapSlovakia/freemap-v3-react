@@ -32,7 +32,6 @@ import {
   mapSetFeaturesOpacity,
   mapToggleLayer,
 } from '@features/map/model/actions.js';
-import { steppedZoom } from '@features/map/zoomStep.js';
 import { mapAreaSelectCancel } from '@features/mapArea/model/actions.js';
 import { mapLibraryPreviewEnd } from '@features/mapLibrary/model/actions.js';
 import {
@@ -633,11 +632,14 @@ const panKeyOffsets: Record<string, [number, number]> = {
 };
 
 /**
- * Moves the map with `+`/`-` and the arrow keys, through the store: a zoom must
- * reach it before the map, or it would end GPS following. Shift triples an
+ * Moves the map with `+`/`-` and the arrow keys: an arrow answers the store's
+ * action, a zoom eases the map itself and answers `true`. Shift triples an
  * arrow step, but not a zoom's, as many layouts type `+` with it.
  */
-export function handleMapKey(event: KeyboardEvent, state: RootState) {
+export function handleMapKey(
+  event: KeyboardEvent,
+  state: RootState,
+): UnknownAction | true | undefined {
   const zoomDirection = zoomKeyDirections[event.key];
 
   const panOffset = panKeyOffsets[event.key];
@@ -692,12 +694,7 @@ export function handleMapKey(event: KeyboardEvent, state: RootState) {
     return mapRefocus({ lat, lon });
   }
 
-  const zoom = Math.min(
-    map.maxZoom(),
-    Math.max(map.minZoom(), steppedZoom(state.map.zoom, zoomDirection)),
-  );
-
-  return zoom === state.map.zoom ? undefined : mapRefocus({ zoom });
+  return map.stepZoom(zoomDirection) || undefined;
 }
 
 export function attachKeyboardHandler(store: MyStore): void {
@@ -712,9 +709,11 @@ export function attachKeyboardHandler(store: MyStore): void {
         return;
       }
 
-      noteMapMoved();
+      if (action !== true) {
+        noteMapMoved();
 
-      store.dispatch(action);
+        store.dispatch(action);
+      }
 
       e.preventDefault();
 

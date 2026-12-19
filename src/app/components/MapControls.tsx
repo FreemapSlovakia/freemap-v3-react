@@ -2,10 +2,10 @@ import { noteMapMoved } from '@app/url/urlUpdating.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { ensureCompassPermission } from '@features/location/ensureCompassPermission.js';
 import { useLowestZoom } from '@features/map/lowestZoom.js';
-import { type MapViewState, mapRefocus } from '@features/map/model/actions.js';
+import { getMapController } from '@features/map/mapController.js';
+import { mapRefocus } from '@features/map/model/actions.js';
 import { effectiveZoomSnap } from '@features/map/model/zoomSnap.js';
 import { restingLowestZoom } from '@features/map/zoomGrid.js';
-import { steppedZoom } from '@features/map/zoomStep.js';
 import { useMapLayersPanel } from '@features/mapSettings/mapLayersPanelStore.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
 import { Toolbar } from '@shared/components/Toolbar.js';
@@ -99,15 +99,6 @@ export function MapControls(): ReactElement | null {
     dispatch(toggleLocate(undefined));
   }, [dispatch, followingMe, headingSource, locate, location]);
 
-  const onMapRefocus = useCallback(
-    (changes: Partial<MapViewState>) => {
-      noteMapMoved();
-
-      dispatch(mapRefocus(changes));
-    },
-    [dispatch],
-  );
-
   // The map's own limits, as the store keeps them.
   const maxZoom = useAppSelector((state) => state.map.maxZoom);
 
@@ -153,7 +144,7 @@ export function MapControls(): ReactElement | null {
             <Button
               variant="secondary"
               onClick={() => {
-                onMapRefocus({ zoom: steppedZoom(zoom, 1) });
+                getMapController()?.stepZoom(1);
               }}
               disabled={zoom >= maxZoom}
               {...props}
@@ -168,9 +159,7 @@ export function MapControls(): ReactElement | null {
             <Button
               variant="secondary"
               onClick={() => {
-                onMapRefocus({
-                  zoom: Math.max(minZoom, steppedZoom(zoom, -1)),
-                });
+                getMapController()?.stepZoom(-1);
               }}
               disabled={zoom <= minZoom + 1e-6}
               {...props}

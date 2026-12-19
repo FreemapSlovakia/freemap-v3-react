@@ -89,6 +89,11 @@ export interface MapController {
    * store as the movement ends.
    */
   panTo(center: LatLon): void;
+  /**
+   * Eases a level in or out about the center, as the wheel zooms, syncing the
+   * store as the movement ends; `false` at the map's limit.
+   */
+  stepZoom(direction: 1 | -1): boolean;
   /** Calls `fn` whenever a move ends; returns the undo. */
   onMoveEnd(fn: () => void): () => void;
   /**

@@ -13,7 +13,6 @@ import {
   type MapController,
   setMapController,
 } from '@features/map/mapController.js';
-import { mapRefocus } from '@features/map/model/actions.js';
 import { mapAreaSelectCancel } from '@features/mapArea/model/actions.js';
 import { mapLibraryPreviewEnd } from '@features/mapLibrary/model/actions.js';
 import {
@@ -24,7 +23,7 @@ import { routePlannerSetPickMode } from '@features/routePlanner/model/actions.js
 import { toposcopeSetPickingCenter } from '@features/toposcope/model/actions.js';
 import { viewshedSetPickingViewpoint } from '@features/viewshed/model/actions.js';
 import { fromWorldPixel, toWorldPixel } from '@shared/webMercator.js';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { handleEvent, handleMapKey } from './keyboardHandler.js';
 import { closeTool, selectFeature, setActiveModal } from './store/actions.js';
 import type { RootState } from './store/store.js';
@@ -39,16 +38,21 @@ const CENTER = { lat: 48.15, lng: 17.11 };
 
 const ZOOM = 12;
 
-const MIN_ZOOM = 5;
+// The directions `stepZoom` was asked for.
+const zoomSteps: number[] = [];
 
-const MAX_ZOOM = 19;
+// Whether the stand-in map is at its zoom limit.
+let atLimit = false;
 
 beforeAll(() => {
   setMapController({
     center: () => ({ lat: CENTER.lat, lon: CENTER.lng }),
     zoom: () => ZOOM,
-    minZoom: () => MIN_ZOOM,
-    maxZoom: () => MAX_ZOOM,
+    stepZoom: (direction: 1 | -1) => {
+      zoomSteps.push(direction);
+
+      return !atLimit;
+    },
     centerMovedBy: (by: { x: number; y: number }) => {
       const { x, y } = toWorldPixel({ lat: CENTER.lat, lon: CENTER.lng }, ZOOM);
 
@@ -94,94 +98,67 @@ function press(key: string, init: KeyboardEventInit = {}) {
 }
 
 describe('handleMapKey — zooming', () => {
-  it('steps the zoom one level per press', () => {
-    expect(handleMapKey(press('+'), makeState())).toEqual(
-      mapRefocus({ zoom: ZOOM + 1 }),
-    );
+  afterEach(() => {
+    zoomSteps.length = 0;
 
-    expect(handleMapKey(press('-'), makeState())).toEqual(
-      mapRefocus({ zoom: ZOOM - 1 }),
-    );
+    atLimit = false;
+  });
+
+  it('steps the map one level per press', () => {
+    expect(handleMapKey(press('+'), makeState())).toBe(true);
+
+    expect(handleMapKey(press('-'), makeState())).toBe(true);
+
+    expect(zoomSteps).toEqual([1, -1]);
   });
 
   // On most layouts `+` is shift-`=` and `_` is shift-`-`, so shift here says
   // nothing about intent and must not be read as the arrows' triple-step.
   it('steps by one whether or not the layout needed shift', () => {
-    for (const key of ['+', '=']) {
-      expect(handleMapKey(press(key, { shiftKey: true }), makeState())).toEqual(
-        mapRefocus({ zoom: ZOOM + 1 }),
-      );
+    for (const key of ['+', '=', '-', '_']) {
+      handleMapKey(press(key, { shiftKey: true }), makeState());
     }
 
-    for (const key of ['-', '_']) {
-      expect(handleMapKey(press(key, { shiftKey: true }), makeState())).toEqual(
-        mapRefocus({ zoom: ZOOM - 1 }),
-      );
-    }
+    expect(zoomSteps).toEqual([1, 1, -1, -1]);
   });
 
-  // Carries no coordinates, so the reducer leaves GPS following on — the whole
-  // point of routing these through the store rather than straight to the map.
-  it('leaves the center out of the refocus', () => {
-    expect(handleMapKey(press('='), makeState())?.payload).toEqual({
-      zoom: ZOOM + 1,
-    });
-  });
+  it('leaves the key alone at the map’s limit', () => {
+    atLimit = true;
 
-  it('clamps to the map instead of running past its limits', () => {
-    expect(
-      handleMapKey(press('+'), makeState({ map: { zoom: MAX_ZOOM } })),
-    ).toBeUndefined();
-
-    expect(
-      handleMapKey(press('-'), makeState({ map: { zoom: MIN_ZOOM } })),
-    ).toBeUndefined();
-
-    expect(
-      handleMapKey(press('+'), makeState({ map: { zoom: MAX_ZOOM - 1 } })),
-    ).toEqual(mapRefocus({ zoom: MAX_ZOOM }));
+    expect(handleMapKey(press('+'), makeState())).toBeUndefined();
   });
 });
 
 describe('handleMapKey — panning', () => {
+  function panned(key: string, init?: KeyboardEventInit) {
+    const action = handleMapKey(press(key, init), makeState());
+
+    if (!action || action === true) {
+      throw new Error(`${key} did not pan`);
+    }
+
+    return action['payload'] as { lat: number; lon: number };
+  }
+
   it('moves the map in the direction of the key', () => {
-    const right = handleMapKey(press('ArrowRight'), makeState())?.payload as {
-      lat: number;
-      lon: number;
-    };
+    const right = panned('ArrowRight');
 
     expect(right.lon).toBeGreaterThan(CENTER.lng);
     expect(right.lat).toBeCloseTo(CENTER.lat, 10);
 
-    const up = handleMapKey(press('ArrowUp'), makeState())?.payload as {
-      lat: number;
-      lon: number;
-    };
+    const up = panned('ArrowUp');
 
     expect(up.lat).toBeGreaterThan(CENTER.lat);
     expect(up.lon).toBeCloseTo(CENTER.lng, 10);
 
-    const left = handleMapKey(press('ArrowLeft'), makeState())?.payload as {
-      lon: number;
-    };
-
-    const down = handleMapKey(press('ArrowDown'), makeState())?.payload as {
-      lat: number;
-    };
-
-    expect(left.lon).toBeLessThan(CENTER.lng);
-    expect(down.lat).toBeLessThan(CENTER.lat);
+    expect(panned('ArrowLeft').lon).toBeLessThan(CENTER.lng);
+    expect(panned('ArrowDown').lat).toBeLessThan(CENTER.lat);
   });
 
   it('triples the step with shift', () => {
-    const plain = handleMapKey(press('ArrowRight'), makeState())?.payload as {
-      lon: number;
-    };
+    const plain = panned('ArrowRight');
 
-    const shifted = handleMapKey(
-      press('ArrowRight', { shiftKey: true }),
-      makeState(),
-    )?.payload as { lon: number };
+    const shifted = panned('ArrowRight', { shiftKey: true });
 
     expect(shifted.lon - CENTER.lng).toBeCloseTo(
       (plain.lon - CENTER.lng) * 3,
@@ -192,9 +169,7 @@ describe('handleMapKey — panning', () => {
   // Coordinates without an explicit flag are what the map reducer reads as the
   // user having taken over, which panning away deliberately is.
   it('carries coordinates, ending GPS following', () => {
-    expect(
-      Object.keys(handleMapKey(press('ArrowUp'), makeState())?.payload ?? {}),
-    ).toEqual(['lat', 'lon']);
+    expect(Object.keys(panned('ArrowUp'))).toEqual(['lat', 'lon']);
   });
 });
 
@@ -232,9 +207,7 @@ describe('handleMapKey — when the keys are not the map’s', () => {
       mapArea: { selecting: 'export' },
     });
 
-    expect(handleMapKey(press('+'), state)).toEqual(
-      mapRefocus({ zoom: ZOOM + 1 }),
-    );
+    expect(handleMapKey(press('+'), state)).toBe(true);
   });
 
   it('moves the map under toposcope centre picking, whose modal is hidden', () => {
@@ -243,9 +216,7 @@ describe('handleMapKey — when the keys are not the map’s', () => {
       toposcope: { pickingCenter: true },
     });
 
-    expect(handleMapKey(press('+'), state)).toEqual(
-      mapRefocus({ zoom: ZOOM + 1 }),
-    );
+    expect(handleMapKey(press('+'), state)).toBe(true);
   });
 
   // The handler is attached in the capture phase, so without this an open

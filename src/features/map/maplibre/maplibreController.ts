@@ -1,4 +1,8 @@
-import { isProgrammaticMove } from '@features/map/moveOrigin.js';
+import {
+  duringProgrammaticMove,
+  isProgrammaticMove,
+} from '@features/map/moveOrigin.js';
+import { steppedZoom } from '@features/map/zoomStep.js';
 import { nearLon, wrapLon } from '@shared/geoutils.js';
 import type { LatLon } from '@shared/types/common.js';
 import {
@@ -22,6 +26,8 @@ const PAN_EASE_ID = 'fm-pan-by';
 
 // Short enough to follow the pointer, long enough to reach the next move.
 const PAN_EASE_MS = 80;
+
+const STEP_ZOOM_MS = 250;
 
 /**
  * What the map shows, as every query that takes a bbox asks for it: its west
@@ -88,8 +94,18 @@ export function maplibreController(
   // `panTo`'s movement runs; it ends, and the store syncs, at its `moveend`.
   let panning = false;
 
+  // Where `stepZoom`'s ease is headed, so presses during it add up from there.
+  let zoomTarget: number | undefined;
+
+  // While `stepZoom` starts an ease, cutting its last one short.
+  let startingZoom = false;
+
   map.on('moveend', () => {
     panning = false;
+
+    if (!startingZoom) {
+      zoomTarget = undefined;
+    }
   });
 
   // A position on the world copy nearest the map's own center, which stays
@@ -332,6 +348,48 @@ export function maplibreController(
         // the movement at each move.
         essential: true,
       });
+    },
+
+    stepZoom: (direction) => {
+      const from = zoomTarget ?? toStoreZoom(map.getZoom(), offset());
+
+      const zoom = Math.min(
+        toStoreZoom(map.getMaxZoom(), offset()),
+        Math.max(
+          restingLowestZoom(lowestStoreZoom(map, offset()), snap()),
+          steppedZoom(from, direction),
+        ),
+      );
+
+      if (Math.abs(zoom - from) < 1e-6) {
+        return false;
+      }
+
+      zoomTarget = zoom;
+
+      startingZoom = true;
+
+      // The cut-short ease's `moveend` is no gesture's end. With no pointer
+      // event, the store's sync keeps GPS following on.
+      // TODO a `mapRefocus` moving the center during the ease (an arrow key)
+      // jumps back to the store's zoom, as during the wheel's.
+      try {
+        duringProgrammaticMove(() =>
+          map.easeTo({
+            zoom: toMaplibreZoom(zoom, offset()),
+            duration: STEP_ZOOM_MS,
+          }),
+        );
+      } finally {
+        startingZoom = false;
+      }
+
+      // Reduced motion ends the ease at once, its `moveend` taken for the app's.
+      if (!map.isMoving()) {
+        map.fire('moveend');
+      }
+
+      return true;
     },
 
     onMoveEnd: (fn) => {
