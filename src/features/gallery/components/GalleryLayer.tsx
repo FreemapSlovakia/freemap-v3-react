@@ -124,6 +124,13 @@ export function GalleryLayer({
     useDevicePixelRatio(),
   );
 
+  const minZoom = toMaplibreZoom(photosBody.minZoom ?? 0, offset);
+
+  // A vector tile is 512 px, so its zoom is the map's: 9 at the store's 10, or 8
+  // where pixel-exact shifts it down. Not 8 always, or a tilted map would fetch
+  // it for its far tiles.
+  const sourceMinZoom = Math.floor(minZoom);
+
   // An empty `sources` reads server-side as every source.
   if (filter.sources?.length === 0) {
     return null;
@@ -132,16 +139,14 @@ export function GalleryLayer({
   return (
     <>
       <Source
-        // A new URL, a new source: MapLibre keeps a source's tiles otherwise.
-        key={tiles[0]}
+        // A new URL or min zoom, a new source: MapLibre keeps the old otherwise.
+        key={`${sourceMinZoom} ${tiles[0]}`}
         id={SOURCE}
         type="vector"
         tiles={tiles}
         // Else MapLibre, fading between zooms, takes a photo for another nearby.
         promoteId="id"
-        // From the store's zoom 10, MapLibre's 9: a vector tile is 512 px, so
-        // its zoom is the map's, one under the store's (`toMaplibreZoom`).
-        minzoom={9}
+        minzoom={sourceMinZoom}
         maxzoom={14}
       >
         {showDirection && (
@@ -169,10 +174,7 @@ export function GalleryLayer({
           type="symbol"
           source-layer="pictures"
           beforeId={SLOTS.halo}
-          // Pixel-exact can put MapLibre's zoom 9 under the store's 10.
-          // TODO with a negative offset it is over it, and the photos start
-          // late: that takes zoom 8 tiles, which the API refuses.
-          minzoom={toMaplibreZoom(photosBody.minZoom ?? 0, offset)}
+          minzoom={minZoom}
           layout={{
             // Round our own photo, square a Commons one, wide a panorama.
             'icon-image': [
