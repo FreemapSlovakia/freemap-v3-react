@@ -200,7 +200,8 @@ from the selection toolbar (**Edit**).
       page instead. Photon geocodes a place the source gives no coordinates
       for; an event without a usable place is skipped, and one matching a
       hand-entered event (within a day; within 10 km and half the title's
-      words, or within 30 km and the same title) too. A source without
+      words, or within 30 km and the same title, 60 km when the day,
+      length and organizer are the same too) too. A source without
       a start time gives a **date-only** event. `sourceKey`
       (`<source>:<id there>`) upserts through `POST /events`. Events imported
       by hand carry `manual:<event id>`, so they count as imported, and the
