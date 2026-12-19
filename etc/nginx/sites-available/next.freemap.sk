@@ -1,0 +1,102 @@
+
+# The MapLibre preview, deployed by `pnpm deploy:next` (DEPLOYMENT=next), on the
+# production services. Kept out of search engines: it is a second copy of the
+# site.
+server {
+	server_name next.freemap.sk;
+
+	if ($blocked_country) {
+	    return 444;
+	}
+
+	root /home/freemap/next;
+
+	# Repeated in every location with add_header of its own, which drops these.
+	add_header Alt-Svc 'h3=":443"; ma=86400' always;
+	add_header X-Robots-Tag 'noindex, nofollow' always;
+
+	location = / {
+		add_header Cache-Control 'no-store, max-age=0';
+		add_header Referrer-Policy 'no-referrer';
+		add_header Strict-Transport-Security 'max-age=31536000';
+		add_header Vary 'Accept-Language';
+		add_header X-Robots-Tag 'noindex, nofollow' always;
+
+		try_files /index-sk-$ui_lang.html /index-sk-sk.html;
+	}
+
+	# Entry documents, the offline page and the build manifest change on every
+	# deploy, so they are never cached; the try_files above re-matches here.
+	location ~ ^/(index(-(sk|eu)-\w\w)?\.html|offline\.html|assets-manifest\.json)$ {
+		add_header Cache-Control 'no-store, max-age=0';
+		add_header Referrer-Policy 'no-referrer';
+		add_header Strict-Transport-Security 'max-age=31536000';
+		add_header Vary 'Accept-Language';
+		add_header Alt-Svc 'h3=":443"; ma=86400' always;
+		add_header X-Robots-Tag 'noindex, nofollow' always;
+	}
+
+	# Content-hashed assets (16 hex characters, as rspack's hashDigestLength).
+	location ~ ".+\.[a-z0-9]{16}\..+$" {
+		add_header Cache-Control 'public, max-age=31536000, immutable';
+		add_header Alt-Svc 'h3=":443"; ma=86400' always;
+		add_header X-Robots-Tag 'noindex, nofollow' always;
+	}
+
+	location ~ "\.png$|\.jpg$|\.svg$|\.ico$" {
+		add_header Cache-Control 'max-age=31536000';
+		add_header Alt-Svc 'h3=":443"; ma=86400' always;
+		add_header X-Robots-Tag 'noindex, nofollow' always;
+	}
+
+	# Production's AI and crawler files are www's alone.
+	location ~ "^/(llms\.txt|llms-[\w-]+\.md|sitemap)" {
+		return 404;
+	}
+
+	# Sentry tunnel, as on www (`tunnel` in src/app/sentry.ts).
+	location = /api/fm-report {
+		limit_except POST {
+			deny all;
+		}
+
+		client_max_body_size 1m;
+
+		proxy_pass http://127.0.0.1:9000/api/2/envelope/;
+		proxy_set_header Host sentry.freemap.sk;
+		proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+		proxy_set_header X-Forwarded-Proto $scheme;
+
+		add_header Alt-Svc 'h3=":443"; ma=86400' always;
+	}
+
+	http2 on;
+
+	# No `reuseport`: only one server block per address and port may set it,
+	# and www.freemap.sk does.
+	listen 443 quic;
+	listen [::]:443 quic;
+
+    listen [::]:443 ssl; # managed by Certbot
+    listen 443 ssl; # managed by Certbot
+    ssl_certificate /etc/letsencrypt/live/next.freemap.sk/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/next.freemap.sk/privkey.pem; # managed by Certbot
+    include /etc/letsencrypt/options-ssl-nginx.conf; # managed by Certbot
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; # managed by Certbot
+
+}
+
+server {
+    if ($host = next.freemap.sk) {
+        return 301 https://$host$request_uri;
+    } # managed by Certbot
+
+
+	server_name next.freemap.sk;
+
+	listen 80;
+	listen [::]:80;
+    return 404; # managed by Certbot
+
+
+}

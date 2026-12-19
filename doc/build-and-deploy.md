@@ -15,6 +15,10 @@ So `npx rspack build --mode production` does **not** produce a production build 
 
 **To test real production output, set the env var:** `DEPLOYMENT=prod npx rspack build` (any value other than `dev`). Symptom of getting this wrong: CSS-module classes come out as readable `path-name__local` instead of opaque hashes, and you chase phantom config bugs.
 
+## The map's lazy chunk is preloaded by the page
+
+`src/index.ejs` writes `<link rel="preload">` for every file of the `maplibre-map` chunk group (the `webpackChunkName` of `mapViewFactory` in `Main.tsx`), production only, so the map downloads beside `main` instead of after it has run. Renaming the chunk fails the build.
+
 ## Native CSS nesting must be downleveled
 
 Plain `.css` / `.module.css` files in `src/` use native CSS nesting (`&`). The rspack pipeline runs them through `css-loader` only — **no PostCSS/autoprefixer** — so nesting ships verbatim unless lowered. Browsers without nesting support (Firefox < 117 incl. **ESR 115**, Chrome < 112, Safari < 16.5) then drop those rules → broken layout (e.g. `&>*{pointer-events:auto}` on toolbars and `[data-bs-theme=dark] &` theming vanish).
@@ -88,13 +92,13 @@ one language is ever loaded, so those copies never meet.
 - **`cssModulesDtsLoader.js`** (a repo-root custom loader, à la `markdown-loader.js`) sits directly **above** `css-loader` in the `.module.css` rule, so it receives css-loader's JS output and parses the `___CSS_LOADER_EXPORT___.locals = { … }` object for class names. Placing it below `css-loader` gives it raw CSS and produces empty declarations.
 - It emits **`x.module.d.css.ts`** — the `.d.<ext>.ts` form. Under `moduleResolution: nodenext`, TypeScript only finds a declaration for a `.css` import in that exact shape **and** only with **`allowArbitraryExtensions: true`** in `tsconfig.json`. The conventional `x.module.css.d.ts` sidecar (what off-the-shelf loaders like `css-modules-dts-loader` write) is silently ignored under `nodenext` — that's a dead end; don't reach for it.
 - The declarations are **gitignored** (`**/*.module.d.css.ts`) and regenerated each build, so the loader always runs in emit mode (nothing committed for a "verify" mode to check on a clean checkout).
-- The `declare module '*.css'` / `'*.scss'` ambients in `typings/global.d.ts` are still required — for **global** (non-module) stylesheet side-effect imports (`leaflet/dist/leaflet.css`, `./styles/index.scss`, …) and as a pre-build fallback for module CSS. Removing them yields `TS2882` errors. The generated `.d.css.ts` overrides the ambient for module imports when present.
+- The `declare module '*.css'` / `'*.scss'` ambients in `typings/global.d.ts` are still required — for **global** (non-module) stylesheet side-effect imports (`maplibre-gl/dist/maplibre-gl.css`, `./styles/index.scss`, …) and as a pre-build fallback for module CSS. Removing them yields `TS2882` errors. The generated `.d.css.ts` overrides the ambient for module imports when present.
 
 Symptom of breakage: `classes['typo']` stops being a type error (the ambient `Record` is shadowing because no `.d.css.ts` resolved) — check the loader order, the `.d.css.ts` naming, and `allowArbitraryExtensions`.
 
 ## maplibre-gl's worker is a build-emitted asset, not a bundled module
 
-Since v6, maplibre-gl no longer inlines its worker. It ships `dist/maplibre-gl-worker.mjs` and resolves it from `import.meta.url` at runtime. Under a bundler `import.meta.url` points at the bundle, so the auto-detection yields `''` and `new Worker('')` — the map silently fails. rspack even bakes the build machine's `file:///home/…` path into the output. Consumers must call `setWorkerUrl()`; `MaplibreLayer.tsx` does, at module scope.
+Since v6, maplibre-gl no longer inlines its worker. It ships `dist/maplibre-gl-worker.mjs` and resolves it from `import.meta.url` at runtime. Under a bundler `import.meta.url` points at the bundle, so the auto-detection yields `''` and `new Worker('')` — the map silently fails. rspack even bakes the build machine's `file:///home/…` path into the output. Consumers must call `setWorkerUrl()`; `src/app/maplibreWorker.ts` does, at module scope, and every module that creates a MapLibre map imports it.
 
 The wiring (`rspack.config.ts` + `maplibreWorkerLoader.js`):
 

@@ -1,115 +1,169 @@
 import { selectFeature } from '@app/store/actions.js';
-import { FEATURES_PANE_CLASS } from '@features/map/hooks/featuresPane.js';
+import { truncateLabel } from '@features/map/maplibre/overlays/labelBox.js';
+import {
+  BADGE_MARK,
+  BADGE_SIZE,
+} from '@features/map/maplibre/overlays/markerImages.js';
+import {
+  type PointCollection,
+  PointsOverlay,
+} from '@features/map/maplibre/overlays/PointsOverlay.js';
+import { ensureSvgImage } from '@features/map/maplibre/overlays/rasterizeSvg.js';
 import { HALO_OPACITY, HALO_WIDTH, SELECTION_COLOR } from '@shared/halo.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
-import { Icon, type IconOptions } from 'leaflet';
-import type { ReactElement } from 'react';
+import { useBsTheme } from '@shared/hooks/useBsTheme.js';
+import { useMap } from '@vis.gl/react-maplibre';
+import {
+  type ReactElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { FaWikipediaW } from 'react-icons/fa';
-import { Marker, Pane, Tooltip } from 'react-leaflet';
 import { useDispatch } from 'react-redux';
+import type { WikiPoint } from '../model/actions.js';
 import { selectedWikiId } from '../model/selectors.js';
-import classes from './WikiLayer.module.css';
-
-/** The ring a selected marker wears, as `RichMarker`'s `halo` draws it. */
-const SELECTED_RING = `0 0 0 ${HALO_WIDTH / 2}px color-mix(in srgb, ${SELECTION_COLOR} ${HALO_OPACITY * 100}%, transparent)`;
 
 /**
- * The glyph every marker clones, rendered once and at once into an element of
- * its own: a root on a marker's element would be lost, or doubled, as Leaflet
- * swaps or reuses it. At load, as `flushSync` can't run within a render.
+ * FaWikipediaW's path and box, rendered off the page at load, as `flushSync`
+ * can't run within a render or an effect.
  */
-const GLYPH: Node = (() => {
+const GLYPH: { d: string; viewBox: string } = (() => {
   const holder = document.createElement('div');
 
   const root = createRoot(holder);
 
   flushSync(() => root.render(<FaWikipediaW />));
 
-  const node = holder.firstChild!.cloneNode(true);
+  const svg = holder.querySelector('svg');
+
+  const glyph = {
+    d: svg?.querySelector('path')?.getAttribute('d') ?? '',
+    viewBox: svg?.getAttribute('viewBox') ?? '0 0 640 512',
+  };
 
   root.unmount();
 
-  return node;
+  return glyph;
 })();
 
-class WikiIcon extends Icon<IconOptions & { selected?: boolean }> {
-  createIcon(oldIcon?: HTMLElement) {
-    const reuse = oldIcon && oldIcon.tagName === 'DIV';
+/** A wiki point's round mark, ringed when selected. */
+function badgeSvg(selected: boolean, bg: string, fg: string): string {
+  const c = BADGE_SIZE / 2;
 
-    const div = oldIcon && reuse ? oldIcon : document.createElement('div');
+  const r = BADGE_MARK / 2;
 
-    // Reused when the icon is swapped (selected or not), so its glyph is
-    // added anew rather than beside the old one.
-    div.replaceChildren();
+  const ring = selected
+    ? `<circle cx="${c}" cy="${c}" r="${r + HALO_WIDTH / 4}" fill="none" stroke="${SELECTION_COLOR}" stroke-opacity="${HALO_OPACITY}" stroke-width="${HALO_WIDTH / 2}"/>`
+    : '';
 
-    // Leaflet's Icon._setIconStyles is an untyped internal method.
-    (this as any)._setIconStyles(div, 'icon');
+  const { d, viewBox } = GLYPH;
 
-    div.style.boxShadow = this.options.selected ? SELECTED_RING : '';
+  const g = 12;
 
-    div.appendChild(GLYPH.cloneNode(true));
-
-    return div;
-  }
-
-  createShadow(oldIcon?: HTMLElement) {
-    return oldIcon ?? document.createElement('div');
-  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${BADGE_SIZE}" height="${BADGE_SIZE}">${ring}<circle cx="${c}" cy="${c}" r="${r - 0.5}" fill="${bg}" stroke="${fg}"/><svg x="${c - g / 2}" y="${c - g / 2}" width="${g}" height="${g}" viewBox="${viewBox}"><path fill="${fg}" d="${d}"/></svg></svg>`;
 }
 
-const iconOptions = {
-  className: classes.wikiIcon,
-  iconUrl: '',
-  iconSize: [18, 18],
-  iconAnchor: [9, 9],
-  popupAnchor: [0, -9],
-  tooltipAnchor: [0, -9],
-} satisfies IconOptions;
+/** The wiki points as drawn, for `PointsOverlay`. */
+function wikiFeatures(
+  points: WikiPoint[],
+  selectedId: string | null,
+  images: { plain: string; selected: string },
+): PointCollection {
+  return {
+    type: 'FeatureCollection',
+    // Listed largest first (`wikiLayerProcessor`), so placed first too.
+    features: points.map(({ id, lat, lon, name, wikipedia }, i) => {
+      const selected = wikipedia === selectedId;
 
-const wikiIcon = new WikiIcon(iconOptions);
+      const label = wikipedia.replace(/^[a-z]+:/, '') || name;
 
-const selectedWikiIcon = new WikiIcon({ ...iconOptions, selected: true });
+      return {
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [lon, lat] },
+        properties: {
+          id,
+          icon: selected ? images.selected : images.plain,
+          shape: 'badge',
+          ...(selected && { selected }),
+          ...(label && {
+            labelMode: 'permanent' as const,
+            labelPriority: points.length - i,
+            labelText: truncateLabel(label, 24),
+          }),
+        },
+      };
+    }),
+  };
+}
 
-export function WikiLayer(): ReactElement {
+export function WikiLayer(): ReactElement | null {
+  const map = useMap().current?.getMap();
+
   const points = useAppSelector((state) => state.wiki.points);
 
   const selectedId = useAppSelector(selectedWikiId);
 
+  const theme = useBsTheme();
+
   const dispatch = useDispatch();
 
-  // A marker's article opens in the panel (`WikiPanel`). Faded, or hidden,
-  // with the tools' features (⇧D).
-  return (
-    <Pane name="wiki" className={FEATURES_PANE_CLASS}>
-      {points.map(({ id, lat, lon, name, wikipedia }) => (
-        <Marker
-          key={id}
-          position={{ lat, lng: lon }}
-          icon={wikipedia === selectedId ? selectedWikiIcon : wikiIcon}
-          zIndexOffset={wikipedia === selectedId ? 1000 : 0}
-          eventHandlers={{
-            click() {
-              dispatch(selectFeature({ type: 'wiki', id: wikipedia }));
-            },
-          }}
-        >
-          {(wikipedia || name) && (
-            <Tooltip className="compact" direction="top" permanent>
-              <div
-                style={{
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  maxWidth: 150,
-                }}
-              >
-                {wikipedia.replace(/^[a-z]+:/, '') || name}
-              </div>
-            </Tooltip>
-          )}
-        </Marker>
-      ))}
-    </Pane>
+  const [images, setImages] = useState<{ plain: string; selected: string }>();
+
+  // The badge in the page's body colours, per theme.
+  useEffect(() => {
+    if (!map) {
+      return;
+    }
+
+    const style = getComputedStyle(document.body);
+
+    const bg = style.getPropertyValue('--bs-body-bg').trim() || '#fff';
+
+    const fg = style.getPropertyValue('--bs-body-color').trim() || '#212529';
+
+    const plain = `fm-wiki:${theme}`;
+
+    const selected = `fm-wiki-selected:${theme}`;
+
+    let current = true;
+
+    const size = { width: BADGE_SIZE, height: BADGE_SIZE };
+
+    void Promise.all([
+      ensureSvgImage(map, plain, { svg: badgeSvg(false, bg, fg), ...size }),
+      ensureSvgImage(map, selected, { svg: badgeSvg(true, bg, fg), ...size }),
+    ]).then(() => {
+      if (current) {
+        setImages({ plain, selected });
+      }
+    });
+
+    return () => {
+      current = false;
+    };
+  }, [map, theme]);
+
+  const data = useMemo(
+    () => images && wikiFeatures(points, selectedId, images),
+    [points, selectedId, images],
   );
+
+  const handleClick = useCallback(
+    (id: string) => {
+      const point = points.find((p) => p.id === id);
+
+      if (point) {
+        dispatch(selectFeature({ type: 'wiki', id: point.wikipedia }));
+      }
+    },
+    [points, dispatch],
+  );
+
+  return data ? (
+    <PointsOverlay id="fm-wiki" data={data} onClick={handleClick} />
+  ) : null;
 }

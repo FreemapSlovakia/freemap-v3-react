@@ -2,7 +2,7 @@ import { httpRequest } from '@app/httpRequest.js';
 import { clearMapFeatures } from '@app/store/actions.js';
 import type { ProcessorHandler } from '@app/store/middleware/processorMiddleware.js';
 import { getMessages } from '@features/l10n/messagesStore.js';
-import { mapPromise } from '@features/map/hooks/leafletElementHolder.js';
+import { mapControllerPromise } from '@features/map/mapController.js';
 import {
   startProgress,
   stopProgress,
@@ -18,10 +18,10 @@ import {
   photonForwardUrl,
   uniquePhotonFeatures,
 } from '@shared/types/photonResult.js';
+import { unproject } from '@shared/webMercator.js';
 import { bboxPolygon } from '@turf/bbox-polygon';
 import { feature, point } from '@turf/helpers';
 import type { BBox } from 'geojson';
-import { CRS, Point } from 'leaflet';
 import {
   SEARCH_PROGRESS_ID,
   type SearchResult,
@@ -80,11 +80,11 @@ export const handle: ProcessorHandler<typeof searchSetQuery> = async ({
 
   if (parts.length === 4 && parts.every((part) => !Number.isNaN(part))) {
     const reproj = () => {
-      const p1 = CRS.EPSG3857.unproject(new Point(parts[0], parts[1]));
+      const p1 = unproject({ x: parts[0]!, y: parts[1]! });
 
-      const p2 = CRS.EPSG3857.unproject(new Point(parts[2], parts[3]));
+      const p2 = unproject({ x: parts[2]!, y: parts[3]! });
 
-      return [p1.lng, p1.lat, p2.lng, p2.lat] as BBox;
+      return [p1.lon, p1.lat, p2.lon, p2.lat] as BBox;
     };
 
     dispatch(
@@ -179,7 +179,7 @@ export const handle: ProcessorHandler<typeof searchSetQuery> = async ({
 
   // Photon ranks by distance from the given point as well as by relevance. A
   // query from the URL names a place outright, so it is left unbiased.
-  const biasMap = fromUrl ? undefined : await mapPromise;
+  const biasMap = fromUrl ? undefined : await mapControllerPromise;
 
   let results: SearchResult[];
 

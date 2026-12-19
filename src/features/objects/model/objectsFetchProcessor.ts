@@ -1,7 +1,7 @@
 import { clearMapFeatures, selectFeature } from '@app/store/actions.js';
 import type { Processor } from '@app/store/middleware/processorMiddleware.js';
 import type { RootState } from '@app/store/store.js';
-import { mapPromise } from '@features/map/hooks/leafletElementHolder.js';
+import { mapControllerPromise } from '@features/map/mapController.js';
 import { mapRefocus } from '@features/map/model/actions.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
@@ -15,19 +15,24 @@ import {
   objectsSetResult,
 } from './actions.js';
 
+// CSS pixels² per object, and the most: up to what the objects API takes
+// (`freemap-osm-api`, `features.ts`).
+const area = 800;
+
+const most = 2000;
+
 /**
  * As many as the viewport can hold without turning into a wall of markers.
- * Read per fetch, since the window can be resized; capped because each marker
- * is its own React root, so a huge display would pay for it on every pan.
+ * Read per fetch, since the window can be resized.
  */
 function objectLimit() {
   return Math.min(
     Math.max(
-      Math.round((window.innerHeight * window.innerWidth) / 2500 / 10) * 10,
+      Math.round((window.innerHeight * window.innerWidth) / area / 10) * 10,
       // A viewport small enough to round to zero is still a viewport.
       10,
     ),
-    1200,
+    most,
   );
 }
 
@@ -86,12 +91,9 @@ export const objectsReleaseProcessor: Processor = {
       return;
     }
 
-    const map = await mapPromise;
+    const controller = await mapControllerPromise;
 
-    if (
-      state.map.zoom >= minZoom &&
-      map.getBounds().contains([object.coords.lat, object.coords.lon])
-    ) {
+    if (state.map.zoom >= minZoom && controller.isVisible(object.coords)) {
       return;
     }
 
@@ -113,14 +115,19 @@ export const objectsChangePredicateProcessor: Processor = {
   },
 };
 
+/**
+ * What the objects are fetched for; a fetch is superseded when it changes. The
+ * bounds, as turning, tilting and resizing the map change them too.
+ */
+const objectsKey = (state: RootState) =>
+  [
+    state.map.bounds?.join(),
+    state.map.zoom < minZoom,
+    ...state.objects.active,
+  ].join('\n');
+
 export const objectsFetchProcessor: Processor = {
-  stateChangePredicate: (state) =>
-    [
-      state.map.lat,
-      state.map.lon,
-      state.map.zoom,
-      ...state.objects.active,
-    ].join('\n'),
+  stateChangePredicate: objectsKey,
   handle: async ({ dispatch, getState, prevState, toastError }) => {
     // Only moving the map keeps the selected object: a filter that no longer
     // asks for it lets it go.
@@ -173,29 +180,27 @@ export const objectsFetchProcessor: Processor = {
         return;
       }
 
-      const b = (await mapPromise).getBounds();
+      const { bounds } = getState().map;
+
+      // The map isn't up yet; its first bounds fetch.
+      if (!bounds) {
+        return;
+      }
+
+      const [west, south, east, north] = bounds;
 
       const limit = objectLimit();
 
       const { objects, truncated } = await fetchObjects(
         {
           active,
-          bounds: {
-            south: b.getSouth(),
-            west: b.getWest(),
-            north: b.getNorth(),
-            east: b.getEast(),
-          },
+          bounds: { south, west, north, east },
           limit,
         },
         {
           getState,
-          cancelActions: [
-            objectsSetFilter,
-            clearMapFeatures,
-            selectFeature,
-            mapRefocus,
-          ],
+          cancelActions: [clearMapFeatures],
+          stateChangePredicate: objectsKey,
         },
       );
 

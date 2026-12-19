@@ -21,7 +21,7 @@ import type { Maneuver } from '../model/maneuvers.js';
 
 /**
  * The glyph of a turn-by-turn maneuver; `left` picks the hand where both are
- * drawn. A bare react-icons element, as `RichMarker` wants its `faIcon`.
+ * drawn. A bare react-icons element, as `MarkerIcon` wants its `faIcon`.
  */
 export function maneuverIcon(maneuver: Maneuver, left: boolean): ReactElement {
   switch (maneuver) {

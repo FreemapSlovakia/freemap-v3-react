@@ -175,8 +175,8 @@ the older ids are renamed to
   own copies of maps, bottom first, each with its opacity and kind, and its
   own opacity. In `map.layers` it is one item, `@<id>`; `layerInstancesSelector`
   flattens the stack into what is drawn, so one map can be drawn on its own
-  and inside presets at once. `Layers.tsx` draws a preset's layers
-  in a `PresetPane`, which carries its place and opacity. A preset with a base
+  and inside presets at once. `drawnLayers` stacks a preset's layers in its
+  place, each layer's opacity multiplied by the preset's. A preset with a base
   map is the base item (`mapPresetToggle` replaces the base like
   `mapToggleLayer`); one without is an overlay item. Edits inside apply to the
   preset at once (`mapLayerSetupChange` with `preset`, `mapPresetLayerAdd`/
@@ -199,14 +199,13 @@ the older ids are renamed to
   the user's own, overlay presets on the map) and says which may move: the
   non-pinned ones on the map.
   `overlayStack` (`map/model/overlayStack.ts`) puts pinned ones
-  (`isPinnedOverlay`: photos and Wikipedia, which draw partly in
-  panes above every tile overlay) on top, then the order, then any overlay not
+  (`isPinnedOverlay`: photos, events, Wikipedia and OSM notes, drawn
+  above every map) on top, then the order, then any overlay not
   on the map by its default `zIndex` (a custom map's, if set), the later one
   above on a tie, on the map or not, so turning one on doesn't move its row
-  past an equal one. `overlayZIndexSelector` gives each its z-index in
-  `Layers.tsx`; tile, WMS-tile and gallery layers apply a changed one through
-  `updateGridLayer` (browser-drawn shading too), the radar on every pooled
-  frame. The map menu, toolbar and the table list overlays in the same order.
+  past an equal one. `overlayZIndexSelector` gives each its z-index, by which
+  `drawnLayers` orders the map's layers, the radar's pooled frames included.
+  The map menu, toolbar and the table list overlays in the same order.
 - **The Map layers panel** (`mapSettings/components/MapLayersPanel.tsx`),
   opened by the toolbar button beside the map switcher, lists what is on the
   map: the tools' features (`useMapFeatureRows`: a row each that holds
@@ -231,7 +230,7 @@ the older ids are renamed to
 - **The WMS section** (`WmsSection.tsx`). An empty pick draws nothing and is
   left out of feature info. It reads the service's capabilities (cached per URL for the page's life) into
   `WmsLayerTree`, shared with the custom map form, and stores the pick as the
-  setup's `wmsLayers`, which `Layers.tsx` draws in place of the
+  setup's `wmsLayers`, which `drawnLayers` draws in place of the
   def's `layers` — for custom maps too; `mapCustomLayerSave` clears it. The
   legend and the map details' feature info ask for the same layers
   (`withTickedLayers`).
@@ -392,7 +391,7 @@ while, or refuses the harvest's network, isn't dropped on one run. The workflow
 keeps `probe.json` on fm5's disk between runs, since a week with no catalog
 change commits nothing and the dates must still count.
 
-Kept: `tms` entries — https, no key, placeholders Leaflet fills (`{zoom}`,
+Kept: `tms` entries — https, no key, placeholders the app fills (`{zoom}`,
 `{-y}` → `tms`, `{switch:…}` → `subdomains`) — and `wms` entries — https, no
 key, EPSG:3857 among `available_projections`, `LAYERS` named, no `STYLES` but
 `default` (the app asks for the default) — stored as a `wms` body: the GetMap
@@ -439,7 +438,12 @@ named map's `source`; built-in and custom maps are never proxied. A map is
 pinned only while `navigator.onLine`. In feature info, a network error makes
 a catalog map stop trying formats, as the proxy failed too; a built-in or custom
 map goes on to its next format, as one format may be refused without CORS
-headers. Map and legend images are `<img>` and never proxied either.
+headers. The legend draws its images as `<img>`, never proxied; the map reads
+its map images, so a catalog WMS's GetMap goes through the proxy too, from the
+tile protocol (`requestWms` again). A catalog tile map known
+to send no CORS (`cors: false`) is drawn there from the API's
+`GET /tile-proxy/<map id>/{z}/{x}/{y}` (`src/routers/tileProxyHandler.ts`),
+which fills the catalog's template; others load natively.
 `useWmsLayers` (over `wmsLayers`) keeps one capabilities request per service
 and route for the layer picker and the legend.
 
@@ -451,7 +455,7 @@ zoom 14, a HiDPI view asking one zoom deeper, because a server like the RÚ
 GeoServer renders in time out of proportion to pixels (0.9 s at 256 px, 5 s at
 512, a gateway timeout at 2048). `v` is `<TILE_DRAWING>.<tileClasses without
 '#', lower-case, '-'-joined>`: changing the classes, or the app's
-`TILE_DRAWING` in `Layers.tsx` when the API's drawing changes, gives new URLs,
+`TILE_DRAWING` in `src/shared/wms.ts` when the API's drawing changes, gives new URLs,
 so nginx and browsers don't keep the old tiles. The API checks the classes
 part and takes any drawing number, so the two can deploy apart.
 
@@ -485,25 +489,42 @@ fills the cache with a map's own layers. Its requests (`X-Prerender: 1`, no
 `X-Forwarded-For`) wait behind every user's, and a user's render of a tile it
 has queued takes its place.
 
-The proxy (freemap-v3-api, `src/routers/wmsProxyHandler.ts`) takes the service
-URL from the catalog entry, never from the client, so it can reach nothing but
+The proxy (freemap-v3-api, `src/routers/wmsProxyHandler.ts`; fetching, its
+limits per kind of request and the shared route plumbing in `upstream.ts`, the
+queues in `gate.ts`) takes the service URL from the catalog entry, never from
+the client, so it can reach nothing but
 the catalog's WMS services; the entry's own parameters win over the client's.
 It asks only with exactly one `service=WMS` and one `request`,
-`GetCapabilities` (with SERVICE, REQUEST and VERSION only) or
-`GetFeatureInfo`. The DNS lookup refuses non-public addresses, should a
+`GetCapabilities` (with SERVICE, REQUEST and VERSION only), `GetFeatureInfo`
+or `GetMap` (one WIDTH and HEIGHT, each at most 1024, and one LAYERS of up to
+40 distinct names the capabilities or the catalog list, in any case; a 503
+while the capabilities can't be had and only they could tell; EXCEPTIONS not
+passed on, so an error comes back as no image). The tile proxy serves only maps
+marked `cors: false`, judges a tile by its first bytes whatever its type, and
+fills
+`{s}` (one host label each), `{z}`, `{x}`, `{y}` and `{-y}` (TMS rows counted
+from the south), reads `//` as https. The catalog rules check a
+proxied tile map's every filled-in URL (no other placeholder, none but `{s}`
+in the host, https at 443, a host they allow), and every upstream fetch checks
+its URL the same way before it connects. The DNS lookup refuses non-public addresses, should a
 catalog host's name ever point at one. A redirect must keep the host, the port,
 the path and the request, and may only upgrade http to https. It caps a
 response at 10 MB and the content type to XML (GML included), JSON, HTML and
-text — another type is a 415, so feature info tries its next format — the
-upstream wait at 30 s for capabilities and 10 s for feature info, and upstream
-fetches at 8 at once for each of the two; a client that goes away aborts its
+text — another type is a 415, so feature info tries its next format — and an
+image (GetMap, a tile) at 4 MB and PNG, JPEG, GIF or WebP; the upstream wait
+at 30 s for capabilities and images and 10 s for feature info, and upstream
+fetches at 8 at once for capabilities and for feature info, and at 32 each for
+GetMap and for tiles, apart so slow renders can't starve tiles, and at 8 per
+upstream host within them, more waiting their turn for up to 15 s; a client that goes away aborts its
 feature-info fetch. Real capabilities documents (not 200 error pages) are
 cached for a day in memory, least recently used evicted first, simultaneous
 misses sharing one download; only they may be cached by browsers, and a
 failure is answered 502 for 5 minutes. A service that can't be reached at all
 (DNS, refused, unreachable) answers feature info 502 for a minute. Per-client
 rate limiting is nginx's (`backend.freemap.sk`, `conf.d/wms-proxy-limits.conf`
-on fm6). The API reads the catalog from `build/` (`copy:assets` copies it), so
+on fm6): GetMap and `/tile-proxy/` 600 a minute each in zones of their own,
+capabilities and feature info 60; a zone's key can't change on a reload, so a
+re-keyed zone takes a new name. The API reads the catalog from `build/` (`copy:assets` copies it), so
 data and code deploy together. `scripts/check-catalog.mjs`, run by
 `remote-deploy.sh` before the build and by the harvest workflow before its
 PR, refuses a catalog that is truncated, malformed, has bad or duplicate ids,

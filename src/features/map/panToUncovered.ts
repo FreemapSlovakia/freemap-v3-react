@@ -1,10 +1,15 @@
 import type { Dispatch } from '@reduxjs/toolkit';
 import type { LatLon } from '@shared/types/common.js';
-import { type Map as LeafletMap, type Point, point } from 'leaflet';
-import { fitLoadedMap, mapToFit } from './fitMapToBbox.js';
-import { getMapLeafletElement } from './hooks/leafletElementHolder.js';
+import { fromWorldPixel, toWorldPixel } from '@shared/webMercator.js';
+import { fitLoadedMap } from './fitMapToBbox.js';
+import {
+  bboxCorners,
+  controllerToFit,
+  getMapController,
+  type MapController,
+  type Point,
+} from './mapController.js';
 import { mapRefocus } from './model/actions.js';
-import { storeZoomOf } from './shiftZoomGrid.js';
 
 // Grid the map is probed on: fine enough to find the gaps between the toolbars,
 // and no finer than the margins the answer is measured against — the cell size
@@ -71,52 +76,40 @@ function findUncoveredRect(container: HTMLElement): Rect | null {
 
   let best = { area: 0, c0: 0, c1: -1, r0: 0, r1: -1 };
 
-  // Hidden while probing: only what covers the map counts, and each hit test
-  // would otherwise walk every marker. Restored before paint.
-  const pane = container.querySelector<HTMLElement>('.leaflet-map-pane');
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const el = document.elementFromPoint(
+        box.left + ox + (c + 0.5) * cell,
+        box.top + oy + (r + 0.5) * cell,
+      );
 
-  const visibility = pane?.style.visibility;
+      heights[c] = el && container.contains(el) ? heights[c]! + 1 : 0;
+    }
 
-  pane?.style.setProperty('visibility', 'hidden');
+    // Each bar is closed by the first shorter one to its right; what it spans
+    // by then is the widest rectangle of its own height. The zero sentinel past
+    // the last column closes whatever is still open.
+    const stack: { c: number; h: number }[] = [];
 
-  try {
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const el = document.elementFromPoint(
-          box.left + ox + (c + 0.5) * cell,
-          box.top + oy + (r + 0.5) * cell,
-        );
+    for (let c = 0; c <= cols; c++) {
+      const h = c === cols ? 0 : heights[c]!;
 
-        heights[c] = el && container.contains(el) ? heights[c]! + 1 : 0;
-      }
+      let start = c;
 
-      // Each bar is closed by the first shorter one to its right; what it spans
-      // by then is the widest rectangle of its own height. The zero sentinel past
-      // the last column closes whatever is still open.
-      const stack: { c: number; h: number }[] = [];
+      while (stack.length && stack.at(-1)!.h >= h) {
+        const bar = stack.pop()!;
 
-      for (let c = 0; c <= cols; c++) {
-        const h = c === cols ? 0 : heights[c]!;
+        const area = bar.h * (c - bar.c);
 
-        let start = c;
-
-        while (stack.length && stack.at(-1)!.h >= h) {
-          const bar = stack.pop()!;
-
-          const area = bar.h * (c - bar.c);
-
-          if (area > best.area) {
-            best = { area, c0: bar.c, c1: c - 1, r0: r - bar.h + 1, r1: r };
-          }
-
-          start = bar.c;
+        if (area > best.area) {
+          best = { area, c0: bar.c, c1: c - 1, r0: r - bar.h + 1, r1: r };
         }
 
-        stack.push({ c: start, h });
+        start = bar.c;
       }
+
+      stack.push({ c: start, h });
     }
-  } finally {
-    pane?.style.setProperty('visibility', visibility ?? '');
   }
 
   if (best.area === 0) {
@@ -171,16 +164,6 @@ function inside(r: Rect, p: { x: number; y: number }): boolean {
   return p.x > r.x && p.y > r.y && p.x < r.x + r.width && p.y < r.y + r.height;
 }
 
-// How often a held place's slide syncs the store and loads tiles, which a hand
-// drag does only on release; a `moveend` per pointer move rewrites the URL.
-const KEEP_SYNC_MS = 300;
-
-// Private Leaflet members: what `Map.Drag` pans with, and its zoom-animation flag.
-type MapInternals = LeafletMap & {
-  _rawPanBy(offset: Point): void;
-  _animatingZoom: boolean;
-};
-
 /** One gesture's state for `keepUncovered`; a fresh one per gesture. */
 export type KeepGesture = {
   /** The uncovered area, or null when the map is wholly covered. */
@@ -192,14 +175,11 @@ export type KeepGesture = {
   gpsEnded?: boolean;
   /** Following is over for the rest of the gesture. */
   done?: boolean;
-  /** The `moveend` owed to the moves since the last one. */
-  sync?: { map: LeafletMap; timer: ReturnType<typeof setTimeout> };
 };
 
 /**
  * A hidden place is glided to the middle of the uncovered area and held there
  * while the map slides under it; with `hold`, one in view is held where it is.
- * Call `endKeep` when the gesture ends.
  */
 export function keepUncovered(
   dispatch: Dispatch,
@@ -207,23 +187,27 @@ export function keepUncovered(
   gesture: KeepGesture,
   hold = false,
 ): void {
-  const map = getMapLeafletElement() as MapInternals | undefined;
+  const controller = getMapController();
 
-  // Mid-zoom the container points are off, and the zoom's end resets the pane.
-  if (!map?.getContainer().isConnected || map._animatingZoom || gesture.done) {
+  // Mid-zoom the container points are off, and the zoom's end resets the view.
+  if (
+    !controller?.container().isConnected ||
+    controller.zooming() ||
+    gesture.done
+  ) {
     return;
   }
 
   // A drag cuts the glide short; its `moveend` syncs the store to where it stopped.
   if (gesture.gliding) {
-    map.stop();
+    controller.stop();
 
     gesture.gliding = false;
   }
 
   // Measured once: thousands of hit tests, and panels don't move mid-gesture.
   if (gesture.free === undefined) {
-    gesture.free = findUncoveredRect(map.getContainer());
+    gesture.free = findUncoveredRect(controller.container());
   }
 
   const { free } = gesture;
@@ -234,12 +218,12 @@ export function keepUncovered(
   }
 
   // Stopped before measuring, once following: a running pan (GPS following, a
-  // fling) would carry the pane past what was measured.
-  if (gesture.held && !gesture.sync) {
-    map.stop();
+  // fling) would carry the map past what was measured.
+  if (gesture.held) {
+    controller.stop();
   }
 
-  const p = map.latLngToContainerPoint([at.lat, at.lon]);
+  const p = controller.toPoint(at);
 
   if (!gesture.held) {
     if (inside(inset(free, GENEROUS_MARGIN_PX), p)) {
@@ -255,28 +239,25 @@ export function keepUncovered(
       y: free.y + free.height / 2,
     };
 
-    map.stop();
+    controller.stop();
 
-    const from = map.latLngToContainerPoint([at.lat, at.lon]);
-
-    const { lat, lng } = map.containerPointToLatLng(
-      map
-        .getSize()
-        .divideBy(2)
-        .add([from.x - gesture.held.x, from.y - gesture.held.y]),
-    );
+    const { lat, lon } = centerPlacing(controller, at, gesture.held);
 
     gesture.gliding = true;
 
     gesture.gpsEnded = true;
 
-    map.once('moveend', () => {
+    const off = controller.onMoveEnd(() => {
+      off();
+
       gesture.gliding = false;
     });
 
     // Through the store, which animates it; told to the map alone, a pending
     // refocus would pull it back.
-    dispatch(mapRefocus({ lat, lon: lng, gpsTracked: false }));
+    // TODO MapLibre jumps there from an effect, so a `panTo` before it lands is
+    // lost; the next move corrects it.
+    dispatch(mapRefocus({ lat, lon, gpsTracked: false }));
 
     return;
   }
@@ -291,20 +272,31 @@ export function keepUncovered(
 
   endGpsFollowing(dispatch, gesture);
 
-  // What Leaflet's own drag does: `move` now, `moveend` (the store sync, the
-  // tile loads on touch) batched.
-  if (!gesture.sync) {
-    map.fire('movestart');
+  controller.panTo(centerPlacing(controller, at, gesture.held));
+}
 
-    gesture.sync = {
-      map,
-      timer: setTimeout(() => endKeep(gesture), KEEP_SYNC_MS),
-    };
-  }
+/**
+ * The center putting `at` at container `point`: the view shifted on the
+ * ground, which a pixel offset matches only on a flat, unturned map.
+ */
+function centerPlacing(
+  controller: MapController,
+  at: LatLon,
+  point: Point,
+): LatLon {
+  const c = toWorldPixel(controller.center(), 0);
 
-  map._rawPanBy(point(dx, dy));
+  // Each onto the world copy nearest the center, as only some may be wrapped.
+  const near = (x: number) => x + 256 * Math.round((c.x - x) / 256);
 
-  map.fire('move');
+  const a = toWorldPixel(at, 0);
+
+  const p = toWorldPixel(controller.toLatLon(point), 0);
+
+  return fromWorldPixel(
+    { x: c.x + near(a.x) - near(p.x), y: c.y + a.y - p.y },
+    0,
+  );
 }
 
 // It would pull the map straight back.
@@ -316,19 +308,6 @@ function endGpsFollowing(dispatch: Dispatch, gesture: KeepGesture) {
   }
 }
 
-/** Fires the `moveend` a `keepUncovered` gesture still owes. */
-export function endKeep(gesture: KeepGesture): void {
-  const { sync } = gesture;
-
-  if (sync) {
-    clearTimeout(sync.timer);
-
-    gesture.sync = undefined;
-
-    sync.map.fire('moveend');
-  }
-}
-
 type UncoveredOptions = {
   ifHidden?: boolean;
   margin?: number;
@@ -336,6 +315,8 @@ type UncoveredOptions = {
   keepZoom?: boolean;
   /** The zoom not to go past; the map's own unless given, as the store's. */
   maxZoom?: number;
+  /** The app's own move to what was opened; see `ridingEntry`. */
+  rideEntry?: boolean;
 };
 
 /**
@@ -350,27 +331,29 @@ export async function fitToUncovered(
     margin = MARGIN_PX,
     keepZoom,
     maxZoom,
+    rideEntry,
   }: UncoveredOptions = {},
 ): Promise<void> {
-  const map = await mapToFit(bbox);
+  const controller = await controllerToFit(bbox);
 
-  if (!map) {
+  if (!controller) {
     return;
   }
 
-  const free = largestUncoveredRect(map.getContainer());
+  const free = largestUncoveredRect(controller.container());
 
   const inner = inset(free, margin);
 
   if (
     ifHidden &&
-    inside(inner, map.latLngToContainerPoint([bbox[3], bbox[0]])) &&
-    inside(inner, map.latLngToContainerPoint([bbox[1], bbox[2]]))
+    bboxCorners(bbox).every((corner) =>
+      inside(inner, controller.toPoint(corner)),
+    )
   ) {
     return;
   }
 
-  const size = map.getSize();
+  const size = controller.size();
 
   // A sliver of free map would fit an extent only far zoomed out; the whole
   // map, partly covered, serves better.
@@ -381,12 +364,12 @@ export async function fitToUncovered(
 
   // Never zooming in.
   fitLoadedMap(
-    map,
+    controller,
     dispatch,
     bbox,
     keepZoom
-      ? { area, keepZoom }
-      : { area, maxZoom: maxZoom ?? storeZoomOf(map) },
+      ? { area, keepZoom, rideEntry }
+      : { area, maxZoom: maxZoom ?? controller.zoom(), rideEntry },
   );
 }
 

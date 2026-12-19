@@ -3,6 +3,8 @@ export type ShadingMessages = {
   apply: string;
   inBrowser: string;
   onServer: string;
+  inBrowserHint: string;
+  onServerHint: string;
   model: string;
   modelTerrain: string;
   modelSurface: string;
@@ -32,12 +34,23 @@ export type ShadingMessages = {
   radius: string;
   /** A metre radius that at this zoom falls outside the pixels a tile holds. */
   radiusOutOfRange: (args: { px: number; drawn: number }) => string;
+  /** Labels the mode select of sky view, roughness and curvature. */
   skyMode: string;
   skyModes: {
     svf: string;
     pos: string;
     neg: string;
   };
+  roughnessModes: {
+    tri: string;
+    range: string;
+  };
+  curvatureModes: {
+    profile: string;
+    plan: string;
+    mean: string;
+  };
+  observerHeight: string;
   /** The colour picker's switch between one colour and a gradient. */
   solid: string;
   gradient: string;
@@ -74,6 +87,14 @@ export type ShadingMessages = {
     ridgesValleys: string;
     skyView: string;
     openness: string;
+    roughness: string;
+    localDominance: string;
+    convexConcave: string;
+    breaksOfSlope: string;
+    drainage: string;
+    earthworks: string;
+    pencil: string;
+    lava: string;
     archaeological: string;
     snow: string;
     contour: string;
@@ -91,5 +112,8 @@ export type ShadingMessages = {
     curvature: string;
     contours: string;
     'sky-view': string;
+    roughness: string;
+    'local-dominance': string;
+    'surface-curvature': string;
   };
 };

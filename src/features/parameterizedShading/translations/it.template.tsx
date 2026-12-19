@@ -36,6 +36,16 @@ const it: DeepPartialWithRequiredObjects<ShadingMessages> = {
     pos: 'Apertura positiva',
     neg: 'Apertura negativa',
   },
+  roughnessModes: {
+    tri: 'Indice di asperità (TRI)',
+    range: 'Escursione delle quote',
+  },
+  curvatureModes: {
+    profile: 'Di profilo (lungo il pendio)',
+    plan: 'Planare (trasversale al pendio)',
+    mean: 'Media',
+  },
+  observerHeight: 'Altezza dell’osservatore',
   solid: 'Tinta unita',
   gradient: 'Sfumatura',
   colorGradient: 'Sfumatura di colori',
@@ -70,6 +80,14 @@ const it: DeepPartialWithRequiredObjects<ShadingMessages> = {
     ridgesValleys: 'Creste e valli',
     skyView: 'Vista del cielo (scala di grigi)',
     openness: 'Apertura',
+    roughness: 'Rugosità',
+    localDominance: 'Dominanza locale',
+    convexConcave: 'Convesso e concavo',
+    breaksOfSlope: 'Rotture di pendio',
+    drainage: 'Linee di drenaggio',
+    earthworks: 'Terrapieni e fossati',
+    pencil: 'Schizzo a matita',
+    lava: 'Lava',
     archaeological: 'Archeologico (VAT)',
     snow: 'Neve',
     contour: 'Singola curva di livello',
@@ -84,10 +102,25 @@ const it: DeepPartialWithRequiredObjects<ShadingMessages> = {
     'slope-classic': 'Pendenza (classica)',
     'color-relief': 'Rilievo a colori',
     aspect: 'Esposizione',
-    curvature: 'Curvatura',
+    curvature: 'Posizione topografica (TPI)',
     contours: 'Curve di livello',
     'sky-view': 'Vista del cielo / apertura',
+    roughness: 'Rugosità',
+    'local-dominance': 'Dominanza locale',
+    'surface-curvature': 'Curvatura',
   },
+  inBrowserHint:
+    'Ombreggiatura calcolata su questo dispositivo: le modifiche si vedono subito, anche sul terreno 3D. Scarica circa sette volte più dati.',
+  onServerHint:
+    'Tasselli ombreggiati dal server: molti meno dati e nessun lavoro per questo dispositivo. Le modifiche si vedono dopo Applica.',
+  model: 'Modello altimetrico',
+  modelTerrain: 'Terreno',
+  modelSurface: 'Superficie',
+  modelTerrainHint: 'Il terreno nudo, ovunque.',
+  modelSurfaceHint:
+    'La superficie con boschi ed edifici; solo la Slovacchia, altrove niente.',
+  modelSurfaceTerrainHint:
+    'La superficie con boschi ed edifici in Slovacchia, altrove il terreno nudo.',
 };
 
 export default it;

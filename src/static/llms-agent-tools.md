@@ -5,8 +5,9 @@ When the page is open in a browser whose AI agent supports [WebMCP](https://gith
 | Tool                               | What it does                                                                                                                                           |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `get-app-guide`                    | Reads this document, section by section: the app's functions, the layer registry, and the deep-link parameters.                                        |
-| `get-map-view`                     | The current centre, zoom, visible bounding box, layers, and the shareable URL of that state.                                                           |
-| `set-map-view`                     | Moves the map to a centre and/or zoom.                                                                                                                 |
+| `get-map-view`                     | The current centre, zoom, bearing and pitch, 3D terrain and globe settings, visible bounding box, layers, and the shareable URL of that state.         |
+| `set-map-view`                     | Moves the map to a centre and/or zoom, and turns or tilts it.                                                                                          |
+| `set-map-3d`                       | The model a tilted map stands on (none, terrain, or the surface over it), its height exaggeration, and the globe at low zooms.                         |
 | `fit-map-to-area`                  | Zooms so a given bounding box fits the screen.                                                                                                         |
 | `list-map-layers`                  | The layer codes, their names, base/overlay, minimum zoom and premium threshold.                                                                        |
 | `set-map-layers`                   | Switches the base map and the overlays.                                                                                                                |

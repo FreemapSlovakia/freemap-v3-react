@@ -86,7 +86,7 @@ real geometry, and is never serialized:
   what a saved map stores (see `savedRoute.ts`), so a route opened offline has a full
   profile and still follows the live smoothing preferences.
 
-Consumers read `renderTrackGeojson ?? trackGeojson` (`Results.tsx`,
+Consumers read `renderTrackGeojson ?? trackGeojson` (`Overlays.tsx`,
 `DataViewerDetails.tsx`). The chart path awaits `buildLines` for its line first.
 
 ### Bridges and tunnels — `src/features/routePlanner/model/structureElevation.ts`
@@ -469,16 +469,16 @@ would scroll too. Same shape as the panorama viewport (`PanoramaView.tsx`), whic
 comparing before changing either.
 
 A **marked stretch** (`elevationChart.range`, metres along the profile) lives in the store
-rather than in the panel, because the map draws it too (`RangeHighlight` in
-`ElevationChartActivePoint.tsx`) and `elevation-chart-range=` carries it. While an edge is
+rather than in the panel, because the map draws it too
+(`ElevationChartActivePoint.tsx`) and `elevation-chart-range=` carries it. While an edge is
 being dragged the panel holds a _draft_ instead and commits on release: the committed one
 rewrites the URL, which is not a thing to do once per pointer move. One anchor ref serves
 both gestures — creating anchors where the drag started, dragging an edge anchors the other
 one — so dragging past the far edge turns the stretch round instead of collapsing it. Its
 climb figures are the difference of the profile's cumulative `climbUp`/`climbDown` at the
 two (interpolated) ends, so they cost nothing and agree with the whole-line totals. The map
-side draws it in a pane of its own above the overlay: the planned route has a pane at the
-overlay pane's own z-index and, mounted later, paints over anything left in the default one.
+draws it as a band at the `halo` slot (`SLOTS`): over the halo a line wears and under the
+line, which keeps a colorized line's own colors.
 Nothing on screen says the chart's gestures exist, so a one-off toast names them
 (`rangeHint` / `rangeHintTouch`, chosen by `(pointer: coarse)`; `preventRangeHint` in the
 settings slice). `rangeHint` is a _function_
@@ -499,10 +499,10 @@ place well inside that rectangle (inset by `GENEROUS_MARGIN_PX`) is left where i
 hidden one glides to the middle of it through `mapRefocus`, like any other refocus. A drag
 past the click slop cuts the glide short, then holds the place still on screen — where it
 was, or the middle it was gliding to — and slides the map under it. The rectangle is measured
-once per gesture; none found (a full-screen panel) means no following. The slide is
-Leaflet's own drag: `_rawPanBy` plus `move` per pointer move, with `moveend` batched to every
-`KEEP_SYNC_MS` and the gesture's end (`endKeep`), since each `moveend` syncs the store, the
-URL and the covered-countries fetch. The first pan ends GPS following, which would otherwise
+once per gesture; none found (a full-screen panel) means no following. The slide is the
+map controller's `panTo`: per pointer move a short linear `easeTo` under one shared
+`easeId`, so the moves chain into a single movement with no `moveend` between them, since
+each `moveend` syncs the store, the URL and the covered-countries fetch. The first pan ends GPS following, which would otherwise
 pull the map back; following a tracked device is not ended, so its refocuses still fight a
 slide.
 
@@ -743,9 +743,7 @@ scalar span modes `averageSpeed`, `curvature`, `maxSpeed`);
   metres) — the same shape of contract as the scalar `legend: { unit, values }`, which is
   why `ColorizeLegend` imports nothing from `modes/`; and **`spanBased`** says the mode
   paints router-reported stretches, which is what tells the route planner to colorize the
-  plain line rather than the densified one, `RoutePlannerResult` to set Leaflet's
-  `smoothFactor: 0` (simplification would collapse the coincident boundary pair — see the
-  `react-leaflet-hotline` patch), `useZoomColorize` that one cache entry answers every
+  plain line rather than the densified one, `useZoomColorize` that one cache entry answers every
   zoom, and the data-viewer/tracking menus that the mode can never apply to a track. A
   _scalar_ span mode sets `spanBased` too, and either a `legend` read off the line's own
   min and max or, on a fixed `colorAt` scale, a `scale` (see below). Beside it,
@@ -804,9 +802,10 @@ scalar span modes `averageSpeed`, `curvature`, `maxSpeed`);
   interpolated, as heading wraps at north and a category has nothing in between. Each
   stop records the line it came from, so a target of several lines is read by that
   line's own scale, at the same power-of-two level its stops were smoothed at.
-- `colorizeByValues` (`colorize.ts`) maps values to a Hotline palette and flags missing
+- `colorizeByValues` (`colorize.ts`) maps values to a color palette and flags missing
   values as gaps on `ColorizedPoint`; `splitOnGaps`/`noDataRuns` split a feature's points
-  into gap-free runs so the Hotline render loop can break the line at gaps.
+  into gap-free runs so the drawn line (`colorizedRuns`, a `line-gradient` per run) breaks
+  at gaps.
 - Sensor colorizers read recorded `coordinateProperties` channels and fall back to
   computed values; absolute-scale ones (battery, GSM, temperature, power, cadence, HR)
   use `coordPropColorizerAbsolute` (`coordPropColorizer.ts`) so a given color means the
@@ -905,7 +904,7 @@ provenance tagged at parse time — never re-derived from density/timestamps:
 - **Operate on a chosen track, not `features[0]`.** `activeTrackIndex`
   (`trackSelection.ts`) picks the active line among loaded line-like features; the chart,
   "more info" and matching act on it. Clicking a line selects it
-  (`main.selection.type === 'feature'`, blue halo pane below the foreground) and
+  (`main.selection.type === 'feature'`, blue halo under the line) and
   `dataViewerSelectProcessor` aims the active index at it; deselecting leaves the index
   alone, so an open chart doesn't jump to another track. Resets on load —
   `dataViewerSetData({ select: true })` (an import, a saved recording, a conversion, not a

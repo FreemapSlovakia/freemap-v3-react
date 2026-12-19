@@ -349,6 +349,10 @@ const messages: Messages = {
     compassPermissionDenied: 'Access to the compass was denied.',
     compassUnavailable:
       'No compass data. Your device may have no compass, or access to it is blocked.',
+    resetNorth: 'Point north',
+    layFlat: 'Lay flat',
+    showIn3d: 'Show in 3D',
+    compassDrag: 'Drag to turn and tilt the map',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     devInfo: () => (
@@ -497,11 +501,18 @@ const messages: Messages = {
           'installed maps, available maps, map library, catalog, catalogue, install, uninstall, add maps, more maps, layers configuration, layers, manage maps, toolbar, menu, opacity, shortcut, custom maps, own map, wms, tms, add map source',
         'modal-offline-maps': 'downloaded maps, storage',
         'modal-browse-cache': 'cached tiles, storage',
-        'modal-map-preferences': 'settings, options, overlay opacity',
+        'modal-map-preferences':
+          'settings, options, overlay opacity, label language, names in another language, transliteration',
         'modal-elevation-settings': 'altitude, profile, chart settings',
         'clear-map-features': 'remove all, erase, reset map',
         'weather-forecast':
           'meteo, temperature, rain, snow, wind, storm, outlook',
+        'view-north':
+          'compass, rotate, turn, bearing, north up, reset rotation',
+        'view-flat': 'tilt, pitch, 2d, top down, untilt, reset tilt',
+        'view-3d':
+          'tilt, pitch, perspective, relief, terrain, mountains, elevation, exaggeration, 3d model',
+        'view-globe': 'earth, sphere, world, projection, flat map',
         'layer-X': 'hiking, cycling, skiing, riding, freemap',
         'layer-XK': 'hiking trails, markers, kst',
         'layer-O': 'osm, mapnik, standard',
@@ -522,6 +533,12 @@ const messages: Messages = {
         'layer-c': 'color, blank, background, plain, tint, fill',
         'layer-l1': 'forest roads, nlc',
         'layer-l2': 'forest roads, nlc',
+        'layer-FL': 'vector, openmaptiles, streets',
+        'layer-FP': 'vector, openmaptiles, light, grey, basemap',
+        'layer-FD': 'vector, openmaptiles, dark, night, black',
+        'layer-UC': 'vector, shortbread, streets',
+        'layer-UG': 'vector, shortbread, grey, light, basemap',
+        'layer-UD': 'vector, shortbread, dark, night',
         'layer-VO': 'vector',
         'layer-VS': 'vector',
         'layer-VD': 'vector',
@@ -578,6 +595,12 @@ const messages: Messages = {
       v: 'Viewshed',
       M: 'Wikimedia Commons photos',
       '7': 'Detailed terrain shading',
+      FL: 'OpenFreeMap Liberty',
+      FP: 'OpenFreeMap Positron',
+      FD: 'OpenFreeMap Dark',
+      UC: 'VersaTiles Colorful',
+      UG: 'VersaTiles Gray',
+      UD: 'VersaTiles Dark',
       VO: 'OpenStreetMap Vector',
       VS: 'Streets Vector',
       VD: 'Dataviz Vector',
@@ -655,9 +678,29 @@ const messages: Messages = {
     maxZoom: 'Max zoom',
     zoomSnap: 'Zoom step',
     zoomSnapFree: 'Free',
+    prefSections: {
+      controls: 'Controls',
+      display: 'Display',
+      labels: 'Vector map labels',
+      location: 'Location',
+    },
+    dragRotation: 'Turning with the right mouse button',
+    dragRotationHints: {
+      linear: 'Dragging right turns the view right, wherever the pointer is.',
+      circular:
+        'The map follows the pointer around the center of the screen, so above the center it turns the other way.',
+      pointer:
+        'Dragging right turns the view right, and the place where the drag started stays put.',
+    },
+    dragRotations: {
+      linear: 'Evenly',
+      circular: 'Like a wheel',
+      pointer: 'Around the pointer',
+    },
     zoomSnapHelp:
-      'The smallest zoom change scroll-wheel, pinch and box zoom can settle on. 1 keeps the map on whole zoom levels; a fraction lets it stop between them, and Free lets it stop anywhere. The + and – buttons and keys always go to the next whole level.',
-    forcedScale: 'Forced scale',
+      'The smallest zoom change scroll-wheel, pinch and box zoom can stop on: 1 keeps whole levels, Free stops anywhere. + and – always go to the next whole level.',
+    zoomSnapWhen:
+      'Only for raster maps; vector maps, 3D and the globe zoom freely.',
     resolutionScale: 'Resolution scale',
     resolutionScaleAuto: 'Auto (device default)',
     resolutionScaleHelp:
@@ -665,13 +708,48 @@ const messages: Messages = {
     pixelExact: 'Pixel-exact tiles',
     pixelExactHelp:
       'Puts each tile pixel on exactly one screen pixel, so tiles stay sharp on a display with a fractional pixel ratio such as 1.25 or 1.75. The map then looks slightly larger or smaller. Replaces the resolution scale, and is exact on the zoom levels the zoom step lands on.',
+    terrain3dModel: '3D model',
+    terrain3dModelNone: 'None',
+    terrain3dModelNoneHint: 'No relief: the tilted map stays flat.',
+    terrain3dModelTerrain: 'Terrain',
+    terrain3dModelTerrainHint: 'The bare ground, everywhere.',
+    terrain3dModelSurface: 'Surface',
+    terrain3dModelSurfaceHint:
+      'The surface with forest and buildings in Slovakia, the bare ground elsewhere.',
+    terrain3dExaggeration: 'Height exaggeration',
+    globe: 'Globe',
     featureScale: 'Feature size',
     featureScaleHelp:
-      'Enlarges rendered labels and lines. Has no effect on satellite, shading, WMS, or vector (MapLibre) layers.',
+      'Enlarges rendered labels and lines. Has no effect on satellite, shading, or WMS layers.',
+    featureScaleVector: 'Vector maps:',
+    featureScaleRaster: 'Raster maps:',
     background: 'Map background',
     backgroundHelp:
       'Shows wherever no layer draws: with no base map on, beside a base map that covers only part of the world or is transparent, and where tiles are still loading.',
     backgroundCheckerboard: 'Checkerboard',
+    labels: {
+      language: 'Language',
+      languageHelp:
+        'Names will be shown in the chosen language if they are defined in it in OpenStreetMap.',
+      app: 'Language of the app',
+      local: 'Local names',
+      latin: 'Latin script instead of other scripts',
+      latinHelp: (
+        <>
+          Show names in Latin script if they are defined in OpenStreetMap, the
+          name in the chosen language is missing and the local name is in a
+          script the chosen language does not use. For example: <i>Agrinio</i>{' '}
+          instead of <i>Αγρίνιο</i>
+        </>
+      ),
+      both: 'Local names too',
+      bothHelp: (
+        <>
+          Show the local name too if it differs. For example:{' '}
+          <i>Vienna, Wien</i>
+        </>
+      ),
+    },
     lookupStyle: 'Lookup style',
     resetApp: 'Reset application',
     resetAppConfirm:
@@ -682,6 +760,8 @@ const messages: Messages = {
         No answer from the server of the map <b>{name}</b>.
       </>
     ),
+    noWebGl:
+      'The map can’t be displayed because WebGL2 is not available in this browser. Turn on graphics (hardware) acceleration in the browser’s settings, or update the browser, then reload the page.',
     offlineMaps: 'Offline maps',
     browseCache: 'Caching while browsing',
     legacy: 'legacy',
@@ -801,13 +881,6 @@ const messages: Messages = {
     508: 'Loop Detected',
     510: 'Not Extended',
     511: 'Network Authentication Required',
-  },
-  gpu: {
-    lost: 'The GPU device was lost: ',
-    noAdapter: 'WebGPU adapter is not available in this browser.',
-    notSupported: 'WebGPU is not supported in this browser.',
-    errorRequestingDevice: 'Failed to create GPU device: ',
-    other: 'Error rendering: ',
   },
 };
 

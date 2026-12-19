@@ -1,40 +1,84 @@
-import { RichMarker } from '@shared/components/RichMarker.js';
+import { useCssColor } from '@features/map/maplibre/overlays/cssColor.js';
+import { markerImageId } from '@features/map/maplibre/overlays/markerImages.js';
+import {
+  type PointCollection,
+  PointsOverlay,
+} from '@features/map/maplibre/overlays/PointsOverlay.js';
+import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
-import type { ReactElement } from 'react';
-import { Polyline } from 'react-leaflet';
+import { Layer } from '@vis.gl/react-maplibre';
+import { type ReactElement, useMemo } from 'react';
 
-const ROUTE_STYLE = {
-  color: 'var(--bs-danger)',
-  weight: 3,
-  dashArray: '6 6',
-} as const;
+const SOURCE = 'fm-terrain-overlay';
 
-/** The marks and the route the details toast was asked to show. */
-export function TerrainOverlayResult(): ReactElement {
+export function TerrainOverlayResult(): ReactElement | null {
   const coordinates = useAppSelector(
     (state) => state.objects.route?.coordinates,
   );
 
   const marks = useAppSelector((state) => state.objects.marks);
 
-  return (
-    <>
-      {coordinates && (
-        <Polyline
-          positions={coordinates}
-          pathOptions={ROUTE_STYLE}
-          interactive={false}
-        />
-      )}
+  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
 
-      {Object.entries(marks).map(([kind, mark]) => (
-        <RichMarker
-          key={kind}
-          position={{ lat: mark.lat, lng: mark.lon }}
-          poi={mark.poi}
-          interactive={false}
-        />
-      ))}
-    </>
+  const danger = useCssColor('--bs-danger', '#dc3545');
+
+  const data = useMemo(
+    (): PointCollection => ({
+      type: 'FeatureCollection',
+      features: [
+        ...(coordinates
+          ? [
+              {
+                type: 'Feature' as const,
+                geometry: {
+                  type: 'LineString' as const,
+                  coordinates: coordinates.map(([lat, lon]) => [lon, lat]),
+                },
+                properties: { id: 'route', shape: 'none' as const },
+              },
+            ]
+          : []),
+        ...Object.entries(marks).flatMap(([kind, mark]) => {
+          const icon = markerImageId({ poi: mark.poi });
+
+          return icon
+            ? [
+                {
+                  type: 'Feature' as const,
+                  geometry: {
+                    type: 'Point' as const,
+                    coordinates: [mark.lon, mark.lat],
+                  },
+                  properties: { id: kind, icon, shape: 'pin' as const },
+                },
+              ]
+            : [];
+        }),
+      ],
+    }),
+    [coordinates, marks],
+  );
+
+  if (!data.features.length) {
+    return null;
+  }
+
+  return (
+    <PointsOverlay id={SOURCE} data={data}>
+      <Layer
+        id={`${SOURCE}/route`}
+        source={SOURCE}
+        type="line"
+        beforeId={SLOTS.lines}
+        filter={['==', ['geometry-type'], 'LineString']}
+        paint={{
+          'line-color': danger,
+          'line-width': 3,
+          'line-opacity': featuresOpacity,
+          // In line widths: 6 px dashes and gaps.
+          'line-dasharray': [2, 2],
+        }}
+      />
+    </PointsOverlay>
   );
 }

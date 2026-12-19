@@ -12,10 +12,14 @@ import { hasLegend } from '@features/legend/legendLayers.js';
 import {
   type LayerSettings,
   mapPresetToggle,
+  mapRefocus,
+  mapSetLocalPrefs,
   mapToggleLayer,
+  type Terrain3dModel,
 } from '@features/map/model/actions.js';
 import type { LayerKind } from '@features/map/model/layerKind.js';
 import type { MapPreset } from '@features/map/model/mapPreset.js';
+import { showIn3d } from '@features/map/showIn3d.js';
 import { weatherForecastSetPicking } from '@features/weatherForecast/model/actions.js';
 import type { UnknownAction } from '@reduxjs/toolkit';
 import { Chord } from '@shared/components/Chord.js';
@@ -32,14 +36,18 @@ import { BiWifiOff } from 'react-icons/bi';
 import {
   FaBook,
   FaChartArea,
+  FaCheck,
   FaCloudSun,
   FaCode,
   FaCube,
   FaDatabase,
   FaEraser,
   FaFileExport,
+  FaGlobeEurope,
   FaHeart,
   FaLayerGroup,
+  FaLocationArrow,
+  FaMountain,
   FaPrint,
   FaRegAddressCard,
   FaRegMap,
@@ -77,7 +85,8 @@ export type Command = {
    * other layers off rather than add this one.
    */
   href?: string;
-  action: UnknownAction;
+  /** Dispatched in order. */
+  action: UnknownAction | UnknownAction[];
   requiresOnline?: boolean;
   /** Overrides the live connection check — for a row a signed-out browser can still use. */
   offline?: boolean;
@@ -102,6 +111,10 @@ export type CommandContext = {
   /** `libraryIndexSelector`'s answer: built-in maps and the catalog maps known. */
   libraryIndex: MapIndexEntry[];
   embedFeatures: string[];
+  bearing: number;
+  pitch: number;
+  globe: boolean;
+  terrain3dModel: Terrain3dModel;
 };
 
 type ModalCommand = {
@@ -289,6 +302,47 @@ export function getCommands(ctx: CommandContext): Command[] {
       badges: <Chord command="weather-forecast" />,
       action: weatherForecastSetPicking(true),
       requiresOnline: true,
+    });
+
+    // What the compass and its menu do, each offered while it would change
+    // something; the globe toggles, checked while on.
+    if (ctx.bearing !== 0) {
+      add({
+        id: 'view-north',
+        kind: 'function',
+        icon: <FaLocationArrow />,
+        label: m.main.resetNorth,
+        action: mapRefocus({ bearing: 0 }),
+      });
+    }
+
+    if (ctx.pitch !== 0) {
+      add({
+        id: 'view-flat',
+        kind: 'function',
+        icon: <FaLocationArrow />,
+        label: m.main.layFlat,
+        action: mapRefocus({ pitch: 0 }),
+      });
+    }
+
+    if (ctx.pitch === 0 || ctx.terrain3dModel === 'none') {
+      add({
+        id: 'view-3d',
+        kind: 'function',
+        icon: <FaMountain />,
+        label: m.main.showIn3d,
+        action: showIn3d(ctx),
+      });
+    }
+
+    add({
+      id: 'view-globe',
+      kind: 'function',
+      icon: <FaGlobeEurope />,
+      label: m.mapLayers.globe,
+      badges: ctx.globe && <FaCheck />,
+      action: mapSetLocalPrefs({ globe: !ctx.globe }),
     });
 
     add({

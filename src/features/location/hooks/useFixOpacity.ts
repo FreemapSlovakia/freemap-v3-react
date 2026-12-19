@@ -21,7 +21,7 @@ const TICK_MS = 1000;
 /**
  * Opacity for a fix of the given age: full until {@link FRESH_MS}, then a
  * linear ramp to {@link MIN_OPACITY} at {@link STALE_MS}. Quantized, because
- * the ramp spans a hundred ticks and every distinct value costs a Leaflet
+ * the ramp spans a hundred ticks and every distinct value costs a map
  * style write.
  */
 export function fixOpacity(ageMs: number): number {

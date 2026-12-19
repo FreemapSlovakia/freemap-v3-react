@@ -36,6 +36,16 @@ const hu: DeepPartialWithRequiredObjects<ShadingMessages> = {
     pos: 'Pozitív nyitottság',
     neg: 'Negatív nyitottság',
   },
+  roughnessModes: {
+    tri: 'Tagoltsági index (TRI)',
+    range: 'Magasságtartomány',
+  },
+  curvatureModes: {
+    profile: 'Profil (a lejtő mentén)',
+    plan: 'Síkbeli (a lejtőre keresztben)',
+    mean: 'Átlagos',
+  },
+  observerHeight: 'Megfigyelő magassága',
   solid: 'Egyszínű',
   gradient: 'Színátmenet',
   colorGradient: 'Színátmenet',
@@ -70,6 +80,14 @@ const hu: DeepPartialWithRequiredObjects<ShadingMessages> = {
     ridgesValleys: 'Gerincek és völgyek',
     skyView: 'Égbolt-láthatóság (szürke)',
     openness: 'Nyitottság',
+    roughness: 'Érdesség',
+    localDominance: 'Helyi dominancia',
+    convexConcave: 'Domború és homorú',
+    breaksOfSlope: 'Lejtőtörések',
+    drainage: 'Lefolyási vonalak',
+    earthworks: 'Sáncok és árkok',
+    pencil: 'Ceruzarajz',
+    lava: 'Láva',
     archaeological: 'Régészeti (VAT)',
     snow: 'Hó',
     contour: 'Egyetlen szintvonal',
@@ -84,10 +102,25 @@ const hu: DeepPartialWithRequiredObjects<ShadingMessages> = {
     'slope-classic': 'Lejtés (klasszikus)',
     'color-relief': 'Színes domborzat',
     aspect: 'Kitettség',
-    curvature: 'Görbület',
+    curvature: 'Topográfiai helyzet (TPI)',
     contours: 'Szintvonalak',
     'sky-view': 'Égbolt-láthatóság / nyitottság',
+    roughness: 'Érdesség',
+    'local-dominance': 'Helyi dominancia',
+    'surface-curvature': 'Görbület',
   },
+  inBrowserHint:
+    'Az árnyalás ezen az eszközön történik: a változások azonnal látszanak, a 3D terepen is. Körülbelül hétszer több adatot tölt le.',
+  onServerHint:
+    'Árnyalt csempék a szerverről: sokkal kevesebb adat, és ennek az eszköznek nincs vele munkája. A változások az Alkalmaz után látszanak.',
+  model: 'Magassági modell',
+  modelTerrain: 'Terep',
+  modelSurface: 'Felszín',
+  modelTerrainHint: 'A csupasz terep, mindenhol.',
+  modelSurfaceHint:
+    'A felszín erdővel és épületekkel; csak Szlovákia, máshol semmi.',
+  modelSurfaceTerrainHint:
+    'A felszín erdővel és épületekkel Szlovákiában, máshol a csupasz terep.',
 };
 
 export default hu;

@@ -49,7 +49,7 @@ import.
 | `color`      | `<fm:color>`                               | **Lossless** — preserves full `#RRGGBBAA`                                                                                                                                                                   |
 | `label`      | `<name>` (rendered) + `<fm:label>` (raw)   | `<name>` carries the label with its `{p:…}` and computed placeholders already expanded, which is what a consumer should show; `<fm:label>` carries it as written, so our own importer restores the template |
 | `props`      | `<fm:prop key="…">` / GeoJSON `properties` | **Lossless** — one element per pair, every key, since `<name>` says only what the two of them rendered to                                                                                                   |
-| (derived)    | `<locus:icon>`                             | Self-contained SVG data URL mirroring `RichMarker` (shape + inner white + glyph: text/fa path/poi drawing). Purely visual; not source of truth.                                                             |
+| (derived)    | `<locus:icon>`                             | Self-contained SVG data URL mirroring `MarkerIcon` (shape + inner white + glyph: text/fa path/poi drawing). Purely visual; not source of truth.                                                             |
 
 ### GeoJSON export (per Point feature)
 
@@ -258,7 +258,7 @@ they're audited by eye and exercised through round-trip exports.
 | `src/shared/styleFromProperties.ts`                                     | `*StyleFromProperties` priority chains, and the `*StyleToProperties` writers the data viewer's properties editor uses     |
 | `src/shared/featureProperties.ts`                                       | Which property keys are the feature's own data vs. style/bookkeeping; the `freemap:props` table reader                    |
 | `src/shared/drawingIcons.tsx`                                           | iconSpec parser, FA loader, POI name↔URL maps, `tagsToPoiIconSpec`                                                        |
-| `src/shared/components/RichMarker.tsx`                                  | Renderer the Locus icon SVG mirrors                                                                                       |
+| `src/shared/components/MarkerIcon.tsx`                                  | Renderer the Locus icon SVG mirrors                                                                                       |
 
 ## Adding a new field
 

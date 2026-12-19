@@ -315,6 +315,10 @@ export type Messages = {
     bearingLineHelp: string;
     compassPermissionDenied: string;
     compassUnavailable: string;
+    resetNorth: string;
+    layFlat: string;
+    showIn3d: string;
+    compassDrag: string;
     zoomIn: string;
     zoomOut: string;
     devInfo: () => JSX.Element;
@@ -415,23 +419,62 @@ export type Messages = {
     maxZoom: string;
     zoomSnap: string;
     zoomSnapFree: string;
+    prefSections: {
+      controls: string;
+      display: string;
+      labels: string;
+      location: string;
+    };
+    dragRotation: string;
+    dragRotationHints: {
+      linear: string;
+      circular: string;
+      pointer: string;
+    };
+    dragRotations: {
+      linear: string;
+      circular: string;
+      pointer: string;
+    };
     zoomSnapHelp: string;
-    forcedScale: string;
+    zoomSnapWhen: string;
     resolutionScale: string;
     resolutionScaleAuto: string;
     resolutionScaleHelp: string;
     pixelExact: string;
     pixelExactHelp: string;
+    terrain3dModel: string;
+    terrain3dModelNone: string;
+    terrain3dModelNoneHint: string;
+    terrain3dModelTerrain: string;
+    terrain3dModelTerrainHint: string;
+    terrain3dModelSurface: string;
+    terrain3dModelSurfaceHint: string;
+    terrain3dExaggeration: string;
+    globe: string;
     featureScale: string;
     featureScaleHelp: string;
+    featureScaleVector: string;
+    featureScaleRaster: string;
     background: string;
     backgroundHelp: string;
     backgroundCheckerboard: string;
+    labels: {
+      language: string;
+      languageHelp: string;
+      app: string;
+      local: string;
+      latin: string;
+      latinHelp: JSX.Element;
+      both: string;
+      bothHelp: JSX.Element;
+    };
     lookupStyle: string;
     resetApp: string;
     resetAppConfirm: string;
     loadWmsLayers: string;
     serverNotResponding: (props: { name: string }) => JSX.Element;
+    noWebGl: string;
     offlineMaps: string;
     browseCache: string;
     legacy: string;
@@ -465,13 +508,6 @@ export type Messages = {
     weatherForecast: string;
   };
   errorStatus: Record<number, string>;
-  gpu: {
-    notSupported: string;
-    noAdapter: string;
-    lost: string;
-    errorRequestingDevice: string;
-    other: string;
-  };
 };
 
 export function addError(

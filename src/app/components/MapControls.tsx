@@ -1,7 +1,10 @@
+import { noteMapMoved } from '@app/url/urlUpdating.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { ensureCompassPermission } from '@features/location/ensureCompassPermission.js';
-import { useMap } from '@features/map/hooks/useMap.js';
+import { useLowestZoom } from '@features/map/lowestZoom.js';
 import { type MapViewState, mapRefocus } from '@features/map/model/actions.js';
+import { effectiveZoomSnap } from '@features/map/model/zoomSnap.js';
+import { restingLowestZoom } from '@features/map/zoomGrid.js';
 import { steppedZoom } from '@features/map/zoomStep.js';
 import { useMapLayersPanel } from '@features/mapSettings/mapLayersPanelStore.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
@@ -26,13 +29,9 @@ import {
 import classes from './MapControls.module.css';
 import { MapManageButton } from './MapManageButton.js';
 import { MapSwitchButton } from './MapSwitchButton.js';
+import { MapViewButton } from './MapViewButton.js';
 
 export function MapControls(): ReactElement | null {
-  // The zoom buttons read Leaflet's live min/max zoom, which follows the
-  // attached layers — a change the compiler cannot see, so a memoized toolbar
-  // keeps a button greyed out after a layer swap.
-  'use no memo';
-
   const m = useMessages();
 
   const dispatch = useDispatch();
@@ -77,6 +76,8 @@ export function MapControls(): ReactElement | null {
     // or the map follows a device. Pressing the button then means "take me
     // back", not "stop locating"; only a press while following turns it off.
     if (locate && !followingMe) {
+      noteMapMoved();
+
       dispatch(
         mapRefocus({
           ...(location && { lat: location.lat, lon: location.lon }),
@@ -100,18 +101,25 @@ export function MapControls(): ReactElement | null {
 
   const onMapRefocus = useCallback(
     (changes: Partial<MapViewState>) => {
+      noteMapMoved();
+
       dispatch(mapRefocus(changes));
     },
     [dispatch],
   );
 
-  const map = useMap();
+  // The map's own limits, as the store keeps them.
+  const maxZoom = useAppSelector((state) => state.map.maxZoom);
+
+  const zoomSnap = useAppSelector((state) => effectiveZoomSnap(state.map));
+
+  const minZoom = restingLowestZoom(useLowestZoom(), zoomSnap);
 
   const layersPanel = useMapLayersPanel();
 
   const fullscreen = useFullscreen();
 
-  return !map ? null : (
+  return (
     // No top margin: only the wrapped credits button sits above, with its own.
     <Toolbar className="mx-2 mb-2">
       {!previewing &&
@@ -137,6 +145,8 @@ export function MapControls(): ReactElement | null {
           </>
         )}
 
+      <MapViewButton />
+
       <ButtonGroup>
         <LongPressTooltip label={m?.main.zoomIn}>
           {({ props }) => (
@@ -145,7 +155,7 @@ export function MapControls(): ReactElement | null {
               onClick={() => {
                 onMapRefocus({ zoom: steppedZoom(zoom, 1) });
               }}
-              disabled={zoom >= map.getMaxZoom()}
+              disabled={zoom >= maxZoom}
               {...props}
             >
               <FaPlus />
@@ -158,9 +168,11 @@ export function MapControls(): ReactElement | null {
             <Button
               variant="secondary"
               onClick={() => {
-                onMapRefocus({ zoom: steppedZoom(zoom, -1) });
+                onMapRefocus({
+                  zoom: Math.max(minZoom, steppedZoom(zoom, -1)),
+                });
               }}
-              disabled={zoom <= map.getMinZoom()}
+              disabled={zoom <= minZoom + 1e-6}
               {...props}
             >
               <FaMinus />

@@ -1,5 +1,5 @@
 import { Text } from '@features/l10n/Text.js';
-import { useMap } from '@features/map/hooks/useMap.js';
+import { onMapController } from '@features/map/mapController.js';
 import { OpenInExternalAppDropdownItems } from '@features/openInExternalApp/components/OpenInExternalAppMenuItems.js';
 import { useOpenInExternalAppMessages } from '@features/openInExternalApp/translations/useOpenInExternalAppMessages.js';
 import type { Modifier, Obj } from '@popperjs/core';
@@ -13,7 +13,6 @@ import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useMenuHandler } from '@shared/hooks/useMenuHandler.js';
 import { useScrollClasses } from '@shared/hooks/useScrollClasses.js';
 import clsx from 'clsx';
-import type { LeafletMouseEvent } from 'leaflet';
 import {
   type ReactElement,
   type RefObject,
@@ -148,9 +147,9 @@ export function MapContextMenu(): ReactElement {
     ],
   };
 
-  const toggleRef = useRef<HTMLButtonElement>(null);
+  const { lat, lon } = contextMenu;
 
-  const map = useMap();
+  const toggleRef = useRef<HTMLButtonElement>(null);
 
   const inMode = useAppSelector(mapModeSelector);
 
@@ -160,14 +159,19 @@ export function MapContextMenu(): ReactElement {
       includePoint: true,
     });
 
+  // The map mounted now, and the next one after it.
   useEffect(() => {
-    if (!map) {
-      return;
-    }
-
-    function handlecontextMenu(e: LeafletMouseEvent) {
+    function handleContextMenu({
+      point,
+      at,
+      event,
+    }: {
+      point: { x: number; y: number };
+      at: { lat: number; lon: number };
+      event: Event;
+    }) {
       // Also in a map mode, or the browser's own menu shows.
-      e.originalEvent.preventDefault();
+      event.preventDefault();
 
       if (inMode) {
         return;
@@ -175,7 +179,7 @@ export function MapContextMenu(): ReactElement {
 
       // A right-click/long-press fires no click, so other open dropdowns never
       // see an outside click. Synthesize one on <html>: it reaches the root-close
-      // listeners on `document` while staying out of reach of React and Leaflet,
+      // listeners on `document` while staying out of reach of React and the map,
       // whose handlers sit on descendants.
       document.documentElement.dispatchEvent(
         new MouseEvent('click', { bubbles: true }),
@@ -185,20 +189,36 @@ export function MapContextMenu(): ReactElement {
 
       handleMenuToggle(true);
 
-      setContextMenu({
-        x: e.containerPoint.x,
-        y: e.containerPoint.y,
-        lat: e.latlng.lat,
-        lon: e.latlng.lng,
-      });
+      setContextMenu({ x: point.x, y: point.y, lat: at.lat, lon: at.lon });
     }
 
-    map.addEventListener('contextmenu', handlecontextMenu);
+    return onMapController((controller) =>
+      controller.onContextMenu(handleContextMenu),
+    );
+  }, [closeMenu, handleMenuToggle, inMode]);
 
-    return () => {
-      map.removeEventListener('contextmenu', handlecontextMenu);
-    };
-  }, [closeMenu, handleMenuToggle, map, inMode]);
+  // Its arrow points at a spot on screen, which a pan, zoom or rotation moves
+  // the place away from. On the app's own move, as GPS following makes with every
+  // fix, the menu goes with the place while that stays in view.
+  useEffect(() => {
+    if (!menuShown) {
+      return;
+    }
+
+    return onMapController((controller) =>
+      controller.onMove((byGesture) => {
+        if (byGesture || !controller.isVisible({ lat, lon })) {
+          closeMenu();
+
+          return;
+        }
+
+        const { x, y } = controller.toPoint({ lat, lon });
+
+        setContextMenu({ x, y, lat, lon });
+      }),
+    );
+  }, [menuShown, closeMenu, lat, lon]);
 
   // Its items start tools and functions a map mode keeps away.
   useEffect(() => {

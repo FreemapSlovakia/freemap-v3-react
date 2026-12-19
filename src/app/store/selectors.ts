@@ -188,6 +188,14 @@ export const mouseCursorSelector = createSelector(
 
 ////
 
+/** The drawn or imported feature selected, itself or by one of its vertices. */
+export const selectedFeatureIndexSelector = ({
+  main: { selection },
+}: RootState): number | undefined =>
+  selection?.type === 'feature' || selection?.type === 'vertex'
+    ? selection.id
+    : undefined;
+
 export const trackingTracksSelector = (state: RootState): Track[] =>
   state.tracking.tracks;
 

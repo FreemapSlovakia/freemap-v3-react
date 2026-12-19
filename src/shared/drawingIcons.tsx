@@ -2,7 +2,7 @@ import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
 import { resolveGenericName } from '@osm/osmNameResolver.js';
 import { osmTagToIconMapping } from '@osm/osmTagToIconMapping.js';
 import { poiIcons } from '@osm/poiIcons.js';
-import type { IconSvg } from '@shared/components/RichMarker.js';
+import type { IconSvg } from '@shared/components/MarkerIcon.js';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
 // The `icon` field on a drawing point is one of these forms.
@@ -726,11 +726,11 @@ export function faIconToSvg(def: IconDefinition): IconSvg {
 
 /**
  * Resolves an icon-spec string (`fa:*`, `poi:*`, short literal text) into the
- * `RichMarker` content prop it maps to. Returns `{}` when the spec is missing
+ * `MarkerIcon` content prop it maps to. Returns `{}` when the spec is missing
  * or a `fa:*` icon hasn't lazy-loaded yet; callers decide how to fall back.
  *
  * The return type is a discriminated union (exactly one of `poi`/`iconSvg`/
- * `label` is set, or none) so callers can `{...spread}` it into RichMarker
+ * `label` is set, or none) so callers can `{...spread}` it into `MarkerIcon`
  * without TS widening the props into a forbidden intersection.
  */
 export function useIconContentProps(icon: string | undefined) {
@@ -742,6 +742,46 @@ export function useIconContentProps(icon: string | undefined) {
   // the marker icon on unrelated re-renders / mid-drag.
   const iconSvg = useMemo(() => faDef && faIconToSvg(faDef), [faDef]);
 
+  return contentPropsOf(spec, iconSvg);
+}
+
+/**
+ * `useIconContentProps` for many icons at once, outside a component: a Font
+ * Awesome one only once `useFaIconsLoaded` says the set has `loaded`, which a
+ * memo calling this must depend on.
+ */
+export function iconContentProps(icon: string | undefined, loaded: boolean) {
+  const spec = parseIconSpec(icon);
+
+  const faDef =
+    loaded && spec?.kind === 'fa' ? iconCache.get(spec.name) : undefined;
+
+  return contentPropsOf(spec, faDef && faIconToSvg(faDef));
+}
+
+/** Whether the Font Awesome set has loaded, loading it once `needed`. */
+export function useFaIconsLoaded(needed: boolean): boolean {
+  const loaded = useSyncExternalStore(
+    subscribeIconsLoaded,
+    () => iconsLoaded,
+    () => iconsLoaded,
+  );
+
+  useEffect(() => {
+    if (needed && !loaded) {
+      loadAllIcons().catch((err) => {
+        console.warn('Error loading icons:', err);
+      });
+    }
+  }, [needed, loaded]);
+
+  return loaded;
+}
+
+function contentPropsOf(
+  spec: ReturnType<typeof parseIconSpec>,
+  iconSvg: IconSvg | undefined,
+) {
   return spec?.kind === 'poi'
     ? // An icon that isn't there resolves to nothing, so a caller that falls
       // back on empty content still gets its fallback rather than a bare marker.
@@ -760,7 +800,7 @@ export function useIconContentProps(icon: string | undefined) {
 /**
  * Renders a Font Awesome icon definition as a standalone `<svg>` (used for the
  * picker grid and previews). For the map marker the path is embedded directly
- * into the marker SVG instead — see `RichMarker`.
+ * into the marker SVG instead — see `MarkerIcon`.
  */
 export function FaIconSvg({
   def,

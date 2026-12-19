@@ -36,6 +36,7 @@ const hu: DeepPartialWithRequiredObjects<GalleryMessages> = {
   },
 
   showDirection: 'A fényképezés irányának megjelenítése',
+  showThumbnails: 'Bélyegképek megjelenítése nagyításkor',
 
   legendCategory: {
     mine: 'Sajátok',

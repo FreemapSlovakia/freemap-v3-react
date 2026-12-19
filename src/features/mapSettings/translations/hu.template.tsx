@@ -104,6 +104,23 @@ const hu: DeepPartialWithRequiredObjects<MapSettingsMessages> = {
     'A rétegeit a térképen lehet szerkeszteni: nyissa meg az előbeállítást a Térképrétegek panelen. Minden változás azonnal mentődik.',
   baseMaps: 'Alaptérképek',
   overlays: 'Fedőrétegek',
+  customMapNoCors: (
+    <>
+      Ez a szerver nem engedi, hogy más webhelyek megrajzolják a képeit (nem
+      küld CORS-fejléceket), ezért a térkép nem jelenik meg. Ha a térkép
+      nyilvános, írjon nekünk a{' '}
+      <a href="mailto:freemap@freemap.sk">freemap@freemap.sk</a> címre, és
+      felvesszük a térképtárba, amely meg tudja jeleníteni. Az is lehet, hogy a
+      szerver elutasítja a kérést: ellenőrizze az URL-t és a benne lévő
+      esetleges kulcsot.
+    </>
+  ),
+  customMapStatus: (status) =>
+    `A szerver egy mintaképre hibával válaszolt (${status}). Ellenőrizze az URL-t, illetve hogy a szerver nem kér-e kulcsot vagy bejelentkezést.`,
+  customMapUnreachable:
+    'A szerver nem válaszolt egy mintaképre. Ellenőrizze az URL-t, vagy próbálja újra később.',
+  customMapNotFound:
+    'A szervernek nincsenek képei e nézet mintahelyein (404). Ellenőrizze az URL-t; az is lehet, hogy a térkép nem fedi le ezt a területet.',
 };
 
 export default hu;

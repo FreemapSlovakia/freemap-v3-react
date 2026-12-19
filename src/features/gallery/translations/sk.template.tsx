@@ -36,6 +36,7 @@ const sk: DeepPartialWithRequiredObjects<GalleryMessages> = {
   colorizeBy: 'Vyfarbiť podľa',
   noColorize: 'Žiadne',
   showDirection: 'Zobraziť smer fotenia',
+  showThumbnails: 'Zobraziť náhľady pri priblížení',
   legendCategory: {
     mine: 'Moje',
     notMine: 'Ostatné',

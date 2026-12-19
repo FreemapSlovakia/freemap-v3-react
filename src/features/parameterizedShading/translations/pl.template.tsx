@@ -36,6 +36,16 @@ const pl: DeepPartialWithRequiredObjects<ShadingMessages> = {
     pos: 'Otwartość dodatnia',
     neg: 'Otwartość ujemna',
   },
+  roughnessModes: {
+    tri: 'Wskaźnik urzeźbienia (TRI)',
+    range: 'Rozpiętość wysokości',
+  },
+  curvatureModes: {
+    profile: 'Profilowa (wzdłuż stoku)',
+    plan: 'Planarna (w poprzek stoku)',
+    mean: 'Średnia',
+  },
+  observerHeight: 'Wysokość obserwatora',
   solid: 'Jeden kolor',
   gradient: 'Gradient',
   colorGradient: 'Gradient kolorów',
@@ -70,6 +80,14 @@ const pl: DeepPartialWithRequiredObjects<ShadingMessages> = {
     ridgesValleys: 'Grzbiety i doliny',
     skyView: 'Widoczność nieba (w skali szarości)',
     openness: 'Otwartość',
+    roughness: 'Szorstkość',
+    localDominance: 'Dominacja lokalna',
+    convexConcave: 'Wypukłości i wklęsłości',
+    breaksOfSlope: 'Załomy stoku',
+    drainage: 'Linie spływu',
+    earthworks: 'Wały i rowy',
+    pencil: 'Szkic ołówkiem',
+    lava: 'Lawa',
     archaeological: 'Archeologiczny (VAT)',
     snow: 'Śnieg',
     contour: 'Pojedyncza warstwica',
@@ -84,10 +102,25 @@ const pl: DeepPartialWithRequiredObjects<ShadingMessages> = {
     'slope-classic': 'Nachylenie (klasyczne)',
     'color-relief': 'Relief barwny',
     aspect: 'Ekspozycja',
-    curvature: 'Krzywizna',
+    curvature: 'Położenie topograficzne (TPI)',
     contours: 'Warstwice',
     'sky-view': 'Widoczność nieba / otwartość',
+    roughness: 'Szorstkość',
+    'local-dominance': 'Dominacja lokalna',
+    'surface-curvature': 'Krzywizna',
   },
+  inBrowserHint:
+    'Cieniowanie na tym urządzeniu: zmiany widać od razu, także na terenie 3D. Pobiera około siedem razy więcej danych.',
+  onServerHint:
+    'Cieniowane kafelki z serwera: znacznie mniej danych i żadnej pracy dla tego urządzenia. Zmiany widać po Zastosuj.',
+  model: 'Model wysokościowy',
+  modelTerrain: 'Teren',
+  modelSurface: 'Powierzchnia',
+  modelTerrainHint: 'Goły teren, wszędzie.',
+  modelSurfaceHint:
+    'Powierzchnia z lasem i budynkami; tylko Słowacja, gdzie indziej nic.',
+  modelSurfaceTerrainHint:
+    'Powierzchnia z lasem i budynkami na Słowacji, gdzie indziej goły teren.',
 };
 
 export default pl;

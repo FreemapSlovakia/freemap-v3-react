@@ -1,353 +1,237 @@
-import { FEATURES_PANE_CLASS } from '@features/map/hooks/featuresPane.js';
-import { zoomOffsetOf } from '@features/map/shiftZoomGrid.js';
+import { showGalleryPickerSelector } from '@app/store/selectors.js';
+import { CursorCircle } from '@features/map/maplibre/overlays/CursorCircle.js';
+import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { useMapClick } from '@features/map/useMapClick.js';
+import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { objectToURLSearchParams } from '@shared/stringUtils.js';
+import { Layer, Source, useMap } from '@vis.gl/react-maplibre';
+import { type ReactElement, useEffect, useMemo, useState } from 'react';
+import { useDispatch } from 'react-redux';
 import {
-  createTileLayerComponent,
-  updateGridLayer,
-  withPane,
-} from '@react-leaflet/core';
-import { createWorkerPool, type WorkerPool } from '@shared/workerPool.js';
+  colorizeField,
+  marbleColor,
+  marbleSortKey,
+  thinOrder,
+} from '../galleryStyle.js';
+import { createFilter, GALLERY_TILES_URL } from '../galleryUtils.js';
+import { galleryRequestImages } from '../model/actions.js';
+import { GalleryThumbnails } from './GalleryThumbnails.js';
 import {
-  type Coords,
-  type DoneCallback,
-  type GridLayerOptions,
-  type Map as LeafletMap,
-  GridLayer as LGridLayer,
-} from 'leaflet';
-import type { ReactElement } from 'react';
-import { Pane } from 'react-leaflet';
-import { createFilter, GALLERY_SOURCES } from '../galleryUtils.js';
-import type { GalleryColorizeBy, GalleryFilter } from '../model/actions.js';
-import { PicturesResponse } from '../model/pictures.js';
-import { renderGalleryTile } from './galleryTileRenderrer.js';
+  attachMarbleImages,
+  MARBLE_IMAGES,
+  MARBLE_RADIUS,
+  wedgeImageExpression,
+} from './marbleImages.js';
 
-type GalleryLayerOptions = GridLayerOptions & {
-  filter: GalleryFilter;
-  colorizeBy: GalleryColorizeBy | null;
-  myUserId?: number;
-  authToken?: string;
-  showDirection: boolean;
-};
+const SOURCE = 'fm-gallery';
 
-class LGalleryLayer extends LGridLayer {
-  public _options?: GalleryLayerOptions;
+const PICKER = 'fm-gallery-picker';
 
-  private _acm = new Map<string, AbortController>();
+const PAGE_LOADED = Date.now();
 
-  private supportsOffscreen: boolean;
+// A marble's outer radius at full size, from the store's zoom 12; three quarters
+// of it at 10, where photos crowd.
+const FULL_RADIUS = 4;
 
-  private _workerPool: WorkerPool;
+const LOW_ZOOM_SCALE = 0.75;
 
-  /** Set once the layer is going, so a tile in flight stops trying to finish. */
-  private _removed = false;
+/** The photos layer (`I`) on the MapLibre map, from the API's vector tiles. */
+export function GalleryLayer({
+  opacity,
+}: {
+  opacity: number;
+}): ReactElement | null {
+  const map = useMap().current?.getMap();
 
-  constructor(options?: GalleryLayerOptions) {
-    super(options);
+  const filter = useAppSelector((state) => state.gallerySettings.filter);
 
-    this._options = options;
+  const colorizeBy = useAppSelector(
+    (state) => state.gallerySettings.colorizeBy,
+  );
 
-    this.on('tileunload', ({ coords }: { coords: Coords }) => {
-      const key = `${coords.x}/${coords.y}/${coords.z}`;
+  const showDirection = useAppSelector(
+    (state) => state.gallerySettings.showDirection,
+  );
 
-      const ac = this._acm.get(key);
+  const showThumbnails = useAppSelector(
+    (state) => state.gallerySettings.showThumbnails,
+  );
 
-      if (ac) {
-        ac.abort();
+  const opensThumbnails = useAppSelector(showGalleryPickerSelector);
 
-        this._acm.delete(key);
-      }
-    });
+  const dirtySeq = useAppSelector((state) => state.gallery.dirtySeq);
 
-    this.supportsOffscreen = typeof window.OffscreenCanvas !== 'undefined';
+  const myUserId = useAppSelector((state) => state.auth.user?.id ?? null);
 
-    this._workerPool = this.makePool();
-  }
+  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
 
-  private makePool(): WorkerPool {
-    return createWorkerPool(
-      () => new Worker(new URL('./galleryLayerWorker.js', import.meta.url)),
-    );
-  }
+  useEffect(() => map && attachMarbleImages(map), [map]);
 
-  /**
-   * A destroyed pool stays destroyed, so the same instance being taken off the
-   * map and put back — which `useLayerLifecycle` does whenever its context
-   * changes — needs a fresh one, or the layer would sit there drawing nothing.
-   */
-  onAdd(map: LeafletMap): this {
-    this._removed = false;
+  // The filter, the fields the colouring needs, and what makes a tile stale: a
+  // photo changed, or another user's own private ones.
+  const tiles = useMemo(() => {
+    const sp = objectToURLSearchParams(createFilter(filter));
 
-    this._workerPool = this.makePool();
+    const fields = new Set([
+      'pano',
+      'azimuth',
+      'fov',
+      colorizeField(colorizeBy),
+      // The better rated get a thumbnail first.
+      showThumbnails && 'rating',
+    ]);
 
-    return super.onAdd(map);
-  }
-
-  createTile(coords: Coords, done: DoneCallback) {
-    const size = this.getTileSize();
-
-    const map = this._map;
-
-    const pointAa = map.unproject(
-      [coords.x * size.x - 6, coords.y * size.y - 6],
-      coords.z,
-    );
-
-    const pointBa = map.unproject(
-      [(coords.x + 1) * size.x + 6, (coords.y + 1) * size.y + 6],
-      coords.z,
-    );
-
-    const pointA = map.unproject(
-      [coords.x * size.x, coords.y * size.y],
-      coords.z,
-    );
-
-    const pointB = map.unproject(
-      [(coords.x + 1) * size.x, (coords.y + 1) * size.y],
-      coords.z,
-    );
-
-    const tile = document.createElement('canvas');
-
-    // Pixel-exact shows the tile scaled by 2^offset; drawn for that, it maps 1:1.
-    const dpr = (window.devicePixelRatio || 1) * 2 ** zoomOffsetOf(map);
-
-    tile.width = size.x * dpr;
-
-    tile.height = size.y * dpr;
-
-    const colorizeBy = this._options?.colorizeBy ?? null;
-
-    const showDirection = this._options?.showDirection ?? true;
-
-    const myUserId = this._options?.myUserId ?? null;
-
-    const sp = new URLSearchParams({
-      by: 'bbox',
-      bbox: `${pointAa.lng},${pointBa.lat},${pointBa.lng},${pointAa.lat}`,
-      fields: 'pano',
-    });
-
-    if (coords.z >= 14) {
-      sp.append('fields', 'azimuth');
-    }
-
-    if (this._options) {
-      for (const [k, v] of Object.entries(createFilter(this._options.filter))) {
-        if (Array.isArray(v)) {
-          for (const item of v) {
-            sp.append(k, String(item));
-          }
-        } else if (v != null) {
-          sp.set(k, String(v));
-        }
+    for (const field of fields) {
+      if (field) {
+        sp.append('fields', field);
       }
     }
 
-    // `source` is always present in the response, so it needs no server field.
-    if (colorizeBy) {
-      sp.append(
-        'fields',
-        colorizeBy === 'mine'
-          ? 'userId'
-          : colorizeBy === 'season'
-            ? 'takenAt'
-            : colorizeBy,
-      );
-    }
+    // A dense tile would pass MapLibre's 32767 icons a layer and tile, and
+    // most of its photos are hidden under others anyway.
+    sp.set('thin', thinOrder(colorizeBy));
 
-    // `createFilter` above already appended the (expanded) `sources` params;
-    // this is only to detect the "all deselected" case below.
-    const sources = this._options?.filter.sources ?? GALLERY_SOURCES;
+    // The page's own, as the counter restarts on every load while a changed
+    // tile may still be cached under the same number.
+    sp.set('seq', `${PAGE_LOADED}.${dirtySeq ?? 0}`);
 
-    // With all sources filtered out there's nothing to request — leave the tile
-    // blank. Required because an empty `sources` param is read server-side as
-    // "all sources". (The zoom gate is the layer's minZoom in mapDefinitions.)
-    // Defer `done` so it runs after Leaflet has registered the tile (createTile
-    // must return first) — the fetch path defers via `processTile().then`.
-    if (sources.length === 0) {
-      queueMicrotask(() => done(undefined, tile));
+    sp.set('u', String(myUserId ?? ''));
 
-      return tile;
-    }
+    return [`${GALLERY_TILES_URL}{z}/{x}/{y}.mvt?${sp}`];
+  }, [filter, colorizeBy, showThumbnails, dirtySeq, myUserId]);
 
-    const processTile = async () => {
-      const controller = new AbortController();
+  // A Date per render would restyle the layer on every one.
+  const [now] = useState(() => Date.now() / 1000);
 
-      const key = `${coords.x}/${coords.y}/${coords.z}`;
+  const fill = useMemo(
+    () => marbleColor(colorizeBy, { now, myUserId }),
+    [colorizeBy, now, myUserId],
+  );
 
-      const { signal } = controller;
+  const sortKey = useMemo(
+    () => marbleSortKey(colorizeBy, myUserId),
+    [colorizeBy, myUserId],
+  );
 
-      this._acm.set(key, controller);
+  const alpha = opacity * featuresOpacity;
 
-      let response: Response;
-
-      try {
-        response = await fetch(
-          `${process.env['API_URL']}/gallery/pictures?${sp.toString()}`,
-          {
-            signal,
-            headers: {
-              Accept: 'application/x-protobuf',
-              ...(this._options?.authToken
-                ? { Authorization: `Bearer ${this._options?.authToken}` }
-                : {}),
-            },
-          },
-        );
-      } catch (err) {
-        if (signal.aborted) {
-          return;
-        }
-
-        throw err;
-      } finally {
-        this._acm.delete(key);
-      }
-
-      if (response.status !== 200) {
-        throw new Error(`unexpected status ${response.status}`);
-      }
-
-      const message = PicturesResponse.decode(
-        new Uint8Array(await response.arrayBuffer()),
-      );
-
-      let lon = 0;
-      let lat = 0;
-
-      const ctx = {
-        data:
-          message.pictures?.map((picture) => {
-            lon += picture.lon;
-            lat += picture.lat;
-
-            return {
-              lat: lat / 1e6,
-              lon: lon / 1e6,
-              rating: picture.rating ?? 0,
-              // Wikimedia photos report their Commons actor id as `authorId`;
-              // our own report `userId`. The `?? userId` also covers a backend
-              // still sending the Commons id as `userId`, from before the two
-              // id spaces were given separate field names.
-              authorId: picture.authorId ?? picture.userId ?? 0,
-              createdAt: picture.createdAt ?? 0,
-              takenAt: picture.takenAt ?? null,
-              pano: picture.pano,
-              premium: picture.premium,
-              azimuth: picture.azimuth,
-              license: picture.license,
-              source: picture.source ?? 0,
-            };
-          }) ?? [],
-        dpr,
-        zoom: coords.z,
-        colorizeBy,
-        showDirection,
-        pointA,
-        pointB,
-        myUserId,
-        size,
-      };
-
-      let workerRendered = false;
-
-      if (this.supportsOffscreen) {
-        // Render off the main thread and blit the result.
-        try {
-          const imageBitmap = await this._workerPool.addJob<ImageBitmap>(() => [
-            ctx,
-            [],
-          ]);
-
-          tile.getContext('2d')?.drawImage(imageBitmap, 0, 0);
-
-          workerRendered = true;
-        } catch (err) {
-          // Fall back to the main thread only when the worker actually failed,
-          // so a successful tile is never drawn twice — and not at all once the
-          // layer is going, when the pool rejects everything it still owed and
-          // every tile in flight would redraw itself, on the main thread, into
-          // a canvas about to be thrown away.
-          if (this._removed) {
-            throw err;
-          }
-
-          console.warn(
-            'gallery worker render failed; main-thread fallback',
-            err,
-          );
-        }
-      }
-
-      if (!workerRendered) {
-        renderGalleryTile({ ...ctx, tile });
-      }
-    };
-
-    processTile().then(
-      () => {
-        done(undefined, tile);
-      },
-      (err) => {
-        // console.error('Error rendering tile:', err);
-
-        done(err);
-      },
-    );
-
-    return tile;
+  // An empty `sources` reads server-side as every source.
+  if (filter.sources?.length === 0) {
+    return null;
   }
 
-  onRemove(map: LeafletMap): this {
-    this._removed = true;
+  return (
+    <>
+      <Source
+        // A new URL, a new source: MapLibre keeps a source's tiles otherwise.
+        key={tiles[0]}
+        id={SOURCE}
+        type="vector"
+        tiles={tiles}
+        // Else MapLibre, fading between zooms, takes a photo for another nearby.
+        promoteId="id"
+        // From the store's zoom 10, MapLibre's 9: a vector tile is 512 px, so
+        // its zoom is the map's, one under the store's (`toMaplibreZoom`).
+        minzoom={9}
+        maxzoom={14}
+      >
+        {showDirection && (
+          <Layer
+            id={`${SOURCE}/direction`}
+            type="symbol"
+            source-layer="pictures"
+            beforeId={SLOTS.halo}
+            // The store's zoom 14.
+            minzoom={13}
+            filter={['has', 'azimuth']}
+            layout={{
+              'icon-image': wedgeImageExpression,
+              'icon-rotate': ['get', 'azimuth'],
+              'icon-rotation-alignment': 'map',
+              'icon-overlap': 'cooperative',
+              'icon-ignore-placement': true,
+            }}
+            paint={{ 'icon-opacity': alpha }}
+          />
+        )}
 
-    this._workerPool.destroy();
+        <Layer
+          id={`${SOURCE}/marbles`}
+          type="symbol"
+          source-layer="pictures"
+          beforeId={SLOTS.halo}
+          layout={{
+            // Round our own photo, square a Commons one, wide a panorama.
+            'icon-image': [
+              'case',
+              ['==', ['get', 'source'], 1],
+              MARBLE_IMAGES.square,
+              ['==', ['get', 'pano'], true],
+              MARBLE_IMAGES.panorama,
+              MARBLE_IMAGES.circle,
+            ],
+            // Sized by the store's zoom, one over the map's.
+            'icon-size': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              9,
+              (FULL_RADIUS * LOW_ZOOM_SCALE) / MARBLE_RADIUS,
+              11,
+              FULL_RADIUS / MARBLE_RADIUS,
+            ],
+            // Overlapping, but not past the horizon, where MapLibre hides
+            // symbols as the drawn ground ends; `always` would show those.
+            'icon-overlap': 'cooperative',
+            'icon-ignore-placement': true,
+            'symbol-sort-key': sortKey,
+          }}
+          paint={{
+            'icon-color': fill,
+            'icon-halo-color': '#000',
+            // The outline thinner with it.
+            'icon-halo-width': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              9,
+              LOW_ZOOM_SCALE,
+              11,
+              1,
+            ],
+            'icon-opacity': alpha,
+          }}
+        />
+      </Source>
 
-    return super.onRemove(map);
-  }
+      {showThumbnails && (
+        <GalleryThumbnails
+          photosSource={SOURCE}
+          order={thinOrder(colorizeBy)}
+          opacity={alpha}
+          interactive={opensThumbnails}
+        />
+      )}
+
+      <GalleryPicker />
+    </>
+  );
 }
 
-type Props = GalleryLayerOptions & {
-  dirtySeq?: number; // probably unused?
-};
+/**
+ * A map click asks for the photos around it: the circle under the pointer is
+ * how far.
+ */
+function GalleryPicker(): ReactElement | null {
+  const dispatch = useDispatch();
 
-const GalleryGridLayer = createTileLayerComponent<LGalleryLayer, Props>(
-  (props, context) => ({
-    instance: new LGalleryLayer(withPane(props, context)),
-    context,
-  }),
+  const shows = useAppSelector(showGalleryPickerSelector);
 
-  (instance, props, prevProps) => {
-    // The stack order moves a mounted layer's z-index.
-    updateGridLayer(instance, props, prevProps);
+  const zoom = useAppSelector((state) => state.map.zoom);
 
-    if (
-      (
-        [
-          'dirtySeq',
-          'filter',
-          'colorizeBy',
-          'myUserId',
-          'showDirection',
-        ] satisfies (keyof Props)[]
-      ).some((p) => JSON.stringify(props[p]) !== JSON.stringify(prevProps[p]))
-    ) {
-      instance._options = Object.assign({}, instance._options, props);
+  useMapClick(({ at }) => {
+    dispatch(galleryRequestImages(at));
+  }, shows);
 
-      instance.redraw();
-    }
-  },
-);
-
-/** Above every map's tiles, and faded with the tools' features (⇧D) on top of its own opacity. */
-export default function GalleryLayer(props: Props): ReactElement {
-  return (
-    <Pane
-      name="fm-gallery"
-      className={FEATURES_PANE_CLASS}
-      style={{ zIndex: 250 }}
-    >
-      <GalleryGridLayer {...props} />
-    </Pane>
-  );
+  return shows ? <CursorCircle id={PICKER} radius={5e6 / 2 ** zoom} /> : null;
 }

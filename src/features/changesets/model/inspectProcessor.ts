@@ -6,9 +6,11 @@ import {
 } from '@app/store/actions.js';
 import type { Processor } from '@app/store/middleware/processorMiddleware.js';
 import type { RootState } from '@app/store/store.js';
-import { fitLoadedMap, mapToFit } from '@features/map/fitMapToBbox.js';
+import { isViewKept } from '@app/url/urlUpdating.js';
+import { fitLoadedMap } from '@features/map/fitMapToBbox.js';
+import { bboxCorners, controllerToFit } from '@features/map/mapController.js';
+import { latLonBbox } from '@shared/geoutils.js';
 import { isAbortError } from '@shared/isAbortError.js';
-import { latLngBounds } from 'leaflet';
 import { loadChangesetsMessages } from '../translations/loadChangesetsMessages.js';
 import { changesetsInspect, changesetsSetInspected } from './actions.js';
 import {
@@ -142,31 +144,31 @@ export const changesetsInspectProcessor: Processor<typeof changesetsInspect> = {
 
       const focusCoords = focus ? coordsOf([focus]) : [];
 
-      const bounds = latLngBounds(
-        focusCoords.length ? focusCoords : coordsOf(diff),
+      const bbox = latLonBbox(
+        (focusCoords.length ? focusCoords : coordsOf(diff)).map(
+          ([lat, lon]) => ({ lat, lon }),
+        ),
       );
 
-      if (!bounds.isValid()) {
+      if (!bbox) {
         return;
       }
 
-      const bbox: [number, number, number, number] = [
-        bounds.getWest(),
-        bounds.getSouth(),
-        bounds.getEast(),
-        bounds.getNorth(),
-      ];
-
-      const map = await mapToFit(bbox);
+      const controller = await controllerToFit(bbox);
 
       // Only when off screen, as a changeset picked on the map is already
       // there; and not once another inspection took over while the map loaded.
       if (
-        map &&
+        controller &&
+        !isViewKept() &&
         getState().changesetInspector.inspected?.id === id &&
-        !map.getBounds().contains(bounds)
+        !bboxCorners(bbox).every((corner) => controller.isVisible(corner))
       ) {
-        fitLoadedMap(map, dispatch, bbox, { padding: 40, maxZoom: 17 });
+        fitLoadedMap(controller, dispatch, bbox, {
+          padding: 40,
+          maxZoom: 17,
+          rideEntry: true,
+        });
       }
     } catch (err) {
       // An abort means something else took over the inspection.

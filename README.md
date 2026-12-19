@@ -2,7 +2,7 @@
 
 Source of [www.freemap.sk](https://www.freemap.sk) and [www.freemap.eu](https://www.freemap.eu), the web map application of [OZ Freemap Slovakia](https://oz.freemap.sk), a non-commercial civic association.
 
-Freemap is a free map application built on OpenStreetMap data, for everyday use, for outdoor trips and for advanced work with maps. Anyone can find a place, plan a route by car, bike or on foot (mixing modes, with breaks and overnights and the weather along the way), check the forecast or the radar, and explore community and Wikimedia Commons photos, Wikipedia articles and events. Whatever is on the map can be saved as a personal map and shared or edited together. For the outdoors it has its own detailed map of 46 European countries with waymarked trails and relief from national terrain models, elevation profiles, panoramas, GPS recording, live tracking and offline maps. Beyond that it offers tools close to a GIS: parametric terrain shading, drawing and measuring, editing and converting GPX/KML/GeoJSON and Shapefile, custom WMS/tile maps and a library of over 1,400 more, viewshed and isochrones, print-ready PDF/SVG, MBTiles, and terrain models for 3D printing. For the full feature description see [`src/static/llms.txt`](./src/static/llms.txt).
+Freemap is a free map application built on OpenStreetMap data, for everyday use, for outdoor trips and for advanced work with maps. Anyone can find a place, plan a route by car, bike or on foot (mixing modes, with breaks and overnights and the weather along the way), check the forecast or the radar, and explore community and Wikimedia Commons photos, Wikipedia articles and events. Whatever is on the map can be saved as a personal map and shared or edited together. For the outdoors it has its own detailed map of 46 European countries with waymarked trails and relief from national terrain models, which a tilted map shows in 3D, elevation profiles, panoramas, GPS recording, live tracking and offline maps. Beyond that it offers tools close to a GIS: parametric terrain shading, drawing and measuring, editing and converting GPX/KML/GeoJSON and Shapefile, custom WMS/tile maps and a library of over 1,400 more, viewshed and isochrones, print-ready PDF/SVG, MBTiles, and terrain models for 3D printing. For the full feature description see [`src/static/llms.txt`](./src/static/llms.txt).
 
 This repository is the **frontend** — a React single-page application. It talks to:
 
@@ -12,7 +12,7 @@ This repository is the **frontend** — a React single-page application. It talk
 ## Tech stack
 
 - **React 19** + **Redux Toolkit** (application state is reflected in the URL hash)
-- **Leaflet** / **react-leaflet** with **MapLibre GL** for vector layers
+- **MapLibre GL** via **@vis.gl/react-maplibre**
 - **TypeScript**, type-checked with `tsc`
 - **rspack** bundler, **Biome** for linting/formatting, **pnpm** as the package manager
 - **Zod** schemas for validation (see [CLAUDE.md](./CLAUDE.md) for conventions)

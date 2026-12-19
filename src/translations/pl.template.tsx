@@ -349,6 +349,10 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassPermissionDenied: 'Odmówiono dostępu do kompasu.',
     compassUnavailable:
       'Brak danych kompasu. Urządzenie może go nie mieć lub dostęp jest zablokowany.',
+    resetNorth: 'Obróć na północ',
+    layFlat: 'Wyłącz pochylenie',
+    showIn3d: 'Pokaż w 3D',
+    compassDrag: 'Przeciąganie obraca i pochyla mapę',
     zoomIn: 'Powiększ',
     zoomOut: 'Pomniejsz',
     devInfo: () => (
@@ -439,7 +443,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'zainstalowane mapy, dostępne mapy, biblioteka map, katalog, zainstaluj, odinstaluj, dodaj mapy, więcej map, konfiguracja warstw, warstwy, zarządzanie mapami, pasek narzędzi, menu, przezroczystość, skrót, własne mapy, własna mapa, wms, tms, dodaj źródło mapy',
         'modal-offline-maps': 'pobrane mapy, pamięć',
         'modal-browse-cache': 'pamięć podręczna, kafelki, cache',
-        'modal-map-preferences': 'ustawienia, opcje, przezroczystość nakładek',
+        'modal-map-preferences':
+          'ustawienia, opcje, przezroczystość nakładek, język nazw, obce nazwy, transliteracja',
         'modal-elevation-settings': 'profil wysokościowy, wysokość, wykres',
         'clear-map-features': 'usuń wszystko, wyczyść, zresetuj mapę',
         'weather-forecast':
@@ -465,6 +470,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'layer-c': 'kolor, pusta, tło, jednolity, zabarwienie, wypełnienie',
         'layer-l1': 'drogi leśne, nlc',
         'layer-l2': 'drogi leśne, nlc',
+        'layer-FL': 'wektorowa, openmaptiles, ulice',
+        'layer-FP': 'wektorowa, openmaptiles, jasna, szara, podkład',
+        'layer-FD': 'wektorowa, openmaptiles, ciemna, nocna, czarna',
+        'layer-UC': 'wektorowa, shortbread, ulice',
+        'layer-UG': 'wektorowa, shortbread, szara, jasna, podkład',
+        'layer-UD': 'wektorowa, shortbread, ciemna, nocna',
         'layer-VO': 'wektorowa',
         'layer-VS': 'wektorowa',
         'layer-VD': 'wektorowa',
@@ -547,6 +558,13 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'pomoc, druk 3d, drukowanie, drukarka, stl, 3mf, relief, makieta, bambu',
         'manual-weather-forecast':
           'pomoc, meteo, pogoda, temperatura, śnieg, wiatr, porywy, zachmurzenie, burza, godzinowa',
+        'view-north':
+          'kompas, obrót, obrócić, obracanie, azymut, resetuj obrót, rotate',
+        'view-flat': 'pochylić, 2d, z góry, wyprostuj, tilt',
+        'view-3d':
+          'pochylenie, perspektywa, rzeźba terenu, teren, góry, wysokość, przewyższenie, model 3d, tilt',
+        'view-globe':
+          'kula ziemska, świat, odwzorowanie, projekcja, płaska mapa, globe',
       },
     },
   },
@@ -646,9 +664,41 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     maxZoom: 'Maksymalne powiększenie',
     zoomSnap: 'Krok powiększenia',
     zoomSnapFree: 'Swobodnie',
+    terrain3dExaggeration: 'Przewyższenie',
+    terrain3dModel: 'Model 3D',
+    terrain3dModelNone: 'Brak',
+    terrain3dModelNoneHint:
+      'Bez rzeźby terenu: pochylona mapa pozostaje płaska.',
+    terrain3dModelTerrain: 'Teren',
+    terrain3dModelTerrainHint: 'Goły teren, wszędzie.',
+    terrain3dModelSurface: 'Powierzchnia',
+    terrain3dModelSurfaceHint:
+      'Powierzchnia z lasem i budynkami na Słowacji, gdzie indziej goły teren.',
+    globe: 'Globus',
+    zoomSnapWhen:
+      'Tylko dla map rastrowych; mapy wektorowe, 3D i globus powiększają się swobodnie.',
+    prefSections: {
+      controls: 'Sterowanie',
+      display: 'Wyświetlanie',
+      labels: 'Etykiety map wektorowych',
+      location: 'Lokalizacja',
+    },
+    dragRotation: 'Obracanie prawym przyciskiem myszy',
+    dragRotationHints: {
+      linear:
+        'Przeciąganie w prawo obraca widok w prawo, gdziekolwiek jest kursor.',
+      circular:
+        'Mapa podąża za kursorem wokół środka ekranu, więc powyżej środka obraca się w drugą stronę.',
+      pointer:
+        'Przeciąganie w prawo obraca widok w prawo, a miejsce, w którym zaczęło się przeciąganie, pozostaje nieruchome.',
+    },
+    dragRotations: {
+      linear: 'Równomiernie',
+      circular: 'Jak koło',
+      pointer: 'Wokół kursora',
+    },
     zoomSnapHelp:
-      'Najmniejsza zmiana powiększenia, na której może zatrzymać się powiększanie kółkiem, gestem i prostokątem. 1 utrzymuje mapę na pełnych poziomach, ułamek pozwala jej zatrzymać się także pomiędzy nimi, a Swobodnie w dowolnym miejscu. Przyciski i klawisze + oraz – zawsze przechodzą do następnego pełnego poziomu.',
-    forcedScale: 'Wymuszona rozdzielczość',
+      'Najmniejsza zmiana powiększenia, na której może zatrzymać się powiększanie kółkiem, gestem i prostokątem: 1 trzyma pełne poziomy, Swobodnie zatrzymuje się w dowolnym miejscu. + i – zawsze przechodzą do następnego pełnego poziomu.',
     resolutionScale: 'Skala rozdzielczości',
     resolutionScaleAuto: 'Automatycznie (domyślna urządzenia)',
     resolutionScaleHelp:
@@ -658,11 +708,36 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Każdy piksel kafelka trafia dokładnie na jeden piksel ekranu, dzięki czemu kafelki pozostają ostre także na wyświetlaczu o ułamkowym współczynniku pikseli, np. 1,25 lub 1,75. Mapa wygląda wtedy nieco większa lub mniejsza. Zastępuje skalę rozdzielczości i jest dokładne na poziomach powiększenia, na których zatrzymuje się krok powiększenia.',
     featureScale: 'Rozmiar elementów',
     featureScaleHelp:
-      'Powiększa renderowane etykiety i linie. Nie ma wpływu na warstwy satelitarne, cieniowania, WMS ani wektorowe (MapLibre).',
+      'Powiększa renderowane etykiety i linie. Nie ma wpływu na warstwy satelitarne, cieniowania ani WMS.',
+    featureScaleVector: 'Mapy wektorowe:',
+    featureScaleRaster: 'Mapy rastrowe:',
     background: 'Tło mapy',
     backgroundHelp:
       'Widoczne wszędzie, gdzie żadna warstwa nie rysuje: bez mapy bazowej, obok mapy bazowej pokrywającej tylko część świata lub przezroczystej oraz tam, gdzie kafelki jeszcze się wczytują.',
     backgroundCheckerboard: 'Szachownica',
+    labels: {
+      language: 'Język',
+      languageHelp:
+        'Nazwy będą wyświetlane w wybranym języku, jeśli są w nim zdefiniowane w OpenStreetMap.',
+      app: 'Język aplikacji',
+      local: 'Nazwy lokalne',
+      latin: 'Alfabet łaciński zamiast innego pisma',
+      latinHelp: (
+        <>
+          Pokazywać nazwy w alfabecie łacińskim, jeśli są zdefiniowane w
+          OpenStreetMap, brakuje nazwy w wybranym języku, a nazwa lokalna jest w
+          piśmie, którego wybrany język nie używa. Na przykład: <i>Agrinio</i>{' '}
+          zamiast <i>Αγρίνιο</i>
+        </>
+      ),
+      both: 'Także nazwy lokalne',
+      bothHelp: (
+        <>
+          Pokazywać także nazwę lokalną, jeśli jest inna. Na przykład:{' '}
+          <i>Wiedeń, Wien</i>
+        </>
+      ),
+    },
     layer: {
       layer: 'Warstwa',
       base: 'Podstawowa',
@@ -687,6 +762,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         Serwer mapy <b>{name}</b> nie odpowiada.
       </>
     ),
+    noWebGl:
+      'Nie można wyświetlić mapy, ponieważ WebGL2 nie jest dostępne w tej przeglądarce. Należy włączyć akcelerację graficzną (sprzętową) w ustawieniach przeglądarki lub zaktualizować przeglądarkę, a następnie ponownie wczytać stronę.',
     offlineMaps: 'Mapy offline',
     browseCache: 'Zapisywanie podczas przeglądania',
     legacy: 'przestarzała',
@@ -808,14 +885,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     508: 'Wykryto pętlę',
     510: 'Nie rozszerzono',
     511: 'Wymagana autoryzacja sieciowa',
-  },
-
-  gpu: {
-    lost: 'Urządzenie GPU zostało utracone: ',
-    noAdapter: 'Adapter WebGPU nie jest dostępny w tej przeglądarce.',
-    notSupported: 'WebGPU nie jest obsługiwane w tej przeglądarce.',
-    errorRequestingDevice: 'Nie udało się utworzyć urządzenia GPU: ',
-    other: 'Błąd podczas renderowania: ',
   },
 };
 

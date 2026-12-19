@@ -131,9 +131,7 @@ keeps saying the terrain model's own figure instead.
 `null` there (that is what `PanoramaSample.visible` decides) and the picture
 draws nothing — but the two figures keep being said, in the tooltip and in the
 box: they are of the place on the map, which is where the mark is, and only the
-dot is a claim about the picture. Emptying the tooltip instead was worse than
-useless: Leaflet opens one on a hover, so a tooltip unmounted mid-drag never
-came back for the rest of it. The snap is the _drop_'s business, not the drag's:
+dot is a claim about the picture. The snap is the _drop_'s business, not the drag's:
 letting go there still puts the mark on the nearest thing that can be seen.
 
 **Aiming is a mode asking a different question**, and the one that leaves the
@@ -821,14 +819,6 @@ finger, or `atRenderedViewpoint` false after the drop — a faded, undraggable e
 is drawn at `sightFrom`, so the wedge and the lines stand on something rather
 than radiating out of bare ground; it carries the render's eye elevation, which
 is still true of that place if no longer of the pin.
-
-The ghost is put out at `dragstart`, which means a **re-render inside the
-gesture**. That is only safe because `RichMarker` keeps the icon it has wherever
-nothing about it changed: rebuilding one reaches Leaflet's `setIcon`, whose
-`_initIcon` → `_initInteraction` replaces the marker's `MarkerDrag` and takes
-the gesture with it. That is what made the eye undraggable in the first place —
-the panorama re-renders every half-degree the view turns, so the drag handler
-was being replaced a dozen times a second and the press died before it moved.
 
 The same store carries where the pointer rests on the ground, which the map
 marks with a faded crosshair beside the solid one a press leaves behind. A finger has no hover, so **the hover branch is a mouse's and a pen's alone**

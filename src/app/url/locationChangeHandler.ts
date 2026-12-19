@@ -216,12 +216,25 @@ import {
   getMapStateFromUrl,
   linkLayerIds,
 } from './urlMapUtils.js';
-import { setUrlUpdatingEnabled } from './urlUpdating.js';
+import { setEntry, setUrlUpdatingEnabled } from './urlUpdating.js';
 
 // As `CustomMapEditor` makes them, or the legacy `.<n>` / `:<n>`.
 const CUSTOM_ID_RE = /^(?:[0-9a-z]{1,6}|[.:]\d+)$/;
 
-export function handleLocationChange(store: MyStore): void {
+/** Shows the history entry the browser is on. */
+export function showEntry(store: MyStore): void {
+  // One shown before has a state, reloaded too; a link followed has none, and
+  // fires `popstate` within the page.
+  setEntry(history.state === null ? 'opened' : 'restored');
+
+  handleLocationChange(store);
+
+  if (history.state === null) {
+    history.replaceState({}, '');
+  }
+}
+
+function handleLocationChange(store: MyStore): void {
   const { getState, dispatch } = store;
 
   setUrlUpdatingEnabled(false);

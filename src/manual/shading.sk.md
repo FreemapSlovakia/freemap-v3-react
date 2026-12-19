@@ -22,7 +22,7 @@ Vzhľad mapy **Parametrické tieňovanie terénu** sa nastavuje v paneli :FaLaye
 
 ![Nastavenia tieňovania](./images/shading-panel.sk.webp)
 
-- :FaCloud: **Na serveri** / :FaDesktop: **V prehliadači** :FaFlask: – kde sa tieňovanie kreslí. Pri kreslení na serveri sa zmeny prejavia až po stlačení :FaCheck: **Použiť** v hornej časti panela; :FaUndo: **Vrátiť zmeny** ich zahodí. V prehliadači (experimentálna funkcia, vyžaduje prehliadač s podporou WebGPU) sa zmeny prejavia hneď.
+- :FaCloud: **Na serveri** / :FaDesktop: **V prehliadači** – kde sa tieňovanie kreslí. V prehliadači sa zmeny prejavia na mape hneď, aj na 3D teréne naklonenej mapy, mapa však sťahuje niekoľkonásobne viac dát. Pri kreslení na serveri sa zmeny prejavia až po stlačení :FaCheck: **Použiť** v hornej časti panela; :FaUndo: **Vrátiť zmeny** ich zahodí. Kým si nevyberiete, na počítači s myšou sa kreslí v prehliadači a na telefóne na serveri; váš výber zostane uložený.
 - V zozname sú vrstvy, z ktorých sa tieňovanie skladá – tieňovanie reliéfu, sklon, farebný reliéf, vrstevnice a ďalšie – a **Pozadie**. Kliknutím na vrstvu zobrazíte nastavenia tejto vrstvy. :FaPlus: **Pridať** pridá ďalšiu vrstvu, :FaTrash: **Odstrániť** odstráni vybranú.
 
 ## Predvoľby

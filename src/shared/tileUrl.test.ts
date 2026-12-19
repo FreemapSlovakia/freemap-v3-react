@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { markDrawnTile, unmarkDrawnTile } from './tileUrl.js';
+import { buildTileUrl, markDrawnTile, unmarkDrawnTile } from './tileUrl.js';
+
+describe('buildTileUrl', () => {
+  it('fills TMS rows and MapLibre’s quadkey and prefix', () => {
+    expect(buildTileUrl('t/{z}/{x}/{-y}', 3, 5, 3)).toBe('t/3/3/2');
+
+    expect(buildTileUrl('q{quadkey}/{prefix}', 3, 5, 3)).toBe('q213/35');
+  });
+});
 
 describe('the drawn-tile marker', () => {
   it('goes on whether or not the template already asks something', () => {

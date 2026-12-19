@@ -1,6 +1,9 @@
 import { isHeicFile } from '@shared/heicSupport.js';
 import { filterTagCount, type GalleryFilter } from './model/actions.js';
 
+/** The photo tiles' path, sent a signed-in user's token (`authorizeRequest`). */
+export const GALLERY_TILES_URL = `${process.env['API_URL']}/gallery/picture-tiles/`;
+
 export type GallerySource = 'gallery' | 'wikimedia';
 
 /** Whether a dropped file is a photo the gallery upload takes: JPEG or HEIC/HEIF. */
@@ -15,7 +18,7 @@ export function isUploadablePicture(file: File): boolean {
 export const GALLERY_SOURCES: GallerySource[] = ['gallery', 'wikimedia'];
 
 // The min zoom at which photos appear is the layer's `minZoom` in
-// mapDefinitions (Leaflet prunes the tiles below it, like any other layer).
+// mapDefinitions.
 
 /** The API's query parameters for a photo filter; an array repeats one. */
 export function createFilter({

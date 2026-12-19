@@ -3,10 +3,9 @@ const TILE_RETRY_MS = 700;
 
 /**
  * Fetches a tile, asking once more if the connection dropped under it — waking a
- * phone is the usual way. Worth the retry because an `<img>` handed an error
- * tile is never asked about again: Leaflet reloads it only once it has left the
- * viewport and come back. Only a *rejected* fetch is retried; a response that
- * arrived is the server's answer, whatever its status.
+ * phone is the usual way. Worth the retry because the map does not ask for an
+ * error tile again while it stays in view. Only a *rejected* fetch is retried;
+ * a response that arrived is the server's answer, whatever its status.
  */
 export async function fetchTile(
   request: RequestInfo,

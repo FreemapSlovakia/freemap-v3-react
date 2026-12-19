@@ -225,6 +225,23 @@ describe('nearestTrackVertex', () => {
       pointIndex: 2,
     });
   });
+
+  it('finds one past the antimeridian by its wrapped longitude', () => {
+    const feature: TrackLine = {
+      type: 'Feature',
+      properties: {},
+      geometry: {
+        type: 'LineString',
+        coordinates: [
+          [179.8, 0],
+          [180.2, 0],
+          [180.4, 0],
+        ],
+      },
+    };
+
+    expect(nearestTrackVertex(feature, 0, -179.8)?.pointIndex).toBe(1);
+  });
 });
 
 describe('splitTrackCoordinates', () => {

@@ -443,7 +443,7 @@ asks for a reconcile — which, mid-recording, changes nothing, because the foll
 flag still says there is something to follow.
 
 Two more things follow the recording rather than the toolbar, and so live in
-`GpsRecorderResult` — which `Results` mounts whenever there are fixes **or** a
+`GpsRecorderResult` — which `Overlays` mounts whenever there are fixes **or** a
 recording in progress: the position feed (`useRecorderLocationFeed`) and the
 screen wake lock (`useRecorderWakeLock`). The second half of that gate is the
 wake lock's: it belongs to the ride, and a screen that blanks between pressing
@@ -627,7 +627,7 @@ otherwise.
 
 **Fixes that arrive together are dispatched together.** Every
 `gpsRecorderAddPoints` costs a pass over the whole track — the merge, the segment
-split, the polyline Leaflet reprojects, the statistics fold, and the elevation
+split, the GeoJSON the map's source is rebuilt from, the statistics fold, and the elevation
 profile when its chart is open — so one dispatch per SSE event is fine at a fix a
 second and a visible stall when a burst arrives (a recorder that had been
 buffering, a phone whose screen has just come back on). `connection.ts` therefore
@@ -834,8 +834,8 @@ value — which is also how the modal presents it:
   `priority`, `source`) travels with `POST /start` and decides what is recorded
   at all. Changing it cannot affect a recording already running.
 - **The rest** (`splitGapS`, `feedLocation`, `keepScreenAwake`, `style`) never
-  leaves the browser. `style` is a full `DrawingStyle` so the shared editor and
-  `drawingStyleToPathOptions` apply, but the modal offers only its stroke colour
+  leaves the browser. `style` is a full `DrawingStyle` so the shared editor
+  applies, but the modal offers only its stroke colour
   and width — a recording is one plain line.
 
 `source` picks the provider, and this app defaults it to `gps` where the recorder

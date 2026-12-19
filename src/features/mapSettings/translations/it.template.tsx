@@ -105,6 +105,23 @@ const it: DeepPartialWithRequiredObjects<MapSettingsMessages> = {
     'I suoi livelli si modificano sulla mappa: apra la preimpostazione nel pannello Livelli della mappa. Ogni modifica si salva subito.',
   baseMaps: 'Mappe di base',
   overlays: 'Livelli sovrapposti',
+  customMapNoCors: (
+    <>
+      Questo server non permette ad altri siti web di disegnare le sue immagini
+      (non invia intestazioni CORS), quindi la mappa non viene mostrata. Se la
+      mappa è pubblica, ci scriva a{' '}
+      <a href="mailto:freemap@freemap.sk">freemap@freemap.sk</a> e la
+      aggiungeremo alla libreria delle mappe, che è in grado di mostrarla. Il
+      server potrebbe anche rifiutare la richiesta: controlli l’URL ed eventuali
+      chiavi in esso.
+    </>
+  ),
+  customMapStatus: (status) =>
+    `Il server ha risposto a un’immagine di prova con un errore (${status}). Controlli l’URL, o se il server richiede una chiave o un accesso.`,
+  customMapUnreachable:
+    'Il server non ha risposto a un’immagine di prova. Controlli l’URL o riprovi più tardi.',
+  customMapNotFound:
+    'Il server non ha immagini nei punti di prova di questa vista (404). Controlli l’URL; la mappa potrebbe anche non coprire quest’area.',
 };
 
 export default it;

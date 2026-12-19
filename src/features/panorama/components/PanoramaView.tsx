@@ -1434,6 +1434,7 @@ export function PanoramaView({
     <div
       className={clsx(
         classes.viewport,
+        'fm-panorama',
         panning ? classes.grabbing : cursorClass,
       )}
       ref={viewportRef}

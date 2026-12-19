@@ -10,9 +10,21 @@ import type {
   MultiLineString,
   Position,
 } from 'geojson';
-import type { LatLngLiteral } from 'leaflet';
 
 export type GpsCoordStyle = 'DMS' | 'DM' | 'D';
+
+/** The same longitude, counted past ±180° where that is nearer to `to`. */
+export const nearLon = (lon: number, to: number): number =>
+  lon - 360 * Math.round((lon - to) / 360);
+
+/**
+ * A place with its longitude within ±180°, which the map gives past it across
+ * the antimeridian. Not for a line's vertices: they go on past it, or the line
+ * is drawn the other way round the world.
+ */
+export function wrapLon({ lat, lon }: LatLon): LatLon {
+  return { lat, lon: nearLon(lon, 0) };
+}
 
 export function formatGpsCoord(
   angle: number,
@@ -588,20 +600,12 @@ export function elevationStats(
   };
 }
 
-export function toLatLng({ lat, lon }: LatLon): LatLngLiteral {
-  return { lat, lng: lon };
-}
-
 /**
  * The very same place, to the digit — for telling a marker that has been
  * dragged from one that has not, where anything but an exact copy has moved.
  */
 export function sameLatLon(a: LatLon, b: LatLon): boolean {
   return a.lat === b.lat && a.lon === b.lon;
-}
-
-export function toLatLngArr(arr: LatLon[]): LatLngLiteral[] {
-  return arr.map(toLatLng);
 }
 
 export function latLonToString(

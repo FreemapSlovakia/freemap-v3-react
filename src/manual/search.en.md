@@ -46,7 +46,7 @@ How results are drawn is set in :FaPaintBrush: **Lookup style** at the end of th
 
 From the second character on, the box also lists, above the places:
 
-- **Functions** – tools and dialogs by their name or a related word, e.g. “export”, “route” or “weather”. Picking one does what its menu item does.
+- **Functions** – tools and dialogs by their name or a related word, e.g. “export”, “route” or “weather”. Picking one does what its menu item does. The map's view is here too: **Point north**, **Lay flat**, **Show in 3D** and **Globe**, each offered while it changes something.
 - **Maps** – picking a map switches it on.
 - **Manual** – the chapters of this manual.
 - **Objects (POIs)** – types of places such as “spring” or “shelter”, each with a checkbox that shows all of them on the map (see [Objects](#show=manual/objects)). The list stays open, so you can tick several.

@@ -22,7 +22,7 @@ const LABEL = 13;
 const ROW = CELL + LABEL;
 
 // MARKER_VIEWBOX_WIDTH / MARKER_REF_WIDTH, brought down to this sheet's glyph
-// box the way RichMarker's GLYPH_SIZE is (see poiIconGlyph.ts).
+// box the way MarkerIcon's GLYPH_SIZE is (see poiIconGlyph.ts).
 const NATURAL = (310 / 24) * (GLYPH / 160);
 
 const THEMES = [

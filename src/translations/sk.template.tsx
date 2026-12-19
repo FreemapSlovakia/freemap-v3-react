@@ -354,6 +354,10 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassPermissionDenied: 'Prístup ku kompasu bol zamietnutý.',
     compassUnavailable:
       'Žiadne údaje z kompasu. Vaše zariadenie ho nemusí mať, alebo je prístup k nemu zablokovaný.',
+    resetNorth: 'Natočiť na sever',
+    layFlat: 'Zrušiť naklonenie',
+    showIn3d: 'Zobraziť v 3D',
+    compassDrag: 'Potiahnutím mapu otočíte a nakloníte',
     zoomIn: 'Priblížiť mapu',
     zoomOut: 'Oddialiť mapu',
     devInfo: () => (
@@ -537,11 +541,17 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'modal-offline-maps': 'stiahnuté mapy, úložisko',
         'modal-browse-cache': 'vyrovnávacia pamäť, dlaždice, úložisko',
         'modal-map-preferences':
-          'predvoľby, preferencie, voľby, priehľadnosť prekrytia',
+          'predvoľby, preferencie, voľby, priehľadnosť prekrytia, jazyk názvov, cudzie názvy, prepis do latinky',
         'modal-elevation-settings': 'výškový profil, nadmorská výška, graf',
         'clear-map-features': 'vyčistiť, zmazať všetko, vymazať mapu',
         'weather-forecast':
           'počasie, meteo, teplota, dážď, sneh, vietor, búrka, zrážky, forecast',
+        'view-north':
+          'sever, kompas, otočiť, otočenie, natočenie, azimut, zrušiť otočenie, rotate',
+        'view-flat': 'naklonenie, nakloniť, 2d, zhora, vyrovnať, tilt',
+        'view-3d':
+          'naklonenie, perspektíva, reliéf, terén, hory, výška, prevýšenie, zveličenie, 3d model, tilt',
+        'view-globe': 'zemeguľa, glóbus, svet, projekcia, plochá mapa, globe',
         'layer-X': 'turistika, cyklo, bežky, jazdenie, freemap',
         'layer-XK': 'turistické trasy, značky, kst',
         'layer-O': 'osm, mapnik, štandardná',
@@ -563,6 +573,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'layer-c': 'farba, prázdna, pozadie, podklad, výplň, tónovanie',
         'layer-l1': 'lesné cesty, nlc',
         'layer-l2': 'lesné cesty, nlc',
+        'layer-FL': 'vektorová, openmaptiles, ulice',
+        'layer-FP': 'vektorová, openmaptiles, svetlá, sivá, podkladová',
+        'layer-FD': 'vektorová, openmaptiles, tmavá, nočná, čierna',
+        'layer-UC': 'vektorová, shortbread, ulice',
+        'layer-UG': 'vektorová, shortbread, sivá, svetlá, podkladová',
+        'layer-UD': 'vektorová, shortbread, tmavá, nočná',
         'layer-VO': 'vektorová',
         'layer-VS': 'vektorová',
         'layer-VD': 'vektorová',
@@ -693,9 +709,29 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     maxZoom: 'Maximálne priblíženie',
     zoomSnap: 'Krok priblíženia',
     zoomSnapFree: 'Voľne',
+    prefSections: {
+      controls: 'Ovládanie',
+      display: 'Zobrazenie',
+      labels: 'Popisy vektorových máp',
+      location: 'Poloha',
+    },
+    dragRotation: 'Otáčanie pravým tlačidlom myši',
+    dragRotationHints: {
+      linear: 'Ťahanie doprava otáča pohľad doprava, nech je kurzor kdekoľvek.',
+      circular:
+        'Mapa nasleduje kurzor okolo stredu obrazovky, takže nad stredom sa otáča opačne.',
+      pointer:
+        'Ťahanie doprava otáča pohľad doprava a bod, kde sa ťahanie začalo, ostáva na mieste.',
+    },
+    dragRotations: {
+      linear: 'Rovnomerne',
+      circular: 'Na spôsob kolesa',
+      pointer: 'Okolo kurzora',
+    },
     zoomSnapHelp:
-      'Najmenšia zmena priblíženia, na ktorej môže skončiť priblíženie kolieskom, gestom a výberom obdĺžnika. 1 drží mapu na celých úrovniach, zlomok jej dovolí zastaviť aj medzi nimi a Voľne kdekoľvek. Tlačidlá a klávesy + a – idú vždy na najbližšiu celú úroveň.',
-    forcedScale: 'Vynútené rozlíšenie',
+      'Najmenšia zmena priblíženia kolieskom, gestom a obdĺžnikom: 1 drží celé úrovne, Voľne zastaví kdekoľvek. + a – idú vždy na najbližšiu celú úroveň.',
+    zoomSnapWhen:
+      'Len pre rastrové mapy; vektorové mapy, 3D a glóbus sa približujú voľne.',
     resolutionScale: 'Škála rozlíšenia',
     resolutionScaleAuto: 'Automaticky (podľa zariadenia)',
     resolutionScaleHelp:
@@ -703,13 +739,47 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     pixelExact: 'Dlaždice presne na pixely',
     pixelExactHelp:
       'Každý pixel dlaždice pripadne práve na jeden pixel obrazovky, takže dlaždice ostanú ostré aj na displeji s neceločíselným pomerom pixelov, napr. 1,25 alebo 1,75. Mapa potom vyzerá o niečo väčšia alebo menšia. Nahrádza škálu rozlíšenia a presná je na úrovniach priblíženia, na ktorých končí krok priblíženia.',
+    terrain3dModel: '3D model',
+    terrain3dModelNone: 'Žiadny',
+    terrain3dModelNoneHint: 'Bez reliéfu: naklonená mapa zostane rovná.',
+    terrain3dModelTerrain: 'Terén',
+    terrain3dModelTerrainHint: 'Holý terén, všade.',
+    terrain3dModelSurface: 'Povrch',
+    terrain3dModelSurfaceHint:
+      'Povrch s lesom a budovami na Slovensku, inde holý terén.',
+    terrain3dExaggeration: 'Zvýraznenie výšok',
+    globe: 'Glóbus',
     featureScale: 'Veľkosť prvkov',
     featureScaleHelp:
-      'Zväčšuje vykreslené popisy a čiary. Nemá vplyv na satelitné, tieňované, WMS ani vektorové (MapLibre) vrstvy.',
+      'Zväčšuje vykreslené popisy a čiary. Nemá vplyv na satelitné, tieňované ani WMS vrstvy.',
+    featureScaleVector: 'Vektorové mapy:',
+    featureScaleRaster: 'Rastrové mapy:',
     background: 'Pozadie mapy',
     backgroundHelp:
       'Zobrazí sa všade, kde žiadna vrstva nekreslí: bez podkladovej mapy, vedľa podkladovej mapy, ktorá pokrýva len časť sveta alebo je priehľadná, a tam, kde sa dlaždice ešte načítavajú.',
     backgroundCheckerboard: 'Šachovnica',
+    labels: {
+      language: 'Jazyk',
+      languageHelp:
+        'Názvy sa budú zobrazovať vo zvolenom jazyku, ak sú v ňom definované v OpenStreetMap.',
+      app: 'Jazyk aplikácie',
+      local: 'Miestne názvy',
+      latin: 'Latinka namiesto iného písma',
+      latinHelp: (
+        <>
+          Zobrazovať názvy v latinke, ak sú definované v OpenStreetMap, názov vo
+          zvolenom jazyku chýba a miestny názov je v písme, ktoré zvolený jazyk
+          nepoužíva. Napríklad: <i>Agrinio</i> namiesto <i>Αγρίνιο</i>
+        </>
+      ),
+      both: 'Vrátane miestnych názvov',
+      bothHelp: (
+        <>
+          Zobrazovať aj miestny názov, ak sa líši. Napríklad:{' '}
+          <i>Viedeň, Wien</i>
+        </>
+      ),
+    },
     lookupStyle: 'Štýl nálezu',
     resetApp: 'Obnoviť aplikáciu',
     resetAppConfirm:
@@ -725,6 +795,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         Server mapy <b>{name}</b> neodpovedá.
       </>
     ),
+    noWebGl:
+      'Mapu nie je možné zobraziť, pretože v tomto prehliadači nie je dostupné WebGL2. Zapnite v nastaveniach prehliadača grafickú (hardvérovú) akceleráciu alebo prehliadač aktualizujte a potom stránku načítajte znova.',
     offlineMaps: 'Offline mapy',
     browseCache: 'Ukladanie pri prehliadaní',
     legacy: 'zastaralá',
@@ -844,13 +916,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     508: 'Zistená slučka',
     510: 'Nerozšírené',
     511: 'Vyžaduje sa sieťové overenie',
-  },
-  gpu: {
-    lost: 'GPU zariadenie bolo stratené: ',
-    noAdapter: 'V tomto prehliadači nie je dostupný WebGPU adaptér.',
-    notSupported: 'WebGPU nie je v tomto prehliadači podporovaný.',
-    errorRequestingDevice: 'Nepodarilo sa vytvoriť GPU zariadenie: ',
-    other: 'Chyba pri vykresľovaní: ',
   },
 };
 

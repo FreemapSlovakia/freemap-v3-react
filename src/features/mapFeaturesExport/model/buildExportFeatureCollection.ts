@@ -129,7 +129,7 @@ interface MarkerSpec {
 }
 
 // Bakes the `marker-svg` / `marker-png` properties for a point, mirroring the
-// in-app RichMarker. Returns an empty object when no marker mode is requested
+// in-app `MarkerIcon`. Returns an empty object when no marker mode is requested
 // (so a props-only export leaves points untouched).
 async function bakeMarkerProps(
   spec: MarkerSpec,
@@ -197,10 +197,9 @@ async function bakeMarkerProps(
 // Converts a foreign GeoJSON FeatureCollection (an imported GPX/GeoJSON track
 // or a search result, carrying simplestyle / freemap:* / osmand:* / Garmin
 // <sym> styling in its properties) into export features: points become baked
-// markers, lines/polygons become simplestyle. Mirrors how `DataViewerResult`
-// renders the same features in-app, so the export matches the on-screen
-// preview. Unstyled features fall back to the supplied default style (the
-// track-viewer or search result style, matching the on-map rendering).
+// markers, lines/polygons become simplestyle, as `dataViewerFeatures` draws them
+// in-app. Unstyled features fall back to the supplied default style (the
+// track-viewer or search result style).
 async function convertForeignFeatures(
   features: Feature[],
   defaults: DrawingStyle,

@@ -10,6 +10,7 @@ import { isStaticCacheReady, SHELL_URL } from '@shared/offlineStaticCache.js';
 import {
   stripTileScale,
   TILE_DRAW_PARAM,
+  TILE_REFERRER_POLICY,
   tileSubdomains,
   unmarkDrawnTile,
   withTileScale,
@@ -338,7 +339,7 @@ async function readTileSources(): Promise<void> {
 
     // Only a read that landed starts the window. A failed one leaves the next
     // tile to try again, rather than answering 404 for the next few seconds — an
-    // error tile Leaflet never asks about again.
+    // error tile the map never asks about again.
     tileSourcesReadAt = Date.now();
   } catch {
     // IndexedDB unavailable; the caller finds nothing and draws the error tile
@@ -427,8 +428,7 @@ async function serveCachedTile(event: FetchEvent): Promise<Response> {
         // source layer to send CORS headers. One that does set `crossOrigin`
         // would refuse an opaque response, so it is passed through as-is.
         mode: event.request.mode === 'cors' ? 'cors' : 'no-cors',
-        // as downloadTiles does, for providers that authenticate by `Referer`
-        referrerPolicy: 'strict-origin-when-cross-origin',
+        referrerPolicy: TILE_REFERRER_POLICY,
       });
     } catch {
       // offline after all; the browse cache is the one place left to look

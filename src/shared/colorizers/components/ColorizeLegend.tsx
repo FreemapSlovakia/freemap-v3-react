@@ -12,12 +12,12 @@ import { type ReactNode, useMemo } from 'react';
 import { FaPalette } from 'react-icons/fa';
 import { rgbCss } from '../colorize.js';
 import { useColorizeScale } from '../colorizeScale.js';
-import type { ColorizingMode, HotlinePalette } from '../index.js';
+import type { ColorizingMode, ColorPalette } from '../index.js';
 import { colorizers } from '../index.js';
 import { useColorizerMessages } from '../translations/useColorizerMessages.js';
 
 /** Render the colorizer palette as a left-to-right CSS gradient. */
-function paletteGradient(palette: HotlinePalette): string {
+function paletteGradient(palette: ColorPalette): string {
   return `linear-gradient(to right, ${palette
     .map((s) => `${rgbCss([s.r, s.g, s.b])} ${s.t * 100}%`)
     .join(', ')})`;
@@ -40,7 +40,7 @@ type Props = {
 
 /**
  * Toggleable legend for the route/track colorization, reusing the active mode's
- * Hotline palette as the gradient bar.
+ * palette as the gradient bar.
  */
 export function ColorizeLegend({ mode, control, features, onClose }: Props) {
   const cm = useColorizerMessages();

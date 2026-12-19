@@ -5,6 +5,17 @@
   vertical-align: middle;
 }
 
+/* A preset's colour, sized, bordered and spaced as the checkboxes above it. */
+.preset-swatch {
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  border-radius: 50%;
+  /* The row's gap tops this up to a checkbox's 0.5em. */
+  margin-inline-end: max(0px, calc(0.5em - var(--fm-space-1, 0px)));
+}
+
 .list {
   :global(.list-group-item) {
     display: grid;

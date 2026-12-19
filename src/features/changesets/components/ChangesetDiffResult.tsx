@@ -1,13 +1,16 @@
-import { selectingModeSelector } from '@app/store/selectors.js';
 import {
-  FEATURES_PANE_CLASS,
-  useOwnPaneOpacity,
-} from '@features/map/hooks/featuresPane.js';
+  type PointCollection,
+  type PointProps,
+  PointsOverlay,
+} from '@features/map/maplibre/overlays/PointsOverlay.js';
+import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
 import { HALO_OPACITY, HALO_WIDTH, SELECTION_COLOR } from '@shared/halo.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
-import { canvas } from 'leaflet';
-import { type ReactElement, useEffect, useState } from 'react';
-import { CircleMarker, Pane, Polyline } from 'react-leaflet';
+import { Layer, Source } from '@vis.gl/react-maplibre';
+import type { Feature, Geometry } from 'geojson';
+import type { ExpressionSpecification } from 'maplibre-gl';
+import { type ReactElement, useCallback, useMemo } from 'react';
 import { useDispatch } from 'react-redux';
 import {
   currentVersion,
@@ -17,183 +20,291 @@ import {
   hasMoved,
   isIndirect,
   isTagged,
+  type LatLon,
 } from '../model/changesetDiff.js';
 import { changesetElementSelect } from '../model/inspection.js';
 import { selectedDiffElementSelector } from '../model/selectors.js';
 
 const OLD_COLOR = '#707070';
 
-// Its own pane, as leaflet.css makes canvases in the overlay pane
-// click-through; under that pane, or the canvas would take every SVG path's
-// clicks. The halo pane under it rings the selected element.
-const PANE = 'fm-changeset-diff';
+const SOURCE = 'fm-changeset-diff';
 
-const HALO = 'fm-changeset-diff-halo';
+type DiffProps = PointProps & {
+  /** Where a modified element was. */
+  old?: boolean;
+  deleted?: boolean;
+  color?: string;
+  width?: number;
+  radius: number;
+};
+
+const toLonLat = ([lat, lon]: LatLon) => [lon, lat];
+
+function geometryOf(
+  element: DiffElement,
+  coords: LatLon[] | undefined,
+): Geometry | null {
+  if (!coords?.length) {
+    return null;
+  }
+
+  return element.type === 'way'
+    ? { type: 'LineString', coordinates: coords.map(toLonLat) }
+    : { type: 'Point', coordinates: toLonLat(coords[0]!) };
+}
+
+/**
+ * The diff as drawn: where a modified element was
+ * (`old`), under where it is now, coloured by the action; the untagged
+ * vertices of a created way left out, as the way says them.
+ */
+export function changesetDiffFeatures(diff: DiffElement[]): PointCollection {
+  const shown = diff.filter(
+    (element) =>
+      element.type === 'way' ||
+      (element.type === 'node' &&
+        (element.action !== 'create' || isTagged(element))),
+  );
+
+  const features: Feature<Geometry, DiffProps>[] = [];
+
+  for (const element of shown.filter(hasMoved)) {
+    const geometry = geometryOf(element, element.old?.coords);
+
+    if (geometry) {
+      features.push({
+        type: 'Feature',
+        geometry,
+        properties: {
+          id: elementKey(element),
+          shape: 'none',
+          old: true,
+          radius: isTagged(element) ? 5 : 2,
+        },
+      });
+    }
+  }
+
+  for (const element of shown) {
+    const geometry = geometryOf(element, currentVersion(element)?.coords);
+
+    if (geometry) {
+      features.push({
+        type: 'Feature',
+        geometry,
+        properties: {
+          id: elementKey(element),
+          shape: 'none',
+          color: DIFF_COLORS[element.action],
+          width: element.action === 'modify' && isIndirect(element) ? 3 : 4,
+          radius: isTagged(element) ? 6 : 3,
+          ...(element.action === 'delete' && { deleted: true }),
+        },
+      });
+    }
+  }
+
+  return { type: 'FeatureCollection', features };
+}
+
+const isLine: ExpressionSpecification = ['==', ['geometry-type'], 'LineString'];
+
+const isPoint: ExpressionSpecification = ['==', ['geometry-type'], 'Point'];
+
+const isOld: ExpressionSpecification = ['boolean', ['get', 'old'], false];
+
+const isDeleted: ExpressionSpecification = [
+  'boolean',
+  ['get', 'deleted'],
+  false,
+];
 
 export default function ChangesetDiffResult(): ReactElement | null {
   const diff = useAppSelector(
     (state) => state.changesetInspector.inspected?.diff,
   );
 
-  // Not while a map-click tool takes the clicks. In `pathOptions`, as its
-  // `setStyle` is what carries a change of it to a path already drawn.
-  const interactive = useAppSelector(selectingModeSelector);
+  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
 
   const dispatch = useDispatch();
 
-  // A changeset can touch thousands of elements, too many for SVG paths.
-  const [renderer] = useState(() =>
-    canvas({ pane: PANE, padding: 0.5, tolerance: 6 }),
-  );
+  const data = useMemo(() => changesetDiffFeatures(diff ?? []), [diff]);
 
-  // The first path adds the renderer to the map, and no path removes it.
-  useEffect(() => () => void renderer.remove(), [renderer]);
+  useTerrainRestyle(SOURCE, String(featuresOpacity));
+
+  const handleClick = useCallback(
+    (id: string) => {
+      const element = diff?.find((e) => elementKey(e) === id);
+
+      if (element) {
+        dispatch(changesetElementSelect(element));
+      }
+    },
+    [diff, dispatch],
+  );
 
   if (!diff) {
     return null;
   }
 
-  const ways = diff.filter((element) => element.type === 'way');
-
-  // Untagged vertices of a created way add nothing to the way drawn green.
-  const nodes = diff.filter(
-    (element) =>
-      element.type === 'node' &&
-      (element.action !== 'create' || isTagged(element)),
-  );
-
-  const common = (element: DiffElement) => ({
-    renderer,
-    bubblingMouseEvents: false,
-    eventHandlers: {
-      click() {
-        dispatch(changesetElementSelect(element));
-      },
-    },
-  });
-
-  // Where a modified element was, under where it is now.
-  const moved = [...ways, ...nodes].filter(hasMoved);
+  const layer = (suffix: string) => `${SOURCE}/${suffix}`;
 
   return (
     <>
       <SelectedHalo />
 
-      <Pane name={PANE} className={FEATURES_PANE_CLASS} style={{ zIndex: 397 }}>
-        {moved.map((element) =>
-          element.type === 'way' ? (
-            <Polyline
-              key={`old-${elementKey(element)}`}
-              positions={element.old!.coords}
-              pathOptions={{
-                color: OLD_COLOR,
-                weight: 3,
-                dashArray: '4 6',
-                interactive,
-              }}
-              {...common(element)}
-            />
-          ) : (
-            <CircleMarker
-              key={`old-${elementKey(element)}`}
-              center={element.old!.coords[0]}
-              radius={isTagged(element) ? 5 : 2}
-              pathOptions={{
-                color: OLD_COLOR,
-                weight: 1.5,
-                fillOpacity: 0.5,
-                interactive,
-              }}
-              {...common(element)}
-            />
-          ),
-        )}
+      <PointsOverlay
+        id={SOURCE}
+        data={data}
+        onClick={handleClick}
+        hitLayers={[
+          layer('old-ways'),
+          layer('old-nodes'),
+          layer('ways'),
+          layer('deleted-ways'),
+          layer('nodes'),
+          layer('hit'),
+        ]}
+      >
+        <Layer
+          id={layer('old-ways')}
+          source={SOURCE}
+          type="line"
+          beforeId={SLOTS.lines}
+          filter={['all', isLine, isOld]}
+          paint={{
+            'line-color': OLD_COLOR,
+            'line-width': 3,
+            'line-opacity': featuresOpacity,
+            // 4 px dashes, 6 px gaps, in line widths.
+            'line-dasharray': [4 / 3, 6 / 3],
+          }}
+        />
 
-        {ways.map((element) => {
-          const version = currentVersion(element);
+        <Layer
+          id={layer('old-nodes')}
+          source={SOURCE}
+          type="circle"
+          beforeId={SLOTS.lines}
+          filter={['all', isPoint, isOld]}
+          paint={{
+            'circle-radius': ['get', 'radius'],
+            'circle-color': OLD_COLOR,
+            'circle-opacity': 0.5 * featuresOpacity,
+            'circle-stroke-color': OLD_COLOR,
+            'circle-stroke-width': 1.5,
+            'circle-stroke-opacity': featuresOpacity,
+          }}
+        />
 
-          return (
-            version && (
-              <Polyline
-                key={elementKey(element)}
-                positions={version.coords}
-                pathOptions={{
-                  color: DIFF_COLORS[element.action],
-                  weight:
-                    element.action === 'modify' && isIndirect(element) ? 3 : 4,
-                  dashArray: element.action === 'delete' ? '6 6' : undefined,
-                  interactive,
-                }}
-                {...common(element)}
-              />
-            )
-          );
-        })}
+        <Layer
+          id={layer('ways')}
+          source={SOURCE}
+          type="line"
+          beforeId={SLOTS.lines}
+          filter={['all', isLine, ['!', isOld], ['!', isDeleted]]}
+          layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+          paint={{
+            'line-color': ['get', 'color'],
+            'line-width': ['get', 'width'],
+            'line-opacity': featuresOpacity,
+          }}
+        />
 
-        {nodes.map((element) => {
-          const position = currentVersion(element)?.coords[0];
+        <Layer
+          id={layer('deleted-ways')}
+          source={SOURCE}
+          type="line"
+          beforeId={SLOTS.lines}
+          filter={['all', isLine, isDeleted]}
+          paint={{
+            'line-color': ['get', 'color'],
+            'line-width': ['get', 'width'],
+            'line-opacity': featuresOpacity,
+            'line-dasharray': [1.5, 1.5],
+          }}
+        />
 
-          return (
-            position && (
-              <CircleMarker
-                key={elementKey(element)}
-                center={position}
-                radius={isTagged(element) ? 6 : 3}
-                pathOptions={{
-                  color: '#fff',
-                  weight: 1.5,
-                  fillColor: DIFF_COLORS[element.action],
-                  fillOpacity: 1,
-                  interactive,
-                }}
-                {...common(element)}
-              />
-            )
-          );
-        })}
-      </Pane>
+        {/* Takes a click a few px off a line. */}
+        <Layer
+          id={layer('hit')}
+          source={SOURCE}
+          type="line"
+          beforeId={SLOTS.lines}
+          filter={isLine}
+          paint={{ 'line-width': 16, 'line-opacity': 0 }}
+        />
+
+        <Layer
+          id={layer('nodes')}
+          source={SOURCE}
+          type="circle"
+          beforeId={SLOTS.lines}
+          filter={['all', isPoint, ['!', isOld]]}
+          paint={{
+            'circle-radius': ['get', 'radius'],
+            'circle-color': ['get', 'color'],
+            'circle-opacity': featuresOpacity,
+            'circle-stroke-color': '#fff',
+            'circle-stroke-width': 1.5,
+            'circle-stroke-opacity': featuresOpacity,
+          }}
+        />
+      </PointsOverlay>
     </>
   );
 }
 
 /**
- * The selected element's ring, apart from the paths: a selection re-renders
- * this alone, not the thousands of paths a changeset may hold.
+ * The selected element's ring, a source of its own: a selection redraws this,
+ * not the thousands of elements a changeset may hold.
  */
-function SelectedHalo(): ReactElement {
+function SelectedHalo(): ReactElement | null {
   const element = useAppSelector(selectedDiffElementSelector);
 
-  const coords = element && currentVersion(element)?.coords;
+  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
 
-  const ref = useOwnPaneOpacity(HALO_OPACITY);
+  const geometry =
+    element && geometryOf(element, currentVersion(element)?.coords);
+
+  if (!geometry) {
+    return null;
+  }
+
+  const opacity = HALO_OPACITY * featuresOpacity;
 
   return (
-    <Pane
-      name={HALO}
-      ref={ref}
-      className={FEATURES_PANE_CLASS}
-      style={{ zIndex: 396 }}
+    <Source
+      id={`${SOURCE}-halo`}
+      type="geojson"
+      data={{ type: 'Feature', properties: {}, geometry }}
     >
-      {coords &&
-        coords.length > 0 &&
-        (element?.type === 'way' ? (
-          <Polyline
-            interactive={false}
-            positions={coords}
-            pathOptions={{ color: SELECTION_COLOR, weight: 4 + HALO_WIDTH }}
-          />
-        ) : (
-          <CircleMarker
-            interactive={false}
-            center={coords[0]}
-            radius={6 + HALO_WIDTH / 2}
-            pathOptions={{
-              stroke: false,
-              fillColor: SELECTION_COLOR,
-              fillOpacity: 1,
-            }}
-          />
-        ))}
-    </Pane>
+      {/* Both kept, each to its geometry: swapping them as the selection
+          changes kind left the circles on the way's vertices. */}
+      <Layer
+        id={`${SOURCE}-halo/line`}
+        type="line"
+        beforeId={SLOTS.halo}
+        filter={isLine}
+        layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+        paint={{
+          'line-color': SELECTION_COLOR,
+          'line-width': 4 + HALO_WIDTH,
+          'line-opacity': opacity,
+        }}
+      />
+
+      <Layer
+        id={`${SOURCE}-halo/point`}
+        type="circle"
+        beforeId={SLOTS.halo}
+        filter={isPoint}
+        paint={{
+          'circle-radius': 6 + HALO_WIDTH / 2,
+          'circle-color': SELECTION_COLOR,
+          'circle-opacity': opacity,
+        }}
+      />
+    </Source>
   );
 }

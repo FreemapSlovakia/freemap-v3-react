@@ -1,8 +1,8 @@
 import type { PoiIcon } from '@osm/poiIcons.js';
 
 // The marker artwork is authored in a viewBox 310 units wide, and on screen the
-// marker is shown at MARKER_REF_WIDTH px (the Leaflet iconSize width / the
-// default export marker width). So 310 viewBox units map to MARKER_REF_WIDTH px.
+// marker is shown at MARKER_REF_WIDTH px (the map marker's width / the default
+// export marker width). So 310 viewBox units map to MARKER_REF_WIDTH px.
 export const MARKER_VIEWBOX_WIDTH = 310;
 
 export const MARKER_REF_WIDTH = 24;

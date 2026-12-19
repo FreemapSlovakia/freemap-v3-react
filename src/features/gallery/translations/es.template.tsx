@@ -37,6 +37,7 @@ const es: DeepPartialWithRequiredObjects<GalleryMessages> = {
   colorizeBy: 'Colorear según',
   noColorize: 'Ninguno',
   showDirection: 'Mostrar la dirección de la toma',
+  showThumbnails: 'Mostrar miniaturas al acercar el mapa',
   c: {
     mine: 'Distinguir las mías',
     userId: 'Autor',

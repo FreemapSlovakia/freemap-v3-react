@@ -1,4 +1,5 @@
 import { isGalleryFilterEmpty } from '@app/url/mapContentParts.js';
+import { noteMapMoved } from '@app/url/urlUpdating.js';
 import { hasRole } from '@features/auth/model/types.js';
 import { isCachedMapComplete } from '@features/cachedMaps/cachedTileMaps.js';
 import { EVENTS_LAYER } from '@features/events/model/actions.js';
@@ -71,6 +72,7 @@ import {
 } from '@shared/mapLibrary/coverage.js';
 import { effectiveShortcut } from '@shared/mapLibrary/installed.js';
 import { makeLabelComparator } from '@shared/stringUtils.js';
+import { coversInBounds, useTileCoverages } from '@shared/tileCoverage.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import type { Shortcut } from '@shared/types/common.js';
 import { afterPrefix } from '@shared/types/typeUtils.js';
@@ -177,8 +179,8 @@ export function MapSwitchButton(): ReactElement {
   const m = useMessages();
 
   // Both questions asked of it below — is the layer in range, are its tiles
-  // premium here — are about the tiles the layer would request, and Leaflet
-  // requests them at the rounded map zoom.
+  // premium here — are about the tiles the layer would request, which
+  // are requested at the rounded map zoom.
   const zoom = useAppSelector((state) => Math.round(state.map.zoom));
 
   const lat = useAppSelector((state) => state.map.lat);
@@ -320,6 +322,8 @@ export function MapSwitchButton(): ReactElement {
 
           const minZoom = x.dataset['focusMinZoom'];
 
+          noteMapMoved();
+
           dispatch(
             mapFitBbox({
               bbox,
@@ -335,6 +339,8 @@ export function MapSwitchButton(): ReactElement {
           (x instanceof HTMLElement || x instanceof SVGElement) &&
           x.dataset['refocusZoom']
         ) {
+          noteMapMoved();
+
           dispatch(mapRefocus({ zoom: Number(x.dataset['refocusZoom']) }));
 
           return true;
@@ -491,6 +497,43 @@ export function MapSwitchButton(): ReactElement {
     zoomOk: def.minZoom === undefined || zoom >= def.minZoom,
   }));
 
+  const bounds = useAppSelector((state) => state.map.bounds);
+
+  // The premium detail of a map that is on, where the zoom reaches it.
+  const premiumDetailOf = (def: (typeof layerDefs)[number]) =>
+    !def.custom &&
+    'detail' in def &&
+    def.detail?.premiumFromZoom !== undefined &&
+    activeLayers.includes(def.type) &&
+    zoom >= premiumMapZoom(def.detail.premiumFromZoom, def.scaleWithDpi)
+      ? def.detail
+      : undefined;
+
+  const detailCoverages = useTileCoverages(
+    layerDefs.flatMap((def) => premiumDetailOf(def)?.coverageUrl ?? []),
+  );
+
+  /** Whether the view has the map's premium detail, drawn where it has data only. */
+  const showsPremiumDetail = (def: (typeof layerDefs)[number]) => {
+    const coverageUrl = premiumDetailOf(def)?.coverageUrl;
+
+    const coverage = coverageUrl && detailCoverages.get(coverageUrl);
+
+    if (!coverage || !bounds) {
+      return false;
+    }
+
+    const covers = coversInBounds(coverage, bounds, zoom);
+
+    return covers.has('full') || covers.has('partial');
+  };
+
+  const isPremiumHere = (def: (typeof layerDefs)[number]) =>
+    !def.custom &&
+    ((def.premiumFromZoom !== undefined &&
+      zoom >= premiumMapZoom(def.premiumFromZoom, def.scaleWithDpi)) ||
+      showsPremiumDetail(def));
+
   type Entry =
     | { def: (typeof layerDefs)[number]; preset?: undefined }
     | { preset: MapPreset; layer: 'base' | 'overlay' };
@@ -635,17 +678,21 @@ export function MapSwitchButton(): ReactElement {
     def: (typeof layerDefs)[number],
     place: 'menu' | 'toolbar' | 'tooltip',
   ) {
-    const premiumHere =
-      !def.custom &&
-      def.premiumFromZoom !== undefined &&
-      zoom >= premiumMapZoom(def.premiumFromZoom, def.scaleWithDpi);
+    const premiumHere = isPremiumHere(def);
 
     return (
       <>
         {/* Quiet only where it repeats down the menu; on a tooltip it is the
             only gem there, and dimmed it would be the hardest to read. */}
         {(place === 'menu' || (place === 'tooltip' && premium)) &&
-          premiumHere && <PremiumGem capture nested quiet={place === 'menu'} />}
+          premiumHere && (
+            <PremiumGem
+              capture
+              nested
+              quiet={place === 'menu'}
+              hint={prm?.higherResolutionTiles}
+            />
+          )}
 
         {place !== 'toolbar' && !def.custom && def.superseededBy && (
           <Badge label={m?.mapLayers.legacy}>
@@ -998,6 +1045,8 @@ export function MapSwitchButton(): ReactElement {
           ? m?.mapLayers.outsideViewWarning
           : findLabel(def.minZoom!),
         onClick: () => {
+          noteMapMoved();
+
           dispatch(
             mapFitBbox({
               bbox: outOfCoverageBbox,
@@ -1013,24 +1062,20 @@ export function MapSwitchButton(): ReactElement {
         icon: <FaSearchPlus className="text-warning" />,
         tooltip: m?.mapLayers.minZoomWarning(def.minZoom!),
         onClick: () => {
+          noteMapMoved();
+
           dispatch(mapRefocus({ zoom: def.minZoom }));
         },
       });
     }
 
-    if (
-      active &&
-      becomePremium &&
-      !def.custom &&
-      def.premiumFromZoom !== undefined &&
-      zoom >= premiumMapZoom(def.premiumFromZoom, def.scaleWithDpi)
-    ) {
+    if (active && becomePremium && isPremiumHere(def)) {
       accessories.push({
         key: 'premium',
         icon: <FaGem className="text-warning" />,
         tooltip: (
           <>
-            <Text m={prm} k="premiumOnly" />{' '}
+            <Text m={prm} k="higherResolutionTiles" />{' '}
             <Text m={prm} k="clickToActivate" />
           </>
         ),

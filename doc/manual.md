@@ -35,8 +35,8 @@ The in-app manual: Info & help → Manual, `#show=manual` (first chapter) or `#s
 
 ## Screenshots
 
-- Never edit images by hand. `node scripts/manual-screenshots.mjs [name…]` captures them from the running dev server (`FM_URL`, default `https://local.freemap.sk:9000`) into `src/manual/images/<name>.<lang>.webp`, every name in every language (`LANGS=sk,en`), each in a fresh browser profile. Retake after a UI change.
-- A shot is an entry in the script's `shots`: `hash` (the URL state), optional `steps` (clicks, typing), and `crop` (a selector; the union of what it matches) or, without it, the whole `viewport`.
+- Never edit images by hand. `node scripts/manual-screenshots.mjs [name…]` captures them from a running app (`FM_URL`, default the dev server `https://local.freemap.sk:9000`; a deploy such as `https://next.freemap.sk` gives every tile, as the production servers do) into `src/manual/images/<name>.<lang>.webp`, every name in every language (`LANGS=sk,en`), each in a fresh browser profile. Retake after a UI change.
+- A shot is an entry in the script's `shots`: `hash` (the URL state), optional `steps` (clicks, typing), and `crop` (a selector; the union of what it matches, and of `cropAlso`'s boxes for what is drawn on the map's canvas, placed by `project` from the `map=` view) or, without it, the whole `viewport`. It is taken once the map is idle: the map's element carries `data-idle` while MapLibre has every tile in and nothing moves.
 - Crops get **8 px of the map around them** (`pad`, cut at the viewport edge), so every cropped image has the same margin.
 - Captured at 2× (`scale`) for sharp text; `manifest.json` records each image's CSS size and the loader writes it as `width`/`height`, so it shows at real size and doesn't shift the text while loading. Images are centred by `.markdown img`.
 - The full-screen shot is 820 × 520: the narrowest viewport where the bottom bar stays on one row.

@@ -375,9 +375,11 @@ const webManifestVariants: WebManifestVariant[] = entryDocs.flatMap((doc) =>
   })),
 );
 
+// `next`: the MapLibre preview on next.freemap.sk, on the production services.
 const baseUrlOf = (site: Site) =>
-  ({ www: siteUrls[site] })[process.env['DEPLOYMENT']!] ??
-  'https://local.freemap.sk:9000';
+  ({ www: siteUrls[site], next: 'https://next.freemap.sk' })[
+    process.env['DEPLOYMENT']!
+  ] ?? 'https://local.freemap.sk:9000';
 
 function htmlPluginProps(doc: EntryDoc, site: Site, filename: string) {
   return {
@@ -706,20 +708,26 @@ const config: Configuration = {
       BASE_URL:
         {
           www: 'https://www.freemap.sk',
+          next: 'https://next.freemap.sk',
         }[process.env['DEPLOYMENT']!] ?? 'https://local.freemap.sk:9000',
       // Overridable by a dev build only, to sign in against production, whose
       // tokens production tile hosts accept.
       API_URL:
         {
           www: 'https://backend.freemap.sk',
+          next: 'https://backend.freemap.sk',
         }[process.env['DEPLOYMENT']!] ??
         (process.env['API_URL'] || 'https://local.freemap.sk:3000'),
       MATOMO_SITE_ID: { www: '1' }[process.env['DEPLOYMENT']!] ?? null,
       SENTRY_DSN:
         {
           www: 'https://6a5c1cf5b7a1d03dd6346c1a0bf60449@sentry.freemap.sk/2',
+          next: 'https://6a5c1cf5b7a1d03dd6346c1a0bf60449@sentry.freemap.sk/2',
         }[process.env['DEPLOYMENT']!] ?? null,
-      FB_APP_ID: { www: '681854635902254' }[process.env['DEPLOYMENT']!] ?? null,
+      FB_APP_ID:
+        { www: '681854635902254', next: '681854635902254' }[
+          process.env['DEPLOYMENT']!
+        ] ?? null,
       GRAPHHOPPER_URL:
         {
           www: 'https://graphhopper.freemap.sk',

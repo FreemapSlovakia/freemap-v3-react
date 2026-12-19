@@ -220,6 +220,16 @@ legend {
   font-weight: bold;
 }
 
+/* On the group's border, which Bootstrap's reboot floats it off. */
+fieldset.border > legend {
+  float: none;
+  width: auto;
+  margin-bottom: 0;
+  /* The gap around it in the border, its text in line with the group's. */
+  margin-left: -0.375rem;
+  padding: 0 0.375rem;
+}
+
 .text-pre {
   white-space: pre;
 }

@@ -360,6 +360,10 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassPermissionDenied: 'Dostop do kompasa je bil zavrnjen.',
     compassUnavailable:
       'Ni podatkov kompasa. Vaša naprava ga morda nima ali pa je dostop do njega blokiran.',
+    resetNorth: 'Obrni proti severu',
+    layFlat: 'Odpravi nagib',
+    showIn3d: 'Prikaži v 3D',
+    compassDrag: 'Povlecite, da zasukate in nagnete zemljevid',
     zoomIn: 'Približaj',
     zoomOut: 'Oddalji',
     devInfo: () => (
@@ -451,7 +455,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'modal-offline-maps': 'prenesene karte, shramba',
         'modal-browse-cache': 'predpomnilnik, ploščice, shramba',
         'modal-map-preferences':
-          'nastavitve, možnosti, prosojnost prekrivnih slojev',
+          'nastavitve, možnosti, prosojnost prekrivnih slojev, jezik imen, tuja imena, prečrkovanje',
         'modal-elevation-settings': 'višinski profil, nadmorska višina, graf',
         'clear-map-features': 'odstrani vse, izbriši, ponastavi karto',
         'weather-forecast':
@@ -476,6 +480,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'layer-c': 'barva, prazna, ozadje, enobarvna, obarvanje, polnilo',
         'layer-l1': 'gozdne ceste, nlc',
         'layer-l2': 'gozdne ceste, nlc',
+        'layer-FL': 'vektorska, openmaptiles, ulice',
+        'layer-FP': 'vektorska, openmaptiles, svetla, siva, podlaga',
+        'layer-FD': 'vektorska, openmaptiles, temna, nočna, črna',
+        'layer-UC': 'vektorska, shortbread, ulice',
+        'layer-UG': 'vektorska, shortbread, siva, svetla, podlaga',
+        'layer-UD': 'vektorska, shortbread, temna, nočna',
         'layer-VO': 'vektorska',
         'layer-VS': 'vektorska',
         'layer-VD': 'vektorska',
@@ -555,6 +565,13 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'pomoč, 3d tisk, tiskanje, tiskalnik, stl, 3mf, relief, bambu',
         'manual-weather-forecast':
           'pomoč, meteo, vreme, temperatura, sneg, veter, sunki, oblačnost, nevihta, urna',
+        'view-north':
+          'kompas, zasuk, zasukati, vrtenje, azimut, ponastavi zasuk, rotate',
+        'view-flat': 'nagniti, 2d, od zgoraj, poravnaj, tilt',
+        'view-3d':
+          'nagib, perspektiva, relief, teren, gore, višina, povečanje višin, 3d model, tilt',
+        'view-globe':
+          'zemeljska obla, svet, projekcija, ploski zemljevid, globe',
       },
     },
   },
@@ -668,9 +685,39 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     maxZoom: 'Največja povečava',
     zoomSnap: 'Korak povečave',
     zoomSnapFree: 'Prosto',
+    terrain3dExaggeration: 'Povečanje višin',
+    terrain3dModel: '3D model',
+    terrain3dModelNone: 'Brez',
+    terrain3dModelNoneHint: 'Brez reliefa: nagnjeni zemljevid ostane raven.',
+    terrain3dModelTerrain: 'Teren',
+    terrain3dModelTerrainHint: 'Gola tla, povsod.',
+    terrain3dModelSurface: 'Površje',
+    terrain3dModelSurfaceHint:
+      'Površje z gozdom in stavbami na Slovaškem, drugje gola tla.',
+    globe: 'Globus',
+    zoomSnapWhen:
+      'Samo za rastrske zemljevide; vektorski zemljevidi, 3D in globus se povečujejo prosto.',
+    prefSections: {
+      controls: 'Upravljanje',
+      display: 'Prikaz',
+      labels: 'Napisi vektorskih zemljevidov',
+      location: 'Lokacija',
+    },
+    dragRotation: 'Vrtenje z desnim gumbom miške',
+    dragRotationHints: {
+      linear: 'Vlečenje v desno zavrti pogled v desno, kjer koli je kazalec.',
+      circular:
+        'Zemljevid sledi kazalcu okoli sredine zaslona, zato se nad sredino vrti v drugo smer.',
+      pointer:
+        'Vlečenje v desno zavrti pogled v desno, točka, kjer se je vlečenje začelo, pa ostane na mestu.',
+    },
+    dragRotations: {
+      linear: 'Enakomerno',
+      circular: 'Kot kolo',
+      pointer: 'Okoli kazalca',
+    },
     zoomSnapHelp:
-      'Najmanjša sprememba povečave, na kateri se lahko ustavi povečevanje s kolescem, ščipom in pravokotnikom. 1 ohranja zemljevid na celih stopnjah, ulomek mu dovoli, da se ustavi tudi med njima, Prosto pa kjer koli. Gumba in tipki + in – vedno preskočita na naslednjo celo stopnjo.',
-    forcedScale: 'Vsiljena ločljivost',
+      'Najmanjša sprememba povečave, na kateri se lahko ustavi povečevanje s kolescem, ščipom in pravokotnikom: 1 ohranja cele stopnje, Prosto se ustavi kjer koli. + in – vedno preskočita na naslednjo celo stopnjo.',
     resolutionScale: 'Lestvica ločljivosti',
     resolutionScaleAuto: 'Samodejno (privzeto za napravo)',
     resolutionScaleHelp:
@@ -680,11 +727,35 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Vsak piksel ploščice pade na natanko en piksel zaslona, zato ploščice ostanejo ostre tudi na zaslonu z neceloštevilskim razmerjem pikslov, npr. 1,25 ali 1,75. Zemljevid je nato videti nekoliko večji ali manjši. Nadomesti lestvico ločljivosti in je natančen na ravneh povečave, na katerih se ustavi korak povečave.',
     featureScale: 'Velikost elementov',
     featureScaleHelp:
-      'Poveča izrisane oznake in črte. Ne vpliva na satelitske, senčene, WMS ali vektorske (MapLibre) sloje.',
+      'Poveča izrisane oznake in črte. Ne vpliva na satelitske, senčene ali WMS sloje.',
+    featureScaleVector: 'Vektorski zemljevidi:',
+    featureScaleRaster: 'Rastrski zemljevidi:',
     background: 'Ozadje zemljevida',
     backgroundHelp:
       'Vidi se povsod, kjer noben sloj ne riše: brez osnovnega zemljevida, ob osnovnem zemljevidu, ki pokriva le del sveta ali je prosojen, in kjer se ploščice še nalagajo.',
     backgroundCheckerboard: 'Šahovnica',
+    labels: {
+      language: 'Jezik',
+      languageHelp:
+        'Imena bodo prikazana v izbranem jeziku, če so v njem določena v OpenStreetMap.',
+      app: 'Jezik aplikacije',
+      local: 'Krajevna imena',
+      latin: 'Latinica namesto druge pisave',
+      latinHelp: (
+        <>
+          Prikaži imena v latinici, če so določena v OpenStreetMap, imena v
+          izbranem jeziku ni, krajevno ime pa je v pisavi, ki je izbrani jezik
+          ne uporablja. Na primer: <i>Agrinio</i> namesto <i>Αγρίνιο</i>
+        </>
+      ),
+      both: 'Tudi krajevna imena',
+      bothHelp: (
+        <>
+          Prikaži tudi krajevno ime, če se razlikuje. Na primer:{' '}
+          <i>Dunaj, Wien</i>
+        </>
+      ),
+    },
     lookupStyle: 'Slog zadetka',
     resetApp: 'Ponastavi aplikacijo',
     resetAppConfirm:
@@ -695,6 +766,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         Strežnik zemljevida <b>{name}</b> se ne odziva.
       </>
     ),
+    noWebGl:
+      'Zemljevida ni mogoče prikazati, ker WebGL2 v tem brskalniku ni na voljo. V nastavitvah brskalnika vklopite grafično (strojno) pospeševanje ali posodobite brskalnik, nato pa znova naložite stran.',
     offlineMaps: 'Zemljevidi brez povezave',
     browseCache: 'Shranjevanje med brskanjem',
     legacy: 'zastarela',
@@ -820,13 +893,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     508: 'Zaznana zanka',
     510: 'Ni razširjeno',
     511: 'Zahtevana omrežna avtentikacija',
-  },
-  gpu: {
-    lost: 'Naprava GPU je bila izgubljena: ',
-    noAdapter: 'Adapter WebGPU v tem brskalniku ni na voljo.',
-    notSupported: 'WebGPU v tem brskalniku ni podprt.',
-    errorRequestingDevice: 'Naprave GPU ni bilo mogoče ustvariti: ',
-    other: 'Napaka pri izrisu: ',
   },
 };
 

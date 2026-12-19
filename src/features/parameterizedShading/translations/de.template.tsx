@@ -36,6 +36,16 @@ const de: DeepPartialWithRequiredObjects<ShadingMessages> = {
     pos: 'Positive Offenheit',
     neg: 'Negative Offenheit',
   },
+  roughnessModes: {
+    tri: 'Rauheitsindex (TRI)',
+    range: 'Höhenspanne',
+  },
+  curvatureModes: {
+    profile: 'Profil (entlang des Hangs)',
+    plan: 'Plan (quer zum Hang)',
+    mean: 'Mittel',
+  },
+  observerHeight: 'Beobachterhöhe',
   solid: 'Einfarbig',
   gradient: 'Verlauf',
   colorGradient: 'Farbverlauf',
@@ -70,6 +80,14 @@ const de: DeepPartialWithRequiredObjects<ShadingMessages> = {
     ridgesValleys: 'Grate und Täler',
     skyView: 'Himmelssicht (Graustufen)',
     openness: 'Offenheit',
+    roughness: 'Rauheit',
+    localDominance: 'Lokale Dominanz',
+    convexConcave: 'Konvex und konkav',
+    breaksOfSlope: 'Gefällsknicke',
+    drainage: 'Abflussbahnen',
+    earthworks: 'Wälle und Gräben',
+    pencil: 'Bleistiftskizze',
+    lava: 'Lava',
     archaeological: 'Archäologisch (VAT)',
     snow: 'Schnee',
     contour: 'Einzelne Höhenlinie',
@@ -84,10 +102,25 @@ const de: DeepPartialWithRequiredObjects<ShadingMessages> = {
     'slope-classic': 'Hangneigung (klassisch)',
     'color-relief': 'Farbrelief',
     aspect: 'Exposition',
-    curvature: 'Krümmung',
+    curvature: 'Topographische Position (TPI)',
     contours: 'Höhenlinien',
     'sky-view': 'Himmelssicht / Offenheit',
+    roughness: 'Rauheit',
+    'local-dominance': 'Lokale Dominanz',
+    'surface-curvature': 'Krümmung',
   },
+  inBrowserHint:
+    'Wird auf diesem Gerät schattiert: Änderungen sind sofort sichtbar, auch auf dem 3D-Gelände. Lädt etwa siebenmal mehr Daten.',
+  onServerHint:
+    'Schattierte Kacheln vom Server: viel weniger Daten und keine Arbeit für dieses Gerät. Änderungen werden nach „Anwenden“ sichtbar.',
+  model: 'Höhenmodell',
+  modelTerrain: 'Gelände',
+  modelSurface: 'Oberfläche',
+  modelTerrainHint: 'Das bloße Gelände, überall.',
+  modelSurfaceHint:
+    'Die Oberfläche mit Wald und Gebäuden; nur die Slowakei, anderswo nichts.',
+  modelSurfaceTerrainHint:
+    'Die Oberfläche mit Wald und Gebäuden in der Slowakei, anderswo das bloße Gelände.',
 };
 
 export default de;

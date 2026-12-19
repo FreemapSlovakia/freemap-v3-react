@@ -3,8 +3,8 @@ import type { Feature, LineString } from 'geojson';
 import {
   type ColorizeOptions,
   type Colorizer,
+  type ColorPalette,
   colorizeByValues,
-  type HotlinePalette,
   hasNumericArray,
   linearScale,
   readNumericArray,
@@ -20,7 +20,7 @@ import { featureSmoothingSpan } from './smoothing.js';
  */
 export function coordPropColorizerAbsolute(
   key: string,
-  palette: HotlinePalette,
+  palette: ColorPalette,
   min: number,
   max: number,
   unit: string,
@@ -56,7 +56,7 @@ export function coordPropColorizerAbsolute(
  */
 export function coordPropColorizer(
   key: string,
-  palette: HotlinePalette,
+  palette: ColorPalette,
   unit?: string,
 ): Colorizer {
   const spec = (feature: Feature<LineString>, options?: ColorizeOptions) => {

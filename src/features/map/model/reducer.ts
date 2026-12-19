@@ -20,7 +20,9 @@ import { isUninstalledByDefault } from '@shared/mapLibrary/installed.js';
 import { builtInDefOf } from '@shared/mapLibrary/mapIndex.js';
 import { currentSite } from '@shared/sites.js';
 import { areFeaturesHidden } from '../featuresOpacity.js';
+import { snapZoom } from '../zoomGrid.js';
 import {
+  type DragRotation,
   type LayerSettings,
   type MapStateBase,
   mapCustomLayerDelete,
@@ -47,10 +49,11 @@ import {
   mapSetFeaturesOpacity,
   mapSetLocalPrefs,
   mapSetShadingDraft,
-  mapSetShadingOnServer,
+  mapSetShadingRenderer,
   mapSuppressLegacyMapWarning,
   mapToggleLayer,
   type SetupTarget,
+  type Terrain3dModel,
 } from './actions.js';
 import { kindOverrides, type LayerKind } from './layerKind.js';
 import {
@@ -75,6 +78,7 @@ import {
   presetKind,
 } from './mapPreset.js';
 import { allLayerEntries } from './selectors.js';
+import { effectiveZoomSnap } from './zoomSnap.js';
 
 export interface MapState extends MapStateBase {
   removeGalleryOverlayOnGalleryToolQuit: boolean;
@@ -89,12 +93,28 @@ export interface MapState extends MapStateBase {
   resolutionScale: number | null;
   featureScale: number;
   zoomSnap: number;
-  /** Tiles drawn one tile pixel per device pixel; see `shiftZoomGrid`. */
+  dragRotation: DragRotation;
+  /** Tiles drawn one tile pixel per device pixel; see `zoomGridOffset`. */
   pixelExact: boolean;
   /** Behind every layer, showing wherever none draws. */
   backgroundColor: string;
   /** Draws the background as a checkerboard of its colour, so transparency shows. */
   backgroundCheckerboard: boolean;
+  /** The relief a tilted map is drawn on; `none` keeps it flat. */
+  terrain3dModel: Terrain3dModel;
+  /** How many times the 3D terrain's heights are drawn. */
+  terrain3dExaggeration: number;
+  /** The world as a globe at low zooms, MapLibre turning flat as it zooms in. */
+  globe: boolean;
+  /**
+   * The languages vector maps' labels are in, in the order they are tried; none
+   * for the local names, null for the app's language.
+   */
+  labelLanguages: string[] | null;
+  /** Labels a Latin name over a local one in an unfamiliar script. */
+  labelLatin: boolean;
+  /** Labels the local name too, where it differs. */
+  labelLocal: boolean;
   /**
    * The map layers darkened (below 0) or lightened (above) by steps, up to
    * `BRIGHTNESS_STEPS`, so the features on them stand out.
@@ -102,7 +122,8 @@ export interface MapState extends MapStateBase {
   brightness: number;
   /** Edits of shading maps' setups not applied yet, while the server renders them. */
   shadingDrafts: Record<string, Shading>;
-  shadingOnServer: boolean;
+  /** Where shading maps are rendered, as chosen; null leaves it to the device. */
+  shadingRenderer: 'server' | 'browser' | null;
   presets: MapPreset[];
   /** Presets a link or a document brought, until saved as the account's own. */
   linkPresets: MapPreset[];
@@ -128,8 +149,8 @@ export function withoutFeaturesLayerKey<T>(
 /** The view a fresh visit opens at and the header logo returns to. */
 export const homeView =
   currentSite === 'eu'
-    ? { lat: 50.325832, lon: 14.488371, zoom: 5 }
-    : { lat: 48.70714112, lon: 19.49950112, zoom: 8 };
+    ? { lat: 50.325832, lon: 14.488371, zoom: 5, bearing: 0, pitch: 0 }
+    : { lat: 48.70714112, lon: 19.49950112, zoom: 8, bearing: 0, pitch: 0 };
 
 export const mapInitialState: MapState = {
   layers: ['X'],
@@ -148,13 +169,19 @@ export const mapInitialState: MapState = {
   resolutionScale: null,
   featureScale: 1,
   zoomSnap: 1,
+  dragRotation: 'linear',
   pixelExact: false,
-  // Leaflet's own.
   backgroundColor: '#dddddd',
   backgroundCheckerboard: true,
+  terrain3dModel: 'dtm',
+  terrain3dExaggeration: 1,
+  globe: false,
+  labelLanguages: null,
+  labelLatin: true,
+  labelLocal: false,
   brightness: 0,
   shadingDrafts: {},
-  shadingOnServer: true,
+  shadingRenderer: null,
   presets: [],
   linkPresets: [],
   catalogMaps: [],
@@ -166,19 +193,11 @@ export const mapInitialState: MapState = {
 
 /**
  * A zoom on its way into the store, pulled onto the grid the `zoomSnap`
- * preference defines (0 = no grid). Same arithmetic Leaflet's own `_limitZoom`
- * uses, so the two agree on where a zoom belongs.
- *
- * Needed because a zoom can arrive off-grid from outside — a link written under
- * a finer setting, or a saved map. Leaflet would snap the view to the same
- * place, but the `setView` doing so counts as a programmatic move and is
- * therefore not synced back, which would otherwise leave the store and the URL
- * off what is on screen until the next time the user touched the map.
+ * preference defines (0 = no grid), as a zoom can arrive off-grid from outside:
+ * a link written under a finer setting, or a saved map.
  */
 function acceptZoom(state: MapState, zoom: number): number {
-  const { zoomSnap } = state;
-
-  return zoomSnap ? Math.round(zoom / zoomSnap) * zoomSnap : zoom;
+  return snapZoom(zoom, effectiveZoomSnap(state));
 }
 
 type AccountSettings = Pick<
@@ -896,6 +915,8 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
             zoom,
             lat,
             lon,
+            bearing,
+            pitch,
             layers,
             gpsTracked,
             followedDevice,
@@ -908,14 +929,6 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
           state.linkPresets = linkPresets;
         }
 
-        // Zoom 0 is a zoom like any other — the world layers go down to it, so
-        // the `-` button, the `-` key and a fit to a world-spanning extent all
-        // ask for it. Finite, because one caller reads its zoom off a DOM
-        // dataset attribute.
-        if (zoom !== undefined && Number.isFinite(zoom)) {
-          state.zoom = acceptZoom(state, zoom);
-        }
-
         if (lat !== undefined) {
           state.lat = lat;
         }
@@ -924,12 +937,35 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
           state.lon = lon;
         }
 
+        // Onto [0, 360), as a link or a turn past north may give it.
+        if (bearing !== undefined && Number.isFinite(bearing)) {
+          state.bearing = ((bearing % 360) + 360) % 360;
+        }
+
+        if (pitch !== undefined && Number.isFinite(pitch)) {
+          const wasTilted = state.pitch > 0;
+
+          state.pitch = Math.max(0, pitch);
+
+          // Laid flat, the zoom goes back onto the step a tilt lifted.
+          if (wasTilted && state.pitch === 0) {
+            state.zoom = acceptZoom(state, state.zoom);
+          }
+        }
+
         for (const [type, setup] of Object.entries(setups ?? {})) {
           setSetup(state, type, setup);
         }
 
         if (layers) {
           state.layers = withoutFeaturesLayer(layers);
+        }
+
+        // After the layers, which decide the step. Zoom 0 is a zoom like any
+        // other: the world layers go down to it. Finite, because one caller
+        // reads its zoom off a DOM dataset attribute.
+        if (zoom !== undefined && Number.isFinite(zoom)) {
+          state.zoom = acceptZoom(state, zoom);
         }
 
         if (
@@ -979,8 +1015,11 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
 
       state.lon = map.lon ?? state.lon;
 
-      if (map.zoom !== undefined) {
-        state.zoom = acceptZoom(state, map.zoom);
+      // A document with a view but no turn or tilt is flat and north-up.
+      if (map.lat !== undefined) {
+        state.bearing = map.bearing ?? 0;
+
+        state.pitch = map.pitch ?? 0;
       }
 
       // Added to the account's own, never replacing them: they are the
@@ -1028,6 +1067,11 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
             ? [...layers, EVENTS_LAYER]
             : layers;
       }
+
+      // After the layers and the tilt, which decide the step.
+      if (map.zoom !== undefined) {
+        state.zoom = acceptZoom(state, map.zoom);
+      }
     })
     .addCase(mapSetCustomLayers, (state, action) => {
       state.customLayers = action.payload;
@@ -1048,14 +1092,16 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
         delete state.shadingDrafts[payload.type];
       }
     })
-    .addCase(mapSetShadingOnServer, (state, action) => {
-      state.shadingOnServer = action.payload;
+    .addCase(mapSetShadingRenderer, (state, action) => {
+      state.shadingRenderer = action.payload;
 
       // The browser draws every edit as it is made, so the drafts are simply taken.
-      if (!action.payload) {
+      if (action.payload === 'browser') {
         for (const [type, shading] of Object.entries(state.shadingDrafts)) {
           setSetup(state, type, { ...state.layerSetups[type], shading });
         }
+
+        state.shadingDrafts = {};
       }
     })
     .addCase(mapSetLocalPrefs, (state, { payload }) => {
@@ -1075,6 +1121,10 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
         state.zoom = acceptZoom(state, state.zoom);
       }
 
+      if (payload.dragRotation !== undefined) {
+        state.dragRotation = payload.dragRotation;
+      }
+
       if (payload.pixelExact !== undefined) {
         state.pixelExact = payload.pixelExact;
       }
@@ -1089,6 +1139,33 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
 
       if (payload.brightness !== undefined) {
         state.brightness = payload.brightness;
+      }
+
+      if (payload.terrain3dModel !== undefined) {
+        state.terrain3dModel = payload.terrain3dModel;
+      }
+
+      if (payload.terrain3dExaggeration !== undefined) {
+        state.terrain3dExaggeration = payload.terrain3dExaggeration;
+      }
+
+      if (payload.labelLanguages !== undefined) {
+        state.labelLanguages = payload.labelLanguages;
+      }
+
+      if (payload.labelLatin !== undefined) {
+        state.labelLatin = payload.labelLatin;
+      }
+
+      if (payload.labelLocal !== undefined) {
+        state.labelLocal = payload.labelLocal;
+      }
+
+      if (payload.globe !== undefined) {
+        state.globe = payload.globe;
+
+        // The globe zooms freely; off, the zoom goes back onto the step.
+        state.zoom = acceptZoom(state, state.zoom);
       }
     })
     .addCase(processGeoipResult, (state, { payload }) => {

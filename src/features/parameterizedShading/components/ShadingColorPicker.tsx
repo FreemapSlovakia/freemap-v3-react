@@ -65,6 +65,9 @@ export function ShadingColorPicker({
     component?.type === 'color-relief' ||
     component?.type === 'curvature' ||
     component?.type === 'sky-view' ||
+    component?.type === 'roughness' ||
+    component?.type === 'local-dominance' ||
+    component?.type === 'surface-curvature' ||
     (switchable && component.colorStops.length > 1);
 
   // For gradient components the stop value is stored in real units (aspect in
@@ -81,6 +84,14 @@ export function ShadingColorPicker({
           unit: '°',
         };
       // The picker keeps whole percents, so a narrow range for fine stops.
+      case 'surface-curvature':
+        return {
+          min: -0.2,
+          max: 0.2,
+          displayMin: -20,
+          displayMax: 20,
+          unit: '%',
+        };
       case 'curvature':
         return {
           min: -0.5,
@@ -94,6 +105,17 @@ export function ShadingColorPicker({
         return component.skyMode === 'svf'
           ? { min: 0, max: 1, displayMin: 0, displayMax: 100, unit: '%' }
           : { min: 0, max: 180, displayMin: 0, displayMax: 180, unit: '°' };
+      case 'roughness':
+        return {
+          min: 0,
+          max: 10,
+          displayMin: 0,
+          displayMax: 1000,
+          unit: '%',
+        };
+      // 1 on flat ground.
+      case 'local-dominance':
+        return { min: 0, max: 5, displayMin: 0, displayMax: 500, unit: '%' };
       case 'slope-igor':
         return { min: 0, max: 90, displayMin: 0, displayMax: 90, unit: '°' };
       // Igor's hillshade reaches 2 on the steepest slopes facing away.

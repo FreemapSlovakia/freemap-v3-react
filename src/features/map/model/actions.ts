@@ -14,6 +14,10 @@ export interface MapViewState {
   lat: number;
   lon: number;
   zoom: number;
+  /** Degrees clockwise from north. */
+  bearing: number;
+  /** Degrees of tilt, in 3D. */
+  pitch: number;
   /**
    * Bottom first: the base map, then the overlays as they stack. A map is its
    * id, a preset `@<id>` (see `presetItem`).
@@ -221,9 +225,9 @@ export const mapSetEsriAttribution = createAction<string[]>(
   'MAP_SET_ESRI_ATTRIBUTION',
 );
 
-/** Whether shading layers are rendered on the server rather than in the browser. */
-export const mapSetShadingOnServer = createAction<boolean>(
-  'MAP_SET_SHADING_ON_SERVER',
+/** Where shading maps are rendered, as the user chose. */
+export const mapSetShadingRenderer = createAction<'server' | 'browser'>(
+  'MAP_SET_SHADING_RENDERER',
 );
 
 /**
@@ -234,14 +238,32 @@ export const mapSetShadingDraft = createAction<
   SetupTarget & { shading?: Shading }
 >('MAP_SET_SHADING_DRAFT');
 
+/**
+ * How a right-drag turns the map: by its sideways move alone, as a wheel about
+ * the screen's center, or by the sideways move about the point pressed.
+ */
+export type DragRotation = 'linear' | 'circular' | 'pointer';
+
+/** What a tilted map is raised from: nothing, the terrain, or the surface over it. */
+export const TERRAIN_3D_MODELS = ['none', 'dtm', 'dsm-dtm'] as const;
+
+export type Terrain3dModel = (typeof TERRAIN_3D_MODELS)[number];
+
 export const mapSetLocalPrefs = createAction<{
   resolutionScale?: number | null;
   featureScale?: number;
   zoomSnap?: number;
+  dragRotation?: DragRotation;
   pixelExact?: boolean;
   backgroundColor?: string;
   backgroundCheckerboard?: boolean;
   brightness?: number;
+  terrain3dModel?: Terrain3dModel;
+  terrain3dExaggeration?: number;
+  globe?: boolean;
+  labelLanguages?: string[] | null;
+  labelLatin?: boolean;
+  labelLocal?: boolean;
 }>('MAP_SET_LOCAL_PREFS');
 
 export const mapSetBounds =

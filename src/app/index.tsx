@@ -10,8 +10,6 @@ import { galleryClear } from '@features/gallery/model/actions.js';
 import { invokeGeoip } from '@features/geoip/model/actions.js';
 import { attachRecorderConnection } from '@features/gpsRecorder/connection.js';
 import { l10nSetChosenLanguage } from '@features/l10n/model/actions.js';
-import { attachMapStateHandler } from '@features/map/mapStateHandler.js';
-import { attachWheelZoomCalibration } from '@features/map/wheelZoomCalibration.js';
 import { mapsOfflineIdsLoaded } from '@features/myMaps/model/actions.js';
 import { refreshOutbox } from '@features/myMaps/model/processors/mapsOutboxProcessor.js';
 import { unsavedContentSelector } from '@features/myMaps/model/selectors.js';
@@ -47,7 +45,7 @@ import './styles/index.scss';
 import './styles/bootstrap-override.css';
 import './styles/index.css';
 import { createCookieConsentToastAction } from '@features/cookieConsent/model/toastAction.js';
-import { handleLocationChange } from './url/locationChangeHandler.js';
+import { showEntry } from './url/locationChangeHandler.js';
 import { restoreStashedUrl } from './url/sessionStash.js';
 import {
   awayFromShownEntry,
@@ -63,7 +61,7 @@ import {
 window.localStorageFallback = storage;
 
 // Windows has no flag glyphs; the font is listed first in the font stacks
-// (index.scss, leaflet.css) and only loads where flags are missing.
+// (index.scss) and only loads where flags are missing.
 // TODO: a browser that perturbs canvas reads (Brave, anti-fingerprinting
 // extensions) can fail the polyfill's detection and keep letter pairs.
 try {
@@ -177,7 +175,7 @@ window.addEventListener('popstate', () => {
   }
 
   if (!closeGuarded() || !awayFromShownEntry()) {
-    handleLocationChange(store);
+    showEntry(store);
 
     noteShownEntry();
 
@@ -209,7 +207,7 @@ window.addEventListener('popstate', () => {
     } else {
       const { main, gallery } = store.getState();
 
-      handleLocationChange(store);
+      showEntry(store);
 
       // What the URL doesn't take away stays through it; Yes was to close it.
       if (answer === 'discard') {
@@ -237,7 +235,7 @@ window.addEventListener('popstate', () => {
   });
 });
 
-handleLocationChange(store);
+showEntry(store);
 
 attachRecorderConnection(store);
 
@@ -246,10 +244,6 @@ attachOAuthLoginMessageHandler(store);
 attachAuthSync(store);
 
 attachGarminLoginMessageHandler(store);
-
-attachMapStateHandler(store);
-
-attachWheelZoomCalibration(store);
 
 attachOutboxSync(store);
 

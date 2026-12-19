@@ -156,7 +156,7 @@ export function capturePreset(state: RootState): PresetLayer[] {
         const def = defOf(type);
 
         // Taken apart, a preset's own opacity goes into each of its layers,
-        // each of the kind it has in the preset, as `Layers` draws it.
+        // each of the kind it has in the preset, as `drawnLayers` draws it.
         const opacity =
           presetOpacity === undefined
             ? setup.opacity

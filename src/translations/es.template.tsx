@@ -357,6 +357,10 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassPermissionDenied: 'Se ha denegado el acceso a la brújula.',
     compassUnavailable:
       'No hay datos de brújula. Puede que el dispositivo no tenga brújula o que el acceso esté bloqueado.',
+    resetNorth: 'Orientar al norte',
+    layFlat: 'Quitar la inclinación',
+    showIn3d: 'Mostrar en 3D',
+    compassDrag: 'Arrastre para girar e inclinar el mapa',
     zoomIn: 'Acercar',
     zoomOut: 'Alejar',
     devInfo: () => (
@@ -476,6 +480,14 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'ayuda, lluvia, precipitación, tiempo, meteo, pronóstico, tormenta, animación',
         'manual-weather-forecast':
           'ayuda, meteo, tiempo, temperatura, nieve, viento, rachas, nubes, nubosidad, tormenta, por horas',
+        'view-north':
+          'brújula, girar, giro, rotación, orientación, rumbo, azimut, restablecer giro, rotate',
+        'view-flat':
+          'inclinar, 2d, vista cenital, desde arriba, enderezar, tilt',
+        'view-3d':
+          'inclinación, perspectiva, relieve, terreno, montañas, altitud, exageración, modelo 3d, tilt',
+        'view-globe':
+          'tierra, esfera, mundo, globo terráqueo, proyección, mapa plano, globe',
         'manual-panorama':
           'ayuda, 360, vista, picos, cumbres, horizonte, renderizado del terreno',
         'manual-viewshed':
@@ -522,7 +534,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'mapas descargados, almacenamiento, sin conexión, offline',
         'modal-browse-cache': 'caché, teselas en caché, almacenamiento',
         'modal-map-preferences':
-          'configuración, ajustes, opciones, opacidad de capas',
+          'configuración, ajustes, opciones, opacidad de capas, idioma de los nombres, topónimos, transliteración',
         'modal-elevation-settings':
           'altitud, elevación, perfil, configuración del gráfico',
         'clear-map-features':
@@ -552,6 +564,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'layer-c': 'color, en blanco, vacío, fondo, liso, tinte, relleno',
         'layer-l1': 'caminos forestales, pistas forestales, nlc',
         'layer-l2': 'caminos forestales, pistas forestales, nlc',
+        'layer-FL': 'vectorial, openmaptiles, calles',
+        'layer-FP': 'vectorial, openmaptiles, claro, gris, mapa base',
+        'layer-FD': 'vectorial, openmaptiles, oscuro, noche, negro',
+        'layer-UC': 'vectorial, shortbread, calles',
+        'layer-UG': 'vectorial, shortbread, gris, claro, mapa base',
+        'layer-UD': 'vectorial, shortbread, oscuro, noche',
         'layer-VO': 'vectorial',
         'layer-VS': 'vectorial',
         'layer-VD': 'vectorial',
@@ -692,9 +710,40 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     maxZoom: 'Zoom máx.',
     zoomSnap: 'Paso del zoom',
     zoomSnapFree: 'Libre',
+    terrain3dExaggeration: 'Exageración vertical',
+    terrain3dModel: 'Modelo 3D',
+    terrain3dModelNone: 'Ninguno',
+    terrain3dModelNoneHint: 'Sin relieve: el mapa inclinado queda plano.',
+    terrain3dModelTerrain: 'Terreno',
+    terrain3dModelTerrainHint: 'El suelo desnudo, en todas partes.',
+    terrain3dModelSurface: 'Superficie',
+    terrain3dModelSurfaceHint:
+      'La superficie con bosques y edificios en Eslovaquia; en otros lugares, el suelo desnudo.',
+    globe: 'Globo',
+    zoomSnapWhen:
+      'Solo para mapas ráster; los mapas vectoriales, el 3D y el globo hacen zoom libremente.',
+    prefSections: {
+      controls: 'Controles',
+      display: 'Visualización',
+      labels: 'Etiquetas de los mapas vectoriales',
+      location: 'Ubicación',
+    },
+    dragRotation: 'Giro con el botón derecho del ratón',
+    dragRotationHints: {
+      linear:
+        'Arrastrar a la derecha gira la vista a la derecha, esté donde esté el puntero.',
+      circular:
+        'El mapa sigue al puntero alrededor del centro de la pantalla, así que por encima del centro gira al revés.',
+      pointer:
+        'Arrastrar a la derecha gira la vista a la derecha, y el lugar donde empezó el arrastre no se mueve.',
+    },
+    dragRotations: {
+      linear: 'Uniforme',
+      circular: 'Como una rueda',
+      pointer: 'Alrededor del puntero',
+    },
     zoomSnapHelp:
-      'El cambio de zoom más pequeño en el que pueden detenerse la rueda del ratón, el gesto de pellizcar y el zoom de recuadro. 1 mantiene el mapa en niveles enteros; una fracción le permite detenerse entre ellos, y Libre, en cualquier punto. Los botones y las teclas + y – siempre van al siguiente nivel entero.',
-    forcedScale: 'Escala forzada',
+      'El cambio de zoom más pequeño en el que pueden detenerse la rueda del ratón, el gesto de pellizcar y el zoom de recuadro: 1 mantiene niveles enteros; Libre se detiene en cualquier punto. + y – siempre van al siguiente nivel entero.',
     resolutionScale: 'Escala de resolución',
     resolutionScaleAuto: 'Automática (predeterminada del dispositivo)',
     resolutionScaleHelp:
@@ -704,11 +753,36 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Coloca cada píxel de tesela exactamente sobre un píxel de la pantalla, para que las teselas se vean nítidas en una pantalla con una relación de píxeles fraccionaria, como 1,25 o 1,75. El mapa se ve entonces un poco más grande o más pequeño. Sustituye a la escala de resolución y es exacto en los niveles de zoom en los que se detiene el paso del zoom.',
     featureScale: 'Tamaño de los elementos',
     featureScaleHelp:
-      'Agranda las etiquetas y las líneas representadas. No afecta a las capas de satélite, de sombreado, WMS ni vectoriales (MapLibre).',
+      'Agranda las etiquetas y las líneas representadas. No afecta a las capas de satélite, de sombreado ni WMS.',
+    featureScaleVector: 'Mapas vectoriales:',
+    featureScaleRaster: 'Mapas ráster:',
     background: 'Fondo del mapa',
     backgroundHelp:
       'Se muestra donde ninguna capa dibuja: sin mapa base, junto a un mapa base que solo cubre parte del mundo o es transparente, y donde las teselas aún se están cargando.',
     backgroundCheckerboard: 'Tablero de ajedrez',
+    labels: {
+      language: 'Idioma',
+      languageHelp:
+        'Los nombres se mostrarán en el idioma elegido si están definidos en ese idioma en OpenStreetMap.',
+      app: 'Idioma de la aplicación',
+      local: 'Nombres locales',
+      latin: 'Alfabeto latino en lugar de otras escrituras',
+      latinHelp: (
+        <>
+          Mostrar los nombres en alfabeto latino si están definidos en
+          OpenStreetMap, falta el nombre en el idioma elegido y el nombre local
+          está en una escritura que el idioma elegido no usa. Por ejemplo:{' '}
+          <i>Agrinio</i> en lugar de <i>Αγρίνιο</i>
+        </>
+      ),
+      both: 'También los nombres locales',
+      bothHelp: (
+        <>
+          Mostrar también el nombre local si es distinto. Por ejemplo:{' '}
+          <i>Viena, Wien</i>
+        </>
+      ),
+    },
     lookupStyle: 'Estilo del resultado',
     resetApp: 'Restablecer la aplicación',
     resetAppConfirm:
@@ -719,6 +793,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         El servidor del mapa <b>{name}</b> no responde.
       </>
     ),
+    noWebGl:
+      'No se puede mostrar el mapa porque WebGL2 no está disponible en este navegador. Active la aceleración gráfica (por hardware) en los ajustes del navegador o actualícelo y, después, vuelva a cargar la página.',
     offlineMaps: 'Mapas sin conexión',
     browseCache: 'Caché durante la navegación',
     legacy: 'obsoleto',
@@ -779,14 +855,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
   },
 
   errorStatus: {},
-
-  gpu: {
-    lost: 'Se ha perdido el dispositivo GPU: ',
-    noAdapter: 'El adaptador WebGPU no está disponible en este navegador.',
-    notSupported: 'Este navegador no admite WebGPU.',
-    errorRequestingDevice: 'No se ha podido crear el dispositivo GPU: ',
-    other: 'Error al renderizar: ',
-  },
 };
 
 export default messages;

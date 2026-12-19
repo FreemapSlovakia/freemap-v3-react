@@ -1,5 +1,4 @@
 import type * as Sentry from '@sentry/browser';
-import type { PathOptions } from 'leaflet';
 import z from 'zod';
 import type { Messages } from '@/translations/messagesInterface.js';
 
@@ -24,9 +23,6 @@ declare global {
     preventMapClick?: boolean;
     fmEmbedded: boolean;
     isRobot: boolean;
-    fmHeadless?: {
-      searchResultStyle?: PathOptions;
-    };
     Sentry?: Pick<
       typeof Sentry,
       'captureException' | 'captureMessage' | 'flush' | 'lastEventId'

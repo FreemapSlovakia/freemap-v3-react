@@ -209,6 +209,7 @@ const pl: DeepPartialWithRequiredObjects<GalleryMessages> = {
   colorizeBy: 'Pokoloruj według',
   noColorize: 'Brak',
   showDirection: 'Pokaż kierunek fotografowania',
+  showThumbnails: 'Pokaż miniatury po przybliżeniu',
 
   deletingError: ({ err }) =>
     addError(getMessages()!, 'Błąd podczas usuwania zdjęcia', err),

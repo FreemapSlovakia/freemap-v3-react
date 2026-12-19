@@ -1,6 +1,5 @@
 /**
- * Every host a layer's `{s}` can resolve to, in the order Leaflet cycles them.
- * A layer that names none gets Leaflet's own default.
+ * Every host a layer's `{s}` can resolve to, in the order they are cycled.
  */
 export function tileSubdomains(
   subdomains: string | string[] | undefined,
@@ -19,6 +18,9 @@ export function pickSubdomain(
   return tileSubdomains(subdomains)[0];
 }
 
+/** Whether a screen takes its tiles a zoom deeper, or in double the pixels. */
+export const isDenseScreen = (dpr: number): boolean => dpr > 1.4;
+
 /**
  * How many zooms deeper than the view a tile layer fetches: one for a
  * `scaleWithDpi` layer on a dense screen, fewer for an enlarged feature scale.
@@ -28,14 +30,14 @@ export function tileZoomOffset(
   dpr: number,
   featureScale: number,
 ): number {
-  return scaleWithDpi && dpr > 1.4 ? 1 : -Math.log2(featureScale);
+  return scaleWithDpi && isDenseScreen(dpr) ? 1 : -Math.log2(featureScale);
 }
 
 const MERCATOR_HALF = 20_037_508.342789244;
 
 /**
  * A tile's `{bbox}` for a WMS GetMap URL entered as a tile map, assuming
- * EPSG:3857. Leaflet's URL template calls it as a function option.
+ * EPSG:3857.
  */
 export function tileBbox({ x, y, z }: { x: number; y: number; z: number }) {
   const size = (2 * MERCATOR_HALF) / 2 ** z;
@@ -47,6 +49,19 @@ export function tileBbox({ x, y, z }: { x: number; y: number; z: number }) {
   return [minX, maxY - size, minX + size, maxY].join(',');
 }
 
+function quadkey(x: number, y: number, z: number) {
+  let key = '';
+
+  for (let i = z; i > 0; i--) {
+    const mask = 1 << (i - 1);
+
+    key += String((x & mask ? 1 : 0) + (y & mask ? 2 : 0));
+  }
+
+  return key;
+}
+
+/** A tile's URL; besides our tokens, MapLibre's `{quadkey}` and `{prefix}`. */
 export function buildTileUrl(
   urlTemplate: string,
   x: number,
@@ -57,10 +72,20 @@ export function buildTileUrl(
   return urlTemplate
     .replaceAll('{x}', String(x))
     .replaceAll('{y}', String(y))
+    .replaceAll('{-y}', () => String(2 ** z - 1 - y))
     .replaceAll('{z}', String(z))
     .replaceAll('{s}', subdomain)
-    .replaceAll('{bbox}', () => tileBbox({ x, y, z }));
+    .replaceAll('{bbox}', () => tileBbox({ x, y, z }))
+    .replaceAll('{quadkey}', () => quadkey(x, y, z))
+    .replaceAll(
+      '{prefix}',
+      () => (x % 16).toString(16) + (y % 16).toString(16),
+    );
 }
+
+/** A tile's request's own, as tile servers' usage policies ask for a Referer the page's `no-referrer` withholds. */
+export const TILE_REFERRER_POLICY: ReferrerPolicy =
+  'strict-origin-when-cross-origin';
 
 /**
  * The `@Nx` variant that a screen of the given DPI gets, or `1` when the layer
@@ -77,8 +102,8 @@ export function pickTileScale(
 }
 
 /**
- * Appends the `@Nx` suffix that `ScaledTileLayer` uses for hi-DPI tiles. Scale 1
- * is the plain URL — there is no `@1x` variant.
+ * Appends the `@Nx` suffix that requests a hi-DPI tile. Scale 1 is the plain
+ * URL — there is no `@1x` variant.
  */
 export function withTileScale(url: string, scale: number | undefined): string {
   return scale === undefined || scale === 1 ? url : `${url}@${scale}x`;
@@ -93,6 +118,16 @@ export const TILE_SCALE_SUFFIX = String.raw`@\d+(?:\.\d+)?x`;
 /** Strips the `@Nx` suffix, giving the URL of the same tile at scale 1. */
 export function stripTileScale(url: string): string {
   return url.replace(new RegExp(`${TILE_SCALE_SUFFIX}$`), '');
+}
+
+/**
+ * An http URL as https on an https page, where the browser blocks a fetch of
+ * http as mixed content.
+ */
+export function upgradeToHttps(url: string): string {
+  return globalThis.location?.protocol === 'https:'
+    ? url.replace(/^http:\/\//, 'https://')
+    : url;
 }
 
 /**

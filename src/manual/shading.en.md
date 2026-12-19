@@ -22,7 +22,7 @@ The look of **Parametric terrain shading** is set in the :FaLayerGroup: **Map la
 
 ![The shading settings](./images/shading-panel.en.webp)
 
-- :FaCloud: **On server** / :FaDesktop: **In browser** :FaFlask: – where the shading is drawn. On the server, changes show only once you press :FaCheck: **Apply** at the top of the panel; :FaUndo: **Revert** drops them. In the browser (an experimental function that needs a browser with WebGPU), changes show at once.
+- :FaCloud: **On server** / :FaDesktop: **In browser** – where the shading is drawn. In the browser, changes show on the map at once, on a tilted map's 3D terrain too, but the map downloads several times more data. On the server, changes show only once you press :FaCheck: **Apply** at the top of the panel; :FaUndo: **Revert** drops them. Until you choose, shading is drawn in the browser on a computer with a mouse and on the server on a phone; your choice is kept.
 - The list holds the layers the shading is made of – hillshade, slope, colour relief, contour lines and others – and the **Background**. Click a layer to set it up. :FaPlus: **Add** adds another, :FaTrash: **Remove** removes the selected one.
 
 ## Presets

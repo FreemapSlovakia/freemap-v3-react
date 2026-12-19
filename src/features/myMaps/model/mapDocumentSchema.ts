@@ -109,6 +109,8 @@ const MapMapDataCompatSchema = z.preprocess(
       lat: z.number().optional(),
       lon: z.number().optional(),
       zoom: z.number().optional(),
+      bearing: z.number().optional(),
+      pitch: z.number().optional(),
       layers: z.array(z.string()).optional(),
       customLayers: CustomLayerDefArrayCompatSchema.optional(),
       layerSetups: LayerSetupsCompatSchema.optional(),

@@ -6,7 +6,7 @@ import {
 } from '@app/store/actions.js';
 import type { RootState } from '@app/store/store.js';
 import { getMessages } from '@features/l10n/messagesStore.js';
-import { mapPromise } from '@features/map/hooks/leafletElementHolder.js';
+import { mapControllerPromise } from '@features/map/mapController.js';
 import { withTickedLayers } from '@features/map/model/layerSetup.js';
 import { drawnSetupsSelector } from '@features/map/model/selectors.js';
 import {
@@ -21,6 +21,7 @@ import {
 } from '@features/search/model/actions.js';
 import { photonToSearchResult } from '@features/search/model/resultUtils.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
+import { type Bbox, nearLon } from '@shared/geoutils.js';
 import { isAbortError } from '@shared/isAbortError.js';
 import {
   type IsWmsLayerDef,
@@ -39,11 +40,11 @@ import {
   photonOsmElementType,
   photonReverseUrl,
 } from '@shared/types/photonResult.js';
+import { project, unproject } from '@shared/webMercator.js';
 import { requestWms, wmsBaseUrl, wmsProxyOf } from '@shared/wms.js';
 import { point } from '@turf/helpers';
 import { toWgs84 } from '@turf/projection';
 import type { FeatureCollection } from 'geojson';
-import { CRS } from 'leaflet';
 import type { Dispatch } from 'redux';
 import { loadMapDetailsMessages } from '../translations/loadMapDetailsMessages.js';
 import {
@@ -164,18 +165,47 @@ export async function handle(
         Boolean(def),
       )
       .map((def) =>
-        mapPromise.then(async (map) => {
+        mapControllerPromise.then(async (controller) => {
           const name =
             'name' in def
               ? (def.name ?? def.type)
               : getMessages()?.mapLayers.letters[def.type];
 
-          const bounds = map.getBounds();
-          const size = map.getSize();
-          const point = map.latLngToContainerPoint({ lat, lng: lon });
+          const size = controller.size();
 
-          const a = CRS.EPSG3857.project(bounds.getSouthWest());
-          const b = CRS.EPSG3857.project(bounds.getNorthEast());
+          // A north-up window of the screen's size centered on the point, at
+          // the scale drawn there (turned, tilted or on a shifted zoom grid).
+          const center = project({ lat, lon });
+
+          const at = controller.toPoint({ lat, lon });
+
+          const reach = (dx: number, dy: number) => {
+            const near = controller.toLatLon({ x: at.x + dx, y: at.y + dy });
+
+            const p = project({ ...near, lon: nearLon(near.lon, lon) });
+
+            return Math.hypot(p.x - center.x, p.y - center.y);
+          };
+
+          const metersPerPixel = (reach(1, 0) + reach(0, 1)) / 2;
+
+          const halfWidth = (size.x / 2) * metersPerPixel;
+
+          const halfHeight = (size.y / 2) * metersPerPixel;
+
+          // What is near the window, not the view: far from a tilted view's
+          // center the two part.
+          const sw = unproject({
+            x: center.x - halfWidth,
+            y: center.y - halfHeight,
+          });
+
+          const ne = unproject({
+            x: center.x + halfWidth,
+            y: center.y + halfHeight,
+          });
+
+          const bounds: Bbox = [sw.lon, sw.lat, ne.lon, ne.lat];
 
           const url = new URL(
             wmsBaseUrl(def.url, [
@@ -196,11 +226,19 @@ export async function handle(
           // Part of the map request GetFeatureInfo copies, and mandatory there.
           url.searchParams.set('STYLES', '');
           url.searchParams.set('CRS', 'EPSG:3857'); // TODO
-          url.searchParams.set('I', point.x.toFixed());
-          url.searchParams.set('J', point.y.toFixed());
+          url.searchParams.set('I', (size.x / 2).toFixed());
+          url.searchParams.set('J', (size.y / 2).toFixed());
           url.searchParams.set('WIDTH', size.x.toFixed());
           url.searchParams.set('HEIGHT', size.y.toFixed());
-          url.searchParams.set('BBOX', [a.x, a.y, b.x, b.y].join(','));
+          url.searchParams.set(
+            'BBOX',
+            [
+              center.x - halfWidth,
+              center.y - halfHeight,
+              center.x + halfWidth,
+              center.y + halfHeight,
+            ].join(','),
+          );
 
           // Tried in turn, as capabilities can't pick: ags.geology.sk advertises
           // only application/json, refuses it, and serves geo+json. A server

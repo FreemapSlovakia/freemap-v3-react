@@ -102,6 +102,26 @@ describe('getInitialState — legacy map migration { mapType, overlays } → { l
   });
 });
 
+describe('getInitialState — shading renderer', () => {
+  it('reads the stored default `shadingOnServer: true` as not chosen', () => {
+    seed({ map: { shadingOnServer: true } });
+
+    expect(getInitialState().map?.shadingRenderer).toBeNull();
+  });
+
+  it('keeps an explicit choice of the browser', () => {
+    seed({ map: { shadingOnServer: false } });
+
+    expect(getInitialState().map?.shadingRenderer).toBe('browser');
+  });
+
+  it('keeps a stored choice as it is', () => {
+    seed({ map: { shadingRenderer: 'server' } });
+
+    expect(getInitialState().map?.shadingRenderer).toBe('server');
+  });
+});
+
 describe('getInitialState — map zoom snapping', () => {
   it('pulls a rehydrated zoom onto the stored zoomSnap grid', () => {
     // Rehydration writes the slice directly, so this is the reducer's snapping

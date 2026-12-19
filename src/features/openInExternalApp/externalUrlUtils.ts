@@ -1,5 +1,5 @@
 import type { OsmFeatureId } from '@shared/types/featureId.js';
-import { CRS } from 'leaflet';
+import { project } from '@shared/webMercator.js';
 import {
   toD96tm,
   toHtrs96tm,
@@ -61,7 +61,7 @@ export function getHikingSkUrl(
   zoom: number,
   includePoint?: boolean,
 ): string {
-  const point = CRS.EPSG3857.project({ lat, lng: lon });
+  const point = project({ lat, lon });
 
   const params: Record<string, string> = {
     zoom: String(Math.min(zoom, 15)),
@@ -387,7 +387,7 @@ export function getBasemapAtUrl(
   lon: number,
   zoom: number,
 ): string {
-  const { x, y } = CRS.EPSG3857.project({ lat, lng: lon });
+  const { x, y } = project({ lat, lon });
 
   // The viewer keeps its whole state as JSON in the hash; `layers` is its
   // bitmask of what is switched on.

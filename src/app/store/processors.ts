@@ -132,7 +132,6 @@ import {
 } from '@features/mailWatch/model/processors.js';
 import { getCountriesProcessor } from '@features/map/model/processors/getCountriesProcessor.js';
 import { mapFitBboxProcessor } from '@features/map/model/processors/mapFitBboxProcessor.js';
-import { mapRefocusProcessor } from '@features/map/model/processors/mapRefocusProcessor.js';
 import { mapSettingsSaveProcessor } from '@features/map/model/processors/mapSettingsSaveProcessor.js';
 import { mapTypeGaProcessor } from '@features/map/model/processors/mapTypeGaProcessor.js';
 import { overlayPlacementProcessor } from '@features/map/model/processors/overlayPlacementProcessor.js';
@@ -270,7 +269,6 @@ export const processors = [
   authLogoutProcessor,
   authDisconnectProcessor,
   authDeleteAccountProcessor,
-  mapRefocusProcessor,
   mapFitBboxProcessor,
   getCountriesProcessor,
   searchProcessor,

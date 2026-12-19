@@ -1,23 +1,29 @@
 import { selectFeature } from '@app/store/actions.js';
-import { selectingModeSelector } from '@app/store/selectors.js';
-import type { RootState } from '@app/store/store.js';
-import { FEATURES_PANE_CLASS } from '@features/map/hooks/featuresPane.js';
 import {
-  availableColorizer,
-  type ColorizedPoint,
-  colorizerHotlineOptions,
-  NO_DATA_COLOR,
-  NO_DATA_OPACITY,
-  noDataRuns,
-  splitOnGaps,
-} from '@shared/colorizers/colorize.js';
-import { colorizers, type HotlinePalette } from '@shared/colorizers/index.js';
+  selectingModeSelector,
+  trackingActiveTrackIdSelector,
+} from '@app/store/selectors.js';
+import type { RootState } from '@app/store/store.js';
+import { ColorizedNoDataLayer } from '@features/map/maplibre/overlays/ColorizedNoDataLayer.js';
+import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
+import { MapTooltip } from '@features/map/maplibre/overlays/MapTooltip.js';
+import { markerImageId } from '@features/map/maplibre/overlays/markerImages.js';
+import {
+  type PointCollection,
+  type PointProps,
+  PointsOverlay,
+} from '@features/map/maplibre/overlays/PointsOverlay.js';
+import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
+import { circlePolygon } from '@shared/circlePolygon.js';
+import { availableColorizer } from '@shared/colorizers/colorize.js';
+import { colorizedRuns } from '@shared/colorizers/colorizedRuns.js';
+import { colorizers } from '@shared/colorizers/index.js';
 import { useUnlockedColorizingMode } from '@shared/colorizers/premiumColorize.js';
-import { RichMarker } from '@shared/components/RichMarker.js';
-import { toLatLng, toLatLngArr } from '@shared/geoutils.js';
+import { markerShape } from '@shared/components/MarkerIcon.js';
 import {
   HALO_COLOR,
-  HALO_PANE,
+  HALO_OPACITY,
   HALO_WIDTH,
   SELECTION_COLOR,
 } from '@shared/halo.js';
@@ -25,15 +31,21 @@ import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useDateTimeFormat } from '@shared/hooks/useDateTimeFormat.js';
 import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
-import type { LeafletMouseEvent } from 'leaflet';
-import { Fragment, type ReactElement, useMemo, useRef, useState } from 'react';
+import { Layer, Source } from '@vis.gl/react-maplibre';
+import type {
+  Feature,
+  FeatureCollection,
+  Geometry,
+  LineString,
+  Polygon,
+} from 'geojson';
+import type { ExpressionSpecification } from 'maplibre-gl';
+import { type ReactElement, useMemo, useState } from 'react';
 import { FaCrosshairs, FaUser } from 'react-icons/fa';
-import { Circle, Pane, Polyline, Tooltip } from 'react-leaflet';
-import { Hotline } from 'react-leaflet-hotline';
 import { useDispatch, useStore } from 'react-redux';
 import { hasElevation } from '../chartTrack.js';
 import { trackingActions } from '../model/actions.js';
-import type { TrackPoint } from '../model/types.js';
+import type { Track, TrackPoint } from '../model/types.js';
 import { trackPointsToFeature } from '../trackGeojson.js';
 import {
   DEFAULT_TRACK_COLOR,
@@ -41,39 +53,34 @@ import {
   resolveTracks,
   splitTrackSegments,
 } from '../tracks.js';
-import { TrackingPoint, tooltipText } from './TrackingPoint.js';
+import { tooltipText } from './trackPointTooltip.js';
 
-const POINTS_PANE = 'fm-tracking-points';
+const SOURCE = 'fm-tracking';
 
-// Whole objects, so a re-render hands Leaflet the same options back instead of
-// restyling every path.
-const HALO_OPTIONS = {
-  opacity: 1,
-  lineCap: 'round',
-  lineJoin: 'round',
-} as const;
+const COLORIZE = 'fm-tracking-colorize';
 
-const SELECTION_HALO = { ...HALO_OPTIONS, color: SELECTION_COLOR };
+const ACCURACY = 'fm-tracking-accuracy';
 
-// What an unselected colorized track wears instead: its colors are the mode's,
-// so it needs an outline of its own to stay legible over the map.
-const CASING = { ...HALO_OPTIONS, color: HALO_COLOR };
+const PIN_ABOVE = -markerShape('pin').labelAnchor[1];
 
-type HotlineOpts = {
-  weight: number;
-  outlineWidth: number;
-  palette: HotlinePalette | undefined;
+const isLine: ExpressionSpecification = ['==', ['geometry-type'], 'LineString'];
+
+const isDot: ExpressionSpecification = ['==', ['get', 'kind'], 'dot'];
+
+type TrackProps = PointProps & {
+  /** A point of a track but its last, which is the device's pin. */
+  kind?: 'dot';
+  color?: string;
+  width?: number;
+  /** A line drawn by its colorized runs instead. */
+  colorized?: boolean;
 };
 
-// TODO hooks-based rewrite causes massive re-rendering; revisit
-export function TrackingResult(): ReactElement {
-  const clickHandlerMemo = useRef<
-    Record<string, (e: LeafletMouseEvent) => void>
-  >({});
-
+/** The tracked devices' tracks. */
+export function TrackingResult(): ReactElement | null {
   const dispatch = useDispatch();
 
-  const language = useAppSelector((state) => state.l10n.language);
+  const store = useStore<RootState>();
 
   const showLine = useAppSelector((state) => state.trackingSettings.showLine);
 
@@ -93,53 +100,18 @@ export function TrackingResult(): ReactElement {
 
   const zoom = useAppSelector((state) => state.map.zoom);
 
-  // Colorized here rather than through `useZoomColorize` (the tracks are kept
-  // apart), so the option that hook passes has to be read here too.
   const steepnessScale = useAppSelector(
     (state) => state.elevationSettings.steepnessScale,
   );
 
-  const picked = colorizeBy ? colorizers[colorizeBy] : null;
+  const selected = useAppSelector(trackingActiveTrackIdSelector);
 
-  // Stable per (colorizer, width) so the Hotline's options-effect doesn't fire
-  // on every render; tracks may each carry their own line width.
-  const hotlineOptionsFor = useMemo(() => {
-    const cache = new Map<number, HotlineOpts>();
+  const followed = useAppSelector((state) => state.map.followedDevice);
 
-    return (w: number): HotlineOpts => {
-      let opts = cache.get(w);
+  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
 
-      if (!opts) {
-        opts = {
-          weight: w,
-          outlineWidth: 0,
-          ...colorizerHotlineOptions(picked),
-        };
-
-        cache.set(w, opts);
-      }
-
-      return opts;
-    };
-  }, [picked]);
-
-  const tracks1 = useMemo(
-    () => resolveTracks(tracks, trackedDevices),
-    [trackedDevices, tracks],
-  );
-
-  const activeTrackId = useAppSelector((state) =>
-    state.main.selection?.type === 'tracking'
-      ? state.main.selection?.id
-      : undefined,
-  );
-
-  const followedDevice = useAppSelector((state) => state.map.followedDevice);
-
-  // The click handlers are memoized per track, so they read the store itself.
-  const store = useStore<RootState>();
-
-  const [activePoint, setActivePoint] = useState<TrackPoint | null>(null);
+  const interactive =
+    useAppSelector(selectingModeSelector) || Boolean(window.fmEmbedded);
 
   const df = useDateTimeFormat({
     month: 'short',
@@ -154,257 +126,377 @@ export function TrackingResult(): ReactElement {
     maximumFractionDigits: 1,
   });
 
-  const interactive =
-    useAppSelector(selectingModeSelector) || window.fmEmbedded;
+  const resolved = useMemo(
+    () => resolveTracks(tracks, trackedDevices),
+    [tracks, trackedDevices],
+  );
 
-  // Segment + colorize each track once per (tracks, colorizer, zoom) rather than
-  // on every render: live tracking re-renders frequently (hover, selection),
-  // and the windowed smoothing is far too costly to repeat each time.
-  const perTrack = useMemo(() => {
-    const map = new Map<
-      string,
-      { segments: TrackPoint[][]; colorizedPositions: ColorizedPoint[][] }
-    >();
+  const picked = colorizeBy ? colorizers[colorizeBy] : null;
 
-    for (const track of tracks1) {
-      const segments = splitTrackSegments(track);
+  // As `useZoomColorize`: the nearest whole zoom, and one for all where the
+  // mode doesn't smooth by it.
+  const colorizeZoom = !picked || picked.spanBased ? 0 : Math.round(zoom);
 
-      // The mode is persisted, so it outlives the tracks it was picked for and
-      // is asked of every device. Where it has nothing to say about this one,
-      // its own colored line stands rather than a line of no-data grey.
-      // Elevation a device never reported can't be filled in, hence the same
-      // gate the chart button uses.
-      const colorizer =
-        picked?.needsElevation && !hasElevation(track.trackPoints)
-          ? null
-          : availableColorizer(picked, [
-              trackPointsToFeature(track.trackPoints),
-            ]);
+  // Segmented and colorized once per tracks, mode and zoom: the
+  // windowed smoothing is too costly to repeat on every hover.
+  const perTrack = useMemo(
+    () =>
+      resolved.map((track) => {
+        const segments = splitTrackSegments(track);
 
-      const colorizedPositions = colorizer
-        ? segments.flatMap((segment) =>
-            colorizer.compute([trackPointsToFeature(segment)], {
-              zoom,
-              steepnessScale,
-            }),
-          )
-        : [];
+        // Where the persisted mode has nothing to say about this device, its
+        // own line stands.
+        const colorizer =
+          !picked || (picked.needsElevation && !hasElevation(track.trackPoints))
+            ? null
+            : availableColorizer(picked, [
+                trackPointsToFeature(track.trackPoints),
+              ]);
 
-      map.set(track.token, { segments, colorizedPositions });
+        const colorized = colorizer
+          ? colorizedRuns(
+              segments.flatMap((segment) =>
+                colorizer.compute([trackPointsToFeature(segment)], {
+                  zoom: colorizeZoom,
+                  steepnessScale,
+                }),
+              ),
+              colorizer.palette,
+            )
+          : null;
+
+        return {
+          track,
+          segments,
+          colorized: colorized?.runs.length ? colorized : null,
+        };
+      }),
+    [resolved, picked, colorizeZoom, steepnessScale],
+  );
+
+  const data = useMemo((): PointCollection => {
+    const features: Feature<Geometry, TrackProps>[] = [];
+
+    for (const { track, segments, colorized } of perTrack) {
+      const color = track.color || DEFAULT_TRACK_COLOR;
+
+      const width = track.width || DEFAULT_TRACK_WIDTH;
+
+      const isSelected = track.token === selected;
+
+      if (showLine && track.trackPoints.length > 1) {
+        for (const segment of segments) {
+          if (segment.length < 2) {
+            continue;
+          }
+
+          features.push({
+            type: 'Feature',
+            geometry: {
+              type: 'LineString',
+              coordinates: segment.map(({ lon, lat }) => [lon, lat]),
+            },
+            properties: {
+              // Hovered as a line, no point's: the tooltip stays where it is.
+              id: `${deviceId(track.token)}#line`,
+              shape: 'none',
+              color,
+              width,
+              selected: isSelected,
+              colorized: Boolean(colorized),
+            },
+          });
+        }
+      }
+
+      const last = track.trackPoints.at(-1);
+
+      if (showPoints) {
+        for (const tp of track.trackPoints.slice(0, -1)) {
+          features.push({
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [tp.lon, tp.lat] },
+            properties: {
+              id: `${deviceId(track.token)}/${tp.id}`,
+              shape: 'none',
+              kind: 'dot',
+              color,
+              width,
+            },
+          });
+        }
+      }
+
+      const icon =
+        last &&
+        markerImageId({
+          faIcon:
+            track.token === followed ? (
+              <FaCrosshairs color={color} />
+            ) : (
+              <FaUser color={color} />
+            ),
+          color,
+          halo: isSelected ? SELECTION_COLOR : undefined,
+        });
+
+      if (last && icon) {
+        features.push({
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [last.lon, last.lat] },
+          properties: {
+            id: deviceId(track.token),
+            icon,
+            shape: 'pin',
+            selected: isSelected,
+          },
+        });
+      }
     }
 
-    return map;
-  }, [tracks1, picked, zoom, steepnessScale]);
+    return { type: 'FeatureCollection', features };
+  }, [perTrack, showLine, showPoints, selected, followed]);
+
+  // What the pointer is on: a device's marker or line, or one of its points.
+  const [hovered, setHovered] = useState<string | null>(null);
+
+  const handleClick = (id: string, event: MouseEvent) => {
+    const token = decodeURIComponent(id.split(/[/#]/)[0] ?? '');
+
+    if (!event.shiftKey) {
+      dispatch(selectFeature({ type: 'tracking', id: token }));
+    } else if (store.getState().map.followedDevice === token) {
+      dispatch(trackingActions.follow(null));
+    } else {
+      trackMatomo(['trackEvent', 'Tracking', 'follow']);
+
+      dispatch(trackingActions.follow(token));
+    }
+  };
+
+  // Each device's last fix, and the point hovered, ringed by its accuracy.
+  const accuracy = useMemo((): FeatureCollection<Polygon> => {
+    const hoveredPoint = pointOf(resolved, hovered).point;
+
+    const points = [
+      ...resolved.map((track) => track.trackPoints.at(-1)),
+      hoveredPoint,
+    ].filter(
+      (tp, i, all): tp is TrackPoint =>
+        typeof tp?.accuracy === 'number' && all.indexOf(tp) === i,
+    );
+
+    return {
+      type: 'FeatureCollection',
+      features: points.map((tp) => ({
+        type: 'Feature',
+        properties: {},
+        geometry: circlePolygon(tp, tp.accuracy!),
+      })),
+    };
+  }, [resolved, hovered]);
+
+  const restyleKey = JSON.stringify([selected, featuresOpacity]);
+
+  useTerrainRestyle(SOURCE, restyleKey);
+
+  useTerrainRestyle(ACCURACY, restyleKey);
+
+  const noData = useMemo(
+    (): FeatureCollection<LineString> => ({
+      type: 'FeatureCollection',
+      features: perTrack.flatMap(({ track, colorized }) =>
+        (colorized?.noData.features ?? []).map(
+          (feature): Feature<LineString> => ({
+            ...feature,
+            properties: { width: track.width || DEFAULT_TRACK_WIDTH },
+          }),
+        ),
+      ),
+    }),
+    [perTrack],
+  );
+
+  if (resolved.length === 0) {
+    return null;
+  }
+
+  const selectedId = selected == null ? null : deviceId(selected);
+
+  // The selected device's tooltip stays shown, and the hovered point's beside
+  // it.
+  const tooltipFor = (id: string | null | undefined) => {
+    const { track, point, isLast } = pointOf(resolved, id);
+
+    if (!track || !point) {
+      return null;
+    }
+
+    // A point's dot is its width across; the last one is the device's pin.
+    const above = isLast
+      ? PIN_ABOVE
+      : 1.5 * (track.width || DEFAULT_TRACK_WIDTH);
+
+    return (
+      <MapTooltip key={id} lat={point.lat} lon={point.lon} above={above}>
+        {tooltipText(df, nf, point, isLast ? track.label : undefined)}
+      </MapTooltip>
+    );
+  };
+
+  const layer = (suffix: string) => `${SOURCE}/${suffix}`;
 
   return (
     <>
-      {/* The points and the line's hit area, above the colorize canvas (default
-          overlayPane, zIndex 400) — which would otherwise cover the points and
-          take every pointer event meant for them. */}
-      <Pane
-        name={POINTS_PANE}
-        className={FEATURES_PANE_CLASS}
-        style={{ zIndex: 450 }}
-      />
+      <Source id={ACCURACY} type="geojson" data={accuracy}>
+        <Layer
+          id={`${ACCURACY}/fill`}
+          type="fill"
+          beforeId={SLOTS.lines}
+          paint={{
+            'fill-color': '#3388ff',
+            'fill-opacity': 0.2 * featuresOpacity,
+          }}
+        />
 
-      {tracks1.map((track) => {
-        const color = track.color || DEFAULT_TRACK_COLOR;
+        <Layer
+          id={`${ACCURACY}/line`}
+          type="line"
+          beforeId={SLOTS.lines}
+          paint={{
+            'line-color': '#3388ff',
+            'line-width': 2,
+            'line-opacity': featuresOpacity,
+          }}
+        />
+      </Source>
 
-        const width = track.width || DEFAULT_TRACK_WIDTH;
+      <PointsOverlay
+        id={SOURCE}
+        data={data}
+        interactive={interactive}
+        onClick={handleClick}
+        onHover={setHovered}
+        hitLayers={[layer('hit'), layer('dots')]}
+      >
+        {/* The selection's halo, or a colorized track's casing. */}
+        <Layer
+          id={layer('halo')}
+          source={SOURCE}
+          type="line"
+          beforeId={SLOTS.halo}
+          filter={[
+            'all',
+            isLine,
+            ['any', ['get', 'selected'], ['get', 'colorized']],
+          ]}
+          layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+          paint={{
+            'line-color': [
+              'case',
+              ['get', 'selected'],
+              SELECTION_COLOR,
+              HALO_COLOR,
+            ],
+            'line-width': ['+', ['get', 'width'], HALO_WIDTH],
+            'line-opacity': [
+              'case',
+              ['get', 'selected'],
+              HALO_OPACITY * featuresOpacity,
+              featuresOpacity,
+            ],
+          }}
+        />
 
-        let handleClick = clickHandlerMemo.current[track.token];
+        <Layer
+          id={layer('lines')}
+          source={SOURCE}
+          type="line"
+          beforeId={SLOTS.lines}
+          filter={['all', isLine, ['!', ['get', 'colorized']]]}
+          layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+          paint={{
+            'line-color': ['get', 'color'],
+            'line-width': ['get', 'width'],
+            'line-opacity': featuresOpacity,
+          }}
+        />
 
-        if (!handleClick) {
-          handleClick = ({ originalEvent }) => {
-            if (!originalEvent.shiftKey) {
-              dispatch(selectFeature({ type: 'tracking', id: track.token }));
-            } else if (store.getState().map.followedDevice === track.token) {
-              dispatch(trackingActions.follow(null));
-            } else {
-              trackMatomo(['trackEvent', 'Tracking', 'follow']);
+        {/* Wider than the line, so a finger needn't land on it exactly. */}
+        <Layer
+          id={layer('hit')}
+          source={SOURCE}
+          type="line"
+          beforeId={SLOTS.lines}
+          filter={isLine}
+          paint={{
+            'line-color': '#000',
+            'line-opacity': 0,
+            'line-width': ['+', ['get', 'width'], 8],
+          }}
+        />
 
-              dispatch(trackingActions.follow(track.token));
-            }
-          };
+        <Layer
+          id={layer('dots')}
+          source={SOURCE}
+          type="circle"
+          beforeId={SLOTS.lines}
+          filter={isDot}
+          paint={{
+            'circle-color': ['get', 'color'],
+            'circle-radius': ['get', 'width'],
+            'circle-opacity': featuresOpacity,
+          }}
+        />
+      </PointsOverlay>
 
-          clickHandlerMemo.current[track.token] = handleClick;
-        }
+      {showLine && noData.features.length > 0 && (
+        <ColorizedNoDataLayer
+          id={`${COLORIZE}/no-data`}
+          data={noData}
+          width={['max', 1, ['-', ['get', 'width'], 2]]}
+          opacity={featuresOpacity}
+        />
+      )}
 
-        const { segments, colorizedPositions } = perTrack.get(track.token)!;
+      {showLine &&
+        perTrack.flatMap(({ track, colorized }) =>
+          (colorized?.runs ?? []).map((run) => (
+            <ColorizedRunLayer
+              key={`${track.token}/${run.index}`}
+              id={`${COLORIZE}/${track.token}/${run.index}`}
+              run={run}
+              width={track.width || DEFAULT_TRACK_WIDTH}
+              opacity={featuresOpacity}
+            />
+          )),
+        )}
 
-        const lastPoint =
-          track.trackPoints.length > 0 ? track.trackPoints.at(-1)! : null;
+      {tooltipFor(selectedId)}
 
-        const colorizedRuns = colorizedPositions.flatMap(splitOnGaps);
-
-        // Stretches the mode can't value, drawn in a neutral color so the line
-        // stays continuous instead of breaking at the gap.
-        const noDataRunsList = colorizedPositions.flatMap(noDataRuns);
-
-        const showColorized =
-          colorizedRuns.length > 0 || noDataRunsList.length > 0;
-
-        return (
-          <Fragment key={`trk-${track.token}`}>
-            {lastPoint && typeof lastPoint.accuracy === 'number' && (
-              <Circle
-                weight={2}
-                interactive={false}
-                center={toLatLng(lastPoint)}
-                radius={lastPoint.accuracy}
-              />
-            )}
-
-            {activePoint &&
-              lastPoint !== activePoint &&
-              typeof activePoint.accuracy === 'number' && (
-                <Circle
-                  weight={2}
-                  interactive={false}
-                  center={toLatLng(activePoint)}
-                  radius={activePoint.accuracy}
-                />
-              )}
-
-            {showLine &&
-              track.trackPoints.length > 1 &&
-              (showColorized || track.token === activeTrackId) &&
-              segments.map((segment, i) => (
-                <Polyline
-                  key={`halo-${i}`}
-                  pane={HALO_PANE}
-                  positions={toLatLngArr(segment)}
-                  weight={width + HALO_WIDTH}
-                  pathOptions={
-                    track.token === activeTrackId ? SELECTION_HALO : CASING
-                  }
-                  interactive={false}
-                />
-              ))}
-
-            {/* Invisible hit line per segment, wider than the line so a mouse
-                or a finger doesn't have to land on it exactly. A colorized
-                track's Hotline is a non-interactive canvas, so that one has to
-                be caught from the pane above it; anything else stays in the
-                overlay pane, where it doesn't outrank the other features'
-                lines. */}
-            {showLine &&
-              track.trackPoints.length > 1 &&
-              segments.map((segment, i) => (
-                <Polyline
-                  key={`hit-${i}-${interactive ? 'a' : 'b'}`}
-                  pane={showColorized ? POINTS_PANE : undefined}
-                  positions={toLatLngArr(segment)}
-                  weight={width + 8}
-                  opacity={0}
-                  bubblingMouseEvents={false}
-                  eventHandlers={{
-                    click: handleClick,
-                  }}
-                  interactive={interactive}
-                />
-              ))}
-
-            {showLine &&
-              track.trackPoints.length > 1 &&
-              (showColorized ? (
-                <>
-                  {noDataRunsList.map((run, j) => (
-                    <Polyline
-                      key={`nodata-${colorizeBy}-${j}-${
-                        activeTrackId === track.token
-                      }`}
-                      positions={run.map((p): [number, number] => [
-                        p.lat,
-                        p.lon,
-                      ])}
-                      weight={Math.max(1, width - 2)}
-                      pathOptions={{
-                        color: NO_DATA_COLOR,
-                        opacity: NO_DATA_OPACITY,
-                        lineCap: 'round',
-                      }}
-                      interactive={false}
-                    />
-                  ))}
-
-                  {colorizedRuns.map((run, j) => (
-                    <Hotline
-                      key={`hot-${colorizeBy}-${j}-${
-                        activeTrackId === track.token
-                      }`}
-                      data={run}
-                      getVal={(p) => p.point.color}
-                      getLat={(p) => p.point.lat}
-                      getLng={(p) => p.point.lon}
-                      options={hotlineOptionsFor(width)}
-                    />
-                  ))}
-                </>
-              ) : (
-                segments.map((segment, i) => (
-                  <Polyline
-                    key={`seg-${i}`}
-                    positions={toLatLngArr(segment)}
-                    weight={width}
-                    color={color}
-                    interactive={false}
-                  />
-                ))
-              ))}
-
-            {(showPoints || track.trackPoints.length === 0
-              ? track.trackPoints
-              : [track.trackPoints.at(-1)!]
-            ).map((tp, i) =>
-              !showPoints || i === track.trackPoints.length - 1 ? (
-                <RichMarker
-                  key={`rm-${tp.id}-${activeTrackId === track.token}`}
-                  interactive={interactive}
-                  position={toLatLon(track.trackPoints.at(-1)!)}
-                  color={color}
-                  eventHandlers={{
-                    click: handleClick,
-                  }}
-                  faIcon={
-                    track.token === followedDevice ? (
-                      <FaCrosshairs color={color} />
-                    ) : (
-                      <FaUser color={color} />
-                    )
-                  }
-                  halo={
-                    track.token === activeTrackId ? SELECTION_COLOR : undefined
-                  }
-                >
-                  <Tooltip
-                    direction="top"
-                    permanent={track.token === activeTrackId}
-                  >
-                    {tooltipText(df, nf, tp, track.label)}
-                  </Tooltip>
-                </RichMarker>
-              ) : (
-                <TrackingPoint
-                  key={`tp-${tp.id}-${interactive ? 'a' : 'b'}`}
-                  pane={POINTS_PANE}
-                  interactive={interactive}
-                  tp={tp}
-                  width={width}
-                  color={color}
-                  language={language}
-                  onActivePointSet={setActivePoint}
-                  onClick={handleClick}
-                />
-              ),
-            )}
-          </Fragment>
-        );
-      })}
+      {hovered !== selectedId && tooltipFor(hovered)}
     </>
   );
 }
 
-function toLatLon(x: TrackPoint) {
-  return { lat: x.lat, lng: x.lon };
+/** A device's feature id: its token, free text, without `/` and `#`. */
+const deviceId = (token: string) => encodeURIComponent(token);
+
+/**
+ * A device's last fix, or (`<device id>/<point id>`) one of its points; nothing
+ * for its line (`<device id>#line`).
+ */
+function pointOf(tracks: Track[], id: string | null | undefined) {
+  const [device, pointId] = id?.includes('#') ? [] : (id?.split('/') ?? []);
+
+  const track = tracks.find((t) => deviceId(t.token) === device);
+
+  return {
+    track,
+    point:
+      pointId === undefined
+        ? track?.trackPoints.at(-1)
+        : track?.trackPoints.find((tp) => String(tp.id) === pointId),
+    isLast: pointId === undefined,
+  };
 }

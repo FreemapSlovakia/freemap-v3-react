@@ -80,6 +80,11 @@ const hu: DeepPartialWithRequiredObjects<PremiumMessages> = {
   higherPrecisionElevation:
     'Nagyobb pontosságú magassági adatok prémium hozzáféréssel érhetők el.',
   higherDetail: 'Finomabb részletesség prémium hozzáféréssel érhető el.',
+  detailedTerrain3d:
+    'Részletesebb 3D terep csak prémium hozzáféréssel érhető el.',
+  higherResolutionTiles:
+    'A nagyobb felbontású térképcsempék csak prémium hozzáféréssel érhetők el.',
+  moreDetailOnly: 'Részletesebben csak prémium hozzáféréssel.',
   alreadyPremium: 'Már rendelkezik prémium hozzáféréssel.',
   alreadySubscribed: 'Már van aktív előfizetése.',
   premiumUser: 'Prémium hozzáféréssel rendelkező felhasználó',

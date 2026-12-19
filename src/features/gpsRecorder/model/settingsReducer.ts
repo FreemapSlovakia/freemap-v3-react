@@ -32,7 +32,7 @@ export interface GpsRecorderSettingsState extends RecorderConfig {
   keepScreenAwake: boolean;
   /**
    * How the live track is drawn. A full `DrawingStyle` for the shared editor and
-   * `drawingStyleToPathOptions`, but only the stroke colour and width are
+   * `GpsRecorderResult`, but only the stroke colour and width are
    * offered — a recording is one plain line.
    */
   style: DrawingStyle;

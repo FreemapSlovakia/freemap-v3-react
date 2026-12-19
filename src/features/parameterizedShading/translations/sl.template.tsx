@@ -36,6 +36,16 @@ const sl: DeepPartialWithRequiredObjects<ShadingMessages> = {
     pos: 'Pozitivna odprtost',
     neg: 'Negativna odprtost',
   },
+  roughnessModes: {
+    tri: 'Indeks razgibanosti (TRI)',
+    range: 'Razpon višin',
+  },
+  curvatureModes: {
+    profile: 'Profilna (vzdolž pobočja)',
+    plan: 'Tlorisna (prečno na pobočje)',
+    mean: 'Povprečna',
+  },
+  observerHeight: 'Višina opazovalca',
   solid: 'Ena barva',
   gradient: 'Prelivanje',
   colorGradient: 'Barvni preliv',
@@ -70,6 +80,14 @@ const sl: DeepPartialWithRequiredObjects<ShadingMessages> = {
     ridgesValleys: 'Grebeni in doline',
     skyView: 'Vidnost neba (sivinsko)',
     openness: 'Odprtost',
+    roughness: 'Hrapavost',
+    localDominance: 'Lokalna dominantnost',
+    convexConcave: 'Izbočeno in vbočeno',
+    breaksOfSlope: 'Pregibi pobočja',
+    drainage: 'Odtočne linije',
+    earthworks: 'Nasipi in jarki',
+    pencil: 'Skica s svinčnikom',
+    lava: 'Lava',
     archaeological: 'Arheološki (VAT)',
     snow: 'Sneg',
     contour: 'Ena plastnica',
@@ -84,10 +102,24 @@ const sl: DeepPartialWithRequiredObjects<ShadingMessages> = {
     'slope-classic': 'Naklon (klasično)',
     'color-relief': 'Barvni relief',
     aspect: 'Usmerjenost',
-    curvature: 'Ukrivljenost',
+    curvature: 'Topografski položaj (TPI)',
     contours: 'Plastnice',
     'sky-view': 'Vidnost neba / odprtost',
+    roughness: 'Hrapavost',
+    'local-dominance': 'Lokalna dominantnost',
+    'surface-curvature': 'Ukrivljenost',
   },
+  inBrowserHint:
+    'Senči se na tej napravi: spremembe so vidne takoj, tudi na 3D terenu. Prenese približno sedemkrat več podatkov.',
+  onServerHint:
+    'Senčene ploščice s strežnika: veliko manj podatkov in nobenega dela za to napravo. Spremembe so vidne po Uporabi.',
+  model: 'Višinski model',
+  modelTerrain: 'Teren',
+  modelSurface: 'Površje',
+  modelTerrainHint: 'Gola tla, povsod.',
+  modelSurfaceHint: 'Površje z gozdom in stavbami; samo Slovaška, drugje nič.',
+  modelSurfaceTerrainHint:
+    'Površje z gozdom in stavbami na Slovaškem, drugje gola tla.',
 };
 
 export default sl;

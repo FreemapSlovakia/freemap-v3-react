@@ -1,15 +1,12 @@
+import { noteMapMoved } from '@app/url/urlUpdating.js';
 import { useLoadDataFiles } from '@features/dataViewer/hooks/useLoadDataFiles.js';
 import { dataViewerToggleElevationChart } from '@features/dataViewer/model/actions.js';
 import {
   elevationChartClose,
   elevationChartOpen,
 } from '@features/elevationChart/model/actions.js';
-import { EventsLayer } from '@features/events/components/EventsLayer.js';
 import { eventsLayerOnSelector } from '@features/events/model/selectors.js';
 import { GalleryModals } from '@features/gallery/components/GalleryModals.js';
-import { GalleryPicker } from '@features/gallery/components/GalleryPicker.js';
-import { GalleryPositionPicking } from '@features/gallery/components/GalleryPositionPicking.js';
-import { GalleryResult } from '@features/gallery/components/GalleryResult.js';
 import { isUploadablePicture } from '@features/gallery/galleryUtils.js';
 import { usePictureDropHandler } from '@features/gallery/hooks/usePictureDropHandler.js';
 import {
@@ -18,14 +15,10 @@ import {
   galleryMergeItem,
 } from '@features/gallery/model/actions.js';
 import { gpsRecorderAvailableSelector } from '@features/gpsRecorder/support.js';
-import { HomeLocationPickingResult } from '@features/homeLocation/components/HomeLocationPickingResult.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { MainMenuButton } from '@features/mainMenu/components/MainMenuButton.js';
-import { TheMap } from '@features/map/components/Map.js';
-import { useMap } from '@features/map/hooks/useMap.js';
 import { mapRefocus } from '@features/map/model/actions.js';
 import { homeView } from '@features/map/model/reducer.js';
-import { MapAreaSelectionResult } from '@features/mapArea/components/MapAreaSelectionResult.js';
 import { MapDetailsMenu } from '@features/mapDetails/components/MapDetailsMenu.js';
 import { drawnTypesSelector } from '@features/mapLibrary/model/selectors.js';
 import {
@@ -44,7 +37,6 @@ import { Toasts } from '@features/toasts/components/Toasts.js';
 import { TrackingSelection } from '@features/tracking/components/TrackingSelection.js';
 import { VIEWSHED_LAYER } from '@features/viewshed/api.js';
 import { RADAR_LAYER } from '@features/weatherRadar/api.js';
-import { WikiLayer } from '@features/wiki/components/WikiLayer.js';
 import { AsyncModal } from '@shared/components/AsyncModal.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
 import { OfflineBadge } from '@shared/components/OfflineBadge.js';
@@ -56,9 +48,6 @@ import { useOpenOrder } from '@shared/hooks/useOpenOrder.js';
 import { useScrollClasses } from '@shared/hooks/useScrollClasses.js';
 import { useShareFile } from '@shared/hooks/useShareFile.js';
 import clsx from 'clsx';
-import fmLogoEu from '@/images/freemap-logo-eu.svg';
-import fmLogoSk from '@/images/freemap-logo-sk.svg';
-import 'leaflet/dist/leaflet.css';
 import {
   Fragment,
   type FunctionComponent,
@@ -72,7 +61,8 @@ import { Button, ButtonToolbar } from 'react-bootstrap';
 import { useDropzone } from 'react-dropzone';
 import { FaChartArea } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
-import { useMouseCursor } from '../hooks/useMouseCursor.js';
+import fmLogoEu from '@/images/freemap-logo-eu.svg';
+import fmLogoSk from '@/images/freemap-logo-sk.svg';
 import {
   hasPanel,
   type Selection,
@@ -87,13 +77,11 @@ import {
   openToolsSelector,
   type PickingMode,
   pickingModeSelector,
-  showGalleryPickerSelector,
   trackGeojsonIsSuitableForElevationChart,
 } from '../store/selectors.js';
 import { AsyncComponent } from './AsyncComponent.js';
 import { CopyrightButton } from './CopyrightButton.js';
 import { InfoBar } from './InfoBar.js';
-import { Layers } from './Layers.js';
 // Shared stylesheets used only by lazy chunks, imported eagerly so they land in
 // main.css once instead of a copy per chunk; `SingleCopyCssPlugin` warns when
 // one is missing here. See doc/build-and-deploy.md.
@@ -107,13 +95,10 @@ import '@shared/components/PlaceholderHint.module.css';
 import '@shared/components/SelectToggle.module.css';
 import '@shared/convertDialog.module.css';
 import { useStackedBar } from '../hooks/useStackedBar.js';
-import { LocationResult } from './LocationResult.js';
 import classes from './Main.module.css';
 import { MapContextMenu } from './MapContextMenu.js';
 import { MapControls } from './MapControls.js';
 import { MapScale } from './MapScale.js';
-import { Results } from './Results.js';
-import { Tools } from './Tools.js';
 import { useHtmlMeta } from './useHtmlMeta.js';
 
 // The header logo is picked from the entry document's `data-site` by CSS, so the
@@ -122,6 +107,12 @@ import { useHtmlMeta } from './useHtmlMeta.js';
 const isEuSite = document.documentElement.dataset['site'] === 'eu';
 
 const fmLogo = isEuSite ? fmLogoEu : fmLogoSk;
+
+const mapViewFactory = () =>
+  import(
+    /* webpackChunkName: "maplibre-map" */
+    '@features/map/maplibre/MapView.js'
+  );
 
 const objectsMenuFactory = () =>
   import(
@@ -288,22 +279,10 @@ const viewshedMenuFactory = () =>
     '@features/viewshed/components/ViewshedMenu.js'
   );
 
-const viewshedViewpointPickingFactory = () =>
-  import(
-    /* webpackChunkName: "viewshed-viewpoint-picking" */
-    '@features/viewshed/components/ViewshedViewpointPicking.js'
-  );
-
 const viewshedViewpointPickingMenuFactory = () =>
   import(
     /* webpackChunkName: "viewshed-viewpoint-picking-menu" */
     '@features/viewshed/components/ViewshedViewpointPickingMenu.js'
-  );
-
-const weatherPickingFactory = () =>
-  import(
-    /* webpackChunkName: "weather-picking" */
-    '@features/weatherForecast/components/WeatherPicking.js'
   );
 
 const weatherPickingMenuFactory = () =>
@@ -322,12 +301,6 @@ const eventSelectionFactory = () =>
   import(
     /* webpackChunkName: "event-selection" */
     '@features/events/components/EventSelection.js'
-  );
-
-const eventStartPickingFactory = () =>
-  import(
-    /* webpackChunkName: "event-start-picking" */
-    '@features/events/components/EventStartPicking.js'
   );
 
 const eventStartPickingMenuFactory = () =>
@@ -369,22 +342,10 @@ const toposcopeFactory = () =>
     '@features/toposcope/components/Toposcope.js'
   );
 
-const toposcopeCenterPickingFactory = () =>
-  import(
-    /* webpackChunkName: "toposcope-center-picking" */
-    '@features/toposcope/components/ToposcopeCenterPicking.js'
-  );
-
 const toposcopeCenterPickingMenuFactory = () =>
   import(
     /* webpackChunkName: "toposcope-center-picking-menu" */
     '@features/toposcope/components/ToposcopeCenterPickingMenu.js'
-  );
-
-const panoramaPickingFactory = () =>
-  import(
-    /* webpackChunkName: "panorama-picking" */
-    '@features/panorama/components/PanoramaPicking.js'
   );
 
 const panoramaPickingMenuFactory = () =>
@@ -836,8 +797,6 @@ export function Main(): ReactElement {
 
   const showPanorama = useAppSelector((state) => isToolOpen(state, 'panorama'));
 
-  const showGalleryPicker = useAppSelector(showGalleryPickerSelector);
-
   // The toolbars and the floating panels go while a place is being picked.
   const pickingMode = useAppSelector(pickingModeSelector);
 
@@ -866,8 +825,6 @@ export function Main(): ReactElement {
     Boolean(state.tracking.tracks.length),
   );
 
-  const showResults = useAppSelector((state) => state.map.featuresOpacity > 0);
-
   const showPictures = useAppSelector((state) =>
     state.map.layers.includes('I'),
   );
@@ -895,10 +852,6 @@ export function Main(): ReactElement {
 
   const isUserValidated = useAppSelector((state) => state.auth.validated);
 
-  const map = useMap();
-
-  useMouseCursor(map?.getContainer());
-
   const handleLogoClick = useCallback(() => {
     if (window.fmEmbedded) {
       const params = new URLSearchParams(window.location.hash.slice(1));
@@ -911,6 +864,8 @@ export function Main(): ReactElement {
 
       window.open(url.toString(), 'freemap');
     } else {
+      noteMapMoved();
+
       dispatch(mapRefocus({ ...homeView, gpsTracked: false }));
     }
   }, [dispatch]);
@@ -1124,232 +1079,223 @@ export function Main(): ReactElement {
 
   return (
     <>
-      {!window.fmHeadless && (
-        <>
-          {/* see https://stackoverflow.com/questions/24680588/load-external-images-in-print-media why we must allways fetch the image :-( */}
-          <img
-            id="freemap-logo-print"
-            src={fmLogo}
-            width="150"
-            alt="freemap logo"
-            className="d-none"
-          />
+      {/* see https://stackoverflow.com/questions/24680588/load-external-images-in-print-media why we must allways fetch the image :-( */}
+      <img
+        id="freemap-logo-print"
+        src={fmLogo}
+        width="150"
+        alt="freemap logo"
+        className="d-none"
+      />
 
-          <Toasts />
+      <Toasts />
 
-          {eventsLayerOn && <AsyncComponent factory={eventSelectionFactory} />}
+      {eventsLayerOn && <AsyncComponent factory={eventSelectionFactory} />}
 
-          {picked.has('objects') && (
-            <AsyncComponent factory={objectSelectionFactory} />
-          )}
+      {picked.has('objects') && (
+        <AsyncComponent factory={objectSelectionFactory} />
+      )}
 
-          {picked.has('search') && (
-            <AsyncComponent factory={searchResultPanelFactory} />
-          )}
+      {picked.has('search') && (
+        <AsyncComponent factory={searchResultPanelFactory} />
+      )}
 
-          {picked.has('osm-note') && (
-            <AsyncComponent factory={osmNoteSelectionFactory} />
-          )}
+      {picked.has('osm-note') && (
+        <AsyncComponent factory={osmNoteSelectionFactory} />
+      )}
 
-          {picked.has('wiki') && <AsyncComponent factory={wikiPanelFactory} />}
+      {picked.has('wiki') && <AsyncComponent factory={wikiPanelFactory} />}
 
-          {picked.has('weather') && (
-            <AsyncComponent factory={weatherPanelFactory} />
-          )}
+      {picked.has('weather') && (
+        <AsyncComponent factory={weatherPanelFactory} />
+      )}
 
-          {picked.has('route') && (
-            <AsyncComponent factory={routePanelFactory} />
-          )}
+      {picked.has('route') && <AsyncComponent factory={routePanelFactory} />}
 
-          {picked.has('inspection') && (
-            <AsyncComponent factory={changesetInspectorPanelFactory} />
-          )}
+      {picked.has('inspection') && (
+        <AsyncComponent factory={changesetInspectorPanelFactory} />
+      )}
 
-          <div className={classes.header}>
-            {!askingCookieConsent && !window.fmEmbedded && <InfoBar />}
+      <div className={classes.header}>
+        {!askingCookieConsent && !window.fmEmbedded && <InfoBar />}
 
-            <div className={classes.menus}>
-              <div
-                className={clsx(
-                  'fm-ib-scroller fm-ib-scroller-top',
-                  // Offline it stays: it carries the offline badge.
-                  picking && online && 'd-none d-lg-block',
-                )}
-                ref={scLogo}
-              >
-                <div />
+        <div className={classes.menus}>
+          <div
+            className={clsx(
+              'fm-ib-scroller fm-ib-scroller-top',
+              // Offline it stays: it carries the offline badge.
+              picking && online && 'd-none d-lg-block',
+            )}
+            ref={scLogo}
+          >
+            <div />
 
-                <Toolbar className="mt-2 fm-toolbar-fit">
-                  <button
-                    type="button"
-                    id="freemap-logo"
-                    className={progress ? 'in-progress' : 'idle'}
-                    onClick={handleLogoClick}
-                  />
+            <Toolbar className="mt-2 fm-toolbar-fit">
+              <button
+                type="button"
+                id="freemap-logo"
+                className={progress ? 'in-progress' : 'idle'}
+                onClick={handleLogoClick}
+              />
 
-                  {/* The app's standing offline mark. The search box shows one
+              {/* The app's standing offline mark. The search box shows one
                       only for a query it can't answer itself, so this is what
                       says the connection is gone at all. */}
-                  <OfflineBadge hint={m?.general.offline} />
+              <OfflineBadge hint={m?.general.offline} />
 
-                  {!window.fmEmbedded && !inMode && <MainMenuButton />}
+              {!window.fmEmbedded && !inMode && <MainMenuButton />}
 
-                  {(!window.fmEmbedded || embedFeatures.includes('search')) && (
-                    <SearchMenu
-                      hidden={inMode}
-                      preventShortcut={Boolean(activeModal)}
-                    />
-                  )}
-                </Toolbar>
-              </div>
-
-              {window.fmEmbedded && (trackFound || routeFound) && (
-                <div
-                  className="fm-ib-scroller fm-ib-scroller-top"
-                  ref={scEmbed}
-                >
-                  <div />
-
-                  <Toolbar className="mx-2 mt-2">
-                    <ButtonToolbar>
-                      {trackFound && (
-                        <LongPressTooltip
-                          priority={5}
-                          label={m?.general.elevationProfile}
-                        >
-                          {({ label, labelClassName, props }) => (
-                            <Button
-                              variant="secondary"
-                              active={elevationChartTarget === 'track-viewer'}
-                              onClick={() =>
-                                dispatch(dataViewerToggleElevationChart())
-                              }
-                              {...props}
-                            >
-                              <FaChartArea />
-                              <span className={labelClassName}> {label}</span>
-                            </Button>
-                          )}
-                        </LongPressTooltip>
-                      )}
-
-                      {routeFound && (
-                        <LongPressTooltip
-                          priority={5}
-                          label={m?.general.elevationProfile}
-                        >
-                          {({ label, labelClassName, props }) => (
-                            <Button
-                              variant="secondary"
-                              onClick={() =>
-                                dispatch(
-                                  elevationChartTarget === 'route-planner'
-                                    ? elevationChartClose()
-                                    : elevationChartOpen({
-                                        type: 'route-planner',
-                                      }),
-                                )
-                              }
-                              active={elevationChartTarget === 'route-planner'}
-                              {...props}
-                            >
-                              <FaChartArea />
-                              <span className={labelClassName}> {label}</span>
-                            </Button>
-                          )}
-                        </LongPressTooltip>
-                      )}
-                    </ButtonToolbar>
-                  </Toolbar>
-                </div>
+              {(!window.fmEmbedded || embedFeatures.includes('search')) && (
+                <SearchMenu
+                  hidden={inMode}
+                  preventShortcut={Boolean(activeModal)}
+                />
               )}
+            </Toolbar>
+          </div>
 
-              {/* The recorder's toasts, apart from its menu: a failure can null
+          {window.fmEmbedded && (trackFound || routeFound) && (
+            <div className="fm-ib-scroller fm-ib-scroller-top" ref={scEmbed}>
+              <div />
+
+              <Toolbar className="mx-2 mt-2">
+                <ButtonToolbar>
+                  {trackFound && (
+                    <LongPressTooltip
+                      priority={5}
+                      label={m?.general.elevationProfile}
+                    >
+                      {({ label, labelClassName, props }) => (
+                        <Button
+                          variant="secondary"
+                          active={elevationChartTarget === 'track-viewer'}
+                          onClick={() =>
+                            dispatch(dataViewerToggleElevationChart())
+                          }
+                          {...props}
+                        >
+                          <FaChartArea />
+                          <span className={labelClassName}> {label}</span>
+                        </Button>
+                      )}
+                    </LongPressTooltip>
+                  )}
+
+                  {routeFound && (
+                    <LongPressTooltip
+                      priority={5}
+                      label={m?.general.elevationProfile}
+                    >
+                      {({ label, labelClassName, props }) => (
+                        <Button
+                          variant="secondary"
+                          onClick={() =>
+                            dispatch(
+                              elevationChartTarget === 'route-planner'
+                                ? elevationChartClose()
+                                : elevationChartOpen({
+                                    type: 'route-planner',
+                                  }),
+                            )
+                          }
+                          active={elevationChartTarget === 'route-planner'}
+                          {...props}
+                        >
+                          <FaChartArea />
+                          <span className={labelClassName}> {label}</span>
+                        </Button>
+                      )}
+                    </LongPressTooltip>
+                  )}
+                </ButtonToolbar>
+              </Toolbar>
+            </div>
+          )}
+
+          {/* The recorder's toasts, apart from its menu: a failure can null
                   the status and unmount the menu in the same commit that should
                   announce it, so the announcer outlives it — mounted on there
                   being anything to announce, the failure itself included. */}
-              {(gpsRecorderWanted ||
-                (gpsRecorderAvailable &&
-                  !window.fmEmbedded &&
-                  gpsRecorderFailure)) && (
-                <AsyncComponent factory={gpsRecorderNoticesFactory} />
-              )}
+          {(gpsRecorderWanted ||
+            (gpsRecorderAvailable &&
+              !window.fmEmbedded &&
+              gpsRecorderFailure)) && (
+            <AsyncComponent factory={gpsRecorderNoticesFactory} />
+          )}
 
-              {toolbars
-                .filter((toolbar) => !toolbar.hidden)
-                .map(({ id, node }) => (
-                  <Fragment key={id}>{node}</Fragment>
-                ))}
+          {toolbars
+            .filter((toolbar) => !toolbar.hidden)
+            .map(({ id, node }) => (
+              <Fragment key={id}>{node}</Fragment>
+            ))}
 
-              {pickingMode && (
-                <AsyncComponent
-                  key={pickingMode}
-                  factory={PICKING_MENU[pickingMode]}
-                />
-              )}
+          {pickingMode && (
+            <AsyncComponent
+              key={pickingMode}
+              factory={PICKING_MENU[pickingMode]}
+            />
+          )}
 
-              <div className={classes.panelRow}>
-                {/* Hidden, not unmounted, as the floating panels below. */}
-                {showMapLayersPanel && (
-                  <div className={inMode ? 'd-none' : undefined}>
-                    <AsyncComponent factory={mapLayersPanelFactory} />
-                  </div>
-                )}
-
-                {/* After the panel: a rotating ad changes its height, which
-                    would move a panel under it up and down. */}
-                {showAds && !askingCookieConsent && !showElevationChart && (
-                  <div className={classes.adSlot}>
-                    <AsyncComponent factory={adFactory} />
-                  </div>
-                )}
+          <div className={classes.panelRow}>
+            {/* Hidden, not unmounted, as the floating panels below. */}
+            {showMapLayersPanel && (
+              <div className={inMode ? 'd-none' : undefined}>
+                <AsyncComponent factory={mapLayersPanelFactory} />
               </div>
-            </div>
+            )}
 
-            {/* Hidden, not unmounted: rebuilding a panorama or a profile is
+            {/* After the panel: a rotating ad changes its height, which
+                would move a panel under it up and down. */}
+            {showAds && !askingCookieConsent && !showElevationChart && (
+              <div className={classes.adSlot}>
+                <AsyncComponent factory={adFactory} />
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Hidden, not unmounted: rebuilding a panorama or a profile is
                 expensive, and a mode taking the map is a detour. */}
-            <div className={inMode ? 'd-none' : undefined}>
-              {showElevationChart && (
-                <AsyncComponent factory={elevationChartFactory} />
-              )}
+        <div className={inMode ? 'd-none' : undefined}>
+          {showElevationChart && (
+            <AsyncComponent factory={elevationChartFactory} />
+          )}
 
-              {showToposcope && <AsyncComponent factory={toposcopeFactory} />}
+          {showToposcope && <AsyncComponent factory={toposcopeFactory} />}
 
-              {showPanorama && <AsyncComponent factory={panoramaFactory} />}
-            </div>
-          </div>
+          {showPanorama && <AsyncComponent factory={panoramaFactory} />}
+        </div>
+      </div>
 
+      <div
+        ref={setBottomBar}
+        className={
+          bottomBarLayout === 'stacked'
+            ? `${classes.typeZoomControl} ${classes.stacked}`
+            : bottomBarLayout === 'scale-up'
+              ? `${classes.typeZoomControl} ${classes.scaleUp}`
+              : classes.typeZoomControl
+        }
+      >
+        <MapScale className={classes.scale} />
+
+        <div className={classes.controls}>
           <div
-            ref={setBottomBar}
-            className={
-              bottomBarLayout === 'stacked'
-                ? `${classes.typeZoomControl} ${classes.stacked}`
-                : bottomBarLayout === 'scale-up'
-                  ? `${classes.typeZoomControl} ${classes.scaleUp}`
-                  : classes.typeZoomControl
-            }
+            className="fm-ib-scroller fm-ib-scroller-bottom"
+            ref={scMapControls}
           >
-            <MapScale className={classes.scale} />
+            <div />
 
-            <div className={classes.controls}>
-              <div
-                className="fm-ib-scroller fm-ib-scroller-bottom"
-                ref={scMapControls}
-              >
-                <div />
-
-                <MapControls />
-              </div>
-            </div>
-
-            <div className={classes.credits}>
-              <CopyrightButton />
-            </div>
+            <MapControls />
           </div>
+        </div>
 
-          <MapContextMenu />
-        </>
-      )}
+        <div className={classes.credits}>
+          <CopyrightButton />
+        </div>
+      </div>
+
+      <MapContextMenu />
 
       <div {...getRootProps()}>
         {isDragActive && <div className={classes.dragToMap} />}
@@ -1371,51 +1317,7 @@ export function Main(): ReactElement {
         )}
 
         <div onClickCapture={handleMapWrapperClick}>
-          <TheMap>
-            <Layers />
-
-            <Tools />
-
-            {/* Faded to nothing, not rendered; in a picking mode visible but
-                non-interactive (inPickingModeSelector, Map.tsx, leaflet.css). */}
-            {showResults && <Results />}
-
-            <LocationResult />
-
-            <WikiLayer />
-
-            <EventsLayer />
-
-            {showGalleryPicker && <GalleryPicker />}
-
-            {pickingMode === 'home-location' && <HomeLocationPickingResult />}
-
-            {pickingMode === 'toposcope-center' && (
-              <AsyncComponent factory={toposcopeCenterPickingFactory} />
-            )}
-
-            {pickingMode === 'panorama' && (
-              <AsyncComponent factory={panoramaPickingFactory} />
-            )}
-
-            {pickingMode === 'viewshed-viewpoint' && (
-              <AsyncComponent factory={viewshedViewpointPickingFactory} />
-            )}
-
-            {pickingMode === 'weather-forecast' && (
-              <AsyncComponent factory={weatherPickingFactory} />
-            )}
-
-            {pickingMode === 'event-start' && (
-              <AsyncComponent factory={eventStartPickingFactory} />
-            )}
-
-            {pickingMode === 'map-area' && <MapAreaSelectionResult />}
-
-            {pickingMode === 'gallery-position' && <GalleryPositionPicking />}
-
-            <GalleryResult />
-          </TheMap>
+          <AsyncComponent factory={mapViewFactory} />
         </div>
       </div>
 

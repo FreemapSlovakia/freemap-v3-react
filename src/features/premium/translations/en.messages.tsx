@@ -77,6 +77,11 @@ const en: PremiumMessages = {
   higherPrecisionElevation:
     'Higher-precision elevation data available with premium access.',
   higherDetail: 'Finer detail available with premium access.',
+  detailedTerrain3d:
+    'More detailed 3D terrain is available only with premium access.',
+  higherResolutionTiles:
+    'Higher-resolution map tiles are available only with premium access.',
+  moreDetailOnly: 'More detail only with premium access.',
   alreadyPremium: 'You already have premium access.',
   alreadySubscribed: 'You already have an active subscription.',
   premiumUser: 'User with premium access',

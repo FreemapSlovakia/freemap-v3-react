@@ -1,4 +1,5 @@
 import { lineSegments } from '@shared/geoutils.js';
+import { longestLineMiddle } from '@shared/longestLineMiddle.js';
 import type { LatLon } from '@shared/types/common.js';
 import {
   type OsmFeatureId,
@@ -12,13 +13,11 @@ import {
   photonOsmElementType,
   photonOsmTags,
 } from '@shared/types/photonResult.js';
-import { along } from '@turf/along';
 import { bbox } from '@turf/bbox';
 import { center } from '@turf/center';
 import { distance } from '@turf/distance';
-import { feature, lineString } from '@turf/helpers';
-import { length } from '@turf/length';
-import type { Feature, Point } from 'geojson';
+import { feature } from '@turf/helpers';
+import type { Point, Position } from 'geojson';
 import type { SearchResult } from './actions.js';
 
 /**
@@ -101,30 +100,18 @@ export function resultCoords(result: SearchResult): LatLon | null {
   const geometry =
     result.geojson.type === 'Feature' ? result.geojson.geometry : null;
 
-  let p: Feature<Point>;
+  let position: Position | undefined;
 
   try {
-    if (
-      geometry?.type === 'LineString' ||
-      geometry?.type === 'MultiLineString'
-    ) {
-      const { line, len } = lineSegments(geometry)
-        .filter((coords) => coords.length > 1)
-        .map((coords) => lineString(coords))
-        .map((line) => ({ line, len: length(line) }))
-        .reduce((longest, candidate) =>
-          candidate.len > longest.len ? candidate : longest,
-        );
-
-      p = along(line, len / 2);
-    } else {
-      p = center(result.geojson);
-    }
+    position =
+      geometry?.type === 'LineString' || geometry?.type === 'MultiLineString'
+        ? longestLineMiddle(lineSegments(geometry))
+        : center(result.geojson).geometry.coordinates;
   } catch {
     return null;
   }
 
-  const [lon, lat] = p.geometry.coordinates;
+  const [lon, lat] = position ?? [];
 
   return Number.isFinite(lon) && Number.isFinite(lat)
     ? { lat: lat!, lon: lon! }

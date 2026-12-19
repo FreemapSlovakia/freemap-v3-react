@@ -368,6 +368,10 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassPermissionDenied: 'L’accès à la boussole a été refusé.',
     compassUnavailable:
       'Aucune donnée de boussole. Votre appareil n’en a peut-être pas, ou l’accès est bloqué.',
+    resetNorth: 'Orienter au nord',
+    layFlat: 'Annuler l’inclinaison',
+    showIn3d: 'Afficher en 3D',
+    compassDrag: 'Faites glisser pour tourner et incliner la carte',
     zoomIn: 'Zoom avant',
     zoomOut: 'Zoom arrière',
     copyright: 'Droits d’auteur',
@@ -439,7 +443,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'cartes installées, cartes disponibles, bibliothèque de cartes, catalogue, installer, désinstaller, ajouter des cartes, plus de cartes, configuration des couches, couches, gérer les cartes, barre d’outils, menu, opacité, raccourci, cartes personnalisées, carte personnalisée, wms, tms, ajouter une source',
         'modal-offline-maps': 'cartes téléchargées, stockage',
         'modal-browse-cache': 'cache, tuiles en cache, stockage',
-        'modal-map-preferences': 'paramètres, options, opacité des calques',
+        'modal-map-preferences':
+          'paramètres, options, opacité des calques, langue des noms, toponymes, translittération',
         'modal-elevation-settings': 'profil altimétrique, altitude, graphique',
         'clear-map-features': 'tout effacer, supprimer, réinitialiser la carte',
         'weather-forecast':
@@ -466,6 +471,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'layer-c': 'couleur, vide, fond, uni, teinte, remplissage',
         'layer-l1': 'chemins forestiers, nlc',
         'layer-l2': 'chemins forestiers, nlc',
+        'layer-FL': 'vectoriel, openmaptiles, rues',
+        'layer-FP': 'vectoriel, openmaptiles, clair, gris, fond de carte',
+        'layer-FD': 'vectoriel, openmaptiles, sombre, nuit, noir',
+        'layer-UC': 'vectoriel, shortbread, rues',
+        'layer-UG': 'vectoriel, shortbread, gris, clair, fond de carte',
+        'layer-UD': 'vectoriel, shortbread, sombre, nuit',
         'layer-VO': 'vectoriel',
         'layer-VS': 'vectoriel',
         'layer-VD': 'vectoriel',
@@ -548,6 +559,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'aide, impression 3d, imprimer, imprimante, stl, 3mf, relief, maquette, bambu',
         'manual-weather-forecast':
           'aide, météo, température, neige, vent, rafales, nébulosité, orage, horaire',
+        'view-north':
+          'boussole, rotation, tourner, orientation, azimut, cap, réinitialiser la rotation, rotate',
+        'view-flat': 'incliner, 2d, vue de dessus, redresser, tilt',
+        'view-3d':
+          'inclinaison, perspective, relief, terrain, montagnes, altitude, exagération, modèle 3d, tilt',
+        'view-globe': 'terre, sphère, monde, projection, carte plate',
       },
     },
     inProgress: 'Recherche…',
@@ -677,9 +694,40 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     maxZoom: 'Zoom max.',
     zoomSnap: 'Pas du zoom',
     zoomSnapFree: 'Libre',
+    terrain3dExaggeration: 'Exagération',
+    terrain3dModel: 'Modèle 3D',
+    terrain3dModelNone: 'Aucun',
+    terrain3dModelNoneHint: 'Pas de relief : la carte inclinée reste plate.',
+    terrain3dModelTerrain: 'Terrain',
+    terrain3dModelTerrainHint: 'Le sol nu, partout.',
+    terrain3dModelSurface: 'Surface',
+    terrain3dModelSurfaceHint:
+      'La surface avec la forêt et les bâtiments en Slovaquie, le sol nu ailleurs.',
+    globe: 'Globe',
+    zoomSnapWhen:
+      'Uniquement pour les cartes raster ; les cartes vectorielles, la 3D et le globe zooment librement.',
+    prefSections: {
+      controls: 'Commandes',
+      display: 'Affichage',
+      labels: 'Étiquettes des cartes vectorielles',
+      location: 'Position',
+    },
+    dragRotation: 'Rotation avec le bouton droit de la souris',
+    dragRotationHints: {
+      linear:
+        'Glisser vers la droite tourne la vue vers la droite, où que soit le pointeur.',
+      circular:
+        'La carte suit le pointeur autour du centre de l’écran, donc au-dessus du centre elle tourne dans l’autre sens.',
+      pointer:
+        'Glisser vers la droite tourne la vue vers la droite, et l’endroit où le glissement a commencé reste en place.',
+    },
+    dragRotations: {
+      linear: 'Uniforme',
+      circular: 'Comme une roue',
+      pointer: 'Autour du pointeur',
+    },
     zoomSnapHelp:
-      'Le plus petit changement de zoom sur lequel le zoom à la molette, au pincement et au rectangle peut s’arrêter. 1 maintient la carte sur des niveaux entiers, une fraction lui permet de s’arrêter aussi entre deux d’entre eux, et Libre n’importe où. Les boutons et les touches + et – vont toujours au niveau entier suivant.',
-    forcedScale: 'Résolution forcée',
+      'Le plus petit changement de zoom sur lequel le zoom à la molette, au pincement et au rectangle peut s’arrêter : 1 garde des niveaux entiers, Libre s’arrête n’importe où. + et – vont toujours au niveau entier suivant.',
     resolutionScale: 'Échelle de résolution',
     resolutionScaleAuto: 'Auto (valeur par défaut de l’appareil)',
     resolutionScaleHelp:
@@ -689,11 +737,36 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Place chaque pixel de tuile sur exactement un pixel de l’écran, pour que les tuiles restent nettes sur un écran au rapport de pixels fractionnaire, comme 1,25 ou 1,75. La carte paraît alors un peu plus grande ou plus petite. Remplace l’échelle de résolution, et n’est exact qu’aux niveaux de zoom où s’arrête le pas du zoom.',
     featureScale: 'Taille des éléments',
     featureScaleHelp:
-      'Agrandit les étiquettes et les lignes affichées. N’a aucun effet sur les couches satellite, d’ombrage, WMS ou vectorielles (MapLibre).',
+      'Agrandit les étiquettes et les lignes affichées. N’a aucun effet sur les couches satellite, d’ombrage ou WMS.',
+    featureScaleVector: 'Cartes vectorielles :',
+    featureScaleRaster: 'Cartes raster :',
     background: 'Fond de carte',
     backgroundHelp:
       'Apparaît partout où aucune couche ne dessine : sans carte de base, à côté d’une carte de base qui ne couvre qu’une partie du monde ou est transparente, et là où des tuiles se chargent encore.',
     backgroundCheckerboard: 'Damier',
+    labels: {
+      language: 'Langue',
+      languageHelp:
+        'Les noms seront affichés dans la langue choisie s’ils sont définis dans cette langue dans OpenStreetMap.',
+      app: 'Langue de l’application',
+      local: 'Noms locaux',
+      latin: 'Alphabet latin à la place d’autres écritures',
+      latinHelp: (
+        <>
+          Afficher les noms en alphabet latin s’ils sont définis dans
+          OpenStreetMap, que le nom dans la langue choisie manque et que le nom
+          local est dans une écriture que la langue choisie n’utilise pas. Par
+          exemple : <i>Agrinio</i> à la place de <i>Αγρίνιο</i>
+        </>
+      ),
+      both: 'Noms locaux aussi',
+      bothHelp: (
+        <>
+          Afficher aussi le nom local s’il diffère. Par exemple :{' '}
+          <i>Vienne, Wien</i>
+        </>
+      ),
+    },
     lookupStyle: 'Style du résultat',
     resetApp: 'Réinitialiser l’application',
     resetAppConfirm:
@@ -704,6 +777,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         Le serveur de la carte <b>{name}</b> ne répond pas.
       </>
     ),
+    noWebGl:
+      'Impossible d’afficher la carte, car WebGL2 n’est pas disponible dans ce navigateur. Activez l’accélération graphique (matérielle) dans les paramètres du navigateur ou mettez-le à jour, puis rechargez la page.',
     offlineMaps: 'Cartes hors ligne',
     browseCache: 'Mise en cache pendant la navigation',
     legacy: 'obsolète',
@@ -755,13 +830,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     weatherForecast: 'Prévisions météo',
   },
   errorStatus: {},
-  gpu: {
-    lost: 'Le périphérique GPU a été perdu\xa0: ',
-    noAdapter: 'L’adaptateur WebGPU n’est pas disponible dans ce navigateur.',
-    notSupported: 'WebGPU n’est pas pris en charge dans ce navigateur.',
-    errorRequestingDevice: 'Échec de la création du périphérique GPU\xa0: ',
-    other: 'Erreur lors du rendu\xa0: ',
-  },
 };
 
 export default messages;

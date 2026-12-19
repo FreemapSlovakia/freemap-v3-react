@@ -105,6 +105,22 @@ const pl: DeepPartialWithRequiredObjects<MapSettingsMessages> = {
     'Jego warstwy edytuje się na mapie: otwórz ustawienie wstępne w panelu Warstwy mapy. Każda zmiana zapisuje się od razu.',
   baseMaps: 'Mapy podkładowe',
   overlays: 'Warstwy nakładkowe',
+  customMapNoCors: (
+    <>
+      Ten serwer nie pozwala innym stronom rysować swoich obrazów (nie wysyła
+      nagłówków CORS), więc mapa się nie wyświetli. Jeśli mapa jest publiczna,
+      prosimy o wiadomość na{' '}
+      <a href="mailto:freemap@freemap.sk">freemap@freemap.sk</a> – dodamy ją do
+      biblioteki map, która potrafi ją wyświetlić. Serwer może też odrzucać
+      żądanie: należy sprawdzić URL i ewentualny klucz w nim.
+    </>
+  ),
+  customMapStatus: (status) =>
+    `Serwer odpowiedział na obraz próbny błędem (${status}). Należy sprawdzić URL lub czy serwer nie wymaga klucza albo logowania.`,
+  customMapUnreachable:
+    'Serwer nie odpowiedział na obraz próbny. Należy sprawdzić URL lub spróbować później.',
+  customMapNotFound:
+    'Serwer nie ma obrazów w próbnych miejscach tego widoku (404). Należy sprawdzić URL; mapa może też nie obejmować tego obszaru.',
 };
 
 export default pl;

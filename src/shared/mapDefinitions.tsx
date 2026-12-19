@@ -426,7 +426,6 @@ export type IsTileLayerDef = HasUrl &
     subdomains?: string | string[];
     tms?: boolean;
     extraScales?: number[];
-    errorTileUrl?: string;
     /** How many zooms up a failed tile is looked for, to show enlarged. */
     overzoomOnError?: number;
     cors?: boolean;
@@ -620,7 +619,6 @@ export const IsTileLayerDefSchema = z.object({
   subdomains: z.union([z.string(), z.array(z.string())]).optional(),
   tms: z.boolean().optional(),
   extraScales: z.array(z.number()).optional(),
-  errorTileUrl: z.string().optional(),
   cors: z.boolean().optional(),
 });
 
@@ -709,7 +707,6 @@ const OldTileCustomLayerDefSchema = z.object({
   subdomains: z.union([z.string(), z.array(z.string())]).optional(),
   tms: z.boolean().optional(),
   extraScales: z.array(z.number()).optional(),
-  errorTileUrl: z.string().optional(),
   cors: z.boolean().optional(),
 });
 

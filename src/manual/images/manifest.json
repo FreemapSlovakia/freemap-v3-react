@@ -1,18 +1,18 @@
 {
   "account-login.en.webp": {
     "width": 516,
-    "height": 614
+    "height": 760
   },
   "account-login.sk.webp": {
     "width": 516,
-    "height": 614
+    "height": 760
   },
   "changesets-toolbar.en.mobile.webp": {
     "width": 390,
     "height": 146
   },
   "changesets-toolbar.en.webp": {
-    "width": 661,
+    "width": 707,
     "height": 64
   },
   "changesets-toolbar.sk.mobile.webp": {
@@ -20,8 +20,16 @@
     "height": 146
   },
   "changesets-toolbar.sk.webp": {
-    "width": 660,
+    "width": 706,
     "height": 64
+  },
+  "compass-menu.en.webp": {
+    "width": 301,
+    "height": 251
+  },
+  "compass-menu.sk.webp": {
+    "width": 285,
+    "height": 251
   },
   "context-menu.en.webp": {
     "width": 387,
@@ -48,44 +56,44 @@
     "height": 760
   },
   "devices-open-in.en.webp": {
-    "width": 214,
-    "height": 796
+    "width": 230,
+    "height": 828
   },
   "devices-open-in.sk.webp": {
-    "width": 214,
-    "height": 796
+    "width": 230,
+    "height": 828
   },
   "drawing-line.en.webp": {
-    "width": 719,
-    "height": 555
+    "width": 721,
+    "height": 549
   },
   "drawing-line.sk.webp": {
-    "width": 715,
-    "height": 555
+    "width": 709,
+    "height": 549
   },
   "drawing-toolbar.en.mobile.webp": {
-    "width": 256,
+    "width": 261,
     "height": 239
   },
   "drawing-toolbar.en.webp": {
-    "width": 505,
+    "width": 535,
     "height": 207
   },
   "drawing-toolbar.sk.mobile.webp": {
-    "width": 256,
+    "width": 389,
     "height": 239
   },
   "drawing-toolbar.sk.webp": {
-    "width": 488,
+    "width": 573,
     "height": 207
   },
   "events-filter.en.webp": {
     "width": 816,
-    "height": 1047
+    "height": 1001
   },
   "events-filter.sk.webp": {
     "width": 816,
-    "height": 1047
+    "height": 1001
   },
   "events-map.en.mobile.webp": {
     "width": 390,
@@ -110,6 +118,14 @@
   "events-panel.sk.webp": {
     "width": 424,
     "height": 900
+  },
+  "map-3d.en.webp": {
+    "width": 820,
+    "height": 520
+  },
+  "map-3d.sk.webp": {
+    "width": 820,
+    "height": 520
   },
   "map-details-results.en.mobile.webp": {
     "width": 390,
@@ -137,11 +153,11 @@
   },
   "map-export-dialog.en.webp": {
     "width": 816,
-    "height": 1598
+    "height": 1571
   },
   "map-export-dialog.sk.webp": {
     "width": 816,
-    "height": 1598
+    "height": 1571
   },
   "map-export-ready.en.webp": {
     "width": 816,
@@ -152,19 +168,19 @@
     "height": 350
   },
   "map-toolbar.en.mobile.webp": {
-    "width": 291,
+    "width": 364,
     "height": 64
   },
   "map-toolbar.en.webp": {
-    "width": 639,
+    "width": 753,
     "height": 64
   },
   "map-toolbar.sk.mobile.webp": {
-    "width": 291,
+    "width": 364,
     "height": 64
   },
   "map-toolbar.sk.webp": {
-    "width": 639,
+    "width": 753,
     "height": 64
   },
   "maps-installed.en.webp": {
@@ -192,20 +208,20 @@
     "height": 226
   },
   "maps-menu.en.mobile.webp": {
-    "width": 312,
-    "height": 476
+    "width": 377,
+    "height": 516
   },
   "maps-menu.en.webp": {
-    "width": 639,
-    "height": 764
+    "width": 753,
+    "height": 900
   },
   "maps-menu.sk.mobile.webp": {
-    "width": 341,
-    "height": 476
+    "width": 377,
+    "height": 516
   },
   "maps-menu.sk.webp": {
-    "width": 639,
-    "height": 764
+    "width": 753,
+    "height": 900
   },
   "objects-details.en.webp": {
     "width": 424,
@@ -217,19 +233,19 @@
   },
   "objects-search.en.mobile.webp": {
     "width": 390,
-    "height": 730
+    "height": 756
   },
   "objects-search.en.webp": {
     "width": 781,
-    "height": 640
+    "height": 672
   },
   "objects-search.sk.mobile.webp": {
     "width": 390,
-    "height": 730
+    "height": 756
   },
   "objects-search.sk.webp": {
-    "width": 920,
-    "height": 640
+    "width": 992,
+    "height": 800
   },
   "offline-new-map.en.webp": {
     "width": 516,
@@ -240,19 +256,19 @@
     "height": 859
   },
   "panorama-panel.en.webp": {
-    "width": 1013,
-    "height": 487
+    "width": 909,
+    "height": 416
   },
   "panorama-panel.sk.webp": {
-    "width": 1013,
-    "height": 487
+    "width": 909,
+    "height": 416
   },
   "photos-toolbar.en.mobile.webp": {
     "width": 390,
     "height": 104
   },
   "photos-toolbar.en.webp": {
-    "width": 993,
+    "width": 1033,
     "height": 64
   },
   "photos-toolbar.sk.mobile.webp": {
@@ -260,7 +276,7 @@
     "height": 104
   },
   "photos-toolbar.sk.webp": {
-    "width": 1007,
+    "width": 1047,
     "height": 64
   },
   "photos-viewer.en.webp": {
@@ -292,7 +308,7 @@
     "height": 104
   },
   "route-planner-toolbar.en.webp": {
-    "width": 1160,
+    "width": 835,
     "height": 64
   },
   "route-planner-toolbar.sk.mobile.webp": {
@@ -300,7 +316,7 @@
     "height": 104
   },
   "route-planner-toolbar.sk.webp": {
-    "width": 1253,
+    "width": 765,
     "height": 64
   },
   "route-planner-weather.en.webp": {
@@ -329,19 +345,19 @@
   },
   "search-functions.en.mobile.webp": {
     "width": 390,
-    "height": 690
+    "height": 756
   },
   "search-functions.en.webp": {
     "width": 751,
-    "height": 608
+    "height": 701
   },
   "search-functions.sk.mobile.webp": {
     "width": 390,
-    "height": 690
+    "height": 756
   },
   "search-functions.sk.webp": {
     "width": 772,
-    "height": 608
+    "height": 701
   },
   "shading-map.en.webp": {
     "width": 820,
@@ -377,11 +393,11 @@
   },
   "terrain-model-dialog.en.webp": {
     "width": 816,
-    "height": 1769
+    "height": 1760
   },
   "terrain-model-dialog.sk.webp": {
     "width": 816,
-    "height": 1769
+    "height": 1760
   },
   "toposcope-dial.en.webp": {
     "width": 516,
@@ -392,19 +408,19 @@
     "height": 516
   },
   "tracking-toolbar.en.mobile.webp": {
-    "width": 302,
+    "width": 348,
     "height": 64
   },
   "tracking-toolbar.en.webp": {
-    "width": 822,
+    "width": 864,
     "height": 64
   },
   "tracking-toolbar.sk.mobile.webp": {
-    "width": 302,
+    "width": 348,
     "height": 64
   },
   "tracking-toolbar.sk.webp": {
-    "width": 991,
+    "width": 1033,
     "height": 64
   },
   "tracks-export.en.webp": {
@@ -444,7 +460,7 @@
     "height": 198
   },
   "viewshed-toolbar.en.webp": {
-    "width": 617,
+    "width": 783,
     "height": 199
   },
   "viewshed-toolbar.sk.mobile.webp": {
@@ -452,7 +468,7 @@
     "height": 198
   },
   "viewshed-toolbar.sk.webp": {
-    "width": 625,
+    "width": 826,
     "height": 199
   },
   "weather-forecast.en.webp": {
@@ -468,7 +484,7 @@
     "height": 104
   },
   "weather-radar-toolbar.en.webp": {
-    "width": 742,
+    "width": 896,
     "height": 64
   },
   "weather-radar-toolbar.sk.mobile.webp": {
@@ -476,7 +492,7 @@
     "height": 104
   },
   "weather-radar-toolbar.sk.webp": {
-    "width": 722,
+    "width": 906,
     "height": 64
   },
   "wiki-panel.en.webp": {

@@ -30,6 +30,7 @@ import type { MarkerType } from '@features/objects/model/actions.js';
 import type { Batch, BatchEdit, BatchField } from '@shared/batchProperties.js';
 import { COLORS } from '@shared/colors.js';
 import { IconPicker } from '@shared/components/IconPicker.js';
+import { MarkerIcon } from '@shared/components/MarkerIcon.js';
 import { MarkerTypeSelect } from '@shared/components/MarkerTypeSelect.js';
 import { Modal } from '@shared/components/Modal.js';
 import {
@@ -37,7 +38,6 @@ import {
   PlaceholderHint,
 } from '@shared/components/PlaceholderHint.js';
 import { RgbaColorPicker } from '@shared/components/RgbaColorPicker.js';
-import { MarkerIcon } from '@shared/components/RichMarker.js';
 import { parseIconSpec, useIconContentProps } from '@shared/drawingIcons.js';
 import {
   type DetailKey,

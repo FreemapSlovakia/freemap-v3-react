@@ -59,8 +59,8 @@ const es: DeepPartialWithRequiredObjects<PremiumMessages> = {
   dtmAreaNames: { en: 'Inglaterra', wls: 'Gales' },
   purchaseAfterLogin: (
     <>
-      Al elegir un proveedor de inicio de sesión, se inicia sesión o se crea
-      una cuenta gratuita de Freemap. A continuación pasará al pago de{' '}
+      Al elegir un proveedor de inicio de sesión, se inicia sesión o se crea una
+      cuenta gratuita de Freemap. A continuación pasará al pago de{' '}
       <strong>Freemap Premium</strong>.
     </>
   ),
@@ -80,6 +80,11 @@ const es: DeepPartialWithRequiredObjects<PremiumMessages> = {
   higherPrecisionElevation:
     'Datos de altitud de mayor precisión disponibles con acceso premium.',
   higherDetail: 'Mayor detalle disponible con acceso premium.',
+  detailedTerrain3d:
+    'El terreno 3D más detallado solo está disponible con acceso premium.',
+  higherResolutionTiles:
+    'Las teselas del mapa de mayor resolución solo están disponibles con acceso premium.',
+  moreDetailOnly: 'Más detalle solo con acceso premium.',
   alreadyPremium: 'Ya tiene acceso premium.',
   alreadySubscribed: 'Ya tiene una suscripción activa.',
   premiumUser: 'Usuario con acceso premium',

@@ -1,6 +1,7 @@
 import { selectFeature } from '@app/store/actions.js';
 import type { RootState } from '@app/store/store.js';
 import { encodePanel } from '@app/url/panelParam.js';
+import { noteMapMoved } from '@app/url/urlUpdating.js';
 import { useOpenManual } from '@features/documents/hooks/useOpenManual.js';
 import { EventSearchItem } from '@features/events/components/EventSearchItem.js';
 import { EVENTS_LAYER } from '@features/events/model/actions.js';
@@ -647,7 +648,13 @@ export function SearchMenu({ hidden, preventShortcut }: Props): ReactElement {
         if (match) {
           trackMatomo(['trackEvent', 'Search', 'command', id]);
 
-          dispatch(match.command.action);
+          for (const action of [match.command.action].flat()) {
+            if (mapRefocus.match(action)) {
+              noteMapMoved();
+            }
+
+            dispatch(action);
+          }
         }
 
         spendQuery();
@@ -772,7 +779,7 @@ export function SearchMenu({ hidden, preventShortcut }: Props): ReactElement {
         // pull the user out of the list they are arrowing through.
         // Otherwise nothing is being typed into — the map, a button, or
         // nothing at all has the focus — so take it back and show what
-        // arrived. The map counts: Leaflet's container is focusable, so
+        // arrived. The map counts: its canvas is focusable, so
         // map-details results arrive with it holding the focus.
         inputRef.current.focus();
       }
@@ -870,7 +877,7 @@ export function SearchMenu({ hidden, preventShortcut }: Props): ReactElement {
 
   // Opening is driven by the input's focus and by arriving results; a request
   // to close is honoured whatever holds the focus — a click on the map leaves
-  // it in the input, because Leaflet swallows the `mousedown`. Only a click on
+  // it in the input, because the map swallows the `mousedown`. Only a click on
   // the search box itself keeps the list up: editing the query shouldn't
   // dismiss it, and the caret has a handler of its own.
   const handleToggle: DropdownProps['onToggle'] = (isOpen, meta) => {

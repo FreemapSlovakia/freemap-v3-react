@@ -207,6 +207,7 @@ const de: DeepPartialWithRequiredObjects<GalleryMessages> = {
   colorizeBy: 'Einfärben nach',
   noColorize: 'Keine',
   showDirection: 'Aufnahmerichtung anzeigen',
+  showThumbnails: 'Vorschaubilder beim Hineinzoomen anzeigen',
 
   deletingError: ({ err }) =>
     addError(getMessages()!, 'Fehler beim Löschen des Fotos', err),

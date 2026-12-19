@@ -1,0 +1,200 @@
+import { useMap } from '@vis.gl/react-maplibre';
+import type {
+  MapGeoJSONFeature,
+  MapLayerMouseEvent,
+  PointLike,
+  Map as RawMap,
+} from 'maplibre-gl';
+import { useEffect, useRef } from 'react';
+import { isMapDragging } from './dragState.js';
+
+/** The overlay layers that take clicks now. */
+const interactiveLayers = new Set<string>();
+
+/** The overlay layers hovered or clicked now, of every overlay. */
+const pointerLayers = new Set<string>();
+
+/**
+ * What these layers draw under the point, topmost first. Those not on the map
+ * are left out, as MapLibre answers a query naming one with an error.
+ */
+export function featuresAt(
+  map: RawMap,
+  point: PointLike,
+  among: Iterable<string>,
+): MapGeoJSONFeature[] {
+  const layers = [...among].filter((id) => map.getLayer(id));
+
+  return layers.length ? map.queryRenderedFeatures(point, { layers }) : [];
+}
+
+/**
+ * Whether a click here lands on a feature that takes it, which a click on the
+ * map itself (deselecting, a tool's point) must then leave alone: MapLibre fires
+ * both.
+ */
+export function hitsInteractiveOverlay(map: RawMap, point: PointLike): boolean {
+  return featuresAt(map, point, interactiveLayers).length > 0;
+}
+
+type Options = {
+  /** Layers of one source whose features carry an `id` (its `promoteId`). */
+  layers: string[];
+  source: string;
+  /** The `hover` feature state kept, for what shows only then. */
+  hoverable: boolean;
+  /** Its click taken, which a map-click tool takes otherwise. */
+  clickable: boolean;
+  /** With the click, for its modifier keys, and where it landed. */
+  onClick?: ((id: string, event: MouseEvent, at: LatLng) => void) | undefined;
+  /** Told the hovered feature's `id`, or null as the pointer leaves it. */
+  onHover?: (id: string | null) => void;
+  /** Told every move over the layers, with the feature under it, if any. */
+  onPointerMove?: (id: string | null, at: LatLng) => void;
+};
+
+export type LatLng = { lat: number; lng: number };
+
+const featureIdOf = (feature: MapGeoJSONFeature | undefined) => {
+  const id = feature?.properties?.['id'];
+
+  return typeof id === 'string' ? id : null;
+};
+
+/**
+ * A pointer over a feature, its click handed on by the feature's `id`, and
+ * its `hover` feature state for what shows only then.
+ */
+export function useOverlayInteraction({
+  layers,
+  source,
+  hoverable,
+  clickable,
+  onClick,
+  onHover,
+  onPointerMove,
+}: Options): void {
+  const map = useMap().current?.getMap();
+
+  const layersKey = layers.join('\n');
+
+  // Read at the click, so a new handler doesn't rebind the layers and drop
+  // the hover the pointer still rests on.
+  const handlersRef = useRef({ onClick, onHover, onPointerMove });
+
+  useEffect(() => {
+    handlersRef.current = { onClick, onHover, onPointerMove };
+  });
+
+  useEffect(() => {
+    if (!map || !(hoverable || clickable)) {
+      return;
+    }
+
+    const ids = layersKey.split('\n');
+
+    let hovered: string | number | undefined;
+
+    const setHovered = (id: string | number | undefined) => {
+      if (hovered !== undefined && map.getSource(source)) {
+        map.setFeatureState({ source, id: hovered }, { hover: false });
+      }
+
+      hovered = id;
+
+      if (id !== undefined) {
+        map.setFeatureState({ source, id }, { hover: true });
+      }
+
+      handlersRef.current.onHover?.(id === undefined ? null : String(id));
+    };
+
+    // MapLibre fires each overlay's listener where layers overlap; only the
+    // topmost counts. A click passes a hover-only overlay over a clickable one.
+    const topFeature = (e: MapLayerMouseEvent, among: Set<string>) => {
+      const top = featuresAt(map, e.point, among)[0]?.layer.id;
+
+      return e.features?.find((feature) => feature.layer.id === top);
+    };
+
+    const onMove = (e: MapLayerMouseEvent) => {
+      const feature = isMapDragging()
+        ? undefined
+        : topFeature(e, pointerLayers);
+
+      if (feature?.id !== hovered) {
+        setHovered(feature?.id);
+      }
+
+      handlersRef.current.onPointerMove?.(featureIdOf(feature), e.lngLat);
+
+      // The hand only where the click is the feature's, not a tool's; left to
+      // the overlay on top where another lies over this one.
+      if (clickable && feature) {
+        map.getCanvas().style.cursor = 'pointer';
+      }
+    };
+
+    const onLeave = (e?: MapLayerMouseEvent) => {
+      setHovered(undefined);
+
+      if (e) {
+        handlersRef.current.onPointerMove?.(null, e.lngLat);
+      }
+
+      if (clickable) {
+        map.getCanvas().style.cursor = '';
+      }
+    };
+
+    // Hovered by the tap too, so a touch screen shows its label.
+    const onLayerClick = (e: MapLayerMouseEvent) => {
+      const feature = topFeature(
+        e,
+        clickable ? interactiveLayers : pointerLayers,
+      );
+
+      if (!feature) {
+        return;
+      }
+
+      setHovered(feature.id);
+
+      const id = featureIdOf(feature);
+
+      if (clickable && id !== null) {
+        handlersRef.current.onClick?.(id, e.originalEvent, e.lngLat);
+      }
+    };
+
+    for (const id of ids) {
+      pointerLayers.add(id);
+
+      if (clickable) {
+        interactiveLayers.add(id);
+      }
+    }
+
+    map.on('mousemove', ids, onMove);
+
+    map.on('mouseleave', ids, onLeave);
+
+    map.on('click', ids, onLayerClick);
+
+    return () => {
+      for (const id of ids) {
+        interactiveLayers.delete(id);
+
+        pointerLayers.delete(id);
+      }
+
+      map.off('mousemove', ids, onMove);
+
+      map.off('mouseleave', ids, onLeave);
+
+      map.off('click', ids, onLayerClick);
+
+      onLeave();
+    };
+  }, [map, hoverable, clickable, layersKey, source]);
+}

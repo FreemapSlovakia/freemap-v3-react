@@ -25,7 +25,7 @@ import {
 } from '@features/gallery/model/actions.js';
 import { galleryEditChangedSelector } from '@features/gallery/model/selectors.js';
 import { toggledFeaturesOpacity } from '@features/map/featuresOpacity.js';
-import { getMapLeafletElement } from '@features/map/hooks/leafletElementHolder.js';
+import { getMapController } from '@features/map/mapController.js';
 import {
   mapPresetToggle,
   mapRefocus,
@@ -81,6 +81,7 @@ import {
   showGalleryViewerSelector,
 } from './store/selectors.js';
 import type { MyStore, RootState } from './store/store.js';
+import { noteMapMoved } from './url/urlUpdating.js';
 
 let keyTimer: number | null = null;
 
@@ -622,8 +623,6 @@ const zoomKeyDirections: Record<string, 1 | -1> = {
   _: -1,
 };
 
-// Leaflet's own `keyboardPanDelta`, so the step is the size users of the
-// focused map already know.
 const PAN_PX = 80;
 
 const panKeyOffsets: Record<string, [number, number]> = {
@@ -634,17 +633,9 @@ const panKeyOffsets: Record<string, [number, number]> = {
 };
 
 /**
- * Moving the map with `+`/`-` and the arrow keys. Leaflet binds its own on the
- * map container, which only receives keys once the map has been clicked; going
- * through the store instead makes them work anywhere and matches what the
- * on-screen controls do. Holding shift triples an arrow step, as Leaflet does;
- * a zoom step ignores shift, because on most layouts `+` is typed as shift-`=`
- * and there is no telling that shift from a deliberate one.
- *
- * Routing a zoom through the store also means the store learns it before the
- * map does, which is what keeps GPS following alive across a zoom — whereas an
- * arrow key carries coordinates and so ends following, being a deliberate move
- * away from the located position.
+ * Moves the map with `+`/`-` and the arrow keys, through the store: a zoom must
+ * reach it before the map, or it would end GPS following. Shift triples an
+ * arrow step, but not a zoom's, as many layouts type `+` with it.
  */
 export function handleMapKey(event: KeyboardEvent, state: RootState) {
   const zoomDirection = zoomKeyDirections[event.key];
@@ -682,7 +673,7 @@ export function handleMapKey(event: KeyboardEvent, state: RootState) {
     return undefined;
   }
 
-  const map = getMapLeafletElement();
+  const map = getMapController();
 
   if (!map) {
     return undefined;
@@ -693,21 +684,17 @@ export function handleMapKey(event: KeyboardEvent, state: RootState) {
 
     // Panning starts from where the map actually is, not from the store, which
     // while following runs ahead of it.
-    const mapZoom = map.getZoom();
+    const { lat, lon } = map.centerMovedBy({
+      x: panOffset[0] * step,
+      y: panOffset[1] * step,
+    });
 
-    const { lat, lng } = map.unproject(
-      map
-        .project(map.getCenter(), mapZoom)
-        .add([panOffset[0] * step, panOffset[1] * step]),
-      mapZoom,
-    );
-
-    return mapRefocus({ lat, lon: lng });
+    return mapRefocus({ lat, lon });
   }
 
   const zoom = Math.min(
-    map.getMaxZoom(),
-    Math.max(map.getMinZoom(), steppedZoom(state.map.zoom, zoomDirection)),
+    map.maxZoom(),
+    Math.max(map.minZoom(), steppedZoom(state.map.zoom, zoomDirection)),
   );
 
   return zoom === state.map.zoom ? undefined : mapRefocus({ zoom });
@@ -715,7 +702,7 @@ export function handleMapKey(event: KeyboardEvent, state: RootState) {
 
 export function attachKeyboardHandler(store: MyStore): void {
   // Capture phase, so the key is claimed before it reaches the map container
-  // and Leaflet's own handler moves the map a second time on top.
+  // and the map's own handler moves the map a second time on top.
   document.addEventListener(
     'keydown',
     (e) => {
@@ -724,6 +711,8 @@ export function attachKeyboardHandler(store: MyStore): void {
       if (!action) {
         return;
       }
+
+      noteMapMoved();
 
       store.dispatch(action);
 

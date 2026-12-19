@@ -167,7 +167,7 @@ export async function svgToPngDataUrl(
   }
 }
 
-// Mirrors the geometry and viewBox of RichMarker so the exported icon matches
+// Mirrors the geometry and viewBox of `MarkerIcon` so the exported icon matches
 // the in-app marker: the colored shape, the white inset (only when there's a
 // glyph), and the centered glyph itself.
 //
@@ -203,12 +203,12 @@ export function buildMarkerSvg({
 }): { svg: string; width: number; height: number } {
   // Split any alpha off the color: the solid RGB paints the shape, while the
   // alpha becomes a group `opacity` on the whole <svg> so the entire marker
-  // (shape + white inset + glyph) fades uniformly — matching RichMarker.
+  // (shape + white inset + glyph) fades uniformly, as in `MarkerIcon`.
   const { color: fillColor, opacity } = splitColorAlpha(color);
 
   // A poi icon with colors of its own is artwork drawn for a light background,
   // so it keeps the white inset; everything else is painted in `fillColor` and
-  // gets whichever inset that reads on. Mirrors RichMarker.
+  // gets whichever inset that reads on. Mirrors `MarkerIcon`.
   const insetFill =
     poi && !poi.mono ? GLYPH_INSET_LIGHT : glyphInsetColor(fillColor);
 
@@ -221,7 +221,7 @@ export function buildMarkerSvg({
 
   const GLYPH = 150;
 
-  // poiIcons use RichMarker's GLYPH_SIZE (160) so document exports match the
+  // poiIcons use `MarkerIcon`'s GLYPH_SIZE (160) so document exports match the
   // in-app marker; the rest of the glyph kinds keep GLYPH (150).
   const POI_GLYPH_SIZE = 160;
 
@@ -247,7 +247,7 @@ export function buildMarkerSvg({
     }
 
     if (poi) {
-      // Mirror RichMarker's placement (scale+center by drawing bbox).
+      // Mirror `MarkerIcon`'s placement (scale+center by drawing bbox).
       const { x, y, width, height } = poiIconGlyphRect(
         poi,
         cx,

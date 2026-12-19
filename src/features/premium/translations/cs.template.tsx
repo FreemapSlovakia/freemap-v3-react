@@ -79,6 +79,11 @@ const cs: DeepPartialWithRequiredObjects<PremiumMessages> = {
   higherPrecisionElevation:
     'Přesnější výšková data dostupná s prémiovým přístupem.',
   higherDetail: 'Jemnější detaily dostupné s prémiovým přístupem.',
+  detailedTerrain3d:
+    'Detailnější 3D terén je dostupný jen s prémiovým přístupem.',
+  higherResolutionTiles:
+    'Mapové dlaždice ve vyšším rozlišení jsou dostupné jen s prémiovým přístupem.',
+  moreDetailOnly: 'Detailněji jen s\xa0prémiovým přístupem.',
   alreadyPremium: 'Máte již prémiový přístup.',
   alreadySubscribed: 'Již máte aktivní předplatné.',
   premiumUser: 'Uživatel s prémiovým přístupem',

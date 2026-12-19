@@ -715,6 +715,8 @@ export function useFloatingWindow({
       ref: setRef,
       className: clsx(
         windowClasses.window,
+        // A name that survives the production build, for scripts.
+        'fm-floating-window',
         'fm-frosted',
         // The column the content/footer split depends on, so it is the hook's
         // to impose rather than each panel's to remember.

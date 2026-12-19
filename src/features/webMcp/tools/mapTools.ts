@@ -4,6 +4,7 @@ import {
   mapFitBbox,
   mapPresetToggle,
   mapRefocus,
+  mapSetLocalPrefs,
   mapToggleLayer,
 } from '@features/map/model/actions.js';
 import { presetIdOf } from '@features/map/model/mapPreset.js';
@@ -96,7 +97,7 @@ export const mapTools = [
   defineTool({
     name: 'get-map-view',
     description:
-      'Returns what the map currently shows: its centre, zoom, visible bounding box, the layers that are on, and the shareable URL of this exact state.',
+      'Returns what the map currently shows: its centre, zoom, bearing and pitch, the 3D terrain and globe settings, visible bounding box, the layers that are on, and the shareable URL of this exact state.',
     input: z.object({}),
     execute(_args, { store }) {
       const { map } = store.getState();
@@ -104,6 +105,13 @@ export const mapTools = [
       return {
         center: { lat: map.lat, lon: map.lon },
         zoom: map.zoom,
+        bearing: map.bearing,
+        pitch: map.pitch,
+        terrain3d: {
+          model: map.terrain3dModel,
+          exaggeration: map.terrain3dExaggeration,
+        },
+        globe: map.globe,
         bounds: map.bounds && {
           west: map.bounds[0],
           south: map.bounds[1],
@@ -120,26 +128,98 @@ export const mapTools = [
   defineTool({
     name: 'set-map-view',
     description:
-      'Moves the map. Give a centre, a zoom (0 = whole world, 19 = a building), or both.',
+      'Moves the map. Give a centre, a zoom (0 = whole world, 19 = a building), a bearing (the direction at the top, 0 = north up), a pitch (0 = looking straight down; tilted, the terrain shows in 3D where set-map-3d has a model on), or any of them.',
     input: z.object({
       lat: LatSchema.optional(),
       lon: LonSchema.optional(),
       zoom: z.number().min(0).max(20).optional(),
+      bearing: z
+        .number()
+        .min(0)
+        .max(360)
+        .optional()
+        .describe('Degrees clockwise from north'),
+      pitch: z.number().min(0).max(85).optional().describe('Degrees of tilt'),
     }),
-    execute({ lat, lon, zoom }, { store }) {
-      if (lat === undefined && lon === undefined && zoom === undefined) {
-        throw new Error('Give at least one of lat, lon, zoom.');
+    execute({ lat, lon, zoom, bearing, pitch }, { store }) {
+      if (
+        lat === undefined &&
+        lon === undefined &&
+        zoom === undefined &&
+        bearing === undefined &&
+        pitch === undefined
+      ) {
+        throw new Error('Give at least one of lat, lon, zoom, bearing, pitch.');
       }
 
       if ((lat === undefined) !== (lon === undefined)) {
         throw new Error('lat and lon go together.');
       }
 
-      store.dispatch(mapRefocus({ lat, lon, zoom }));
+      store.dispatch(mapRefocus({ lat, lon, zoom, bearing, pitch }));
 
       const { map } = store.getState();
 
-      return { center: { lat: map.lat, lon: map.lon }, zoom: map.zoom };
+      return {
+        center: { lat: map.lat, lon: map.lon },
+        zoom: map.zoom,
+        bearing: map.bearing,
+        pitch: map.pitch,
+      };
+    },
+  }),
+
+  defineTool({
+    name: 'set-map-3d',
+    description:
+      'Sets how the map is drawn in 3D: the model a tilted map stands on (none = flat, terrain = the ground, surface-over-terrain = forest and buildings where the surface model covers, Slovakia only, the ground elsewhere), how many times heights are drawn, and whether the world shows as a globe at low zooms. Tilt the map with set-map-view to see the terrain.',
+    input: z.object({
+      model: z.enum(['none', 'terrain', 'surface-over-terrain']).optional(),
+      exaggeration: z
+        .number()
+        .min(0)
+        .max(5)
+        .optional()
+        .describe('1 = true heights'),
+      globe: z.boolean().optional(),
+    }),
+    execute({ model, exaggeration, globe }, { store }) {
+      if (
+        model === undefined &&
+        exaggeration === undefined &&
+        globe === undefined
+      ) {
+        throw new Error('Give at least one of model, exaggeration, globe.');
+      }
+
+      store.dispatch(
+        mapSetLocalPrefs({
+          terrain3dModel:
+            model === undefined
+              ? undefined
+              : (
+                  {
+                    none: 'none',
+                    terrain: 'dtm',
+                    'surface-over-terrain': 'dsm-dtm',
+                  } as const
+                )[model],
+          terrain3dExaggeration: exaggeration,
+          globe,
+        }),
+      );
+
+      const { map } = store.getState();
+
+      return {
+        model: {
+          none: 'none',
+          dtm: 'terrain',
+          'dsm-dtm': 'surface-over-terrain',
+        }[map.terrain3dModel],
+        exaggeration: map.terrain3dExaggeration,
+        globe: map.globe,
+      };
     },
   }),
 

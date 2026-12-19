@@ -1,38 +1,57 @@
-import { useMap } from '@features/map/hooks/useMap.js';
-import { Control } from 'leaflet';
+import { onMapController } from '@features/map/mapController.js';
+import { metersPerPixel } from '@shared/geoutils.js';
+import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { type ReactElement, useEffect, useState } from 'react';
+import styles from './MapScale.module.css';
+
+// The widest the bar gets, which `.scale` reserves in Main.module.css.
+const MAX_WIDTH = 100;
+
+/** 1, 2, 3 or 5 times a power of ten, at most `n`. */
+export function roundScale(n: number): number {
+  const pow10 = 10 ** (`${Math.floor(n)}`.length - 1);
+
+  const d = n / pow10;
+
+  return pow10 * (d >= 10 ? 10 : d >= 5 ? 5 : d >= 3 ? 3 : d >= 2 ? 2 : 1);
+}
 
 /**
- * Leaflet's scale, mounted in the bottom bar rather than in a map corner, so
- * the map toolbar wraps around it instead of covering it.
+ * The scale at the map's center, in the bottom bar
+ * rather than in a map corner, so the map toolbar wraps around it; follows
+ * the map as it moves, the store's view until it does.
  */
 export function MapScale({ className }: { className?: string }): ReactElement {
-  const map = useMap();
+  const storeZoom = useAppSelector((state) => state.map.zoom);
 
-  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const storeLat = useAppSelector((state) => state.map.lat);
 
-  useEffect(() => {
-    if (!map || !host) {
-      return;
-    }
+  const [live, setLive] = useState<{ lat: number; zoom: number }>();
 
-    // `maxWidth` is the width `.scale` reserves in Main.module.css.
-    const control = new Control.Scale({
-      imperial: false,
-      maxWidth: 100,
-    }).addTo(map);
+  useEffect(
+    () =>
+      onMapController((controller) =>
+        controller.onMove(() => {
+          setLive({ lat: controller.center().lat, zoom: controller.zoom() });
+        }),
+      ),
+    [],
+  );
 
-    // Out of Leaflet's corner; `remove` takes it from wherever it is.
-    const container = control.getContainer();
+  const { lat, zoom } = live ?? { lat: storeLat, zoom: storeZoom };
 
-    if (container) {
-      host.append(container);
-    }
+  const maxMeters = MAX_WIDTH * metersPerPixel(zoom, lat);
 
-    return () => {
-      control.remove();
-    };
-  }, [map, host]);
+  const meters = roundScale(maxMeters);
 
-  return <div ref={setHost} className={className} />;
+  return (
+    <div className={className}>
+      <div
+        className={styles['line']}
+        style={{ width: Math.round((MAX_WIDTH * meters) / maxMeters) }}
+      >
+        {meters < 1000 ? `${meters} m` : `${meters / 1000} km`}
+      </div>
+    </div>
+  );
 }

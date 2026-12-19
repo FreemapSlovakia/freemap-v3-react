@@ -98,6 +98,23 @@ const es: DeepPartialWithRequiredObjects<MapSettingsMessages> = {
     'Sus capas se editan en el mapa: abra el ajuste predefinido en el panel Capas del mapa. Cada cambio se guarda al instante.',
   baseMaps: 'Mapas base',
   overlays: 'Capas superpuestas',
+  customMapNoCors: (
+    <>
+      Este servidor no permite que otros sitios web dibujen sus imágenes (no
+      envía cabeceras CORS), por lo que el mapa no se mostrará. Si el mapa es
+      público, escríbanos a{' '}
+      <a href="mailto:freemap@freemap.sk">freemap@freemap.sk</a> y lo añadiremos
+      a la biblioteca de mapas, que sí puede mostrarlo. El servidor también
+      puede estar rechazando la solicitud: compruebe la URL y la posible clave
+      que contenga.
+    </>
+  ),
+  customMapStatus: (status) =>
+    `El servidor respondió a una imagen de muestra con un error (${status}). Compruebe la URL o si el servidor requiere una clave o un inicio de sesión.`,
+  customMapUnreachable:
+    'El servidor no respondió a una imagen de muestra. Compruebe la URL o inténtelo más tarde.',
+  customMapNotFound:
+    'El servidor no tiene imágenes en los puntos de muestra de esta vista (404). Compruebe la URL; puede que el mapa tampoco cubra esta zona.',
   wmsLayers: {
     search: 'Buscar capas',
     selectAll: 'Seleccionar todo',

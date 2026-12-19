@@ -1,645 +1,832 @@
 import { selectFeature } from '@app/store/actions.js';
+import { pointerOwnedSelector } from '@app/store/selectors.js';
 import { setUrlUpdatingEnabled } from '@app/url/urlUpdating.js';
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
-import { joinColorAlpha } from '@shared/colorAlpha.js';
-import { COLORS } from '@shared/colors.js';
+import type { Point as ScreenPoint } from '@features/map/mapController.js';
+import { isMapDragging } from '@features/map/maplibre/overlays/dragState.js';
+import {
+  nearestOnSegment,
+  useFeatureDrag,
+} from '@features/map/maplibre/overlays/featureDrag.js';
+import { lineDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
+import { MapTooltip } from '@features/map/maplibre/overlays/MapTooltip.js';
+import { useOverlayInteraction } from '@features/map/maplibre/overlays/overlayInteraction.js';
+import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { formatDistance } from '@shared/distanceFormatter.js';
-import { formatAzimuth } from '@shared/geoutils.js';
+import { cumulativeDistances, formatAzimuth } from '@shared/geoutils.js';
 import { HALO_OPACITY, SELECTION_COLOR } from '@shared/halo.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { isEventOnMap } from '@shared/mapUtils.js';
+import type { LatLon } from '@shared/types/common.js';
 import { bearing } from '@turf/bearing';
 import { distance } from '@turf/distance';
-import { bearingToAzimuth } from '@turf/helpers';
+import { Layer, Source, useMap } from '@vis.gl/react-maplibre';
 import Color from 'color';
-import type { Position } from 'geojson';
-import {
-  type Direction,
-  DomEvent,
-  divIcon,
-  type LatLngBounds,
-  type LatLngLiteral,
-  type LeafletMouseEvent,
-  type PathOptions,
-  type PointExpression,
-} from 'leaflet';
+import type {
+  Feature,
+  FeatureCollection,
+  LineString,
+  Point,
+  Position,
+} from 'geojson';
+import type {
+  ExpressionSpecification,
+  MapMouseEvent,
+  Map as RawMap,
+} from 'maplibre-gl';
 import {
   type ReactElement,
   type ReactNode,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from 'react';
-import {
-  Marker,
-  Polyline,
-  Tooltip,
-  useMap,
-  useMapEvent,
-  useMapEvents,
-} from 'react-leaflet';
 import { useDispatch } from 'react-redux';
+import type { EditedPart } from '../hooks/useEditedParts.js';
 import {
   dataViewerInsertVertex,
   dataViewerMoveVertex,
 } from '../model/actions.js';
 import { setVertexDragPreview } from '../vertexDragPreview.js';
-import classes from './VertexHandles.module.css';
+import { shownVertexValues, VertexValues } from './VertexValues.js';
 
-const circularIcon = divIcon({
-  iconSize: [14, 14],
-  iconAnchor: [7, 7],
-  tooltipAnchor: [10, 0],
-  html: `<div class="${classes.circularMarkerIcon}" style="background-color: var(--color-normal, ${COLORS.normal})"></div>`,
-});
+const SOURCE = 'fm-vertex-handles';
 
-// The selected vertex keeps the line's color and wears the ring instead, as
-// every other selected feature does.
-const selectedCircularIcon = divIcon({
-  iconSize: [14, 14],
-  iconAnchor: [7, 7],
-  tooltipAnchor: [10, 0],
-  html: `<div class="${classes.circularMarkerIcon}" style="background-color: var(--color-normal, ${COLORS.normal}); box-shadow: 0 0 0 3px ${joinColorAlpha(SELECTION_COLOR, HALO_OPACITY)}"></div>`,
-});
+const HIT = `${SOURCE}/hit`;
 
-// Each handle is a DOM marker, so a many-vertex line would mount thousands of
-// them. Only handles within the (padded) viewport render, padded so a pan shows
-// them before its moveend.
-const HANDLE_BOUNDS_PADDING = 0.5;
+const LINES = 'fm-vertex-lines';
 
-// Above this many vertices in view the midpoint "insert" handles go.
-const MIDPOINT_VIEWPORT_LIMIT = 60;
-
-// At most this many vertex handles, those nearest the map's center.
-const VERTEX_HANDLE_LIMIT = 250;
-
-// Above this many vertices in view none get handles: they'd pile up
-// ungrabbable, and picking the nearest would sort them all on every pan.
-const VERTEX_VIEWPORT_LIMIT = 2000;
-
-// Widens both limits while their handles are shown, so a small pan doesn't
-// flicker them.
-const HANDLE_HYSTERESIS = 1.3;
-
-const toLatLng = ([lon, lat]: Position): LatLngLiteral => ({
-  lat: lat!,
-  lng: lon!,
-});
-
-const lonLat = ({ lat, lng }: LatLngLiteral): Position => [lng, lat];
-
-// see https://github.com/FreemapSlovakia/freemap-v3-react/issues/168
-function handleDragStart() {
-  window.preventMapClick = true;
-}
-
-function handleDragEnd() {
-  window.setTimeout(() => {
-    window.preventMapClick = false;
-  });
-}
-
-type Props = {
-  index: number;
-  part: number;
-  /** The part's vertices, a ring's listed open. */
-  vertices: Position[];
-  ring: boolean;
-  /** The line's own stroke, for the handles and the drawing preview. */
-  color: string;
-  previewStyle: PathOptions & { weight: number };
-  selectedVertex: number | undefined;
-  /** Whether map clicks append to this part. */
-  drawing: boolean;
-};
+/** A segment shorter than this on screen gets no midpoint: it couldn't be grabbed apart from its ends. */
+const MIDPOINT_MIN_PX = 40;
 
 /**
- * The editing handles of one part of a feature — its vertices to drag, select
- * and delete, and the midpoints to drag a new vertex out of — and, while it is
- * being drawn, the preview of the next segment.
+ * By touch and while drawing, the most vertices on screen that get handles;
+ * beyond it none do, until zooming in, as a part of them would be patchy.
+ */
+const MAX_TOUCH_HANDLES = 100;
+
+/** How near the deepest zoom counts as at it, a zoom step being a whole level. */
+const MAX_ZOOM_SLACK = 0.5;
+
+/** With a mouse, the vertex nearest the pointer within this reach gets a handle. */
+const VERTEX_REACH_PX = 40;
+
+/** Else the nearest point on a segment this near the pointer, to insert a vertex at. */
+const SEGMENT_REACH_PX = 16;
+
+const hoverQuery = window.matchMedia('(hover: hover)');
+
+const handleOpacity: ExpressionSpecification = [
+  'case',
+  ['==', ['get', 'kind'], 'm'],
+  0.33,
+  1,
+];
+
+const VERTEX_RADIUS = 7;
+
+/** A finger's reach, the invisible circle a press starts a drag on. */
+const HIT_RADIUS = 16;
+
+const ABOVE = VERTEX_RADIUS + 4;
+
+/** A vertex's handle (`v`), or the one on the segment after that vertex (`m`). */
+type Handle = {
+  kind: 'v' | 'm';
+  index: number;
+  part: number;
+  vertex: number;
+};
+
+type PlacedHandle = Handle & { at: Position };
+
+const handleId = ({ kind, index, part, vertex }: Handle) =>
+  `${kind}:${index}:${part}:${vertex}`;
+
+function parseId(id: string): Handle {
+  const [kind, index, part, vertex] = id.split(':');
+
+  return {
+    kind: kind as Handle['kind'],
+    index: Number(index),
+    part: Number(part),
+    vertex: Number(vertex),
+  };
+}
+
+const isOf = (handle: Handle | null, { index, part }: EditedPart) =>
+  handle?.index === index && handle.part === part;
+
+const isHandle = (
+  handle: Handle | null,
+  kind: Handle['kind'],
+  part: EditedPart,
+  vertex: number,
+) => isOf(handle, part) && handle?.kind === kind && handle.vertex === vertex;
+
+const lonLat = ({ lat, lon }: LatLon): Position => [lon, lat];
+
+const midpoint = (a: Position, b: Position): Position => [
+  (a[0]! + b[0]!) / 2,
+  (a[1]! + b[1]!) / 2,
+];
+
+const segmentCount = ({ ring, vertices: { length } }: EditedPart) =>
+  ring && length > 2 ? length : length - 1;
+
+// Measured once per geometry, not on each pointer move; an edit replaces the
+// array, never changes it in place.
+const measured = new WeakMap<Position[], number[]>();
+
+/** The distance of each vertex from the first, along the line. */
+function distancesOf(vertices: Position[]): number[] {
+  let distances = measured.get(vertices);
+
+  if (!distances) {
+    distances = cumulativeDistances(vertices);
+
+    measured.set(vertices, distances);
+  }
+
+  return distances;
+}
+
+/**
+ * The handle for a pointer at `point`: within grabbing distance a vertex; else
+ * the line under the pointer, so a short segment offers its insert handle too;
+ * else the vertex coming within reach. `screen` are the parts' vertices there.
+ */
+function nearestHandle(
+  map: RawMap,
+  parts: EditedPart[],
+  screen: ScreenPoint[][],
+  point: ScreenPoint,
+): PlacedHandle | null {
+  let vertex: PlacedHandle | null = null;
+
+  let vertexD = VERTEX_REACH_PX;
+
+  for (const [k, { index, part, vertices }] of parts.entries()) {
+    for (const [i, { x, y }] of screen[k]!.entries()) {
+      const d = Math.hypot(x - point.x, y - point.y);
+
+      if (d < vertexD) {
+        vertexD = d;
+
+        vertex = { kind: 'v', index, part, vertex: i, at: vertices[i]! };
+      }
+    }
+  }
+
+  if (vertexD <= SEGMENT_REACH_PX) {
+    return vertex;
+  }
+
+  let segment: (Handle & ScreenPoint) | null = null;
+
+  let segmentD = SEGMENT_REACH_PX;
+
+  for (const [k, part] of parts.entries()) {
+    const points = screen[k]!;
+
+    for (let i = 0; i < segmentCount(part); i++) {
+      const { x, y, d } = nearestOnSegment(
+        point,
+        points[i]!,
+        points[(i + 1) % points.length]!,
+      );
+
+      if (d < segmentD) {
+        segmentD = d;
+
+        segment = {
+          kind: 'm',
+          index: part.index,
+          part: part.part,
+          vertex: i,
+          x,
+          y,
+        };
+      }
+    }
+  }
+
+  if (!segment) {
+    return vertex;
+  }
+
+  const { x, y, ...handle } = segment;
+
+  return { ...handle, at: map.unproject([x, y]).toArray() };
+}
+
+/**
+ * The editing handles of the edited parts: vertices to drag, select and delete,
+ * midpoints to drag or click a new vertex out of, and while a part is drawn the
+ * preview of its next segment.
  */
 export function VertexHandles({
-  index,
-  part,
-  vertices,
-  ring,
-  color,
-  previewStyle,
-  selectedVertex,
-  drawing,
-}: Props): ReactElement {
-  // Distances and bearings on the handles: a line's, not a ring's.
-  const measure = !ring;
+  parts,
+}: {
+  parts: EditedPart[];
+}): ReactElement | null {
+  // It reads the live map as it renders, which the compiler would freeze.
+  'use no memo';
+
+  const map = useMap().current?.getMap();
 
   const dispatch = useDispatch();
 
-  const map = useMap();
-
   const language = useAppSelector((state) => state.l10n.language);
 
-  useEffect(() => {
-    document.documentElement.style.setProperty('--color-normal', color);
-  }, [color]);
+  const features = useAppSelector(
+    (state) => state.trackViewer.trackGeojson?.features,
+  );
 
-  // The marker being dragged is exempt from culling, so it can't unmount before
-  // its dragend — which would strand the URL-suspend and click-guard flags.
-  const [dragging, setDragging] = useState<number | undefined>();
+  const [drag, setDrag] = useState<PlacedHandle | null>(null);
 
-  // Where the dragged vertex is; the store gets it on dragend only, as each
-  // move re-renders the whole feature, too slow on a long track.
-  const [dragAt, setDragAt] = useState<LatLngLiteral | undefined>();
+  const [hovered, setHovered] = useState<string | null>(null);
 
-  // A midpoint dragged out: the vertex lands where it is let go.
-  const [midDrag, setMidDrag] = useState<
-    { after: number; at: LatLngLiteral } | undefined
-  >();
+  const [cursor, setCursor] = useState<Position | null>(null);
+
+  // The view, which decides which segments are long enough for a midpoint.
+  const [viewKey, setViewKey] = useState(0);
 
   useEffect(() => {
-    if (dragging !== undefined && dragging >= vertices.length) {
-      setDragging(undefined);
-
-      setDragAt(undefined);
-    }
-  }, [dragging, vertices.length]);
-
-  // Either drag, cut off before its dragend (the handles unmounting under it),
-  // still gives the URL and map clicks back.
-  // TODO a cut-off vertex drag drops its move rather than committing `dragAt`;
-  // a selection change mid-drag remounts the marker (its key) and strands it.
-  const anyDrag = dragging !== undefined || midDrag !== undefined;
-
-  useEffect(() => {
-    if (!anyDrag) {
+    if (!map) {
       return;
     }
 
-    return () => {
-      setUrlUpdatingEnabled(true);
+    const bump = () => setViewKey((key) => key + 1);
 
-      handleDragEnd();
-    };
-  }, [anyDrag]);
-
-  // The info panels follow the drag through this, not through the store.
-  useEffect(() => {
-    if (dragging !== undefined && dragAt) {
-      setVertexDragPreview({
-        index,
-        part,
-        vertex: dragging,
-        position: lonLat(dragAt),
-      });
-    }
-  }, [dragging, dragAt, index, part]);
-
-  useEffect(() => {
-    if (dragging === undefined) {
-      return;
-    }
+    map.on('moveend', bump);
 
     return () => {
-      setVertexDragPreview(undefined);
+      map.off('moveend', bump);
     };
-  }, [dragging]);
+  }, [map]);
 
-  const meta = useMemo(() => {
-    if (!measure) {
-      return [];
-    }
+  const drawn = parts.find((part) => part.drawing);
 
-    const result = [{ segDist: 0, cumDist: 0, azimuth: 0 }];
+  // With a mouse, handles come to the pointer; while drawing, and by touch,
+  // every vertex on screen has one while there are few enough.
+  const pointerMode = hoverQuery.matches && !drawn;
 
-    for (let i = 1; i < vertices.length; i++) {
-      const prev = vertices[i - 1]!;
+  const [near, setNear] = useState<PlacedHandle | null>(null);
 
-      const p = vertices[i]!;
+  // Its index may point elsewhere once vertices are added or removed.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new geometry stales it
+  useEffect(() => {
+    setNear(null);
+  }, [parts]);
 
-      const segDist = distance(prev, p, { units: 'meters' });
+  // Click-through while a mode owns the pointer, as the other overlays.
+  const pointerOwned = useAppSelector(pointerOwnedSelector);
 
-      result.push({
-        segDist,
-        cumDist: result[i - 1]!.cumDist + segDist,
-        azimuth: bearingToAzimuth(bearing(prev, p)),
-      });
-    }
-
-    return result;
-  }, [vertices, measure]);
-
-  const [bounds, setBounds] = useState<LatLngBounds>(() => map.getBounds());
-
-  useMapEvents({
-    moveend() {
-      setBounds(map.getBounds());
-    },
-    zoomend() {
-      setBounds(map.getBounds());
-    },
-    resize() {
-      setBounds(map.getBounds());
-    },
-  });
-
-  const midpointsRef = useRef(true);
-
-  const verticesRef = useRef(true);
-
-  const midDragAfter = midDrag?.after;
-
-  // Apart from `shown`, so a selection or a drag doesn't redo the sort.
-  const { inBounds, nearest, withMidpoints, withVertices } = useMemo(() => {
-    const padded = bounds.pad(HANDLE_BOUNDS_PADDING);
-
-    const inBounds = vertices.map((p) => padded.contains(toLatLng(p)));
-
-    const candidates = vertices.flatMap((_, i) => (inBounds[i] ? [i] : []));
-
-    const withMidpoints =
-      candidates.length <=
-      (midpointsRef.current
-        ? MIDPOINT_VIEWPORT_LIMIT * HANDLE_HYSTERESIS
-        : MIDPOINT_VIEWPORT_LIMIT);
-
-    const withVertices =
-      candidates.length <=
-      (verticesRef.current
-        ? VERTEX_VIEWPORT_LIMIT * HANDLE_HYSTERESIS
-        : VERTEX_VIEWPORT_LIMIT);
-
-    let nearest = new Set(candidates);
-
-    if (!withVertices) {
-      nearest = new Set();
-    } else if (candidates.length > VERTEX_HANDLE_LIMIT) {
-      const { lat, lng } = bounds.getCenter();
-
-      const cos = Math.cos((lat * Math.PI) / 180);
-
-      // TODO wrong across the antimeridian (lng not normalized).
-      const dist2 = (i: number) => {
-        const [lon, la] = vertices[i]!;
-
-        return ((lon! - lng) * cos) ** 2 + (la! - lat) ** 2;
-      };
-
-      nearest = new Set(
-        candidates
-          .map((i) => [i, dist2(i)] as const)
-          .toSorted((a, b) => a[1] - b[1])
-          .slice(0, VERTEX_HANDLE_LIMIT)
-          .map(([i]) => i),
-      );
-    }
-
-    return { inBounds, nearest, withMidpoints, withVertices };
-  }, [bounds, vertices]);
-
-  const shown = useMemo(
-    () => ({
-      vertices: vertices.flatMap((_, i) =>
-        i === selectedVertex || i === dragging || nearest.has(i) ? [i] : [],
-      ),
-      // A midpoint follows the vertex it comes after; a ring has one more.
-      // The one being dragged stays regardless, as a dragged vertex does; the
-      // dragged vertex's own two go, as their segments are moving.
-      midpoints: vertices.flatMap((_, i) =>
-        i === midDragAfter ||
-        (withMidpoints &&
-          i !== dragging &&
-          (i + 1) % vertices.length !== dragging &&
-          (i < vertices.length - 1 || (ring && vertices.length > 2)) &&
-          (inBounds[i] || inBounds[(i + 1) % vertices.length]))
-          ? [i]
-          : [],
-      ),
-    }),
-    [
-      vertices,
-      inBounds,
-      nearest,
-      withMidpoints,
-      ring,
-      selectedVertex,
-      dragging,
-      midDragAfter,
-    ],
+  // The vertices on screen, measured once per view rather than per pointer move.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `viewKey` is the view they are measured in
+  const screen = useMemo(
+    () =>
+      map && pointerMode
+        ? parts.map((part) =>
+            part.vertices.map((v) => map.project(v as [number, number])),
+          )
+        : null,
+    [parts, map, pointerMode, viewKey],
   );
 
   useEffect(() => {
-    midpointsRef.current = withMidpoints;
-
-    verticesRef.current = withVertices;
-  }, [withMidpoints, withVertices]);
-
-  const [cursor, setCursor] = useState<LatLngLiteral | undefined>();
-
-  const [touching, setTouching] = useState(false);
-
-  useMapEvent('mousemove', ({ latlng, originalEvent }: LeafletMouseEvent) => {
-    if (drawing && !touching) {
-      setCursor(isEventOnMap(originalEvent) ? latlng : undefined);
-    }
-  });
-
-  useMapEvent('mouseout', () => {
-    setCursor(undefined);
-  });
-
-  useEffect(() => {
-    if (!drawing) {
-      setCursor(undefined);
+    if (!map || !screen) {
+      setNear(null);
 
       return;
     }
 
-    const container = map.getContainer();
+    const onMove = ({ point, originalEvent }: MapMouseEvent) => {
+      // A drag keeps what it took; a pointer off the map has no handle.
+      if (isMapDragging()) {
+        return;
+      }
 
-    const start = () => setTouching(true);
+      if (!isEventOnMap(originalEvent)) {
+        setNear(null);
 
-    const end = () => setTouching(false);
+        return;
+      }
 
-    DomEvent.on(container, 'touchstart', start);
+      const next = nearestHandle(map, parts, screen, point);
 
-    DomEvent.on(container, 'touchend', end);
+      // The same vertex still renders nothing anew.
+      setNear((prev) =>
+        prev && next && prev.at === next.at && handleId(prev) === handleId(next)
+          ? prev
+          : next,
+      );
+    };
+
+    const clear = () => {
+      if (!isMapDragging()) {
+        setNear(null);
+      }
+    };
+
+    map.on('mousemove', onMove);
+
+    map.on('mouseout', clear);
+
+    map.on('movestart', clear);
 
     return () => {
-      DomEvent.off(container, 'touchstart', start);
+      map.off('mousemove', onMove);
 
-      DomEvent.off(container, 'touchend', end);
+      map.off('mouseout', clear);
+
+      map.off('movestart', clear);
     };
-  }, [map, drawing]);
+  }, [map, screen, parts]);
 
-  const last = vertices.at(-1);
+  // The next segment follows the mouse while a part is drawn.
+  useEffect(() => {
+    if (!map || !drawn) {
+      setCursor(null);
 
-  const preview =
-    drawing && last && cursor && !touching && !window.preventMapClick
-      ? [
-          toLatLng(last),
-          cursor,
-          ...(ring && vertices.length > 1 ? [toLatLng(vertices[0]!)] : []),
-        ]
-      : undefined;
+      return;
+    }
 
-  let measurementText: ReactNode = null;
+    const onMove = ({ lngLat, originalEvent }: MapMouseEvent) =>
+      setCursor(isEventOnMap(originalEvent) ? lngLat.toArray() : null);
 
-  let tooltipDirection: Direction = 'auto';
+    const onOut = () => setCursor(null);
 
-  let tooltipPosition: PointExpression = [0, 0];
+    map.on('mousemove', onMove);
 
-  if (!ring && measure && preview?.length === 2) {
-    const a = lonLat(preview[0]!);
+    map.on('mouseout', onOut);
 
-    const b = lonLat(preview[1]!);
+    return () => {
+      map.off('mousemove', onMove);
 
-    const azimuth = bearingToAzimuth(bearing(a, b));
+      map.off('mouseout', onOut);
+    };
+  }, [map, drawn]);
 
-    tooltipDirection =
-      azimuth < 70
-        ? 'left'
-        : azimuth < 90
-          ? 'bottom'
-          : azimuth < 125
-            ? 'top'
-            : azimuth < 170
-              ? 'left'
-              : azimuth < 240
-                ? 'right'
-                : azimuth < 270
-                  ? 'top'
-                  : azimuth < 290
-                    ? 'bottom'
-                    : 'right';
+  // The part's vertices with a drag's applied: the dragged vertex where it is.
+  const positionsOf = (part: EditedPart): Position[] =>
+    drag?.kind === 'v' && isOf(drag, part)
+      ? part.vertices.with(drag.vertex, drag.at)
+      : part.vertices;
 
-    const dist = distance(a, b, { units: 'meters' });
+  // By touch and while drawing: every vertex on screen has a handle while
+  // there are few enough to grab, none beyond, and all at the deepest zoom,
+  // there being no closer look to take.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `viewKey` is the view they are counted in
+  const showAll = useMemo(() => {
+    if (pointerMode) {
+      return false;
+    }
 
-    const sum = (meta.at(-1)?.cumDist ?? 0) + dist;
+    if (!map || map.getZoom() >= map.getMaxZoom() - MAX_ZOOM_SLACK) {
+      return true;
+    }
 
-    measurementText =
-      dist > 0 ? (
-        <span>
-          {vertices.length > 1 && (
-            <>
-              ∑ {formatDistance(sum, language)}
-              <br />
-            </>
-          )}
-          ↔ {formatDistance(dist, language)}
-          <br />∡ {formatAzimuth(azimuth, language)}
-        </span>
-      ) : null;
+    const { clientWidth: w, clientHeight: h } = map.getContainer();
 
-    tooltipPosition = [(a[1]! + b[1]!) / 2, (a[0]! + b[0]!) / 2];
+    let onScreen = 0;
+
+    for (const part of parts) {
+      for (const v of part.vertices) {
+        const { x, y } = map.project(v as [number, number]);
+
+        if (x >= 0 && y >= 0 && x <= w && y <= h) {
+          onScreen++;
+        }
+      }
+    }
+
+    return onScreen <= MAX_TOUCH_HANDLES;
+  }, [parts, map, viewKey, pointerMode]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `viewKey` is the view the midpoints are measured in
+  const handles = useMemo((): FeatureCollection<Point> => {
+    const features: Feature<Point>[] = [];
+
+    for (const part of parts) {
+      const { index, vertices, color, selectedVertex } = part;
+
+      const add = (kind: Handle['kind'], vertex: number, at: Position) => {
+        features.push({
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: at },
+          properties: {
+            id: handleId({ kind, index, part: part.part, vertex }),
+            kind,
+            color,
+            selected: kind === 'v' && vertex === selectedVertex,
+          },
+        });
+      };
+
+      // With a mouse, the one handle that came to the pointer, or is dragged.
+      const own = drag ?? (pointerMode ? near : null);
+
+      for (const [i, at] of positionsOf(part).entries()) {
+        if (showAll || i === selectedVertex || isHandle(own, 'v', part, i)) {
+          add('v', i, at);
+        }
+      }
+
+      if (own?.kind === 'm' && isOf(own, part)) {
+        add('m', own.vertex, own.at);
+      }
+
+      if (!showAll) {
+        continue;
+      }
+
+      for (let i = 0; i < segmentCount(part); i++) {
+        const j = (i + 1) % vertices.length;
+
+        // Not where one is dragged out, nor beside a dragged vertex, whose
+        // segments are moving.
+        if (
+          isHandle(drag, 'm', part, i) ||
+          isHandle(drag, 'v', part, i) ||
+          isHandle(drag, 'v', part, j)
+        ) {
+          continue;
+        }
+
+        if (map) {
+          const a = map.project(vertices[i] as [number, number]);
+
+          const b = map.project(vertices[j] as [number, number]);
+
+          if (Math.hypot(a.x - b.x, a.y - b.y) < MIDPOINT_MIN_PX) {
+            continue;
+          }
+        }
+
+        add('m', i, midpoint(vertices[i]!, vertices[j]!));
+      }
+    }
+
+    return { type: 'FeatureCollection', features };
+  }, [parts, drag, map, viewKey, pointerMode, near, showAll]);
+
+  // The segments a drag moves, dotted, and the drawn part's next segment.
+  const lines = useMemo((): FeatureCollection<LineString> => {
+    const features: Feature<LineString>[] = [];
+
+    for (const part of parts) {
+      const { vertices, ring } = part;
+
+      const n = vertices.length;
+
+      const style = {
+        color: part.color,
+        opacity: part.opacity,
+        width: part.width,
+      };
+
+      if (drag && isOf(drag, part)) {
+        const { kind, vertex, at } = drag;
+
+        const next = vertices[(vertex + 1) % n]!;
+
+        const coordinates =
+          kind === 'm'
+            ? [vertices[vertex]!, at, next]
+            : [
+                ...(vertex > 0 || ring ? [vertices.at(vertex - 1)!] : []),
+                at,
+                ...(vertex < n - 1 || ring ? [next] : []),
+              ];
+
+        features.push({
+          type: 'Feature',
+          geometry: { type: 'LineString', coordinates },
+          properties: { kind: 'drag', ...style },
+        });
+      }
+
+      const last = vertices.at(-1);
+
+      if (part.drawing && last && cursor && !window.preventMapClick) {
+        features.push({
+          type: 'Feature',
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              last,
+              cursor,
+              ...(ring && n > 1 ? [vertices[0]!] : []),
+            ],
+          },
+          properties: {
+            kind: 'preview',
+            ...style,
+            color: Color(part.color).lighten(0.75).hex(),
+          },
+        });
+      }
+    }
+
+    return { type: 'FeatureCollection', features };
+  }, [parts, drag, cursor]);
+
+  const insertAfter = ({ index, part, vertex }: Handle, position: Position) => {
+    dispatch(
+      dataViewerInsertVertex({ index, part, vertex: vertex + 1, position }),
+    );
+
+    dispatch(drawingMeasure({}));
+  };
+
+  useFeatureDrag({
+    layers: [HIT],
+    enabled: parts.length > 0,
+    onStart: () => {
+      // One history entry for the whole gesture, written on the drop.
+      setUrlUpdatingEnabled(false);
+    },
+    onMove: (id, at) => {
+      const handle = parseId(id);
+
+      const position = lonLat(at);
+
+      setDrag({ ...handle, at: position });
+
+      const { kind, ...address } = handle;
+
+      if (kind === 'v') {
+        setVertexDragPreview({ ...address, position });
+      }
+    },
+    onEnd: () => {
+      setNear(null);
+
+      setUrlUpdatingEnabled(true);
+
+      setVertexDragPreview(undefined);
+
+      setDrag(null);
+    },
+    onDrop: (id, at) => {
+      const handle = parseId(id);
+
+      const { kind, ...address } = handle;
+
+      if (kind === 'v') {
+        dispatch(dataViewerMoveVertex({ ...address, position: lonLat(at) }));
+
+        dispatch(drawingMeasure({}));
+      } else {
+        insertAfter(handle, lonLat(at));
+      }
+    },
+  });
+
+  useOverlayInteraction({
+    layers: [HIT],
+    source: SOURCE,
+    hoverable: !pointerOwned,
+    clickable: !pointerOwned,
+    onClick: (id) => {
+      const handle = parseId(id);
+
+      const { kind, index, part, vertex } = handle;
+
+      if (kind === 'v') {
+        dispatch(selectFeature({ type: 'vertex', id: index, part, vertex }));
+      } else if (!pointerMode) {
+        // Under the pointer anywhere along the line, a click would insert on
+        // every click; there only a drag does, as on the route line.
+        const vertices = parts.find((p) => isOf(handle, p))?.vertices;
+
+        if (vertices) {
+          insertAfter(
+            handle,
+            midpoint(
+              vertices[vertex]!,
+              vertices[(vertex + 1) % vertices.length]!,
+            ),
+          );
+        }
+      }
+    },
+    onHover: setHovered,
+  });
+
+  // Distances, bearings and the vertex's own values: on a vertex under the
+  // pointer or dragged, and on the next segment while it is drawn.
+  const shown = drag?.kind === 'v' ? drag : hovered ? parseId(hovered) : null;
+
+  const shownVertex = shown?.kind === 'v' ? shown : undefined;
+
+  const vIndex = shownVertex?.index;
+
+  const vPart = shownVertex?.part;
+
+  const vVertex = shownVertex?.vertex;
+
+  // Once per vertex, not per drag move: on a long track it reads every channel.
+  const values = useMemo(
+    () =>
+      vIndex === undefined || vPart === undefined || vVertex === undefined
+        ? []
+        : shownVertexValues(features?.[vIndex], vPart, vVertex),
+    [features, vIndex, vPart, vVertex],
+  );
+
+  const tooltip = ((): { at: Position; content: ReactNode } | null => {
+    if (shownVertex) {
+      const { vertex } = shownVertex;
+
+      const part = parts.find((p) => isOf(shownVertex, p));
+
+      const at = part && positionsOf(part)[vertex];
+
+      // Gone, as the hovered vertex may be after a delete.
+      if (at) {
+        const from = part.ring ? undefined : part.vertices[vertex - 1];
+
+        if (from || values.length) {
+          return {
+            at,
+            content: (
+              <>
+                {from && (
+                  <Measurement
+                    before={
+                      vertex > 1
+                        ? distancesOf(part.vertices)[vertex - 1]
+                        : undefined
+                    }
+                    from={from}
+                    to={at}
+                    language={language}
+                  />
+                )}
+
+                <VertexValues
+                  fields={values}
+                  language={language}
+                  bearing={map?.getBearing() ?? 0}
+                />
+              </>
+            ),
+          };
+        }
+      }
+    }
+
+    const last = drawn?.vertices.at(-1);
+
+    if (
+      drawn &&
+      !drawn.ring &&
+      last &&
+      cursor &&
+      !drag &&
+      distance(last, cursor) > 0
+    ) {
+      return {
+        at: midpoint(last, cursor),
+        content: (
+          <Measurement
+            before={
+              drawn.vertices.length > 1
+                ? distancesOf(drawn.vertices).at(-1)
+                : undefined
+            }
+            from={last}
+            to={cursor}
+            language={language}
+          />
+        ),
+      };
+    }
+
+    return null;
+  })();
+
+  if (parts.length === 0) {
+    return null;
   }
 
-  const address = (vertex: number) => ({ index, part, vertex });
-
-  const moveTo = (vertex: number, at: LatLngLiteral) => {
-    dispatch(
-      dataViewerMoveVertex({ ...address(vertex), position: lonLat(at) }),
-    );
-
-    dispatch(drawingMeasure({}));
-  };
-
-  /** A new vertex after `vertex`, from the midpoint it was pulled out of. */
-  const insertAfter = (vertex: number, at: LatLngLiteral) => {
-    dispatch(
-      dataViewerInsertVertex({ ...address(vertex + 1), position: lonLat(at) }),
-    );
-
-    dispatch(drawingMeasure({}));
-  };
-
-  const midpointOf = (i: number) => {
-    const a = vertices[i]!;
-
-    const b = vertices[(i + 1) % vertices.length]!;
-
-    return { lat: (a[1]! + b[1]!) / 2, lng: (a[0]! + b[0]!) / 2 };
-  };
-
-  // Dotted: zero-length dashes, which only round caps draw. Thin lines would
-  // give faint dots.
-  const dotWeight = Math.max(previewStyle.weight, 3);
-
-  const dragPreviewStyle = {
-    ...previewStyle,
-    color,
-    weight: dotWeight,
-    lineCap: 'round' as const,
-    dashArray: `0 ${dotWeight * 1.6}`,
-  };
+  // Dotted: zero-length dashes, which only round caps draw.
+  const dotWidth = Math.max(...parts.map((part) => part.width), 3);
 
   return (
     <>
-      {preview && (
-        <Polyline
-          pathOptions={{
-            ...previewStyle,
-            color: Color(color).lighten(0.75).hex(),
-          }}
-          interactive={false}
-          positions={preview}
-        >
-          {measurementText && (
-            <Tooltip
-              key={tooltipDirection}
-              permanent
-              className="compact"
-              direction={tooltipDirection}
-              position={tooltipPosition}
-            >
-              {measurementText}
-            </Tooltip>
-          )}
-        </Polyline>
-      )}
-
-      {midDrag && (
-        <Polyline
-          pathOptions={dragPreviewStyle}
-          interactive={false}
-          positions={[
-            toLatLng(vertices[midDrag.after]!),
-            midDrag.at,
-            toLatLng(vertices[(midDrag.after + 1) % vertices.length]!),
-          ]}
-        />
-      )}
-
-      {dragging !== undefined && dragAt && (
-        <Polyline
-          pathOptions={dragPreviewStyle}
-          interactive={false}
-          positions={[
-            ...(dragging > 0 || ring
-              ? [toLatLng(vertices.at(dragging - 1)!)]
-              : []),
-            dragAt,
-            ...(dragging < vertices.length - 1 || ring
-              ? [toLatLng(vertices[(dragging + 1) % vertices.length]!)]
-              : []),
-          ]}
-        />
-      )}
-
-      {shown.midpoints.map((i) => (
-        <Marker
-          key={`m${i}-${vertices.length}`}
-          draggable
-          // Else each re-render during the drag snaps it back to the midpoint.
-          position={midDrag?.after === i ? midDrag.at : midpointOf(i)}
-          icon={circularIcon}
-          opacity={0.33}
-          eventHandlers={{
-            dragstart(e) {
-              setUrlUpdatingEnabled(false);
-
-              setMidDrag({ after: i, at: e.target.getLatLng() });
-
-              handleDragStart();
-            },
-            drag(e) {
-              setMidDrag({ after: i, at: e.target.getLatLng() });
-            },
-            dragend(e) {
-              setUrlUpdatingEnabled(true);
-
-              setMidDrag(undefined);
-
-              insertAfter(i, e.target.getLatLng());
-
-              handleDragEnd();
-            },
-            click(e) {
-              insertAfter(i, e.target.getLatLng());
-            },
+      <Source id={LINES} type="geojson" data={lines}>
+        <Layer
+          id={`${LINES}/preview`}
+          type="line"
+          beforeId={SLOTS.points}
+          filter={['==', ['get', 'kind'], 'preview']}
+          layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+          paint={{
+            'line-color': ['get', 'color'],
+            'line-opacity': ['get', 'opacity'],
+            'line-width': ['get', 'width'],
           }}
         />
-      ))}
 
-      {shown.vertices.map((i) => {
-        // None for a ring.
-        let m = meta[i];
+        <Layer
+          id={`${LINES}/drag`}
+          type="line"
+          beforeId={SLOTS.points}
+          filter={['==', ['get', 'kind'], 'drag']}
+          layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+          paint={{
+            'line-color': ['get', 'color'],
+            'line-opacity': ['get', 'opacity'],
+            'line-width': dotWidth,
+            'line-dasharray': lineDashArray(
+              [0, dotWidth * 1.6],
+              dotWidth,
+              'round',
+            ) ?? [0, 1.6],
+          }}
+        />
+      </Source>
 
-        if (m && i > 0 && dragging === i && dragAt) {
-          const prev = vertices[i - 1]!;
+      <Source id={SOURCE} type="geojson" data={handles} promoteId="id">
+        <Layer
+          id={`${SOURCE}/selected`}
+          type="circle"
+          beforeId={SLOTS.points}
+          filter={['get', 'selected']}
+          paint={{
+            'circle-radius': VERTEX_RADIUS + 3,
+            // On screen, at any distance: they're grabbed, not ground sizes.
+            'circle-pitch-scale': 'viewport',
+            'circle-color': SELECTION_COLOR,
+            'circle-opacity': HALO_OPACITY,
+          }}
+        />
 
-          const at = lonLat(dragAt);
+        <Layer
+          id={`${SOURCE}/handles`}
+          type="circle"
+          beforeId={SLOTS.points}
+          paint={{
+            'circle-radius': VERTEX_RADIUS,
+            'circle-pitch-scale': 'viewport',
+            'circle-color': ['get', 'color'],
+            'circle-opacity': handleOpacity,
+            'circle-stroke-color': 'rgba(255, 255, 255, 0.75)',
+            'circle-stroke-width': 1,
+            'circle-stroke-opacity': handleOpacity,
+          }}
+        />
 
-          const segDist = distance(prev, at, { units: 'meters' });
+        <Layer
+          id={HIT}
+          type="circle"
+          beforeId={SLOTS.points}
+          paint={{
+            'circle-radius': HIT_RADIUS,
+            'circle-pitch-scale': 'viewport',
+            'circle-opacity': 0,
+          }}
+        />
+      </Source>
 
-          m = {
-            segDist,
-            cumDist: meta[i - 1]!.cumDist + segDist,
-            azimuth: bearingToAzimuth(bearing(prev, at)),
-          };
-        }
-
-        return (
-          <Marker
-            draggable
-            // Else each re-render during the drag snaps it back.
-            position={
-              dragging === i && dragAt ? dragAt : toLatLng(vertices[i]!)
-            }
-            // A marker's icon can't be swapped in place, so the key does it.
-            key={`v${i}${selectedVertex === i ? 's' : ''}`}
-            icon={selectedVertex === i ? selectedCircularIcon : circularIcon}
-            eventHandlers={{
-              drag(e) {
-                setDragAt(e.target.getLatLng());
-              },
-              click() {
-                dispatch(
-                  selectFeature({
-                    type: 'vertex',
-                    id: index,
-                    part,
-                    vertex: i,
-                  }),
-                );
-              },
-              dragstart() {
-                // One history entry for the whole gesture, written on dragend.
-                setUrlUpdatingEnabled(false);
-
-                setDragging(i);
-
-                handleDragStart();
-              },
-              dragend(e) {
-                setUrlUpdatingEnabled(true);
-
-                // The store first, so the marker can't snap back for a frame.
-                moveTo(i, e.target.getLatLng());
-
-                setDragging(undefined);
-
-                setDragAt(undefined);
-
-                handleDragEnd();
-              },
-            }}
-          >
-            {m && i > 0 && (
-              <Tooltip className="compact" offset={[-4, 0]} direction="right">
-                <span>
-                  {i > 1 && (
-                    <>
-                      ∑ {formatDistance(m.cumDist, language)}
-                      <br />
-                    </>
-                  )}
-                  ↔ {formatDistance(m.segDist, language)}
-                  <br />∡ {formatAzimuth(m.azimuth, language)}
-                </span>
-              </Tooltip>
-            )}
-          </Marker>
-        );
-      })}
+      {tooltip && (
+        <MapTooltip lat={tooltip.at[1]!} lon={tooltip.at[0]!} above={ABOVE}>
+          {tooltip.content}
+        </MapTooltip>
+      )}
     </>
+  );
+}
+
+/** The segment's length and azimuth, and the line's up to its end. */
+function Measurement({
+  before,
+  from,
+  to,
+  language,
+}: {
+  /** The line's length up to `from`; unset where the segment is its first. */
+  before: number | undefined;
+  from: Position;
+  to: Position;
+  language: string;
+}): ReactElement {
+  const segment = distance(from, to, { units: 'meters' });
+
+  return (
+    <div>
+      {before !== undefined && (
+        <>
+          ↦ {formatDistance(before + segment, language)}
+          <br />
+        </>
+      )}
+      ↔ {formatDistance(segment, language)} · ∡{' '}
+      {formatAzimuth(bearing(from, to), language)}
+    </div>
   );
 }

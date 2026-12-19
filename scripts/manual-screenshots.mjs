@@ -39,11 +39,16 @@ const CHOPOK_HIKE = `map=14/48.9520/19.5900&layers=X&tools=route-planner&points=
 const SHADED =
   'map=12/49.1200/20.1000&layers=h&l.h=s00000000!color-relief_0.0_5A9E5AFF_200.0_A8C878FF_500.0_E8DC96FF_1000.0_D4A868FF_1600.0_B07C54FF_2300.0_968278FF_3000.0_FFFFFFFF!hillshade-igor_135.0_1.0_000000CC';
 
-const LAYERS_PANEL = '[class*="MapLayersPanel-module__panel"]';
+const LAYERS_PANEL = '.fm-layers-panel';
 
 // From Kráľova hoľa to 20 km; the link computes the viewshed on arrival.
 const VIEWSHED =
   'map=10/48.8828/20.1393&layers=X~v&viewshed=48.8828,20.1393,20';
+
+// A line west of Banská Bystrica, the map's centre west of it, so it lies
+// under the selection toolbar and its crop takes in nothing of the search box.
+const DRAWN_LINE =
+  'map=14/48.7480/19.1200&layers=X&line=48.7560/19.1250,48.7530/19.1420,48.7450/19.1500,48.7400/19.1680';
 
 // A track from Banská Bystrica north-east, as a drawn line.
 const TRACK_LINE =
@@ -62,9 +67,11 @@ const WRAP_CSS =
   '.fm-toolbar > .btn-toolbar { flex-wrap: wrap !important; row-gap: var(--fm-space-1); }';
 
 /**
- * `crop` is a selector (the union of what it matches, plus `pad` CSS px of
- * the map around it, 8 unless set, as far as the viewport goes);
- * without it the whole `viewport` is taken. `steps` runs before the capture.
+ * `crop` is a selector (the union of what it matches and of the boxes
+ * `cropAlso(viewport)` returns, such as places drawn on the map's canvas, plus
+ * `pad` CSS px of the map around it, 8 unless set, as far as the viewport goes);
+ * without it the whole `viewport` is taken. `steps(page, lang, viewport)` runs
+ * once the map is idle, before the capture.
  * `mobile` also takes it on a touch phone (`mobileViewport`, else `PHONE`), as
  * `<name>.<lang>.mobile.webp`, which a narrow screen shows instead.
  */
@@ -81,6 +88,23 @@ const shots = [
     hash: MAP,
     mobile: true,
     crop: '.fm-ib-scroller-bottom .fm-toolbar',
+  },
+  {
+    name: 'map-3d',
+    // The High Tatras from the south, tilted onto the terrain; turned little,
+    // as the map's labels are drawn in its tiles and turn with it.
+    hash: 'map=13/49.1450/20.1200/15/62&layers=X',
+    viewport: { width: 820, height: 520 },
+  },
+  {
+    name: 'compass-menu',
+    hash: MAP,
+    steps: async (page) => {
+      await page
+        .locator('.fm-ib-scroller-bottom .fm-toolbar .dropdown-toggle-split')
+        .click();
+    },
+    crop: '.btn-group:has(> .dropdown-toggle-split), .dropdown-menu.show',
   },
   {
     name: 'context-menu',
@@ -113,6 +137,14 @@ const shots = [
     // The narrowest the route finder's toolbar fits in; the height keeps the
     // route and the label at its finish clear of the toolbars.
     viewport: { width: 1280, height: 760 },
+    steps: async (page) => {
+      // The itinerary opens with the route and would cover its finish.
+      await page.locator('.fm-dock .btn-close').click();
+
+      await page.locator('.fm-dock').waitFor({ state: 'detached' });
+
+      await settleMap(page, 'route-planner-route');
+    },
   },
   {
     name: 'route-planner-itinerary',
@@ -164,27 +196,28 @@ const shots = [
   },
   {
     name: 'drawing-line',
-    // The map's centre is west of the line, which then lies under the
-    // selection toolbar, so the crop takes in nothing of the search box.
-    hash: 'map=14/48.7480/19.1200&layers=X&line=48.7560/19.1250,48.7530/19.1420,48.7450/19.1500,48.7400/19.1680',
-    steps: async (page) => {
-      // Selects the line by a click at the middle of its path.
-      const { x, y } = await page.evaluate(() => {
-        const line = document.querySelector('path.leaflet-interactive');
+    hash: DRAWN_LINE,
+    steps: async (page, _lang, viewport) => {
+      // Selects the line by a click at the middle of its middle segment.
+      const a = project(DRAWN_LINE, viewport, 48.753, 19.142);
 
-        const p = line.getPointAtLength(line.getTotalLength() / 2);
+      const b = project(DRAWN_LINE, viewport, 48.745, 19.15);
 
-        return new DOMPoint(p.x, p.y).matrixTransform(line.getScreenCTM());
-      });
-
-      await page.mouse.click(x, y);
+      await page.mouse.click((a.x + b.x) / 2, (a.y + b.y) / 2);
     },
-    crop: '.fm-toolbar-selection, path.leaflet-interactive',
+    crop: '.fm-toolbar-selection',
+    cropAlso: (viewport) => {
+      const nw = project(DRAWN_LINE, viewport, 48.756, 19.125);
+
+      const se = project(DRAWN_LINE, viewport, 48.74, 19.168);
+
+      return [{ x: nw.x, y: nw.y, width: se.x - nw.x, height: se.y - nw.y }];
+    },
   },
   {
     name: 'tracks-profile',
     hash: `map=13/48.765/19.18&layers=X&line=${TRACK_LINE}&elevation-chart=track-viewer&elevation-chart-range=4500,7000`,
-    crop: '[class*="ElevationChart-module__elevation"]',
+    crop: '.fm-elevation-chart',
   },
   {
     name: 'tracks-export',
@@ -250,7 +283,7 @@ const shots = [
     steps: async (page) => {
       await page.keyboard.press('.');
     },
-    crop: '[class*="MapLayersPanel-module__panel"]',
+    crop: '.fm-layers-panel',
   },
   {
     name: 'maps-installed',
@@ -317,7 +350,7 @@ const shots = [
           'map=12/49.17/20.10&layers=X&tools=panorama&panorama=49.1666,20.1841';
       });
 
-      await page.waitForSelector('[class*="Panorama-module"] canvas', {
+      await page.waitForSelector('.fm-panorama canvas', {
         timeout: 90_000,
       });
 
@@ -331,30 +364,28 @@ const shots = [
 
       await page.waitForTimeout(1500);
     },
-    crop: '[class*="FloatingWindow-module__window"], .leaflet-marker-icon',
+    crop: '.fm-floating-window',
+    // The viewpoint's marker, standing on its point.
+    cropAlso: (viewport) => {
+      const p = project('map=12/49.17/20.10', viewport, 49.1666, 20.1841);
+
+      return [{ x: p.x - 16, y: p.y - 44, width: 32, height: 46 }];
+    },
   },
   {
     name: 'viewshed-map',
     hash: VIEWSHED,
     mobile: true,
     viewport: { width: 820, height: 520 },
-    steps: async (page) => {
-      // Computed on the terrain server.
-      await page.waitForSelector('img.leaflet-image-layer', {
-        timeout: 120_000,
-      });
-
-      await page.waitForTimeout(1500);
-    },
+    // Computed on the terrain server.
+    steps: waitForViewshed,
   },
   {
     name: 'viewshed-toolbar',
     hash: VIEWSHED,
     mobile: true,
     steps: async (page) => {
-      await page.waitForSelector('img.leaflet-image-layer', {
-        timeout: 120_000,
-      });
+      await waitForViewshed(page);
 
       // Range and detail; amber without premium, which every shot is.
       await page.locator('.fm-dropdown-toggle-nocaret.text-warning').click();
@@ -372,7 +403,7 @@ const shots = [
     hash: 'map=10/48.78/19.40&layers=X&tools=toposcope&point=48.738/19.158%1EL%7Blocation%7D%1EIpoi%3Aviewpoint%1EPtoposcope%1Fcenter&point=48.8828/20.1394%1ELKr%C3%A1%C4%BEova%20ho%C4%BEa&point=48.9378/19.6364%1EL%C4%8Eumbier&point=49.1906/19.0314%1ELVe%C4%BEk%C3%BD%20Kriv%C3%A1%C5%88&point=48.4024/18.8778%1ELSitno&point=48.6353/19.4825%1ELPo%C4%BEana',
     // Tall enough for the square panel to open at 500 px.
     viewport: { width: 1280, height: 1000 },
-    crop: '[class*="Toposcope-module__toposcope"]',
+    crop: '.fm-toposcope',
   },
   {
     name: 'map-export-dialog',
@@ -408,12 +439,10 @@ const shots = [
   },
   {
     name: 'objects-details',
-    // Peaks around Chopok; the first marker's panel shows prominence and key col.
-    hash: 'map=14/48.9380/19.5800&layers=X&objects=natural=peak',
+    // Peaks around Chopok, Chopok's panel open: prominence and key col.
+    hash: 'map=14/48.9380/19.5800&layers=X&objects=natural=peak&panel=object/node/245954616',
     viewport: { width: 1280, height: 900 },
     steps: async (page) => {
-      await page.locator('.leaflet-marker-icon').first().click();
-
       await page.locator('.fm-dock .lead, .fm-dock table').first().waitFor();
     },
     crop: '.fm-dock',
@@ -529,14 +558,24 @@ const shots = [
     mobile: true,
     viewport: { width: 820, height: 520 },
     steps: async (page) => {
-      await page.waitForSelector('.leaflet-marker-icon');
+      // The events are fetched, and only then a map source.
+      await page.waitForFunction(
+        () =>
+          performance
+            .getEntriesByType('resource')
+            .some((e) => /\/events\?/.test(e.name) && e.responseEnd > 0),
+        undefined,
+        { timeout: 30_000 },
+      );
+
+      await settleMap(page, 'events-map');
     },
   },
   {
     name: 'events-panel',
     // Novoroční výstup na Kleť, an imported event. TODO: once it has passed, or
     // its calendar drops it, pick another upcoming event's id.
-    hash: 'map=12/48.5154/14.1720&layers=X~A&panel=event/1gjmYVfc',
+    hash: 'map=12/48.5154/14.1720&layers=X~A&panel=event/BZTC3wff',
     viewport: { width: 1280, height: 900 },
     steps: async (page) => {
       await page
@@ -599,19 +638,63 @@ const shots = [
   },
 ];
 
-async function waitForTiles(page, label) {
+/** Until MapLibre is idle (every tile in, nothing moving): the map's `data-idle`. */
+async function waitForMap(page, label, timeout = 30_000) {
   try {
-    await page.waitForFunction(
-      () =>
-        document.querySelector('.leaflet-tile-loaded') !== null &&
-        document.querySelectorAll('.leaflet-tile:not(.leaflet-tile-loaded)')
-          .length === 0,
-      undefined,
-      { timeout: 30_000 },
-    );
+    await page
+      .locator('.maplibregl-map[data-idle]')
+      .waitFor({ state: 'attached', timeout });
   } catch {
-    console.warn(`${label}: some tiles did not load`);
+    console.warn(`${label}: the map did not settle`);
   }
+}
+
+/**
+ * Where `lat`/`lon` falls in `viewport` showing `hash`'s `map=` north-up, in
+ * CSS px: its zoom counts 256 px tiles.
+ */
+function project(hash, viewport, lat, lon) {
+  const [zoom, centerLat, centerLon] = hash
+    .match(/map=([^&]+)/)[1]
+    .split('/')
+    .map(Number);
+
+  const size = 256 * 2 ** zoom;
+
+  const x = (deg) => ((deg + 180) / 360) * size;
+
+  const y = (deg) => {
+    const sin = Math.sin((deg * Math.PI) / 180);
+
+    return (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * size;
+  };
+
+  return {
+    x: viewport.width / 2 + x(lon) - x(centerLon),
+    y: viewport.height / 2 + y(lat) - y(centerLat),
+  };
+}
+
+/**
+ * `waitForMap` after a step that starts work of its own: the marker of the
+ * previous idle stays until that work has begun, so it is given a moment first.
+ */
+async function settleMap(page, label) {
+  await page.waitForTimeout(1500);
+
+  await waitForMap(page, label);
+}
+
+/** Until the link's viewshed is computed on the server and drawn. */
+async function waitForViewshed(page) {
+  const spinner = page.locator('.fm-toolbar .spinner-border');
+
+  // It may be done before it is looked for.
+  await spinner.waitFor({ timeout: 10_000 }).catch(() => {});
+
+  await spinner.waitFor({ state: 'detached', timeout: 120_000 });
+
+  await settleMap(page, 'viewshed');
 }
 
 async function capture(browser, shot, lang, mobile) {
@@ -675,20 +758,23 @@ async function capture(browser, shot, lang, mobile) {
     );
   }
 
-  await waitForTiles(page, `${shot.name}.${lang}`);
+  await waitForMap(page, `${shot.name}.${lang}`);
 
-  await shot.steps?.(page, lang);
+  await shot.steps?.(page, lang, viewport);
 
   await page.waitForTimeout(1000);
 
   let clip;
 
   if (shot.crop) {
-    const boxes = (
-      await Promise.all(
-        (await page.locator(shot.crop).all()).map((l) => l.boundingBox()),
-      )
-    ).filter(Boolean);
+    const boxes = [
+      ...(
+        await Promise.all(
+          (await page.locator(shot.crop).all()).map((l) => l.boundingBox()),
+        )
+      ).filter(Boolean),
+      ...(shot.cropAlso?.(viewport) ?? []),
+    ];
 
     if (boxes.length === 0) {
       throw new Error(`${shot.name}: nothing matches ${shot.crop}`);

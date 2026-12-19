@@ -1,10 +1,15 @@
 import { openTool } from '@app/store/actions.js';
-import { drawingStyleToPathOptions } from '@features/drawing/drawingStyleToPathOptions.js';
-import { FEATURES_PANE_CLASS } from '@features/map/hooks/featuresPane.js';
+import { lineDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
+import {
+  type PointCollection,
+  PointsOverlay,
+} from '@features/map/maplibre/overlays/PointsOverlay.js';
+import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
 import { splitColorAlpha } from '@shared/colorAlpha.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { Layer } from '@vis.gl/react-maplibre';
 import { type ReactElement, useCallback, useMemo } from 'react';
-import { CircleMarker, Pane, Polyline } from 'react-leaflet';
 import { useDispatch } from 'react-redux';
 import { useRecorderLocationFeed } from '../hooks/useRecorderLocationFeed.js';
 import { useRecorderWakeLock } from '../hooks/useRecorderWakeLock.js';
@@ -13,25 +18,12 @@ import {
   selectRecorderLines,
 } from '../model/selectors.js';
 
-// Above every other path pane (400–450), below `markerPane` (600).
-const paneName = 'fm-gps-recorder';
+const SOURCE = 'fm-gps-recorder';
 
 /**
- * The recording's presence on this page: the live track, and the two things that
- * follow from a recording being in progress at all — the position feed and the
- * screen wake lock.
- *
- * Mounted by `Results` whenever there are fixes, so none of it depends on the
- * recorder's toolbar being open — a recording carries on whichever toolbar the
- * user has up.
- *
- * One polyline per segment, so a pause or a restart shows as a break rather than a
- * straight line across it, with the newest fix marked as its head. Clicking either
- * opens the tool again, as clicking a loaded track opens the import tool.
- *
- * The head marks where the recording has reached, which is not the same claim as
- * where the user is: the position marker is the app's own, fed from these fixes by
- * `useRecorderLocationFeed` and shown only when the user asked to be located.
+ * The live track, a line per segment so a pause shows as a break, its newest
+ * fix marked as its head; and the position feed and the screen wake lock a
+ * recording brings.
  */
 export default function GpsRecorderResult(): ReactElement | null {
   const dispatch = useDispatch();
@@ -44,65 +36,95 @@ export default function GpsRecorderResult(): ReactElement | null {
 
   const latest = useAppSelector(selectLatestRecorderPoint);
 
-  const positions = useMemo(
-    () =>
-      lines.map((line) =>
-        line.map((point): [number, number] => [point.lat, point.lon]),
-      ),
-    [lines],
+  const style = useAppSelector((state) => state.gpsRecorderSettings.style);
+
+  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
+
+  useTerrainRestyle(SOURCE, JSON.stringify([style, featuresOpacity]));
+
+  const data = useMemo(
+    (): PointCollection => ({
+      type: 'FeatureCollection',
+      features: [
+        ...lines
+          .filter((line) => line.length > 1)
+          .map((line) => ({
+            type: 'Feature' as const,
+            geometry: {
+              type: 'LineString' as const,
+              coordinates: line.map(({ lat, lon }) => [lon, lat]),
+            },
+            properties: { id: 'track', shape: 'none' as const },
+          })),
+        ...(latest
+          ? [
+              {
+                type: 'Feature' as const,
+                geometry: {
+                  type: 'Point' as const,
+                  coordinates: [latest.lon, latest.lat],
+                },
+                properties: { id: 'track', shape: 'none' as const },
+              },
+            ]
+          : []),
+      ],
+    }),
+    [lines, latest],
   );
 
+  // Clicking the track opens the tool again, as a loaded track's opens import.
   const handleClick = useCallback(() => {
     dispatch(openTool('gps-recorder'));
   }, [dispatch]);
 
-  const handlers = useMemo(() => ({ click: handleClick }), [handleClick]);
-
-  const style = useAppSelector((state) => state.gpsRecorderSettings.style);
-
-  const pathOptions = useMemo(() => drawingStyleToPathOptions(style), [style]);
-
-  // As `pathOptions`, not as props: react-leaflet re-applies only `center` and
-  // `radius` on a circle, so style given any other way would never restyle.
-  const headOptions = useMemo(() => {
-    const { color, opacity } = splitColorAlpha(style.color);
-
-    return {
-      color,
-      opacity,
-      weight: 2,
-      fillColor: '#fff',
-      fillOpacity: 1,
-    };
-  }, [style.color]);
-
-  if (positions.length === 0 && !latest) {
+  if (!data.features.length) {
     return null;
   }
 
-  return (
-    <Pane
-      name={paneName}
-      className={FEATURES_PANE_CLASS}
-      style={{ zIndex: 500 }}
-    >
-      {positions.map((segment, i) => (
-        <Polyline
-          key={i}
-          positions={segment}
-          pathOptions={pathOptions}
-          eventHandlers={handlers}
-        />
-      ))}
+  const stroke = splitColorAlpha(style.color);
 
-      {latest && (
-        <CircleMarker
-          center={[latest.lat, latest.lon]}
-          radius={5}
-          pathOptions={headOptions}
-          eventHandlers={handlers}
-        />
-      )}
-    </Pane>
+  const dash = lineDashArray(style.dashArray, style.width, style.lineCap);
+
+  const layer = (suffix: string) => `${SOURCE}/${suffix}`;
+
+  return (
+    <PointsOverlay
+      id={SOURCE}
+      data={data}
+      onClick={handleClick}
+      hitLayers={[layer('line'), layer('head')]}
+    >
+      <Layer
+        id={layer('line')}
+        source={SOURCE}
+        type="line"
+        beforeId={SLOTS.lines}
+        filter={['==', ['geometry-type'], 'LineString']}
+        layout={{ 'line-cap': style.lineCap, 'line-join': style.lineJoin }}
+        paint={{
+          'line-color': stroke.color,
+          'line-width': style.width,
+          'line-opacity': stroke.opacity * featuresOpacity,
+          ...(dash && { 'line-dasharray': dash }),
+        }}
+      />
+
+      <Layer
+        id={layer('head')}
+        source={SOURCE}
+        type="circle"
+        beforeId={SLOTS.lines}
+        filter={['==', ['geometry-type'], 'Point']}
+        paint={{
+          'circle-radius': 5,
+          'circle-color': '#fff',
+          'circle-opacity': featuresOpacity,
+          'circle-stroke-color': stroke.color,
+          'circle-stroke-width': 2,
+          'circle-stroke-opacity': stroke.opacity * featuresOpacity,
+        }}
+      />
+    </PointsOverlay>
   );
 }

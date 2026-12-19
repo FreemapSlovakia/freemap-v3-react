@@ -8,7 +8,7 @@ export function pixelExactScale(dpr = window.devicePixelRatio || 1): number {
   return below < 1 || dpr * dpr > below * (below + 1) ? below + 1 : below;
 }
 
-// Under half a level, or Leaflet would draw the next tile level; null past it.
+// Under half a level, or the next tile level would be drawn; null past it.
 function exactOffset(dpr: number): number | null {
   const offset = Math.log2(pixelExactScale(dpr) / dpr);
 
@@ -38,7 +38,19 @@ export function tileDensity(
     : (resolutionScale ?? dpr);
 }
 
-/** `zoom` pulled onto the `snap` grid (0 = none) shifted by `offset`. */
-export function snapZoom(zoom: number, snap: number, offset: number): number {
-  return snap ? Math.round((zoom - offset) / snap) * snap + offset : zoom;
+/**
+ * The zoom a map zoomed out all the way rests at: `lowest`, where the world
+ * fills the screen, or the step the store rounds it up to.
+ */
+export function restingLowestZoom(
+  lowest: number,
+  snap: number,
+  max = Number.POSITIVE_INFINITY,
+): number {
+  return Math.max(lowest, Math.min(snapZoom(lowest, snap), max));
+}
+
+/** `zoom` pulled onto the `snap` grid (0 = none). */
+export function snapZoom(zoom: number, snap: number): number {
+  return snap ? Math.round(zoom / snap) * snap : zoom;
 }

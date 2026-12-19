@@ -81,6 +81,7 @@ import {
   type Color as ShadingColor,
 } from '@features/parameterizedShading/model/Shading.js';
 import { useShadingMessages } from '@features/parameterizedShading/translations/useShadingMessages.js';
+import { useShadingOnServer } from '@features/parameterizedShading/useShadingOnServer.js';
 import { CustomMapGlyph } from '@shared/components/CustomMapGlyph.js';
 import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
 import {
@@ -276,7 +277,15 @@ export default function MapLayersPanel(): ReactElement {
   }, [top, onlyWithPage, featuresListed, setPlace]);
 
   return (
-    <Card body className={clsx(classes.panel, 'fm-frosted', 'mt-2 ms-2')}>
+    <Card
+      body
+      className={clsx(
+        classes.panel,
+        'fm-layers-panel',
+        'fm-frosted',
+        'mt-2 ms-2',
+      )}
+    >
       <div ref={setPanel} className="d-flex flex-column">
         {/* The bare icon at the top lines up with the rows' icons. */}
         <div
@@ -1154,10 +1163,10 @@ function LayerSettings({
   const canSave = useCanSaveSettings();
 
   // Rendered on the server, shading edits wait here for Apply.
+  const onServer = useShadingOnServer();
+
   const shadingDraft = useAppSelector((state) =>
-    state.map.shadingOnServer
-      ? state.map.shadingDrafts[target.type]
-      : undefined,
+    onServer ? state.map.shadingDrafts[target.type] : undefined,
   );
 
   if (!def) {

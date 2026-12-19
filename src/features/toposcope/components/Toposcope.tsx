@@ -206,7 +206,7 @@ export default function Toposcope(): ReactElement {
   } = useFloatingWindow({
     storageKey: 'fm.toposcope.window',
     defaultSize: squareDefaultSize,
-    boxClassName: classes.toposcope,
+    boxClassName: clsx(classes.toposcope, 'fm-toposcope'),
   });
 
   // The portal the dial was made on — the same name the page title carries, so

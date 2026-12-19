@@ -8,23 +8,17 @@ const MAX_DARKEN = 0.8;
 const MAX_LIGHTEN = 0.8;
 
 /**
- * The CSS filter of the map layers at a brightness step. Each step scales by
- * the same ratio rather than the same amount, as the eye sees ratios.
+ * Where black and white land at a brightness step, each channel mapped
+ * linearly between them. Each step scales by the same ratio rather than the
+ * same amount, as the eye sees ratios.
  */
-export function brightnessFilter(step: number): string {
+export function brightnessRange(step: number): [min: number, max: number] {
   const t = Math.abs(step) / BRIGHTNESS_STEPS;
 
   if (step < 0) {
-    return `brightness(${(1 - MAX_DARKEN) ** t})`;
+    return [0, (1 - MAX_DARKEN) ** t];
   }
 
-  if (step > 0) {
-    // Mixed with white by `a`, x → a + (1 − a)·x; what is left of black's
-    // darkness, 1 − a, shrinks by equal ratios.
-    const a = 1 - (1 - MAX_LIGHTEN) ** t;
-
-    return `contrast(${(1 - a) / (1 + a)}) brightness(${1 + a})`;
-  }
-
-  return '';
+  // Mixed with white; what is left of black's darkness shrinks by equal ratios.
+  return [step > 0 ? 1 - (1 - MAX_LIGHTEN) ** t : 0, 1];
 }

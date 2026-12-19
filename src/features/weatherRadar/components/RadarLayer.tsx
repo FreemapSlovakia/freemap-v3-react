@@ -1,9 +1,9 @@
+import { protocolTiles } from '@features/map/maplibre/protocolTiles.js';
+import { onTileOutcome } from '@features/map/maplibre/tileOutcomes.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
-import { TileLayer } from 'leaflet';
+import { useMap } from '@vis.gl/react-maplibre';
 import { useEffect, useRef, useState } from 'react';
-import { useMap } from 'react-leaflet';
 import { useDispatch } from 'react-redux';
-import transparent1x1 from '@/images/1x1-transparent.png';
 import {
   type FeedInfo,
   feedOf,
@@ -18,53 +18,45 @@ import {
   radarFramesSelector,
   radarIndexSelector,
 } from '../model/selectors.js';
+import { setRadarPool } from '../radarPool.js';
 
 /** Floor between two frame-list re-reads provoked by the list being behind. */
 const REFRESH_THROTTLE_MS = 5_000;
 
-/**
- * Everything about a feed that is baked into its layers when they are built.
- * A change invalidates that feed's layers, which is how the anticipated
- * PNG->WebP switch — or a widened zoom band — reaches frames already built.
- *
- * Read per feed, and only while the feed is present: a failed poll drops a feed
- * from the state entirely, and treating that as a change would throw away the
- * *other* feed's layers too, blanking the map and re-fetching every tile for
- * nothing. The frames of a feed that has gone are pruned by the frame-list rule
- * instead.
- */
+/** What of a feed is baked into its frames' tile URLs. */
 const buildOf = (feed?: FeedInfo) =>
   feed && `${feed.format}/${feed.minZoom}-${feed.maxZoom}`;
 
-/** A frame's layer, and what it was built from. */
-type FrameLayer = {
-  layer: TileLayer;
-  loaded: boolean;
-  /** Whether the frame was extrapolated when this layer was built. */
-  forecast: boolean;
-};
+// Not `fm-`: those are overlays, which a rebuilt style keeps (`keepOverlays`).
+const SOURCE_PREFIX = 'radar-frame/';
 
-type Props = {
-  opacity: number;
-  zIndex: number;
+let lastBuild = 0;
+
+type Entry = {
+  /**
+   * Its source's, new per build: a source re-added under the same spec would
+   * be kept loaded by the style diff, its tiles never fetched to settle it.
+   */
+  id: string;
+  frame: RadarFrame;
+  tiles: string[];
+  minZoom: number;
   maxZoom: number;
+  /** Its tiles answered, and failed. */
+  ok: number;
+  failed: number;
+  /** Painted; one whose tiles all failed stays open to its next ones. */
+  settled: boolean;
+  unsubscribe: () => void;
 };
 
 /**
- * The animated radar overlay: one Leaflet tile layer per frame, revealed by
- * opacity so a step never blinks through to the map underneath.
- *
- * A frame's layer is built the first time that frame is needed and then kept,
- * so a second pass through the loop is instant. All but the visible one and the
- * one asked for are dropped again whenever the view moves — every kept frame
- * would otherwise re-fetch its tiles for the new area, turning one pan into a
- * whole animation's worth of traffic.
- *
- * Playback lives here rather than in the toolbar, so the animation is tied to
- * the layer that shows it and not to a menu that can be hidden.
+ * The frames built, each a source of its own drawn among the maps
+ * (`drawnLayers`, through `radarPool`), the one shown at the layer's opacity
+ * and the rest at none. The pool's rules are in `doc/weather-radar.md`.
  */
-export default function RadarLayer({ opacity, zIndex, maxZoom }: Props) {
-  const map = useMap();
+export function RadarLayer(): null {
+  const map = useMap().current?.getMap();
 
   const dispatch = useDispatch();
 
@@ -76,76 +68,126 @@ export default function RadarLayer({ opacity, zIndex, maxZoom }: Props) {
 
   const { from, to } = useAppSelector(radarAllowedSelector);
 
-  /**
-   * Each feed's tile format and zoom band, straight from its status document —
-   * the two differ, the forecast being the narrower and the more expensive to
-   * compute. `updatedAt` doubles as the feed's cycle: it changes when the feed
-   * is regenerated and is stable between requests, so it versions the forecast
-   * tiles, whose content is recomputed under a fixed URL.
-   */
   const feeds = useAppSelector((state) => state.weatherRadar.feeds);
 
-  /** The frame currently at full opacity. */
+  const zoom = useAppSelector((state) => state.map.zoom);
+
+  const entriesRef = useRef(new Map<number, Entry>());
+
+  /** The frame drawn at full opacity. */
   const shownRef = useRef<number>(undefined);
 
-  /**
-   * Frames that have finished trying: painted, or answered for with nothing.
-   * Playback paces itself off this rather than off a bare timer, so a frame
-   * gets its dwell from the moment it is actually on screen. It has to be
-   * "finished trying" and not "painted": a frame whose every tile 404s is never
-   * painted, its layer stays in the pool so Leaflet never re-fires `load`, and
-   * waiting for it would stall every single pass rather than once.
-   */
+  /** The frame asked for last — a load resolving after a newer ask is stale. */
+  const wantedRef = useRef<number>(undefined);
+
   const [resolved, setResolved] = useState<ReadonlySet<number>>(
     () => new Set(),
   );
-
-  function markResolved(frameTime: number) {
-    setResolved((prev) =>
-      prev.has(frameTime) ? prev : new Set(prev).add(frameTime),
-    );
-  }
 
   const frame = frames[index];
 
   useRadarPlayback(frame !== undefined && resolved.has(frame.time));
 
-  const layersRef = useRef(new Map<number, FrameLayer>());
+  const publish = (quietly = false) =>
+    setRadarPool(
+      [...entriesRef.current.entries()].map(([frameTime, entry]) => ({
+        id: entry.id,
+        tiles: entry.tiles,
+        minZoom: entry.minZoom,
+        maxZoom: entry.maxZoom,
+        shown: frameTime === shownRef.current,
+      })),
+      quietly,
+    );
 
-  /** The frame asked for last — a load resolving after a newer ask is stale. */
-  const wantedRef = useRef<number>(undefined);
+  const markResolved = (frameTime: number, done: boolean) =>
+    setResolved((prev) => {
+      if (prev.has(frameTime) === done) {
+        return prev;
+      }
 
-  const opacityRef = useRef(opacity);
+      const next = new Set(prev);
 
-  opacityRef.current = opacity;
+      if (done) {
+        next.add(frameTime);
+      } else {
+        next.delete(frameTime);
+      }
 
-  const zIndexRef = useRef(zIndex);
+      return next;
+    });
 
-  zIndexRef.current = zIndex;
-
-  function reveal(frameTime: number) {
-    const layers = layersRef.current;
-
+  const reveal = (frameTime: number) => {
     if (
       wantedRef.current !== frameTime ||
-      !layers.get(frameTime)?.loaded ||
+      !entriesRef.current.get(frameTime)?.settled ||
       shownRef.current === frameTime
     ) {
       return;
     }
 
-    if (shownRef.current !== undefined) {
-      layers.get(shownRef.current)?.layer.setOpacity(0);
-    }
+    const from =
+      shownRef.current === undefined
+        ? undefined
+        : entriesRef.current.get(shownRef.current)?.id;
 
-    layers.get(frameTime)?.layer.setOpacity(opacityRef.current);
+    const to = entriesRef.current.get(frameTime)?.id;
 
     shownRef.current = frameTime;
-  }
 
-  /** Adds the frame's layer if it isn't there yet, hidden until it has loaded. */
-  function ensureLayer(frame: RadarFrame) {
-    if (layersRef.current.has(frame.time)) {
+    // A step swaps two opacities on the map rather than rebuilding the whole
+    // style; the pool learns it quietly, for the next rebuild to agree.
+    if (map && from && to && map.getLayer(from) && map.getLayer(to)) {
+      map.setPaintProperty(
+        to,
+        'raster-opacity',
+        map.getPaintProperty(from, 'raster-opacity'),
+      );
+
+      map.setPaintProperty(from, 'raster-opacity', 0);
+
+      publish(true);
+    } else {
+      publish();
+    }
+  };
+
+  /** One whose every tile failed has gone from the server: not revealed. */
+  const settle = (frameTime: number) => {
+    const entry = entriesRef.current.get(frameTime);
+
+    if (!entry || entry.settled) {
+      return;
+    }
+
+    if (entry.ok === 0 && entry.failed > 0) {
+      refreshFrames();
+
+      // Asked again on the next tiles, which may arrive after an outage.
+      entry.failed = 0;
+    } else {
+      entry.settled = true;
+
+      reveal(frameTime);
+    }
+
+    markResolved(frameTime, true);
+  };
+
+  const lastRefreshRef = useRef(-Infinity);
+
+  const refreshFrames = () => {
+    const now = performance.now();
+
+    if (now - lastRefreshRef.current >= REFRESH_THROTTLE_MS) {
+      lastRefreshRef.current = now;
+
+      dispatch(weatherRadarRefresh());
+    }
+  };
+
+  const ensureEntry = (frame: RadarFrame) => {
+    if (entriesRef.current.has(frame.time)) {
       return;
     }
 
@@ -155,176 +197,97 @@ export default function RadarLayer({ opacity, zIndex, maxZoom }: Props) {
       return;
     }
 
-    const layer = new TileLayer(
-      // Only the forecast is versioned: its frames are recomputed under a fixed
-      // URL, while a measured frame never changes.
-      radarTileUrl(frame, feed, frame.forecast ? feed.updatedAt : undefined),
-      {
-        opacity: 0,
-        zIndex: zIndexRef.current,
-        // The feed's own band, not the layer registry's: the two feeds cover
-        // different zooms, and asking outside one is a 404 rather than an
-        // upscale. Below and above, Leaflet scales the nearest level it has.
-        minNativeZoom: feed.minZoom,
-        maxNativeZoom: feed.maxZoom,
-        maxZoom,
-        errorTileUrl: transparent1x1,
-        // The app is served with `Referrer-Policy: no-referrer`, so without
-        // this a tile request carries no Referer — and the tile server
-        // identifies us by it. Per-request policy overrides the document's;
-        // `strict-origin-when-cross-origin` sends the origin and no path.
-        referrerPolicy: 'strict-origin-when-cross-origin',
-        // A frame is one moment in time: tiles kept from the previous view
-        // would be redrawn at a zoom this frame is no longer showing.
-        keepBuffer: 0,
-      },
-    );
+    const id = `${SOURCE_PREFIX}${++lastBuild}`;
 
-    // `load` fires once every tile has settled — and an errored tile counts as
-    // settled, because `errorTileUrl` renders in its place. So the outcome has
-    // to be counted, or a frame the server no longer has would be revealed as
-    // a sheet of nothing over the frame that was working.
-    let ok = 0;
-
-    let failed = 0;
-
-    layer.on('tileload', (e) => {
-      // A tile that errored is re-pointed at `errorTileUrl`, and that image
-      // loading fires `tileload` in its turn — so only a tile still carrying
-      // its radar URL counts as one the server answered.
-      if (e.tile.getAttribute('src') !== transparent1x1) {
-        ok++;
-      }
-    });
-
-    layer.on('tileerror', () => {
-      failed++;
-    });
-
-    const entry: FrameLayer = {
-      layer,
-      loaded: false,
-      forecast: frame.forecast,
+    const entry: Entry = {
+      id,
+      frame,
+      tiles: protocolTiles(
+        // Only the forecast is versioned; see `radarTileUrl`.
+        [
+          radarTileUrl(
+            frame,
+            feed,
+            frame.forecast ? feed.updatedAt : undefined,
+          ),
+        ],
+        // The protocol sends the `Referer` the feeds identify us by.
+        { tag: id },
+      ),
+      // TODO below its band the frame is not drawn; it could show the feed's
+      // coarsest tiles scaled down.
+      minZoom: feed.minZoom,
+      maxZoom: feed.maxZoom,
+      ok: 0,
+      failed: 0,
+      settled: false,
+      unsubscribe: onTileOutcome(id, (ok) => {
+        if (ok) {
+          entry.ok++;
+        } else {
+          entry.failed++;
+        }
+      }),
     };
 
-    layer.on('load', () => {
-      if (ok === 0 && failed > 0) {
-        // Nothing of this frame exists any more: the window rolls forward
-        // every ten minutes and the list in hand can be a poll behind it. Ask
-        // for a fresh one rather than leaving a dead frame on the timeline.
-        refreshFramesRef.current();
+    entriesRef.current.set(frame.time, entry);
 
-        markResolvedRef.current(frame.time);
+    publish();
+  };
 
-        return;
-      }
+  const dropFrame = (frameTime: number) => {
+    entriesRef.current.get(frameTime)?.unsubscribe();
 
-      entry.loaded = true;
+    entriesRef.current.delete(frameTime);
 
-      revealRef.current(frame.time);
-
-      markResolvedRef.current(frame.time);
-    });
-
-    layersRef.current.set(frame.time, entry);
-
-    layer.addTo(map);
-  }
-
-  function dropFrame(frameTime: number) {
-    layersRef.current.get(frameTime)?.layer.remove();
-
-    layersRef.current.delete(frameTime);
-
-    // Nothing is on screen any more, and a rebuilt layer for the same frame
-    // has to be revealed rather than taken for the one already showing.
     if (shownRef.current === frameTime) {
       shownRef.current = undefined;
     }
 
-    // Its replacement has to earn this again.
-    setResolved((prev) => {
-      if (!prev.has(frameTime)) {
-        return prev;
-      }
+    markResolved(frameTime, false);
+  };
 
-      const next = new Set(prev);
+  const dropFrames = (...keep: (number | undefined)[]) => {
+    const dropped = [...entriesRef.current.keys()].filter(
+      (frameTime) => !keep.includes(frameTime),
+    );
 
-      next.delete(frameTime);
-
-      return next;
-    });
-  }
-
-  function dropFrames(...keep: (number | undefined)[]) {
-    for (const frameTime of [...layersRef.current.keys()]) {
-      if (!keep.includes(frameTime)) {
-        dropFrame(frameTime);
-      }
-    }
-  }
-
-  /**
-   * Asks for the frame list again when what we hold turns out to be behind the
-   * server, at most once every few seconds — every tile of a dead frame brings
-   * the same news.
-   */
-  function refreshFrames() {
-    const now = performance.now();
-
-    if (now - lastRefreshRef.current < REFRESH_THROTTLE_MS) {
-      return;
+    for (const frameTime of dropped) {
+      dropFrame(frameTime);
     }
 
-    lastRefreshRef.current = now;
+    // Not for nothing, as each publish has the map's layers worked out anew.
+    if (dropped.length > 0) {
+      publish();
+    }
+  };
 
-    dispatch(weatherRadarRefresh());
-  }
+  const handlers = {
+    reveal,
+    ensureEntry,
+    dropFrame,
+    dropFrames,
+    refreshFrames,
+    publish,
+    settle,
+  };
 
-  const lastRefreshRef = useRef(-Infinity);
+  // Effects and map listeners reach the current closures through this.
+  const live = useRef(handlers);
 
-  // Effects and Leaflet callbacks reach the current closures through these, so
-  // neither has to list every prop the helpers read among its dependencies.
-  const refreshFramesRef = useRef(refreshFrames);
-
-  refreshFramesRef.current = refreshFrames;
-
-  const markResolvedRef = useRef(markResolved);
-
-  markResolvedRef.current = markResolved;
-
-  const revealRef = useRef(reveal);
-
-  revealRef.current = reveal;
-
-  const ensureLayerRef = useRef(ensureLayer);
-
-  ensureLayerRef.current = ensureLayer;
-
-  const dropFramesRef = useRef(dropFrames);
-
-  dropFramesRef.current = dropFrames;
-
-  const dropFrameRef = useRef(dropFrame);
-
-  dropFrameRef.current = dropFrame;
+  useEffect(() => {
+    live.current = handlers;
+  });
 
   const buildRef = useRef<Partial<Record<RadarFeed, string>>>({});
 
   const forecastCycleRef = useRef(feeds.forecast?.updatedAt);
 
-  // Everything the pool has to unlearn when a new frame list lands. Ahead of
-  // the effect that shows a frame, so a layer dropped here is rebuilt in the
-  // same commit — the other order leaves the wanted frame with no layer at all
-  // until the next list arrives, minutes later.
+  // What the pool has to unlearn when a new frame list lands, ahead of the
+  // effect that shows a frame.
   useEffect(() => {
     const current = new Map(frames.map((f) => [f.time, f]));
 
-    // A cycle the server has published since these layers were built. Only the
-    // forecast half is affected: its frames are re-computed each cycle under
-    // the same URL, so the layer holding the previous version would never ask
-    // for the new one. Observed composites don't change once published, and
-    // they are the bulk of the pool.
     const republished = forecastCycleRef.current !== feeds.forecast?.updatedAt;
 
     forecastCycleRef.current = feeds.forecast?.updatedAt;
@@ -343,37 +306,25 @@ export default function RadarLayer({ opacity, zIndex, maxZoom }: Props) {
       }
     }
 
-    for (const [frameTime, entry] of layersRef.current) {
+    let dropped = false;
+
+    for (const [frameTime, entry] of entriesRef.current) {
       const frame = current.get(frameTime);
 
-      // Built from a feed that has since changed how its URLs are made.
-      if (frame && rebuilt.has(frame.forecast ? 'forecast' : 'radar')) {
-        dropFrameRef.current(frameTime);
+      if (
+        !frame ||
+        rebuilt.has(feedOf(frame)) ||
+        (entry.frame.forecast && !frame.forecast) ||
+        (republished && entry.frame.forecast && frameTime !== shownRef.current)
+      ) {
+        live.current.dropFrame(frameTime);
 
-        continue;
+        dropped = true;
       }
+    }
 
-      // Gone from the list: it can never be shown again.
-      if (!frame) {
-        dropFrameRef.current(frameTime);
-
-        continue;
-      }
-
-      // A frame that was extrapolated when this layer was built and is now
-      // measured. Same timestamp, different picture — and nothing else here
-      // would notice, since the pool is keyed on time alone.
-      if (entry.forecast && !frame.forecast) {
-        dropFrameRef.current(frameTime);
-
-        continue;
-      }
-
-      // The visible one is spared, or the map would go blank; it is rebuilt as
-      // soon as the animation moves off it.
-      if (republished && entry.forecast && frameTime !== shownRef.current) {
-        dropFrameRef.current(frameTime);
-      }
+    if (dropped) {
+      live.current.publish();
     }
   }, [frames, feeds]);
 
@@ -384,69 +335,99 @@ export default function RadarLayer({ opacity, zIndex, maxZoom }: Props) {
 
     wantedRef.current = frame.time;
 
-    ensureLayerRef.current(frame);
+    live.current.ensureEntry(frame);
 
-    revealRef.current(frame.time);
+    live.current.reveal(frame.time);
   }, [frame]);
 
-  // While playing, the next frame loads behind the current one, so a step lands
-  // on tiles that are already there instead of stalling on the first pass.
+  // Below its feed's band a frame draws nothing and so has nothing to wait for.
   useEffect(() => {
-    // Wraps within the allowed stretch, matching playback — prefetching a
-    // locked frame would fetch tiles the user is never shown.
+    const entry = frame && entriesRef.current.get(frame.time);
+
+    if (entry && zoom < entry.minZoom) {
+      live.current.settle(frame.time);
+    }
+  }, [frame, zoom]);
+
+  // While playing, the next frame loads behind the current one.
+  useEffect(() => {
     const next = playing ? frames[index >= to ? from : index + 1] : undefined;
 
     if (next) {
-      ensureLayerRef.current(next);
+      live.current.ensureEntry(next);
     }
   }, [playing, frames, index, from, to]);
 
-  // A forecast frame whose moment has passed means the list is behind the
-  // server: an observed composite for it very likely exists by now.
+  // A forecast frame whose moment has passed means the list is behind.
   useEffect(() => {
     if (frame?.forecast && frame.time * 1000 <= Date.now()) {
-      refreshFramesRef.current();
+      live.current.refreshFrames();
     }
   }, [frame]);
 
   useEffect(() => {
-    if (shownRef.current !== undefined) {
-      layersRef.current.get(shownRef.current)?.layer.setOpacity(opacity);
+    if (!map) {
+      return;
     }
-  }, [opacity]);
 
-  // Every pooled frame, or playback would jump between two stack places.
-  useEffect(() => {
-    for (const { layer } of layersRef.current.values()) {
-      layer.setZIndex(zIndex);
-    }
-  }, [zIndex]);
+    // A frame settles once all its tiles in view have answered: told by
+    // `sourcedata`, or by `error` where the last of them failed.
+    const onSourceEvent = (e: object) => {
+      // A tile's `error` carries its source's id too, though it's untyped.
+      const id = (e as { sourceId?: string }).sourceId;
 
-  useEffect(() => {
-    function onMoveEnd() {
-      // The frame asked for is kept alongside the visible one: it may still be
-      // loading, and dropping it would leave nothing to reveal it — the frame
-      // effect only re-adds a layer when the frame itself changes, so the map
-      // would stay on the previous frame until the next refresh.
-      dropFramesRef.current(shownRef.current, wantedRef.current);
-    }
+      if (
+        !id?.startsWith(SOURCE_PREFIX) ||
+        // Told of its removal too, when asking whether it is loaded is an error.
+        !map.getSource(id) ||
+        !map.isSourceLoaded(id)
+      ) {
+        return;
+      }
+
+      for (const [frameTime, entry] of entriesRef.current) {
+        if (entry.id === id && entry.ok + entry.failed > 0) {
+          live.current.settle(frameTime);
+        }
+      }
+    };
+
+    // Kept frames would each fetch the new area; only the shown and the asked
+    // for stay, the rest rebuilt as the loop comes round.
+    const onMoveEnd = () =>
+      live.current.dropFrames(shownRef.current, wantedRef.current);
+
+    map.on('sourcedata', onSourceEvent);
+
+    map.on('error', onSourceEvent);
 
     map.on('moveend', onMoveEnd);
 
     return () => {
+      map.off('sourcedata', onSourceEvent);
+
+      map.off('error', onSourceEvent);
+
       map.off('moveend', onMoveEnd);
     };
   }, [map]);
 
-  useEffect(() => {
-    return () => {
-      dropFramesRef.current();
+  useEffect(
+    () => () => {
+      for (const entry of entriesRef.current.values()) {
+        entry.unsubscribe();
+      }
+
+      entriesRef.current.clear();
 
       shownRef.current = undefined;
 
       wantedRef.current = undefined;
-    };
-  }, []);
+
+      setRadarPool([]);
+    },
+    [],
+  );
 
   return null;
 }

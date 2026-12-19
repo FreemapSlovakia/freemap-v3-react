@@ -112,7 +112,7 @@ export function whileCatchingUp<T>(fetch: () => Promise<T>): Promise<T> {
 
 /**
  * Points arrive an event at a time, and each dispatch costs a pass over the whole
- * track: the merge, the segment split, the polyline Leaflet reprojects and the
+ * track: the merge, the segment split, the line the map redraws and the
  * statistics fold. One a second is nothing. A burst of them — a recorder that had
  * been buffering, or a phone whose screen has just come back on — is the same work
  * repeated per fix, which is the stall the user sees as a frozen map. Whatever

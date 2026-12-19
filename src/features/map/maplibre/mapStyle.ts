@@ -1,0 +1,220 @@
+import type { LabelNames } from '@shared/localizedLabels.js';
+import type {
+  LayerSpecification,
+  SourceSpecification,
+  StyleSpecification,
+} from 'maplibre-gl';
+import type { DrawnLayer } from './drawnLayers.js';
+import { GLYPHS_URL } from './glyphs.js';
+import { slotLayers } from './overlays/slots.js';
+import { type Sprite, vectorStyleParts } from './vectorStyle.js';
+import { toMaplibreZoom } from './zoom.js';
+
+export type StyleOptions = {
+  /** As for `toMaplibreZoom`. */
+  offset: number;
+  /** How many times larger the vector maps' labels, icons and lines are. */
+  featureScale: number;
+  resampling: 'linear' | 'nearest';
+  /** The names labels read, or `null` for the style's own. */
+  labels: LabelNames | null;
+  /**
+   * The Terrarium tiles of each elevation model, up to their deepest zoom, the
+   * one 3D terrain is drawn from, and whether it is. Every model's source
+   * stays, fetching nothing unused, as removing a source terrain uses fails the
+   * diff and rebuilds the style; a switch only points the terrain elsewhere.
+   */
+  terrain?: {
+    tiles: Record<string, string[]>;
+    maxzoom: number;
+    model: string;
+    on: boolean;
+    exaggeration: number;
+  };
+  /** The world as a globe at low zooms. */
+  globe?: boolean;
+};
+
+const HAZE = '#dfe9f2';
+
+/**
+ * Above the horizon of a tilted map, which is otherwise transparent; the haze
+ * fades distant terrain, hiding where the drawn ground ends, and a globe's
+ * atmosphere goes as the zoom nears the ground.
+ */
+const SKY: StyleSpecification['sky'] = {
+  'sky-color': '#88c6fc',
+  'horizon-color': HAZE,
+  'fog-color': HAZE,
+  'sky-horizon-blend': 0.8,
+  'horizon-fog-blend': 0.8,
+  // From three quarters of the way to the horizon, so nearby relief stays crisp.
+  'fog-ground-blend': 0.75,
+  'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 0.8, 6, 0],
+};
+
+/** A terrain model's source; no map's id can take it, as those have no `#`. */
+export const terrainSource = (model: string) => `#terrain/${model}`;
+
+/**
+ * The map's whole style: every drawn layer in order, a vector map's as
+ * `vectorStyleParts` has them. A vector map whose style hasn't arrived is left
+ * out.
+ */
+export function buildMapStyle(
+  layers: DrawnLayer[],
+  styles: Readonly<Record<string, StyleSpecification>>,
+  { offset, featureScale, resampling, labels, terrain, globe }: StyleOptions,
+): StyleSpecification {
+  const sources: Record<string, SourceSpecification> = {};
+
+  const out: LayerSpecification[] = [];
+
+  let hasGlyphs = false;
+
+  const sprites: Sprite[] = [];
+
+  // None at or below 0: MapLibre refuses a negative one, and 0 would hide the
+  // layer at the store's lowest zooms.
+  const minZoomOf = (zoom: number | undefined) => {
+    const minzoom =
+      zoom === undefined ? undefined : toMaplibreZoom(zoom, offset);
+
+    return minzoom === undefined || minzoom <= 0 ? undefined : minzoom;
+  };
+
+  for (const layer of layers) {
+    if (layer.kind === 'raster') {
+      sources[layer.id] = {
+        type: 'raster',
+        tiles: layer.tiles,
+        tileSize: layer.tileSize,
+        maxzoom: layer.maxzoom,
+      };
+
+      const minzoom = minZoomOf(layer.minZoom);
+
+      out.push({
+        id: layer.id,
+        type: 'raster',
+        source: layer.id,
+        ...(minzoom !== undefined && { minzoom }),
+        paint: {
+          'raster-opacity': layer.opacity,
+          'raster-resampling':
+            resampling === 'nearest'
+              ? // Smooth where the last level's tiles are enlarged, which
+                // nearest would draw as blocks.
+                [
+                  'step',
+                  ['zoom'],
+                  'nearest',
+                  toMaplibreZoom(
+                    layer.maxzoom - Math.log2(256 / layer.tileSize) + 0.5,
+                    offset,
+                  ),
+                  'linear',
+                ]
+              : resampling,
+        },
+      });
+
+      continue;
+    }
+
+    if (layer.kind === 'image') {
+      const [west, south, east, north] = layer.bounds;
+
+      sources[layer.id] = {
+        type: 'image',
+        url: layer.url,
+        coordinates: [
+          [west, north],
+          [east, north],
+          [east, south],
+          [west, south],
+        ],
+      };
+
+      out.push({
+        id: layer.id,
+        type: 'raster',
+        source: layer.id,
+        paint: {
+          'raster-opacity': layer.opacity,
+        },
+      });
+
+      continue;
+    }
+
+    if (layer.kind === 'color') {
+      const minzoom = minZoomOf(layer.minZoom);
+
+      out.push({
+        id: layer.id,
+        type: 'background',
+        ...(minzoom !== undefined && { minzoom }),
+        paint: {
+          'background-color': layer.color,
+          'background-opacity': layer.opacity,
+        },
+      });
+
+      continue;
+    }
+
+    const style = styles[layer.url];
+
+    if (!style) {
+      continue;
+    }
+
+    // Built apart and added whole: a style that fails here (a custom map's,
+    // say) is left out rather than taking the map down with it.
+    try {
+      const parts = vectorStyleParts(style, layer, sprites, {
+        minZoom: minZoomOf(layer.minZoom),
+        labels,
+        featureScale,
+      });
+
+      Object.assign(sources, parts.sources);
+
+      hasGlyphs ||= parts.hasGlyphs;
+
+      sprites.push(...parts.sprites);
+
+      out.push(...parts.layers);
+    } catch (err) {
+      console.error(`style ${layer.url}:`, err);
+    }
+  }
+
+  for (const [model, tiles] of Object.entries(terrain?.tiles ?? {})) {
+    sources[terrainSource(model)] = {
+      type: 'raster-dem',
+      encoding: 'terrarium',
+      tiles,
+      tileSize: 256,
+      maxzoom: terrain!.maxzoom,
+    };
+  }
+
+  return {
+    version: 8,
+    ...(hasGlyphs && { glyphs: GLYPHS_URL }),
+    ...(sprites.length && { sprite: sprites }),
+    sources,
+    layers: [...out, ...slotLayers],
+    ...(terrain?.on && {
+      terrain: {
+        source: terrainSource(terrain.model),
+        exaggeration: terrain.exaggeration,
+      },
+    }),
+    // Always given, so turning it off is a change the diff applies.
+    projection: { type: globe ? 'globe' : 'mercator' },
+    sky: SKY,
+  };
+}

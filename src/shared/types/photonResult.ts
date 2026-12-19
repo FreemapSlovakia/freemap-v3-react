@@ -1,5 +1,4 @@
 import { objectToURLSearchParams } from '@shared/stringUtils.js';
-import type { Map as LeafletMap } from 'leaflet';
 import z from 'zod';
 import { GeoJSONPointSchema } from 'zod-geojson';
 
@@ -139,9 +138,9 @@ export function photonForwardUrl(
   query: string,
   language: string,
   limit: number,
-  bias?: LeafletMap,
+  bias?: { center(): { lat: number; lon: number }; zoom(): number },
 ): string {
-  const center = bias?.getCenter();
+  const center = bias?.center();
 
   return (
     process.env['PHOTON_URL'] +
@@ -153,10 +152,10 @@ export function photonForwardUrl(
       // Coarsened to ~100 m: the URL is the geocoder's cache key, and at full
       // precision no two people ever share one. Ranking cannot tell.
       lat: center && round3(center.lat),
-      lon: center && round3(center.lng),
+      lon: center && round3(center.lon),
       // How wide around that point to prefer; Photon assumes 12 — a region —
       // however close the map actually is.
-      zoom: bias && Math.round(bias.getZoom()),
+      zoom: bias && Math.round(bias.zoom()),
     })
   );
 }

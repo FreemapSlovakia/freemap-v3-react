@@ -358,6 +358,10 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassPermissionDenied: 'Az iránytűhöz való hozzáférés megtagadva.',
     compassUnavailable:
       'Nincsenek iránytűadatok. Lehet, hogy az eszközén nincs iránytű, vagy a hozzáférés blokkolva van.',
+    resetNorth: 'Északra fordítás',
+    layFlat: 'Döntés megszüntetése',
+    showIn3d: 'Megjelenítés 3D-ben',
+    compassDrag: 'Húzással forgathatja és döntheti a térképet',
     zoomIn: 'Nagyítás',
     zoomOut: 'Kicsinyítés',
 
@@ -454,7 +458,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'telepített térképek, elérhető térképek, térképtár, katalógus, telepítés, eltávolítás, térképek hozzáadása, további térképek, rétegek beállítása, rétegek, térképek kezelése, eszköztár, menü, átlátszóság, gyorsbillentyű, egyéni térképek, saját térkép, wms, tms, térképforrás hozzáadása',
         'modal-offline-maps': 'letöltött térképek, tárhely',
         'modal-browse-cache': 'gyorsítótár, csempék, tárhely',
-        'modal-map-preferences': 'beállítások, opciók, fedvény átlátszósága',
+        'modal-map-preferences':
+          'beállítások, opciók, fedvény átlátszósága, nevek nyelve, idegen nevek, átírás',
         'modal-elevation-settings':
           'magassági profil, tengerszint feletti magasság, diagram',
         'clear-map-features': 'összes törlése, törlés, térkép visszaállítása',
@@ -482,6 +487,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'layer-c': 'szín, üres, háttér, egyszínű, színezés, kitöltés',
         'layer-l1': 'erdei utak, nlc',
         'layer-l2': 'erdei utak, nlc',
+        'layer-FL': 'vektoros, openmaptiles, utcák',
+        'layer-FP': 'vektoros, openmaptiles, világos, szürke, alaptérkép',
+        'layer-FD': 'vektoros, openmaptiles, sötét, éjszakai, fekete',
+        'layer-UC': 'vektoros, shortbread, utcák',
+        'layer-UG': 'vektoros, shortbread, szürke, világos, alaptérkép',
+        'layer-UD': 'vektoros, shortbread, sötét, éjszakai',
         'layer-VO': 'vektoros',
         'layer-VS': 'vektoros',
         'layer-VD': 'vektoros',
@@ -562,6 +573,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'súgó, 3d nyomtatás, nyomtatás, nyomtató, stl, 3mf, domborzat, domborzati modell, terepmodell, bambu',
         'manual-weather-forecast':
           'súgó, meteo, időjárás, hőmérséklet, hó, szél, széllökés, felhőzet, zivatar, óránkénti',
+        'view-north':
+          'iránytű, forgatás, elforgatás, tájolás, azimut, forgatás visszaállítása, rotate',
+        'view-flat': 'dőlés, 2d, felülnézet, kiegyenesítés, tilt',
+        'view-3d':
+          'döntés, perspektíva, domborzat, terep, hegyek, magasság, túlzás, 3d modell, tilt',
+        'view-globe': 'glóbusz, világ, vetület, sík térkép, globe',
       },
     },
   },
@@ -666,9 +683,39 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     maxZoom: 'Maximális nagyítás',
     zoomSnap: 'Nagyítási lépték',
     zoomSnapFree: 'Szabad',
+    terrain3dExaggeration: 'Túlzás',
+    terrain3dModel: '3D modell',
+    terrain3dModelNone: 'Nincs',
+    terrain3dModelNoneHint: 'Domborzat nélkül: a megdöntött térkép sík marad.',
+    terrain3dModelTerrain: 'Terep',
+    terrain3dModelTerrainHint: 'A csupasz terep, mindenhol.',
+    terrain3dModelSurface: 'Felszín',
+    terrain3dModelSurfaceHint:
+      'A felszín erdővel és épületekkel Szlovákiában, máshol a csupasz terep.',
+    globe: 'Földgömb',
+    zoomSnapWhen:
+      'Csak raszteres térképeknél; a vektoros térképek, a 3D és a földgömb szabadon nagyítható.',
+    prefSections: {
+      controls: 'Vezérlés',
+      display: 'Megjelenítés',
+      labels: 'Vektoros térképek feliratai',
+      location: 'Helyzet',
+    },
+    dragRotation: 'Forgatás a jobb egérgombbal',
+    dragRotationHints: {
+      linear: 'Jobbra húzva a nézet jobbra fordul, bárhol van a mutató.',
+      circular:
+        'A térkép a képernyő közepe körül követi a mutatót, ezért a közép fölött ellenkező irányba fordul.',
+      pointer:
+        'Jobbra húzva a nézet jobbra fordul, és a húzás kezdőpontja a helyén marad.',
+    },
+    dragRotations: {
+      linear: 'Egyenletesen',
+      circular: 'Kerékként',
+      pointer: 'A mutató körül',
+    },
     zoomSnapHelp:
-      'A legkisebb nagyításváltozás, amelyen az egérgörgővel, csippentéssel és területkijelöléssel végzett nagyítás megállhat. Az 1 egész nagyítási szinteken tartja a térképet, a törtérték engedi köztük is megállni, a Szabad pedig bárhol. A + és – gombok és billentyűk mindig a következő egész szintre lépnek.',
-    forcedScale: 'Kényszerített felbontás',
+      'A legkisebb nagyításváltozás, amelyen az egérgörgővel, csippentéssel és területkijelöléssel végzett nagyítás megállhat: az 1 egész szinteken tart, a Szabad bárhol megáll. A + és – mindig a következő egész szintre lép.',
     resolutionScale: 'Felbontás skála',
     resolutionScaleAuto: 'Automatikus (eszköz alapértelmezett)',
     resolutionScaleHelp:
@@ -678,11 +725,35 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'A csempe minden pixele pontosan egy képernyőpixelre esik, így a csempék törtszámú pixelarányú kijelzőn (pl. 1,25 vagy 1,75) is élesek maradnak. A térkép ekkor kissé nagyobbnak vagy kisebbnek látszik. Felülírja a felbontási skálát, és azokon a nagyítási szinteken pontos, ahová a nagyítási lépték érkezik.',
     featureScale: 'Elemek mérete',
     featureScaleHelp:
-      'Megnöveli a megjelenített feliratokat és vonalakat. Nincs hatással a műholdas, árnyékolt, WMS és vektoros (MapLibre) rétegekre.',
+      'Megnöveli a megjelenített feliratokat és vonalakat. Nincs hatással a műholdas, árnyékolt és WMS rétegekre.',
+    featureScaleVector: 'Vektoros térképek:',
+    featureScaleRaster: 'Raszteres térképek:',
     background: 'Térkép háttere',
     backgroundHelp:
       'Ott látszik, ahol egyik réteg sem rajzol: alaptérkép nélkül, olyan alaptérkép mellett, amely csak a világ egy részét fedi le vagy átlátszó, és ahol a csempék még töltődnek.',
     backgroundCheckerboard: 'Sakktáblaminta',
+    labels: {
+      language: 'Nyelv',
+      languageHelp:
+        'A nevek a választott nyelven jelennek meg, ha ezen a nyelven szerepelnek az OpenStreetMapben.',
+      app: 'Az alkalmazás nyelve',
+      local: 'Helyi nevek',
+      latin: 'Latin betűk más írás helyett',
+      latinHelp: (
+        <>
+          Latin betűs nevek megjelenítése, ha szerepelnek az OpenStreetMapben, a
+          választott nyelven nincs név, és a helyi név olyan írással van,
+          amelyet a választott nyelv nem használ. Például: <i>Αγρίνιο</i>{' '}
+          helyett <i>Agrinio</i>
+        </>
+      ),
+      both: 'Helyi nevek is',
+      bothHelp: (
+        <>
+          A helyi név megjelenítése is, ha eltér. Például: <i>Bécs, Wien</i>
+        </>
+      ),
+    },
     layer: {
       layer: 'Réteg',
       base: 'Alap',
@@ -707,6 +778,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         A(z) <b>{name}</b> térkép kiszolgálója nem válaszol.
       </>
     ),
+    noWebGl:
+      'A térkép nem jeleníthető meg, mert a WebGL2 nem érhető el ebben a böngészőben. Kapcsolja be a grafikus (hardveres) gyorsítást a böngésző beállításaiban, vagy frissítse a böngészőt, majd töltse be újra az oldalt.',
     offlineMaps: 'Offline térképek',
     browseCache: 'Gyorsítótárazás böngészés közben',
     legacy: 'elavult',
@@ -831,13 +904,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     508: 'Végtelen hurok észlelve',
     510: 'Nem bővített',
     511: 'Hálózati hitelesítés szükséges',
-  },
-  gpu: {
-    lost: 'A GPU eszköz elveszett: ',
-    noAdapter: 'A WebGPU adapter nem érhető el ebben a böngészőben.',
-    notSupported: 'A WebGPU nem támogatott ebben a böngészőben.',
-    errorRequestingDevice: 'Nem sikerült létrehozni a GPU eszközt: ',
-    other: 'Hiba a megjelenítés során: ',
   },
 };
 

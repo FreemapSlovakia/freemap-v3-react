@@ -1,105 +1,57 @@
-import { drawingStyleToPathOptions } from '@features/drawing/drawingStyleToPathOptions.js';
+import type { DrawingStyle } from '@features/drawing/model/reducers/drawingSettingsReducer.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
-import {
-  getGenericNameFromOsmElement,
-  getNameFromOsmElement,
-  resolveGenericName,
-} from '@osm/osmNameResolver.js';
-import { osmTagToIconMapping } from '@osm/osmTagToIconMapping.js';
-import {
-  MarkerIcon,
-  MarkerLeafletIcon,
-  markerIconKey,
-  markerIconOptions,
-} from '@shared/components/RichMarker.js';
-import { HALO_PANE, HALO_WIDTH, SELECTION_COLOR } from '@shared/halo.js';
+import { lineDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
+import { PointsOverlay } from '@features/map/maplibre/overlays/PointsOverlay.js';
+import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
+import { useOsmMapping } from '@osm/useOsmMapping.js';
+import { splitColorAlpha } from '@shared/colorAlpha.js';
+import { HALO_OPACITY, HALO_WIDTH, SELECTION_COLOR } from '@shared/halo.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { useEffectiveChosenLanguage } from '@shared/hooks/useEffectiveChosenLanguage.js';
 import { useLabelsZoomedIn } from '@shared/hooks/useLabelsZoomedIn.js';
-import {
-  type LabelTooltipMode,
-  labelTooltipMode,
-} from '@shared/labelVisibility.js';
-import { escapeHtml } from '@shared/stringUtils.js';
+import { labelTooltipMode } from '@shared/labelVisibility.js';
 import {
   featureIdsEqual,
   stringifyFeatureId,
 } from '@shared/types/featureId.js';
-import type { Feature } from 'geojson';
-import {
-  circleMarker,
-  DomEvent,
-  type LatLng,
-  type Layer,
-  type LeafletEventHandlerFnMap,
-  marker,
-  Path,
-  type PathOptions,
-} from 'leaflet';
-import { type ReactElement, useCallback } from 'react';
+import { Layer } from '@vis.gl/react-maplibre';
+import type { ExpressionSpecification } from 'maplibre-gl';
+import { type ReactElement, useCallback, useMemo } from 'react';
 import { FaMapPin } from 'react-icons/fa';
-import { GeoJSON } from 'react-leaflet';
 import { useDispatch } from 'react-redux';
-import {
-  type SearchResult,
-  searchSelectResult,
-  sourceNamedSearchSources,
-} from '../model/actions.js';
+import { type SearchResult, searchSelectResult } from '../model/actions.js';
 import { hasGeometry } from '../model/resultUtils.js';
+import { type ShownResult, searchFeatures } from '../model/searchFeatures.js';
 
-/** `Multi` too: an OSM relation is one feature of many lines, not many features. */
-function isLine(feature: Feature): boolean {
-  return (
-    feature.geometry?.type === 'LineString' ||
-    feature.geometry?.type === 'MultiLineString'
-  );
-}
+const PLACE_ICON = <FaMapPin />;
+
+const isLine: ExpressionSpecification = [
+  'in',
+  ['geometry-type'],
+  ['literal', ['LineString', 'MultiLineString']],
+];
+
+const isArea: ExpressionSpecification = [
+  'in',
+  ['geometry-type'],
+  ['literal', ['Polygon', 'MultiPolygon']],
+];
+
+const isShape: ExpressionSpecification = ['any', isLine, isArea];
 
 export function SearchResults(): ReactElement | null {
   const selectedResults = useAppSelector(
     (state) => state.search.selectedResults,
   );
 
-  const language = useAppSelector((state) => state.l10n.language);
-
-  // The user-overridable result style. `window.fmHeadless.searchResultStyle`
-  // (set by the headless renderer) still wins over it.
-  const resultStyle = useAppSelector(
-    (state) => state.searchSettings.resultStyle,
-  );
-
-  const markerColor =
-    window.fmHeadless?.searchResultStyle?.color ?? resultStyle.color;
-
-  // Derived from the RGBA style, unless the headless renderer supplies its own.
-  const pathStyle: PathOptions =
-    window.fmHeadless?.searchResultStyle ??
-    drawingStyleToPathOptions(resultStyle);
-
   const activeId = useAppSelector((state) =>
     state.main.selection?.type === 'search' ? state.main.selection.id : null,
   );
 
-  // The previewed result is on the map only because it is being looked at, so a
-  // halo saying so tells nobody anything; only a kept one wears it.
   const previewId = useAppSelector((state) => state.search.previewId);
 
-  const shown = selectedResults.filter(hasGeometry);
-
-  // A result already on the map is not drawn twice for being pointed at.
   const hoverResult = useAppSelector((state) => state.search.hoverResult);
-
-  const hovered =
-    hoverResult &&
-    hasGeometry(hoverResult) &&
-    !shown.some((result) => featureIdsEqual(result.id, hoverResult.id))
-      ? hoverResult
-      : null;
-
-  // The selected result is marked whether or not others are shown beside it:
-  // the map holds drawings, route points and POIs too, so whether the result is
-  // the selected feature is a question even when it is the only one. The
-  // headless renderer asks for a style outright, and gets it whatever happens.
-  const marksActive = !window.fmHeadless?.searchResultStyle;
 
   const labelVisibility = useAppSelector(
     (state) => state.searchSettings.labelVisibility,
@@ -109,304 +61,190 @@ export function SearchResults(): ReactElement | null {
     useAppSelector((state) => state.searchSettings.labelMinZoom),
   );
 
-  return (
-    <>
-      {shown.map((result) => {
-        const selected = Boolean(
-          activeId && featureIdsEqual(result.id, activeId),
-        );
+  const style = useAppSelector((state) => state.searchSettings.resultStyle);
 
-        const active = Boolean(
-          marksActive &&
-            selected &&
-            !(previewId && featureIdsEqual(result.id, previewId)),
-        );
+  const language = useEffectiveChosenLanguage();
 
-        const labelMode = labelTooltipMode(
-          labelVisibility,
-          selected,
-          labelsZoomedIn,
-        );
+  const osmMapping = useOsmMapping(language);
 
-        return (
-          <ResultGeometry
-            key={
-              resultKey(result) +
-              language +
-              markerColor +
-              resultStyle.markerType +
-              JSON.stringify(pathStyle) +
-              active +
-              labelMode
-            }
-            result={result}
-            markerColor={markerColor}
-            pathStyle={pathStyle}
-            // Selection is the halo around the result, so the result itself
-            // stays in the style it was given.
-            active={active}
-            labelMode={labelMode}
-          />
-        );
-      })}
+  const m = useMessages();
 
-      {hovered && (
-        <ResultGeometry
-          key={`hover:${resultKey(hovered)}${language}${markerColor}${resultStyle.markerType}`}
-          result={hovered}
-          markerColor={markerColor}
-          pathStyle={pathStyle}
-          preview
-        />
-      )}
-    </>
-  );
-}
+  const sources = m?.search.sources;
 
-/**
- * What a result's layers are built from. React-leaflet hands its data to
- * Leaflet once, so geometry arriving later — an incomplete result upgraded to
- * the element itself — reaches the map only through a remount, and the key has
- * to say when that happens.
- *
- * It says nothing about the other results, so picking one doesn't rebuild the
- * layers of every result on the map: a screenful of markers redrawing at once
- * is visible as a flash.
- */
-function resultKey(result: SearchResult): string {
-  const { geojson } = result;
-
-  return [
-    stringifyFeatureId(result.id),
-    result.incomplete ? 'incomplete' : 'complete',
-    geojson.type === 'Feature'
-      ? (geojson.geometry?.type ?? 'none')
-      : `collection:${geojson.features.length}`,
-  ].join('|');
-}
-
-type Props = {
-  result: SearchResult;
-  markerColor: string;
-  pathStyle: PathOptions;
-  /** Whether this is the result being looked at, which wears the halo. */
-  active?: boolean;
-  labelMode?: LabelTooltipMode;
-  /**
-   * The result is only being pointed at in the list, so it takes neither clicks
-   * nor tooltips: the pointer is over the list, and the row under it already
-   * says what this is.
-   */
-  preview?: boolean;
-};
-
-function ResultGeometry({
-  result,
-  markerColor,
-  pathStyle,
-  active,
-  labelMode,
-  preview,
-}: Props): ReactElement {
-  const isOsm = result.id.type === 'osm';
-
-  const isPlace = result.source === 'place';
-
-  const language = useAppSelector((state) => state.l10n.language);
-
-  const markerType = useAppSelector(
-    (state) => state.searchSettings.resultStyle.markerType,
+  const shown = useMemo(
+    () => selectedResults.filter(hasGeometry),
+    [selectedResults],
   );
 
-  const pointToLayer = useCallback(
-    (feature: Feature, latLng: LatLng) => {
-      const img = isOsm
-        ? resolveGenericName(osmTagToIconMapping, feature.properties ?? {})
-        : [];
+  // A result already on the map is not drawn twice for being pointed at.
+  const hovered =
+    hoverResult &&
+    hasGeometry(hoverResult) &&
+    !shown.some((result) => featureIdsEqual(result.id, hoverResult.id))
+      ? hoverResult
+      : null;
 
-      // Ring/square markers are centered glyphs, so they anchor at their middle
-      // rather than the pin's tip (matches RichMarker).
-      const compact = markerType === 'ring' || markerType === 'square';
+  const options = useMemo(
+    () => ({
+      osmMapping,
+      language,
+      markerType: style.markerType,
+      color: style.color,
+      placeIcon: PLACE_ICON,
+      sourceName: (source: SearchResult['source']) =>
+        sources?.[source as keyof typeof sources],
+    }),
+    [osmMapping, language, style.markerType, style.color, sources],
+  );
 
-      const iconProps = {
-        color: markerColor,
-        halo: active ? SELECTION_COLOR : undefined,
-        markerType,
-        poiOpacity: window.fmHeadless?.searchResultStyle?.opacity ?? 1,
-        poi: img[0],
-        // The pin that marks a place wherever it is offered.
-        faIcon: isPlace ? <FaMapPin /> : undefined,
-      };
+  const data = useMemo(
+    () =>
+      searchFeatures(
+        shown.map((result): ShownResult => {
+          const selected = Boolean(
+            activeId && featureIdsEqual(result.id, activeId),
+          );
 
-      return marker(latLng, {
-        interactive: !preview,
-        icon: new MarkerLeafletIcon({
-          ...markerIconOptions,
-          iconAnchor: compact ? [12, 12] : markerIconOptions.iconAnchor,
-          icon: <MarkerIcon {...iconProps} />,
-          iconKey: markerIconKey(iconProps),
+          return {
+            result,
+            selected,
+            // The previewed result is on the map only because it is being
+            // looked at, so only a kept one wears the halo.
+            active:
+              selected && !(previewId && featureIdsEqual(result.id, previewId)),
+            labelMode: labelTooltipMode(
+              labelVisibility,
+              selected,
+              labelsZoomedIn,
+            ),
+          };
         }),
-      });
-    },
-    [isOsm, isPlace, markerColor, markerType, active, preview],
+        options,
+      ),
+    [shown, activeId, previewId, labelVisibility, labelsZoomedIn, options],
   );
 
-  const annotateFeature = useCallback(
-    async (feature: Feature, layer: Layer) => {
-      if (!labelMode) {
-        return;
-      }
-
-      const genericName: string =
-        feature.properties?.['__fm_genericName'] ||
-        (isOsm
-          ? await getGenericNameFromOsmElement(
-              feature.properties ?? {},
-              feature.geometry.type === 'Point'
-                ? 'node'
-                : feature.geometry.type === 'LineString'
-                  ? 'way'
-                  : 'relation',
-              language,
-            )
-          : '') ||
-        '';
-
-      const displayName: string =
-        feature.properties?.['__fm_displayName'] ||
-        (isOsm
-          ? getNameFromOsmElement(feature.properties ?? {}, language)
-          : '') ||
-        '';
-
-      const isPoi = !(layer instanceof Path);
-
-      if (displayName || genericName) {
-        layer.bindTooltip(
-          // Named first, kind of thing second — as the search list reads.
-          (displayName ? `<b>${escapeHtml(displayName)}</b> ` : '') +
-            escapeHtml(genericName),
-          {
-            direction: 'top',
-            permanent: labelMode === 'permanent',
-            ...(isPoi
-              ? // Clear of the pin, whose tip is the position.
-                { offset: [0, -36] }
-              : // A hovered line or area labels itself at the pointer. Anchored
-                // at the shape's centre instead, the tooltip covers a shape
-                // smaller than the label, and one whose centre is off-screen
-                // is drawn where nobody can see it.
-                { sticky: labelMode === 'hover' }),
-          },
-        );
-      }
-    },
-    [isOsm, language, labelMode],
+  const previewData = useMemo(
+    () =>
+      searchFeatures(
+        hovered ? [{ result: hovered, selected: false, active: false }] : [],
+        { ...options, idPrefix: 'hover:' },
+      ),
+    [hovered, options],
   );
 
   const dispatch = useDispatch();
 
-  const m = useMessages();
-
   // Clicking a result makes it the one being looked at, and changes nothing
   // else: the others stay on the map, and a kept one stays kept.
-  const eventHandlers: LeafletEventHandlerFnMap = {
-    click(e) {
-      DomEvent.stopPropagation(e);
+  const handleClick = useCallback(
+    (id: string) => {
+      const result = shown.find((r) => stringifyFeatureId(r.id) === id);
 
-      dispatch(
-        searchSelectResult({
-          result,
-          focus: false,
-          tier: 'keep',
-        }),
-      );
+      if (result) {
+        dispatch(searchSelectResult({ result, focus: false, tier: 'keep' }));
+      }
     },
-  };
+    [shown, dispatch],
+  );
 
-  const geojson =
-    result.geojson.type === 'Feature'
-      ? {
-          ...result.geojson,
-          properties: deleteNonstringValues({
-            ...result.geojson.properties,
-            __fm_genericName: sourceNamedSearchSources.has(result.source)
-              ? m?.search.sources[result.source]
-              : result.genericName,
-            __fm_displayName: result.displayName,
-          }),
-        }
-      : result.geojson;
+  if (!shown.length && !hovered) {
+    return null;
+  }
 
   return (
     <>
-      {/* Points wear their ring on the marker itself, so the halo layer is for
-          the shapes: an unfilled outline wider than the line or the area's
-          own stroke. */}
-      {active && (
-        <GeoJSON
-          pane={HALO_PANE}
-          interactive={false}
-          data={geojson}
-          style={{
-            color: SELECTION_COLOR,
-            opacity: 1,
-            weight: (pathStyle.weight ?? 3) + HALO_WIDTH,
-            fill: false,
-          }}
-          filter={(feature) => !feature.geometry?.type.includes('Point')}
-          // A GeometryCollection gets past the filter and takes its points with
-          // it; without this Leaflet would build a default pin for each.
-          pointToLayer={(_, latLng) =>
-            circleMarker(latLng, {
-              radius: 0,
-              stroke: false,
-              fill: false,
-              interactive: false,
-            })
-          }
-        />
-      )}
+      <PointsOverlay
+        id="fm-search"
+        data={data}
+        onClick={handleClick}
+        hitLayers={['fm-search/fill', 'fm-search/hit']}
+      >
+        <ShapeLayers id="fm-search" style={style} hit />
+      </PointsOverlay>
 
-      <GeoJSON
-        interactive={false}
-        data={geojson}
-        style={pathStyle}
-        filter={isLine}
-      />
-
-      {/* The fat transparent line is what makes a thin one clickable, so a
-          preview — which takes no clicks — does without it. */}
-      {!preview && (
-        <GeoJSON
-          interactive
-          data={geojson}
-          style={{ weight: 15, opacity: 0, color: '#fff' }}
-          onEachFeature={annotateFeature}
-          filter={isLine}
-          eventHandlers={eventHandlers}
-        />
-      )}
-
-      <GeoJSON
-        interactive={!preview}
-        data={geojson}
-        style={pathStyle}
-        pointToLayer={pointToLayer}
-        onEachFeature={preview ? undefined : annotateFeature}
-        filter={(feature) => !isLine(feature)}
-        eventHandlers={preview ? undefined : eventHandlers}
-      />
+      {/* Pointed at in the list, it takes no clicks, and the row says what it is. */}
+      <PointsOverlay id="fm-search-preview" data={previewData}>
+        <ShapeLayers id="fm-search-preview" style={style} />
+      </PointsOverlay>
     </>
   );
 }
 
-function deleteNonstringValues(props: Record<string, unknown>) {
-  for (const key in props) {
-    if (typeof props[key] !== 'string') {
-      delete props[key];
-    }
-  }
+type ShapeLayersProps = {
+  id: string;
+  style: DrawingStyle;
+  /** A wide invisible line taking a thin line's clicks. */
+  hit?: boolean;
+};
 
-  return props;
+/** The halo, area and line layers of a source of results. */
+function ShapeLayers({ id, style, hit }: ShapeLayersProps): ReactElement {
+  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
+
+  const stroke = splitColorAlpha(style.color);
+
+  const fill = splitColorAlpha(style.fillColor);
+
+  const dashArray = lineDashArray(style.dashArray, style.width, style.lineCap);
+
+  const dashes = dashArray ? { 'line-dasharray': dashArray } : {};
+
+  useTerrainRestyle(id, JSON.stringify([style, featuresOpacity]));
+
+  return (
+    <>
+      <Layer
+        id={`${id}/halo`}
+        source={id}
+        type="line"
+        beforeId={SLOTS.halo}
+        filter={['all', isShape, ['to-boolean', ['get', 'active']]]}
+        layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+        paint={{
+          'line-color': SELECTION_COLOR,
+          'line-width': style.width + HALO_WIDTH,
+          'line-opacity': HALO_OPACITY * featuresOpacity,
+        }}
+      />
+
+      <Layer
+        id={`${id}/fill`}
+        source={id}
+        type="fill"
+        beforeId={SLOTS.lines}
+        filter={isArea}
+        paint={{
+          'fill-color': fill.color,
+          'fill-opacity': fill.opacity * featuresOpacity,
+        }}
+      />
+
+      <Layer
+        id={`${id}/lines`}
+        source={id}
+        type="line"
+        beforeId={SLOTS.lines}
+        filter={isShape}
+        layout={{ 'line-cap': style.lineCap, 'line-join': style.lineJoin }}
+        paint={{
+          'line-color': stroke.color,
+          'line-width': style.width,
+          'line-opacity': stroke.opacity * featuresOpacity,
+          ...dashes,
+        }}
+      />
+
+      {hit && (
+        <Layer
+          id={`${id}/hit`}
+          source={id}
+          type="line"
+          beforeId={SLOTS.lines}
+          filter={isLine}
+          paint={{ 'line-width': 15, 'line-opacity': 0 }}
+        />
+      )}
+    </>
+  );
 }

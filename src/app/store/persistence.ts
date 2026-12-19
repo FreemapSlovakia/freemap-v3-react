@@ -49,7 +49,10 @@ import {
 } from '@features/location/model/settingsReducer.js';
 import { BRIGHTNESS_STEPS } from '@features/map/brightness.js';
 import { areFeaturesHidden } from '@features/map/featuresOpacity.js';
-import { LayersSettingsCompatSchema } from '@features/map/model/actions.js';
+import {
+  LayersSettingsCompatSchema,
+  TERRAIN_3D_MODELS,
+} from '@features/map/model/actions.js';
 import {
   LayerSetupsCompatSchema,
   withoutDefaultSetups,
@@ -64,6 +67,8 @@ import {
   withoutFeaturesLayer,
   withoutFeaturesLayerKey,
 } from '@features/map/model/reducer.js';
+import { effectiveZoomSnap } from '@features/map/model/zoomSnap.js';
+import { snapZoom } from '@features/map/zoomGrid.js';
 import { mapDetailsInitialState } from '@features/mapDetails/model/reducer.js';
 import {
   MyMapsOwnerFilterSchema,
@@ -160,6 +165,8 @@ export const PersistedMapSchema = z
     lat: z.number(),
     lon: z.number(),
     zoom: z.number(),
+    bearing: z.number(),
+    pitch: z.number(),
     // Each left out on its own when it doesn't parse, rather than the whole
     // slice falling back to its defaults.
     layers: z.array(z.string()).optional().catch(undefined),
@@ -169,14 +176,28 @@ export const PersistedMapSchema = z
     presets: MapPresetArrayCompatSchema.optional().catch(undefined),
     linkPresets: MapPresetArrayCompatSchema.optional().catch(undefined),
     legacyMapWarningSuppressions: z.array(z.string()),
-    shadingOnServer: z.boolean(),
+    shadingRenderer: z
+      .enum(['server', 'browser'])
+      .nullable()
+      .optional()
+      .catch(undefined),
     maxZoom: MaxZoomCompatSchema.optional().catch(undefined),
     resolutionScale: z.number().nullable(),
     featureScale: z.number(),
     zoomSnap: z.number(),
+    dragRotation: z
+      .enum(['linear', 'circular', 'pointer'])
+      .optional()
+      .catch(undefined),
     pixelExact: z.boolean(),
     backgroundColor: z.string(),
     backgroundCheckerboard: z.boolean(),
+    terrain3dModel: z.enum(TERRAIN_3D_MODELS).optional().catch(undefined),
+    terrain3dExaggeration: z.number().min(0).max(5).optional().catch(undefined),
+    globe: z.boolean().optional().catch(undefined),
+    labelLanguages: z.array(z.string()).nullable().optional().catch(undefined),
+    labelLatin: z.boolean().optional().catch(undefined),
+    labelLocal: z.boolean().optional().catch(undefined),
     // Out of range after a change of steps, it alone falls back.
     brightness: z
       .number()
@@ -201,13 +222,30 @@ const PreSetupsMapSchema = z.object({
   shading: ShadingSchema.optional(),
 });
 
+// A stored `shadingOnServer: true` is mostly a default, rarely a choice: it
+// reads as not chosen, and the device decides.
+function withShadingRenderer(raw: object): object {
+  if (!('shadingOnServer' in raw) || 'shadingRenderer' in raw) {
+    return raw;
+  }
+
+  const { shadingOnServer, ...rest } = raw;
+
+  return {
+    ...rest,
+    shadingRenderer: shadingOnServer === false ? 'browser' : null,
+  };
+}
+
 // Accepts the legacy `{ mapType, overlays }` shape, mapping it to `{ layers }`,
 // and a map from before setups: overlay opacities and the shading moved into
 // the setups of their maps.
-const PersistedMapCompatSchema = z.preprocess((raw) => {
-  if (!raw || typeof raw !== 'object') {
-    return raw;
+const PersistedMapCompatSchema = z.preprocess((stored) => {
+  if (!stored || typeof stored !== 'object') {
+    return stored;
   }
+
+  const raw = withShadingRenderer(stored);
 
   const m = LegacyMapSchema.safeParse(raw);
 
@@ -539,6 +577,7 @@ export const PersistedGallerySettingsSchema = z
     colorizeBy: GalleryColorizeBySchema.nullable(),
     recentTags: z.array(TagRefCompatSchema),
     showDirection: z.boolean(),
+    showThumbnails: z.boolean(),
     showLegend: z.boolean(),
     premium: z.boolean(),
     license: GalleryLicenseSchema,
@@ -658,16 +697,21 @@ const PERSIST: PersistEntry[] = [
         [...merged.presets, ...merged.linkPresets].map((p) => p.id),
       );
 
+      const layers = withoutFeaturesLayer(
+        resolveLayerAliases(merged.layers).filter((item) => {
+          const id = presetIdOf(item);
+
+          // `_<id>`: a legacy map-combination marker.
+          return id === undefined ? !item.startsWith('_') : presetIds.has(id);
+        }),
+      );
+
+      // The step in force, which vector maps alone may lift.
+      const zoomSnap = effectiveZoomSnap({ ...merged, layers });
+
       return {
         ...merged,
-        layers: withoutFeaturesLayer(
-          resolveLayerAliases(merged.layers).filter((item) => {
-            const id = presetIdOf(item);
-
-            // `_<id>`: a legacy map-combination marker.
-            return id === undefined ? !item.startsWith('_') : presetIds.has(id);
-          }),
-        ),
+        layers,
         layersSettings: withoutFeaturesLayerKey(
           resolveLayersSettingsAliases(merged.layersSettings),
         ),
@@ -683,9 +727,7 @@ const PERSIST: PersistEntry[] = [
             builtInDefOf(type) ??
             merged.customLayers.find((def) => def.type === type),
         ),
-        zoom: merged.zoomSnap
-          ? Math.round(merged.zoom / merged.zoomSnap) * merged.zoomSnap
-          : merged.zoom,
+        zoom: snapZoom(merged.zoom, zoomSnap),
       };
     },
     persist: (m) => ({
@@ -693,6 +735,8 @@ const PERSIST: PersistEntry[] = [
       lat: m.lat,
       lon: m.lon,
       zoom: m.zoom,
+      bearing: m.bearing,
+      pitch: m.pitch,
       layers: m.layers,
       layerSetups: m.layerSetups,
       customLayers: m.customLayers,
@@ -702,14 +746,21 @@ const PERSIST: PersistEntry[] = [
         m.layers.includes(presetItem(p.id)),
       ),
       legacyMapWarningSuppressions: m.legacyMapWarningSuppressions,
-      shadingOnServer: m.shadingOnServer,
+      shadingRenderer: m.shadingRenderer,
       maxZoom: m.maxZoom,
       resolutionScale: m.resolutionScale,
       featureScale: m.featureScale,
       zoomSnap: m.zoomSnap,
+      dragRotation: m.dragRotation,
       pixelExact: m.pixelExact,
       backgroundColor: m.backgroundColor,
       backgroundCheckerboard: m.backgroundCheckerboard,
+      terrain3dModel: m.terrain3dModel,
+      terrain3dExaggeration: m.terrain3dExaggeration,
+      globe: m.globe,
+      labelLanguages: m.labelLanguages,
+      labelLatin: m.labelLatin,
+      labelLocal: m.labelLocal,
       brightness: m.brightness,
       // A reload must not open on features nobody can see.
       featuresOpacity: areFeaturesHidden(m.featuresOpacity)
@@ -923,6 +974,7 @@ const PERSIST: PersistEntry[] = [
       colorizeBy: g.colorizeBy,
       recentTags: g.recentTags,
       showDirection: g.showDirection,
+      showThumbnails: g.showThumbnails,
       showLegend: g.showLegend,
       premium: g.premium,
       license: g.license,

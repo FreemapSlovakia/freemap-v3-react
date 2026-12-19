@@ -105,6 +105,23 @@ const de: DeepPartialWithRequiredObjects<MapSettingsMessages> = {
     'Ihre Ebenen werden auf der Karte bearbeitet: Öffnen Sie die Voreinstellung im Bedienfeld Kartenebenen. Jede Änderung wird sofort gespeichert.',
   baseMaps: 'Grundkarten',
   overlays: 'Überlagerungsebenen',
+  customMapNoCors: (
+    <>
+      Dieser Server erlaubt anderen Websites nicht, seine Bilder zu zeichnen (er
+      sendet keine CORS-Header), daher wird die Karte nicht angezeigt. Wenn die
+      Karte öffentlich ist, schreiben Sie uns an{' '}
+      <a href="mailto:freemap@freemap.sk">freemap@freemap.sk</a>, und wir nehmen
+      sie in die Kartenbibliothek auf, die sie anzeigen kann. Der Server kann
+      die Anfrage auch ablehnen: Prüfen Sie die URL und einen darin enthaltenen
+      Schlüssel.
+    </>
+  ),
+  customMapStatus: (status) =>
+    `Der Server hat auf ein Testbild mit einem Fehler geantwortet (${status}). Prüfen Sie die URL oder ob der Server einen Schlüssel oder eine Anmeldung verlangt.`,
+  customMapUnreachable:
+    'Der Server hat auf ein Testbild nicht geantwortet. Prüfen Sie die URL oder versuchen Sie es später erneut.',
+  customMapNotFound:
+    'Der Server hat an den Teststellen dieser Ansicht keine Bilder (404). Prüfen Sie die URL; die Karte deckt dieses Gebiet möglicherweise auch nicht ab.',
 };
 
 export default de;

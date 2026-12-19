@@ -838,7 +838,7 @@ async function addDrawingPoints(
     }
 
     // Locus reads `<locus:icon>` as a data URL. We build an SVG that mirrors
-    // RichMarker (shape + inner white inset + glyph), rasterized to PNG, so
+    // `MarkerIcon` (shape + inner white inset + glyph), rasterized to PNG, so
     // users see the same icon on the device. Dedupe identical markers so each
     // distinct one is built and rasterized only once.
     const effColor = color || COLORS.normal;
@@ -898,7 +898,7 @@ function iconToBareSym(icon: string | undefined): string | undefined {
   return spec.kind === 'text' ? spec.text : spec.name;
 }
 
-// Builds a self-contained marker matching RichMarker (shape + white inset +
+// Builds a self-contained marker matching `MarkerIcon` (shape + white inset +
 // glyph), rasterizes it to a `data:image/png;base64,...` URL (Locus only
 // renders raster icons in `<locus:icon>`), and falls back to the SVG data URL
 // when no canvas is available.

@@ -106,7 +106,7 @@ export function premiumZoomLimit(
   }
 
   // a layer that renders a zoom deeper than it is asked for reaches its premium
-  // tiles a zoom earlier, as Layers.tsx accounts for
+  // tiles a zoom earlier, as `drawnLayers` accounts for
   return (
     def.premiumFromZoom -
     ('scaleWithDpi' in def && def.scaleWithDpi ? 1 : 0) -

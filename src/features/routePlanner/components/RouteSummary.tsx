@@ -1,5 +1,4 @@
 import { Text } from '@features/l10n/Text.js';
-import { useLeafletContext } from '@react-leaflet/core';
 import { formatDistance } from '@shared/distanceFormatter.js';
 import { formatDuration } from '@shared/durationFormatter.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
@@ -7,18 +6,9 @@ import {
   useDateTimeFormat,
   WEEKDAY_TIME,
 } from '@shared/hooks/useDateTimeFormat.js';
-import { DomEvent } from 'leaflet';
-import { type ReactElement, useEffect, useState } from 'react';
-import { Tooltip } from 'react-leaflet';
+import type { ReactElement } from 'react';
+import type { RouteFigures } from '../model/routeFigures.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
-
-/** Metres and seconds so far, and since the previous waypoint (`…Diff`). */
-export type RouteFigures = {
-  distance: number;
-  duration: number;
-  distanceDiff?: number;
-  durationDiff?: number;
-};
 
 /**
  * A route's figures as its labels and the itinerary show them; each line only
@@ -152,77 +142,5 @@ export function RouteLabel({
         </div>
       )}
     </div>
-  );
-}
-
-/** The route's permanent label: short, or as a waypoint's while pointed at. */
-export function RouteLabelTooltip({
-  figures,
-  withStops,
-  arrival,
-  onOpen,
-}: {
-  figures: RouteFigures;
-  withStops?: number;
-  arrival?: number;
-  onOpen?: () => void;
-}): ReactElement {
-  const marker = useLeafletContext().overlayContainer;
-
-  const [hovered, setHovered] = useState(false);
-
-  const [dragged, setDragged] = useState(false);
-
-  // An interactive label passes its own pointer events to the marker; a drag
-  // crosses the marker's edge, which mustn't flip the label to and fro.
-  useEffect(() => {
-    if (!marker) {
-      return;
-    }
-
-    const handlers = {
-      mouseover: () => setHovered(true),
-      mouseout: () => setHovered(false),
-      dragstart: () => setDragged(true),
-      dragend: () => setDragged(false),
-    };
-
-    marker.on(handlers);
-
-    return () => {
-      marker.off(handlers);
-    };
-  }, [marker]);
-
-  return (
-    <Tooltip
-      key={String(Boolean(onOpen))}
-      direction="top"
-      permanent
-      interactive={Boolean(onOpen)}
-      eventHandlers={
-        onOpen
-          ? {
-              click(e) {
-                // Or the map takes it for a new finish; the marker, as its
-                // event parent, still gets it and selects its point.
-                DomEvent.stopPropagation(e);
-
-                onOpen();
-              },
-            }
-          : {}
-      }
-    >
-      {hovered && !dragged ? (
-        <RouteSummary {...figures} withStops={withStops} arrival={arrival} />
-      ) : (
-        <RouteLabel
-          distance={figures.distance}
-          duration={withStops ?? figures.duration}
-          arrival={arrival}
-        />
-      )}
-    </Tooltip>
   );
 }

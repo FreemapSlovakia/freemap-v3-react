@@ -76,7 +76,7 @@ Params are read from `document.location.hash || document.location.search` (so `?
 | `q`            | Search query                                           | read-only | text                        |
 | `search-style` | **Search / map-details result style** (full style set) | read-only | [style codec](#style-codec) |
 
-`search-style` styles the geometry both the **search** and **map details** features display (they render through the same component). `window.fmHeadless.searchResultStyle` (set by the headless image renderer) still takes precedence over it.
+`search-style` styles the geometry both the **search** and **map details** features display (they render through the same component). `freemap-snapshot` sets it to style the elements in its images.
 
 ## OSM elements, changesets, gallery, tracking
 

@@ -361,6 +361,10 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassPermissionDenied: 'Zugriff auf den Kompass wurde verweigert.',
     compassUnavailable:
       'Keine Kompassdaten. Ihr Gerät hat möglicherweise keinen Kompass, oder der Zugriff darauf ist blockiert.',
+    resetNorth: 'Nach Norden ausrichten',
+    layFlat: 'Neigung aufheben',
+    showIn3d: 'In 3D anzeigen',
+    compassDrag: 'Ziehen, um die Karte zu drehen und zu neigen',
     zoomIn: 'Vergrößern',
     zoomOut: 'Verkleinern',
     devInfo: () => (
@@ -455,7 +459,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'modal-offline-maps': 'heruntergeladene karten, speicher',
         'modal-browse-cache': 'zwischenspeicher, cache, kacheln, speicher',
         'modal-map-preferences':
-          'einstellungen, optionen, deckkraft der überlagerung',
+          'einstellungen, optionen, deckkraft der überlagerung, namen, fremdsprache, umschrift, transliteration',
         'modal-elevation-settings': 'höhenprofil, höhe, diagramm',
         'clear-map-features': 'alles entfernen, löschen, karte zurücksetzen',
         'weather-forecast':
@@ -483,6 +487,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'layer-c': 'farbe, leer, hintergrund, einfarbig, tönung, füllung',
         'layer-l1': 'waldwege, nlc',
         'layer-l2': 'waldwege, nlc',
+        'layer-FL': 'vektor, openmaptiles, straßen',
+        'layer-FP': 'vektor, openmaptiles, hell, grau, grundkarte',
+        'layer-FD': 'vektor, openmaptiles, dunkel, nacht, schwarz',
+        'layer-UC': 'vektor, shortbread, straßen',
+        'layer-UG': 'vektor, shortbread, grau, hell, grundkarte',
+        'layer-UD': 'vektor, shortbread, dunkel, nacht',
         'layer-VO': 'vektor',
         'layer-VS': 'vektor',
         'layer-VD': 'vektor',
@@ -564,6 +574,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'hilfe, 3d-druck, drucken, drucker, stl, 3mf, relief, reliefmodell, bambu',
         'manual-weather-forecast':
           'hilfe, wetter, meteo, temperatur, schnee, wind, böen, bewölkung, gewitter, stündlich',
+        'view-north':
+          'kompass, drehen, drehung, ausrichtung, azimut, drehung aufheben, rotate',
+        'view-flat': 'neigen, 2d, von oben, gerade, tilt',
+        'view-3d':
+          'neigung, perspektive, relief, gelände, berge, höhe, überhöhung, 3d-modell, tilt',
+        'view-globe': 'erdkugel, globus, welt, projektion, flache karte, globe',
       },
     },
   },
@@ -667,9 +683,40 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     maxZoom: 'Maximale Zoomstufe',
     zoomSnap: 'Zoomschritt',
     zoomSnapFree: 'Stufenlos',
+    terrain3dExaggeration: 'Überhöhung',
+    terrain3dModel: '3D-Modell',
+    terrain3dModelNone: 'Keines',
+    terrain3dModelNoneHint: 'Kein Relief: Die geneigte Karte bleibt flach.',
+    terrain3dModelTerrain: 'Gelände',
+    terrain3dModelTerrainHint: 'Das bloße Gelände, überall.',
+    terrain3dModelSurface: 'Oberfläche',
+    terrain3dModelSurfaceHint:
+      'Die Oberfläche mit Wald und Gebäuden in der Slowakei, anderswo das bloße Gelände.',
+    globe: 'Globus',
+    zoomSnapWhen:
+      'Nur für Rasterkarten; Vektorkarten, 3D und der Globus zoomen stufenlos.',
+    prefSections: {
+      controls: 'Steuerung',
+      display: 'Darstellung',
+      labels: 'Beschriftungen der Vektorkarten',
+      location: 'Standort',
+    },
+    dragRotation: 'Drehen mit der rechten Maustaste',
+    dragRotationHints: {
+      linear:
+        'Ziehen nach rechts dreht die Ansicht nach rechts, egal wo der Mauszeiger ist.',
+      circular:
+        'Die Karte folgt dem Mauszeiger um die Bildschirmmitte, oberhalb der Mitte dreht sie sich also andersherum.',
+      pointer:
+        'Ziehen nach rechts dreht die Ansicht nach rechts, und die Stelle, an der das Ziehen begann, bleibt an ihrem Platz.',
+    },
+    dragRotations: {
+      linear: 'Gleichmäßig',
+      circular: 'Wie ein Rad',
+      pointer: 'Um den Mauszeiger',
+    },
     zoomSnapHelp:
-      'Die kleinste Zoomänderung, auf der Mausrad-, Pinch- und Rahmenzoom stehen bleiben können. 1 hält die Karte auf ganzen Zoomstufen, ein Bruchteil lässt sie auch dazwischen halten, und Stufenlos überall. Die Tasten und Schaltflächen + und – gehen immer zur nächsten ganzen Stufe.',
-    forcedScale: 'Erzwungene Auflösung',
+      'Die kleinste Zoomänderung, auf der Mausrad-, Pinch- und Rahmenzoom stehen bleiben können: 1 hält ganze Stufen, Stufenlos hält überall. + und – gehen immer zur nächsten ganzen Stufe.',
     resolutionScale: 'Auflösungsskala',
     resolutionScaleAuto: 'Automatisch (Gerätestandard)',
     resolutionScaleHelp:
@@ -679,11 +726,36 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Legt jedes Kachelpixel auf genau ein Bildschirmpixel, sodass Kacheln auch bei einem gebrochenen Pixelverhältnis wie 1,25 oder 1,75 scharf bleiben. Die Karte wirkt dann etwas größer oder kleiner. Ersetzt die Auflösungsskala und ist auf den Zoomstufen exakt, auf denen der Zoomschritt landet.',
     featureScale: 'Objektgröße',
     featureScaleHelp:
-      'Vergrößert gerenderte Beschriftungen und Linien. Hat keine Auswirkung auf Satelliten-, Schattierungs-, WMS- oder Vektor-Ebenen (MapLibre).',
+      'Vergrößert gerenderte Beschriftungen und Linien. Hat keine Auswirkung auf Satelliten-, Schattierungs- oder WMS-Ebenen.',
+    featureScaleVector: 'Vektorkarten:',
+    featureScaleRaster: 'Rasterkarten:',
     background: 'Kartenhintergrund',
     backgroundHelp:
       'Erscheint überall, wo keine Ebene zeichnet: ohne Basiskarte, neben einer Basiskarte, die nur einen Teil der Welt abdeckt oder transparent ist, und wo Kacheln noch laden.',
     backgroundCheckerboard: 'Schachbrettmuster',
+    labels: {
+      language: 'Sprache',
+      languageHelp:
+        'Die Namen werden in der gewählten Sprache angezeigt, sofern sie in OpenStreetMap in dieser Sprache definiert sind.',
+      app: 'Sprache der App',
+      local: 'Lokale Namen',
+      latin: 'Lateinische statt anderer Schrift',
+      latinHelp: (
+        <>
+          Namen in lateinischer Schrift anzeigen, wenn sie in OpenStreetMap
+          definiert sind, der Name in der gewählten Sprache fehlt und der lokale
+          Name in einer Schrift steht, die die gewählte Sprache nicht verwendet.
+          Zum Beispiel: <i>Agrinio</i> statt <i>Αγρίνιο</i>
+        </>
+      ),
+      both: 'Auch lokale Namen',
+      bothHelp: (
+        <>
+          Auch den lokalen Namen anzeigen, wenn er abweicht. Zum Beispiel:{' '}
+          <i>Prag, Praha</i>
+        </>
+      ),
+    },
     layer: {
       layer: 'Ebene',
       base: 'Basis',
@@ -708,6 +780,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         Der Server der Karte <b>{name}</b> antwortet nicht.
       </>
     ),
+    noWebGl:
+      'Die Karte kann nicht angezeigt werden, weil WebGL2 in diesem Browser nicht verfügbar ist. Aktivieren Sie in den Browsereinstellungen die Grafikbeschleunigung (Hardwarebeschleunigung) oder aktualisieren Sie den Browser und laden Sie die Seite dann neu.',
     offlineMaps: 'Offline-Karten',
     browseCache: 'Zwischenspeichern beim Stöbern',
     legacy: 'veraltet',
@@ -827,13 +901,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     508: 'Schleife entdeckt',
     510: 'Nicht erweitert',
     511: 'Netzwerkauthentifizierung erforderlich',
-  },
-  gpu: {
-    lost: 'Das GPU-Gerät ging verloren: ',
-    noAdapter: 'WebGPU-Adapter ist in diesem Browser nicht verfügbar.',
-    notSupported: 'WebGPU wird in diesem Browser nicht unterstützt.',
-    errorRequestingDevice: 'GPU-Gerät konnte nicht erstellt werden: ',
-    other: 'Fehler beim Rendern: ',
   },
 };
 

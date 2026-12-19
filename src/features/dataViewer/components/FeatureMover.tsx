@@ -1,16 +1,12 @@
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
+import { useFeatureDrag } from '@features/map/maplibre/overlays/featureDrag.js';
+import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { SELECTION_COLOR } from '@shared/halo.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
+import type { LatLon } from '@shared/types/common.js';
+import { Layer, Source, useMap } from '@vis.gl/react-maplibre';
 import type { Feature } from 'geojson';
-import {
-  DomUtil,
-  Draggable,
-  type LeafletEvent,
-  type Polyline as LPolyline,
-  Point,
-} from 'leaflet';
-import { type ReactElement, useEffect, useRef, useState } from 'react';
-import { Polygon, Polyline, useMap } from 'react-leaflet';
+import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { dataViewerTransform } from '../model/actions.js';
 import {
@@ -21,7 +17,14 @@ import {
   transformFeature,
   translation,
 } from '../transformFeature.js';
-import { editableParts } from '../vertexEditing.js';
+
+const SOURCE = 'fm-feature-mover';
+
+const HIT_LAYERS = [
+  `${SOURCE}/hit-fill`,
+  `${SOURCE}/hit-line`,
+  `${SOURCE}/hit-point`,
+];
 
 // Wider than the stroke, as the hit outlines are.
 const HIT_WIDTH = 8;
@@ -31,10 +34,12 @@ const SNAP_DEGREES = 15;
 
 const MIN_SCALE = 0.05;
 
-const partsOf = (feature: Feature) =>
-  (editableParts(feature.geometry) ?? []).map((part) =>
-    part.map(([lon, lat]): [number, number] => [lat!, lon!]),
-  );
+/** A drag's cursor, by what it does. */
+const CURSORS: Record<TransformOp, string> = {
+  move: 'move',
+  rotate: 'grab',
+  scale: 'nwse-resize',
+};
 
 type Props = {
   index: number;
@@ -44,187 +49,204 @@ type Props = {
 };
 
 /**
- * While transforming is armed, an invisible copy of the feature over the rest,
- * dragged by Leaflet's `Draggable` (which keeps the map from panning) to move,
- * turn or resize it about its centre, as `op` says.
+ * While transforming is armed, an invisible copy of the feature over the rest, dragged to move, turn or resize
+ * it about its centre, as `op` says, its outcome outlined while dragged.
  */
 export function FeatureMover({
   index,
   feature,
-  weight,
+  weight: rawWeight,
   op,
 }: Props): ReactElement {
-  const map = useMap();
+  const map = useMap().current?.getMap();
 
+  // A 0 or negative stroke-width would make the dash pattern invalid.
+  const weight = Math.max(rawWeight, 1);
   const dispatch = useDispatch();
 
-  // Set once on the map, when its SVG element exists.
-  const [layer, setLayer] = useState<LPolyline>();
+  // The drag's outcome so far; the store hears it on the drop.
+  const [transform, setTransform] = useState<Affine | null>(null);
 
-  const type = feature.geometry.type;
+  // Where the drag began on screen, and whether Shift was last down.
+  const start = useRef<{ x: number; y: number } | null>(null);
 
-  // Read by the handlers, so a new feature object doesn't rebuild the
-  // Draggable — whose `disable()` mid-drag would commit the drag half done.
-  const featureRef = useRef(feature);
+  const snap = useRef(false);
 
+  const transformTo = (to: LatLon): Affine | undefined => {
+    const from = start.current;
+
+    if (!map || !from) {
+      return undefined;
+    }
+
+    if (op === 'move') {
+      const { lat, lng } = map.unproject([from.x, from.y]);
+
+      return translation([lng, lat], [to.lon, to.lat]);
+    }
+
+    const centre = featureCentre(feature);
+
+    if (!centre) {
+      return undefined;
+    }
+
+    const c = map.project(centre as [number, number]);
+
+    const end = map.project([to.lon, to.lat]);
+
+    const a = { x: from.x - c.x, y: from.y - c.y };
+
+    const b = { x: end.x - c.x, y: end.y - c.y };
+
+    if (op === 'rotate') {
+      // Screen y points down, so the angle grows clockwise.
+      let degrees =
+        ((Math.atan2(b.y, b.x) - Math.atan2(a.y, a.x)) * 180) / Math.PI;
+
+      if (snap.current) {
+        degrees = Math.round(degrees / SNAP_DEGREES) * SNAP_DEGREES;
+      }
+
+      return rotationScaling(centre, degrees, 1);
+    }
+
+    const fromDistance = Math.hypot(a.x, a.y);
+
+    // Never down to nothing, which no later resize could undo.
+    return rotationScaling(
+      centre,
+      0,
+      fromDistance > 0
+        ? Math.max(Math.hypot(b.x, b.y) / fromDistance, MIN_SCALE)
+        : 1,
+    );
+  };
+
+  useFeatureDrag({
+    layers: HIT_LAYERS,
+    enabled: true,
+    // The transform owns the pointer: its own handle.
+    owned: true,
+    onStart: (_, from) => {
+      start.current = map ? map.project([from.lon, from.lat]) : null;
+    },
+    onMove: (_, at, event) => {
+      snap.current = event.shiftKey;
+
+      setTransform(transformTo(at) ?? null);
+    },
+    onDrop: (_, at) => {
+      const done = transformTo(at);
+
+      if (!done) {
+        return;
+      }
+
+      dispatch(dataViewerTransform({ indexes: [index], transform: done }));
+
+      dispatch(drawingMeasure({}));
+
+      trackMatomo(['trackEvent', 'DataViewer', op, feature.geometry.type]);
+    },
+    onEnd: () => setTransform(null),
+  });
+
+  // The cursor says what a drag of it does.
   useEffect(() => {
-    featureRef.current = feature;
-  }, [feature]);
-
-  useEffect(() => {
-    // Draggable only reads and writes its style and listeners.
-    const element = layer?.getElement() as HTMLElement | undefined;
-
-    if (!layer || !element) {
+    if (!map) {
       return;
     }
 
-    // Where the drag started, in container pixels, and the last shift from
-    // there Draggable reported, with whether Shift was down.
-    let start = new Point(0, 0);
+    const canvas = map.getCanvas();
 
-    let shift = new Point(0, 0);
-
-    let snap = false;
-
-    const onDown = (e: PointerEvent) => {
-      start = map.mouseEventToContainerPoint(e);
+    const enter = () => {
+      canvas.style.cursor = CURSORS[op];
     };
 
-    element.addEventListener('pointerdown', onDown);
-
-    const transformAt = (): Affine | undefined => {
-      const end = start.add(shift);
-
-      if (op === 'move') {
-        const from = map.containerPointToLatLng(start);
-
-        const to = map.containerPointToLatLng(end);
-
-        return translation([from.lng, from.lat], [to.lng, to.lat]);
-      }
-
-      const centre = featureCentre(featureRef.current);
-
-      if (!centre) {
-        return undefined;
-      }
-
-      const c = map.latLngToContainerPoint([centre[1]!, centre[0]!]);
-
-      const a = start.subtract(c);
-
-      const b = end.subtract(c);
-
-      if (op === 'rotate') {
-        // Screen y points down, so the angle grows clockwise.
-        let degrees =
-          ((Math.atan2(b.y, b.x) - Math.atan2(a.y, a.x)) * 180) / Math.PI;
-
-        if (snap) {
-          degrees = Math.round(degrees / SNAP_DEGREES) * SNAP_DEGREES;
-        }
-
-        return rotationScaling(centre, degrees, 1);
-      }
-
-      const from = a.distanceTo(new Point(0, 0));
-
-      // Never down to nothing, which no later resize could undo.
-      return rotationScaling(
-        centre,
-        0,
-        from > 0
-          ? Math.max(b.distanceTo(new Point(0, 0)) / from, MIN_SCALE)
-          : 1,
-      );
+    const leave = () => {
+      canvas.style.cursor = '';
     };
 
-    const shiftKey = (e: LeafletEvent) =>
-      Boolean((e as { originalEvent?: MouseEvent }).originalEvent?.shiftKey);
+    for (const layer of HIT_LAYERS) {
+      map.on('mouseenter', layer, enter);
 
-    const draggable = new Draggable(element);
-
-    draggable
-      .on('dragstart', () => {
-        layer.setStyle({ opacity: 1, fillOpacity: 0.1, weight });
-      })
-      .on('drag', (e) => {
-        shift = DomUtil.getPosition(element);
-
-        snap = shiftKey(e);
-
-        if (op === 'move') {
-          return;
-        }
-
-        // Draws the turn or resize in place of Draggable's shift.
-        DomUtil.setPosition(element, new Point(0, 0));
-
-        const transform = transformAt();
-
-        if (transform) {
-          layer.setLatLngs(
-            partsOf(transformFeature(featureRef.current, transform)),
-          );
-        }
-      })
-      .on('dragend', () => {
-        DomUtil.setPosition(element, new Point(0, 0));
-
-        const feature = featureRef.current;
-
-        const transform = transformAt();
-
-        layer.setLatLngs(partsOf(feature)).setStyle({
-          opacity: 0,
-          fillOpacity: 0,
-          weight: weight + HIT_WIDTH,
-        });
-
-        if (!transform) {
-          return;
-        }
-
-        dispatch(dataViewerTransform({ indexes: [index], transform }));
-
-        dispatch(drawingMeasure({}));
-
-        trackMatomo(['trackEvent', 'DataViewer', op, feature.geometry.type]);
-      })
-      .enable();
+      map.on('mouseleave', layer, leave);
+    }
 
     return () => {
-      element.removeEventListener('pointerdown', onDown);
+      for (const layer of HIT_LAYERS) {
+        map.off('mouseenter', layer, enter);
 
-      draggable.disable();
+        map.off('mouseleave', layer, leave);
+      }
+
+      canvas.style.cursor = '';
     };
-  }, [layer, map, dispatch, index, op, weight]);
+  }, [map, op]);
 
-  const props = {
-    eventHandlers: {
-      add: (e: LeafletEvent) => setLayer(e.target as LPolyline),
-    },
-    // The mode's own pane, live while other features are not.
-    pane: 'fm-active-overlay',
-    positions: partsOf(feature),
-    // In `pathOptions`, which react-leaflet updates; a top-level `weight` is read once.
-    pathOptions: {
-      weight: weight + HIT_WIDTH,
-      opacity: 0,
-      fillOpacity: 0,
-      color: SELECTION_COLOR,
-      fillColor: SELECTION_COLOR,
-      dashArray: '6 6',
-      // Leaflet reads it once, so the layer is keyed by `op`.
-      className: `fm-transform-${op}`,
-    },
-    bubblingMouseEvents: false,
-  };
+  const data = useMemo(
+    (): Feature => ({
+      ...(transform ? transformFeature(feature, transform) : feature),
+      properties: { id: 'mover' },
+    }),
+    [feature, transform],
+  );
 
-  return type === 'Polygon' || type === 'MultiPolygon' ? (
-    <Polygon key={op} {...props} />
-  ) : (
-    <Polyline key={op} {...props} />
+  const dragging = transform !== null;
+
+  return (
+    <Source id={SOURCE} type="geojson" data={data}>
+      <Layer
+        id={`${SOURCE}/hit-fill`}
+        type="fill"
+        beforeId={SLOTS.points}
+        filter={['==', ['geometry-type'], 'Polygon']}
+        paint={{
+          'fill-color': SELECTION_COLOR,
+          'fill-opacity': dragging ? 0.1 : 0,
+        }}
+      />
+
+      <Layer
+        id={`${SOURCE}/hit-line`}
+        type="line"
+        beforeId={SLOTS.points}
+        filter={['!=', ['geometry-type'], 'Point']}
+        layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+        paint={{
+          'line-color': SELECTION_COLOR,
+          'line-width': weight + HIT_WIDTH,
+          'line-opacity': 0,
+        }}
+      />
+
+      {/* The outcome while dragged, dashed. */}
+      <Layer
+        id={`${SOURCE}/outline`}
+        type="line"
+        beforeId={SLOTS.points}
+        filter={['!=', ['geometry-type'], 'Point']}
+        paint={{
+          'line-color': SELECTION_COLOR,
+          'line-width': weight,
+          'line-opacity': dragging ? 1 : 0,
+          'line-dasharray': [6 / weight, 6 / weight],
+        }}
+      />
+
+      <Layer
+        id={`${SOURCE}/hit-point`}
+        type="circle"
+        beforeId={SLOTS.points}
+        filter={['==', ['geometry-type'], 'Point']}
+        paint={{
+          'circle-radius': 16,
+          'circle-pitch-scale': 'viewport',
+          'circle-color': SELECTION_COLOR,
+          'circle-opacity': dragging ? 0.3 : 0,
+        }}
+      />
+    </Source>
   );
 }

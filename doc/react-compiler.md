@@ -44,10 +44,9 @@ The compiler keys each memo block on the values it can _see_. Three traps, all
 found in this codebase:
 
 **A value read during render from a source the compiler cannot see gets frozen.**
-Leaflet view state, DOM measurements, `document`/`window` properties,
-module-level mutable variables. `BearingLine` measures in screen pixels off the
-live map, so it opts out. `MapControls` reads Leaflet's live min/max zoom, which
-follows the attached layers, so it opts out too. Worst case was `Panorama`, which
+The live MapLibre map, DOM measurements, `document`/`window` properties,
+module-level mutable variables. `BearingLine` measures in screen pixels
+off the live map, so it opts out. Worst case was `Panorama`, which
 called `getPanoramaRenderData()` — a bare call with no reactive input, which the
 compiler cached against the memo-cache _sentinel_, i.e. once per mount — so the
 rendered picture never appeared. The fix is to make the read reactive:
@@ -95,11 +94,7 @@ Keep them where identity is load-bearing rather than a performance hint — the
 compiler's memoization is a performance guarantee, not a semantic one:
 
 - named in a dependency array, or passed to something that stores or compares it;
-- returned as a value from a hook, where a caller may depend on its identity;
-- reaching react-leaflet, which compares props such as `position` by reference,
-  and whose `useEventHandlers` rebinds on identity change. `RichMarker` keeps its
-  `faIcon` ref cache for this reason: rebuilding the icon reaches Leaflet's
-  `setIcon`, which replaces the marker's drag handler mid-gesture.
+- returned as a value from a hook, where a caller may depend on its identity.
 
 Named handlers and inline arrows in JSX are memoized identically — the choice is
 readability, and this codebase prefers named `handleX` consts.

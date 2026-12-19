@@ -1,0 +1,44 @@
+import { useColorizeScale } from '@shared/colorizers/colorizeScale.js';
+import { metersPerPixel } from '@shared/geoutils.js';
+import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { useMemo } from 'react';
+import { stopAtDistance, useChartColorize } from './useChartColorize.js';
+
+/**
+ * What the colorize mode reads at a distance along the profile, as its legend
+ * would read it — off the line smoothed about as the map draws it. It colorizes
+ * the line itself, so it stays mounted to keep that between hovers.
+ */
+export function useColorizedValue(
+  distance: number | undefined,
+): string | undefined {
+  const profileMeters = useAppSelector(
+    (state) => state.elevationChart.elevationProfilePoints?.at(-1)?.distance,
+  );
+
+  // The power of two the chart rounds to anyway, so a pan doesn't re-render.
+  const level = useAppSelector(({ map }) =>
+    Math.round(Math.log2(metersPerPixel(map.zoom, map.lat))),
+  );
+
+  const { stops, mode, features } = useChartColorize(
+    2 ** level,
+    profileMeters ?? 0,
+  );
+
+  const stop =
+    distance === undefined ? undefined : stopAtDistance(stops, distance);
+
+  const source = stop?.source === undefined ? undefined : features[stop.source];
+
+  // Each line was scaled by its own range; a stable array keeps the scale memo.
+  const sourceFeatures = useMemo(
+    () => (source ? [source] : undefined),
+    [source],
+  );
+
+  // Read at the stops' smoothing, so the values are what they were scaled by.
+  const { valueAt } = useColorizeScale(mode, sourceFeatures, 2 ** level);
+
+  return stop && valueAt?.(stop.color);
+}

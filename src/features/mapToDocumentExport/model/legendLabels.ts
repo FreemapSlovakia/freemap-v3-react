@@ -5,6 +5,7 @@ import {
 } from '@features/legend/legendCatalogue.js';
 import { loadLegendMessages } from '@features/legend/translations/useLegendMessages.js';
 import { getOsmMapping } from '@osm/osmNameResolver.js';
+import { abortable } from '@shared/abortable.js';
 
 const fmMapserverUrl = process.env['FM_MAPSERVER_URL'];
 
@@ -86,21 +87,6 @@ export async function legendLabels(
     ),
     items,
   };
-}
-
-/** Rejects on abort without cancelling `promise`, which the cache shares. */
-function abortable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
-  signal.throwIfAborted();
-
-  const { promise: aborted, reject } = Promise.withResolvers<never>();
-
-  const onAbort = () => reject(signal.reason);
-
-  signal.addEventListener('abort', onAbort, { once: true });
-
-  return Promise.race([promise, aborted]).finally(() =>
-    signal.removeEventListener('abort', onAbort),
-  );
 }
 
 async function loadItemLabels(lang: string): Promise<Record<string, string>> {

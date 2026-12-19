@@ -163,7 +163,7 @@ function gridFor(url: string): TileGrid | undefined {
  * alone. A worker that has just started hasn't read its settings yet and no
  * fetch handler can wait for IndexedDB synchronously, so an image asked for in
  * that window is held rather than let through: in `cache-only` mode letting it
- * through is an error tile, and Leaflet never asks for that tile again.
+ * through is an error tile, and the map never asks for that tile again.
  */
 export function browseTileResponse(
   event: FetchEvent,
@@ -775,7 +775,7 @@ async function serveBrowseTile(
     }
 
     // Not gated on `navigator.onLine`: a weak signal reports online and still
-    // rejects, and an error tile drops the enlarged parent Leaflet was showing.
+    // rejects, and an error tile drops the enlarged parent the map was showing.
     if (settings.mode === 'network-only') {
       throw err;
     }

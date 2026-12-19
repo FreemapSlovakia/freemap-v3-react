@@ -1,52 +1,32 @@
 import { selectFeature } from '@app/store/actions.js';
-import { selectingModeSelector } from '@app/store/selectors.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
-import { getNameFromOsmElement } from '@osm/osmNameResolver.js';
-import { osmPoiKind } from '@osm/osmPoiKind.js';
+import { PointsOverlay } from '@features/map/maplibre/overlays/PointsOverlay.js';
 import { useOsmMapping } from '@osm/useOsmMapping.js';
-import { RichMarker } from '@shared/components/RichMarker.js';
-import { SELECTION_COLOR } from '@shared/halo.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useEffectiveChosenLanguage } from '@shared/hooks/useEffectiveChosenLanguage.js';
 import { useLabelsZoomedIn } from '@shared/hooks/useLabelsZoomedIn.js';
 import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
-import { labelTooltipMode } from '@shared/labelVisibility.js';
-import {
-  featureIdsEqual,
-  OsmFeatureIdSchema,
-  stringifyFeatureId,
-} from '@shared/types/featureId.js';
-import type { ReactElement } from 'react';
-import { Tooltip } from 'react-leaflet';
+import { stringifyFeatureId } from '@shared/types/featureId.js';
+import { type ReactElement, useCallback, useMemo } from 'react';
 import { useDispatch } from 'react-redux';
+import { objectFeatures } from '../model/objectFeatures.js';
 
-export function ObjectsResult(): ReactElement | ReactElement[] | null {
+export function ObjectsResult(): ReactElement | null {
   const m = useMessages();
 
   const dispatch = useDispatch();
-
-  const selectedIconValue = useAppSelector(
-    (state) => state.objectsSettings.selectedIcon,
-  );
-
-  const interactive = useAppSelector(selectingModeSelector);
 
   const objects = useAppSelector((state) => state.objects.objects);
 
   const language = useEffectiveChosenLanguage();
 
-  const activeId = useAppSelector((state) =>
+  const osmMapping = useOsmMapping(language);
+
+  const selectedId = useAppSelector((state) =>
     state.main.selection?.type === 'objects'
       ? (state.main.selection.id ?? null)
       : null,
   );
-
-  const osmMapping = useOsmMapping(language);
-
-  const nf = useNumberFormat({
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 1,
-  });
 
   const markerType = useAppSelector(
     (state) => state.objectsSettings.selectedIcon,
@@ -62,67 +42,52 @@ export function ObjectsResult(): ReactElement | ReactElement[] | null {
     useAppSelector((state) => state.objectsSettings.labelMinZoom),
   );
 
-  return !osmMapping
-    ? null
-    : objects.map(({ id, coords, tags }) => {
-        const name = getNameFromOsmElement(tags, language);
+  const nf = useNumberFormat({
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+  });
 
-        const parsed = OsmFeatureIdSchema.safeParse(id);
+  const masl = m?.general.masl;
 
-        const { poi, generic: gn } = osmPoiKind(
-          tags,
-          parsed.success ? parsed.data.elementType : undefined,
-          osmMapping,
-        );
+  const data = useMemo(
+    () =>
+      osmMapping &&
+      objectFeatures(objects, {
+        osmMapping,
+        language,
+        markerType,
+        color,
+        selectedId,
+        labelVisibility,
+        labelsZoomedIn,
+        formatEle: (ele) => `${nf.format(ele)} ${masl}`,
+      }),
+    [
+      objects,
+      osmMapping,
+      language,
+      markerType,
+      color,
+      selectedId,
+      labelVisibility,
+      labelsZoomedIn,
+      nf,
+      masl,
+    ],
+  );
 
-        const { ele } = tags;
+  const handleClick = useCallback(
+    (id: string) => {
+      const object = objects.find((o) => stringifyFeatureId(o.id) === id);
 
-        const access = tags['access'];
+      if (object) {
+        dispatch(selectFeature({ type: 'objects', id: object.id }));
+      }
+    },
+    [objects, dispatch],
+  );
 
-        const selected = Boolean(activeId && featureIdsEqual(activeId, id));
-
-        const labelMode = labelTooltipMode(
-          labelVisibility,
-          selected,
-          labelsZoomedIn,
-        );
-
-        return (
-          <RichMarker
-            key={`poi-${stringifyFeatureId(id)}`}
-            interactive={interactive}
-            position={{ lat: coords.lat, lng: coords.lon }}
-            poi={poi}
-            poiOpacity={access === 'private' || access === 'no' ? 0.33 : 1.0}
-            color={color}
-            // Selection is the ring, so the marker keeps the color the objects
-            // settings give every POI.
-            halo={selected ? SELECTION_COLOR : undefined}
-            markerType={markerType}
-            eventHandlers={{
-              click() {
-                dispatch(selectFeature({ type: 'objects', id }));
-              },
-            }}
-          >
-            {labelMode && (
-              <Tooltip
-                key={`${selectedIconValue}-${labelMode}`}
-                direction="top"
-                permanent={labelMode === 'permanent'}
-              >
-                <span>
-                  {/* {m?.objects.subcategories[pt.id]} */}
-                  {/* Named first, kind of thing second — as the search list reads. */}
-                  {name && <b>{name}</b>}
-                  {name && gn && ' '}
-                  {gn}
-                  {ele && <br />}
-                  {ele && `${nf.format(parseFloat(ele))} ${m?.general.masl}`}
-                </span>
-              </Tooltip>
-            )}
-          </RichMarker>
-        );
-      });
+  return data ? (
+    <PointsOverlay id="fm-objects" data={data} onClick={handleClick} />
+  ) : null;
 }

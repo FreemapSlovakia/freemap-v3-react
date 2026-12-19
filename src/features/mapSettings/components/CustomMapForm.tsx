@@ -32,6 +32,12 @@ import {
   Spinner,
   ToggleButton,
 } from 'react-bootstrap';
+import {
+  capabilitiesUrl,
+  type ProbeResult,
+  probe,
+  sampleTileUrls,
+} from '../corsProbe.js';
 import { useMapSettingsMessages } from '../translations/useMapSettingsMessages.js';
 import classes from './CustomMapForm.module.css';
 import {
@@ -322,6 +328,62 @@ export function CustomMapForm({ type, value, onChange }: Props): ReactElement {
   // Only what has been typed can be wrong; the field opens empty for a new map.
   const invalidUrl = model.url !== '' && !URL_RE.test(model.url);
 
+  const lon = useAppSelector((state) => state.map.lon);
+
+  const zoom = useAppSelector((state) => state.map.zoom);
+
+  const [probed, setProbed] = useState<ProbeResult>();
+
+  // Says where a sample of the map's images fails, or comes without the CORS
+  // headers drawing needs: the API proxies only the catalog's maps. The view
+  // only places the sample; moving the map asks nothing anew.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: see above
+  useEffect(() => {
+    setProbed(undefined);
+
+    if (!model.url || invalidUrl) {
+      return;
+    }
+
+    const urls =
+      model.technology === 'tile'
+        ? sampleTileUrls(
+            model.url,
+            { lat, lon, zoom },
+            parseInt(model.minZoom, 10) || undefined,
+            parseInt(model.maxNativeZoom, 10) || undefined,
+          )
+        : model.technology === 'wms'
+          ? [capabilitiesUrl(model.url) ?? []].flat()
+          : [];
+
+    if (!urls.length) {
+      return;
+    }
+
+    const ac = new AbortController();
+
+    // Once typing pauses, not per keystroke.
+    const timer = setTimeout(() => {
+      probe(urls, ac.signal).then(
+        (result) => setProbed(result),
+        () => {},
+      );
+    }, 800);
+
+    return () => {
+      clearTimeout(timer);
+
+      ac.abort();
+    };
+  }, [
+    model.technology,
+    model.url,
+    model.minZoom,
+    model.maxNativeZoom,
+    invalidUrl,
+  ]);
+
   const handleLoadLayersClick = () => {
     setLoadingLayers(true);
 
@@ -476,6 +538,22 @@ export function CustomMapForm({ type, value, onChange }: Props): ReactElement {
           <Text k="general.invalidUrl" />
         </Form.Control.Feedback>
       </Form.Group>
+
+      {probed && probed.kind !== 'ok' && (
+        <Alert className={clsx('mt-3', classes.gridSpan)} variant="warning">
+          <Text m={msm}>
+            {(msm) =>
+              probed.kind === 'noCors'
+                ? msm.customMapNoCors
+                : probed.kind === 'status'
+                  ? probed.status === 404 && model.technology === 'tile'
+                    ? msm.customMapNotFound
+                    : msm.customMapStatus(probed.status)
+                  : msm.customMapUnreachable
+            }
+          </Text>
+        </Alert>
+      )}
 
       {model.technology === 'wms' && (
         <>

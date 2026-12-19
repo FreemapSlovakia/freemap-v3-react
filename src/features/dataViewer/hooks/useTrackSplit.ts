@@ -1,8 +1,6 @@
+import type { LatLng } from '@features/map/maplibre/overlays/overlayInteraction.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
-import type { Position } from 'geojson';
-import type { LatLng } from 'leaflet';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useMap } from 'react-leaflet';
 import { useDispatch } from 'react-redux';
 import {
   dataViewerSetSplitPoint,
@@ -21,13 +19,11 @@ import { isTrackLine } from '../trackSelection.js';
 const POINTER_EVENTS = ['pointerdown', 'pointermove'] as const;
 
 /**
- * What is pointing at the map. Read off the pointer events because a `click` is
- * a plain `MouseEvent` in some browsers, and off moves as well as presses, or a
- * mouse would count as coarse until it clicked.
+ * What is pointing at the page. Read off the pointer events because a `click`
+ * is a plain `MouseEvent` in some browsers, and off moves as well as presses,
+ * or a mouse would count as coarse until it clicked.
  */
 function usePointerType(armed: boolean) {
-  const map = useMap();
-
   // Coarse until something says otherwise: an unknown pointer gets the step
   // that cannot cut by accident.
   const type = useRef('touch');
@@ -37,27 +33,25 @@ function usePointerType(armed: boolean) {
       return;
     }
 
-    const container = map.getContainer();
-
     const onPointer = (e: PointerEvent) => {
       type.current = e.pointerType;
     };
 
     for (const name of POINTER_EVENTS) {
-      container.addEventListener(name, onPointer, true);
+      document.addEventListener(name, onPointer, true);
     }
 
     return () => {
       for (const name of POINTER_EVENTS) {
-        container.removeEventListener(name, onPointer, true);
+        document.removeEventListener(name, onPointer, true);
       }
     };
-  }, [map, armed]);
+  }, [armed]);
 
   return type;
 }
 
-export interface TrackSplitCursor {
+interface TrackSplitCursor {
   lat: number;
   lon: number;
   /** Distance from the start of the track, and what is left past the cut. */
@@ -116,18 +110,13 @@ export function useTrackSplit(selectedIndex: number | undefined) {
     track && at ? vertexAt(track, at.segmentIndex, at.pointIndex) : undefined;
 
   // The two halves the cut would give, each drawn in its own colour.
-  const preview = useMemo(() => {
-    if (!track || !at) {
-      return null;
-    }
-
-    const halves = splitTrackCoordinates(track, at.segmentIndex, at.pointIndex);
-
-    const toPositions = (parts: Position[][]) =>
-      parts.map((part) => part.map((p) => ({ lat: p[1]!, lng: p[0]! })));
-
-    return { head: toPositions(halves.head), tail: toPositions(halves.tail) };
-  }, [track, at]);
+  const preview = useMemo(
+    () =>
+      track && at
+        ? splitTrackCoordinates(track, at.segmentIndex, at.pointIndex)
+        : null,
+    [track, at],
+  );
 
   const distance =
     at && distances ? (distances[at.segmentIndex]?.[at.pointIndex] ?? 0) : 0;
@@ -163,14 +152,17 @@ export function useTrackSplit(selectedIndex: number | undefined) {
     cursor,
     preview,
 
-    handleMove(featureIndex: number, latlng: LatLng) {
+    /** The pointer is over this feature, or over none. */
+    handleMove(featureIndex: number | null, latlng: LatLng) {
+      if (featureIndex !== selectedIndex) {
+        setHovered(null);
+
+        return;
+      }
+
       // A finger never hovers, and a frozen cut is what the cursor shows
       // anyway — in both cases the scan would be for nothing.
-      if (
-        featureIndex !== selectedIndex ||
-        splitPoint ||
-        pointerType.current === 'touch'
-      ) {
+      if (splitPoint || pointerType.current === 'touch') {
         return;
       }
 
@@ -181,12 +173,6 @@ export function useTrackSplit(selectedIndex: number | undefined) {
         point?.pointIndex !== hovered?.pointIndex
       ) {
         setHovered(point);
-      }
-    },
-
-    handleOut() {
-      if (hovered) {
-        setHovered(null);
       }
     },
 
@@ -213,23 +199,13 @@ export function useTrackSplit(selectedIndex: number | undefined) {
       return true;
     },
 
-    /**
-     * Where a cursor let go here belongs. The caller has to move the marker
-     * there: aiming back at the same vertex changes no state, so no re-render
-     * would put it back.
-     */
-    handleDragEnd(latlng: LatLng): { lat: number; lng: number } | null {
+    /** Freezes the cut where the cursor was let go, or where it was. */
+    handleDragEnd(latlng: LatLng) {
       const point = pick(latlng) ?? splitPoint;
 
-      if (!track || !point) {
-        return null;
+      if (track && point) {
+        dispatch(dataViewerSetSplitPoint(point));
       }
-
-      dispatch(dataViewerSetSplitPoint(point));
-
-      const vertex = vertexAt(track, point.segmentIndex, point.pointIndex);
-
-      return vertex ? { lat: vertex[1]!, lng: vertex[0]! } : null;
     },
   };
 }

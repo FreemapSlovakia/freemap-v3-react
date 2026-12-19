@@ -43,6 +43,21 @@ const en: MapSettingsMessages = {
       <a href="mailto:freemap@freemap.sk">freemap@freemap.sk</a>.
     </>
   ),
+  customMapNoCors: (
+    <>
+      This server doesn’t let other websites draw its images (it sends no CORS
+      headers), so the map won’t show. If the map is public, write to us at{' '}
+      <a href="mailto:freemap@freemap.sk">freemap@freemap.sk</a> and we will add
+      it to the map library, which can show it. The server may also be refusing
+      the request: check the URL and any key in it.
+    </>
+  ),
+  customMapStatus: (status) =>
+    `The server answered a sample image with an error (${status}). Check the URL, or whether the server needs a key or a login.`,
+  customMapUnreachable:
+    'The server did not answer a sample image. Check the URL, or try again later.',
+  customMapNotFound:
+    'The server has no images at the sample places of this view (404). Check the URL; the map may also not cover this area.',
   modifyCustomMapTitle: (name) => (
     <>
       Modify custom map <i>{name}</i>

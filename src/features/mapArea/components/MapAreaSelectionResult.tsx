@@ -1,239 +1,207 @@
+import {
+  setMapDragging,
+  swallowReleaseClick,
+} from '@features/map/maplibre/overlays/dragState.js';
+import { useOwnPresses } from '@features/map/maplibre/overlays/ownPresses.js';
+import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
-import { divIcon, type LeafletEvent } from 'leaflet';
-import { type ReactElement, useRef } from 'react';
-import { Marker, Pane, Rectangle } from 'react-leaflet';
+import { bboxPolygon } from '@turf/bbox-polygon';
+import {
+  Layer,
+  Marker,
+  type MarkerDragEvent,
+  Source,
+} from '@vis.gl/react-maplibre';
+import clsx from 'clsx';
+import type { Marker as MaplibreMarker } from 'maplibre-gl';
+import {
+  type ComponentProps,
+  type ReactElement,
+  useEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import { useDispatch } from 'react-redux';
 import { type Bbox, mapAreaSetSelecting } from '../model/actions.js';
 import classes from './MapAreaSelectionResult.module.css';
 
-function cornerIcon(cursorClass: string) {
-  return divIcon({
-    iconSize: [14, 14],
-    iconAnchor: [7, 7],
-    className: '',
-    html: `<div class="${classes.cornerHandle} ${cursorClass}"></div>`,
-  });
-}
+const SOURCE = 'fm-map-area';
 
-// corner handles, indexed 0 = SW, 1 = SE, 2 = NE, 3 = NW
-const cornerIcons = [
-  cornerIcon(classes.cursorNesw),
-  cornerIcon(classes.cursorNwse),
-  cornerIcon(classes.cursorNesw),
-  cornerIcon(classes.cursorNwse),
+const NESW_CORNER = clsx(classes['cornerHandle'], classes['cursorNesw']);
+
+const NWSE_CORNER = clsx(classes['cornerHandle'], classes['cursorNwse']);
+
+// What each handle's drag changes: a corner its two edges, a side its own.
+// [w, s, e, n] indices for the longitude and the latitude, or null for none.
+// The corners last, over the sides.
+const HANDLES: [
+  lon: 0 | 2 | null,
+  lat: 1 | 3 | null,
+  className: string | undefined,
+][] = [
+  [null, 1, classes['sideHandleH']],
+  [2, null, classes['sideHandleV']],
+  [null, 3, classes['sideHandleH']],
+  [0, null, classes['sideHandleV']],
+  [0, 1, NESW_CORNER],
+  [2, 1, NWSE_CORNER],
+  [2, 3, NESW_CORNER],
+  [0, 3, NWSE_CORNER],
 ];
 
-const sideIconH = divIcon({
-  iconSize: [22, 10],
-  iconAnchor: [11, 5],
-  className: '',
-  html: `<div class="${classes.sideHandleH}"></div>`,
-});
-
-const sideIconV = divIcon({
-  iconSize: [10, 22],
-  iconAnchor: [5, 11],
-  className: '',
-  html: `<div class="${classes.sideHandleV}"></div>`,
-});
-
-const moveIcon = divIcon({
-  iconSize: [20, 20],
-  iconAnchor: [10, 10],
-  className: '',
-  html: `<div class="${classes.moveHandle}">${'<span></span>'.repeat(9)}</div>`,
-});
-
-// see https://github.com/FreemapSlovakia/freemap-v3-react/issues/168
-function preventMapClick() {
-  window.preventMapClick = true;
-
-  window.setTimeout(() => {
-    window.preventMapClick = false;
-  });
-}
-
+/** The selected area's box and its handles. */
 export function MapAreaSelectionResult(): ReactElement | null {
   const dispatch = useDispatch();
 
   const bbox = useAppSelector((state) => state.mapArea.selecting);
 
-  // snapshot taken at drag start of the whole-rectangle move handle
-  const moveStart = useRef<{ lat: number; lng: number; bbox: Bbox } | null>(
-    null,
-  );
+  // The box as the move handle's drag began. Measured from its centre, not
+  // from `dragstart`'s position: MapLibre moves the marker before firing it.
+  const moveStart = useRef<Bbox | null>(null);
 
-  if (!bbox) {
+  const data = useMemo(() => bbox && bboxPolygon(bbox), [bbox]);
+
+  if (!bbox || !data) {
     return null;
   }
 
-  // narrowed const so nested handler closures keep the non-null type
-  const box: Bbox = bbox;
+  const [w, s, e, n] = bbox;
 
-  const [w, s, e, n] = box;
+  const set = (
+    lonIndex: 0 | 2 | null,
+    latIndex: 1 | 3 | null,
+    { lngLat }: MarkerDragEvent,
+  ) => {
+    const next = [...bbox] as Bbox;
 
-  // corners as [lat, lng]; index drives which edges a handle controls
-  // 0 = SW (w, s), 1 = SE (e, s), 2 = NE (e, n), 3 = NW (w, n)
-  const corners: [number, number][] = [
-    [s, w],
-    [s, e],
-    [n, e],
-    [n, w],
-  ];
-
-  // edge midpoints as [lat, lng]; index drives which single edge a handle moves
-  // 0 = S, 1 = E, 2 = N, 3 = W
-  const sides: { position: [number, number]; icon: typeof sideIconH }[] = [
-    { position: [s, (w + e) / 2], icon: sideIconH },
-    { position: [(s + n) / 2, e], icon: sideIconV },
-    { position: [n, (w + e) / 2], icon: sideIconH },
-    { position: [(s + n) / 2, w], icon: sideIconV },
-  ];
-
-  function moveCorner(index: number, lat: number, lng: number) {
-    const nb = [...box] as Bbox;
-
-    if (index === 0) {
-      nb[0] = lng;
-      nb[1] = lat;
-    } else if (index === 1) {
-      nb[2] = lng;
-      nb[1] = lat;
-    } else if (index === 2) {
-      nb[2] = lng;
-      nb[3] = lat;
-    } else {
-      nb[0] = lng;
-      nb[3] = lat;
+    if (lonIndex !== null) {
+      next[lonIndex] = lngLat.lng;
     }
 
-    dispatch(mapAreaSetSelecting(nb));
-  }
-
-  function moveSide(index: number, lat: number, lng: number) {
-    const nb = [...box] as Bbox;
-
-    if (index === 0) {
-      nb[1] = lat;
-    } else if (index === 1) {
-      nb[2] = lng;
-    } else if (index === 2) {
-      nb[3] = lat;
-    } else {
-      nb[0] = lng;
+    if (latIndex !== null) {
+      next[latIndex] = lngLat.lat;
     }
 
-    dispatch(mapAreaSetSelecting(nb));
-  }
+    dispatch(mapAreaSetSelecting(next));
+  };
+
+  const at = (lonIndex: 0 | 2 | null, latIndex: 1 | 3 | null) => ({
+    longitude: lonIndex === null ? (w + e) / 2 : bbox[lonIndex],
+    latitude: latIndex === null ? (s + n) / 2 : bbox[latIndex],
+  });
 
   return (
     <>
-      {/* dedicated pane below fm-active-overlay (800) so the handle markers in
-          fm-active-overlay always stack above the rectangle */}
-      <Pane name="fm-area-rect" style={{ zIndex: 799 }} />
-
-      <Rectangle
-        pane="fm-area-rect"
-        bounds={[
-          [s, w],
-          [n, e],
-        ]}
-        interactive={false}
-        pathOptions={{ color: '#3388ff', weight: 2, fillOpacity: 0.15 }}
-      />
-
-      {sides.map(({ position: [lat, lng], icon }, index) => (
-        <Marker
-          key={index}
-          draggable
-          pane="fm-active-overlay"
-          position={{ lat, lng }}
-          icon={icon}
-          eventHandlers={{
-            dragstart: preventMapClick,
-            drag(e: LeafletEvent) {
-              const c = e.target.getLatLng();
-
-              moveSide(index, c.lat, c.lng);
-            },
-            dragend(e: LeafletEvent) {
-              const c = e.target.getLatLng();
-
-              moveSide(index, c.lat, c.lng);
-
-              preventMapClick();
-            },
-          }}
+      <Source id={SOURCE} type="geojson" data={data}>
+        <Layer
+          id={`${SOURCE}/fill`}
+          type="fill"
+          beforeId={SLOTS.labels}
+          paint={{ 'fill-color': '#3388ff', 'fill-opacity': 0.15 }}
         />
+
+        <Layer
+          id={`${SOURCE}/line`}
+          type="line"
+          beforeId={SLOTS.labels}
+          paint={{ 'line-color': '#3388ff', 'line-width': 2 }}
+        />
+      </Source>
+
+      {HANDLES.map(([lonIndex, latIndex, className]) => (
+        <Handle
+          key={`${lonIndex}/${latIndex}`}
+          {...at(lonIndex, latIndex)}
+          onDrag={(e) => set(lonIndex, latIndex, e)}
+          onDragEnd={(e) => set(lonIndex, latIndex, e)}
+        >
+          <div className={className} />
+        </Handle>
       ))}
 
-      {corners.map(([lat, lng], index) => (
-        <Marker
-          key={index}
-          draggable
-          pane="fm-active-overlay"
-          position={{ lat, lng }}
-          icon={cornerIcons[index]}
-          eventHandlers={{
-            dragstart: preventMapClick,
-            drag(e: LeafletEvent) {
-              const c = e.target.getLatLng();
-
-              moveCorner(index, c.lat, c.lng);
-            },
-            dragend(e: LeafletEvent) {
-              const c = e.target.getLatLng();
-
-              moveCorner(index, c.lat, c.lng);
-
-              preventMapClick();
-            },
-          }}
-        />
-      ))}
-
-      <Marker
-        draggable
-        pane="fm-active-overlay"
-        position={{ lat: (s + n) / 2, lng: (w + e) / 2 }}
-        icon={moveIcon}
-        eventHandlers={{
-          dragstart(e: LeafletEvent) {
-            preventMapClick();
-
-            const c = e.target.getLatLng();
-
-            moveStart.current = { lat: c.lat, lng: c.lng, bbox: box };
-          },
-          drag(e: LeafletEvent) {
-            const start = moveStart.current;
-
-            if (!start) {
-              return;
-            }
-
-            const c = e.target.getLatLng();
-
-            const dLat = c.lat - start.lat;
-
-            const dLng = c.lng - start.lng;
-
-            dispatch(
-              mapAreaSetSelecting([
-                start.bbox[0] + dLng,
-                start.bbox[1] + dLat,
-                start.bbox[2] + dLng,
-                start.bbox[3] + dLat,
-              ]),
-            );
-          },
-          dragend() {
-            moveStart.current = null;
-
-            preventMapClick();
-          },
+      <Handle
+        {...at(null, null)}
+        onDragStart={() => {
+          moveStart.current = bbox;
         }}
-      />
+        onDrag={({ lngLat }) => {
+          const start = moveStart.current;
+
+          if (!start) {
+            return;
+          }
+
+          const dLon = lngLat.lng - (start[0] + start[2]) / 2;
+
+          const dLat = lngLat.lat - (start[1] + start[3]) / 2;
+
+          dispatch(
+            mapAreaSetSelecting([
+              start[0] + dLon,
+              start[1] + dLat,
+              start[2] + dLon,
+              start[3] + dLat,
+            ]),
+          );
+        }}
+        onDragEnd={() => {
+          moveStart.current = null;
+        }}
+      >
+        <div className={classes['moveHandle']} />
+      </Handle>
     </>
+  );
+}
+
+/** A draggable handle whose presses, and the click a drag ends in, stay its own. */
+function Handle({
+  onDragStart,
+  onDragEnd,
+  ...props
+}: ComponentProps<typeof Marker>): ReactElement {
+  const ref = useRef<MaplibreMarker>(null);
+
+  const draggingRef = useRef(false);
+
+  // Unmounted mid-drag, no `dragend` comes to clear it.
+  useEffect(
+    () => () => {
+      if (draggingRef.current) {
+        setMapDragging(false);
+      }
+    },
+    [],
+  );
+
+  useOwnPresses(ref);
+
+  return (
+    <Marker
+      ref={ref}
+      // Along the box's edges, which turn and tilt with the map.
+      rotationAlignment="map"
+      pitchAlignment="map"
+      draggable
+      {...props}
+      onDragStart={(e) => {
+        draggingRef.current = true;
+
+        setMapDragging(true);
+
+        swallowReleaseClick();
+
+        onDragStart?.(e);
+      }}
+      onDragEnd={(e) => {
+        draggingRef.current = false;
+
+        setMapDragging(false);
+
+        onDragEnd?.(e);
+
+        swallowReleaseClick();
+      }}
+    />
   );
 }

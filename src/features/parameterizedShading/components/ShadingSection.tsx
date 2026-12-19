@@ -2,7 +2,7 @@ import { Text } from '@features/l10n/Text.js';
 import {
   mapLayerSetupChange,
   mapSetShadingDraft,
-  mapSetShadingOnServer,
+  mapSetShadingRenderer,
   type SetupTarget,
 } from '@features/map/model/actions.js';
 import {
@@ -14,11 +14,7 @@ import {
   useTargetDef,
   useTargetSetup,
 } from '@features/mapSettings/layerTarget.js';
-import { ExperimentalFunction } from '@shared/components/ExperimentalFunction.js';
-import {
-  FitButtonGroup,
-  FitToggleButtonGroup,
-} from '@shared/components/FitButtonGroup.js';
+import { FitButtonGroup } from '@shared/components/FitButtonGroup.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { SHADING_SOURCE } from '@shared/mapDefinitions.js';
@@ -44,7 +40,9 @@ import {
   type ShadingPreset,
   shadingPreset,
 } from '../model/shadingPresets.js';
+import { useShadingSupported } from '../renderer/shadingSupport.js';
 import { useShadingMessages } from '../translations/useShadingMessages.js';
+import { useShadingOnServer } from '../useShadingOnServer.js';
 import { ParameterizedShadingModal } from './ParameterizedShadingModal.js';
 import { ShadingColorPicker } from './ShadingColorPicker.js';
 import {
@@ -57,8 +55,6 @@ import { ShadingToolbar } from './ShadingToolbar.js';
 
 // Out of the component, where the compiler takes it for a call during render.
 const newComponentId = () => Math.random();
-
-const hasWebGpu = 'gpu' in navigator;
 
 type Props = {
   /** The shading map whose setup this edits: its own, or a preset's copy. */
@@ -90,7 +86,9 @@ export default function ShadingSection({ target }: Props): ReactElement {
   // Unique among the panel's controls.
   const type = setupKey(target);
 
-  const onServer = useAppSelector((state) => state.map.shadingOnServer);
+  const onServer = useShadingOnServer();
+
+  const canShadeInBrowser = useShadingSupported();
 
   const shading = draft ?? applied;
 
@@ -239,34 +237,35 @@ export default function ShadingSection({ target }: Props): ReactElement {
 
   return (
     <>
-      <FitToggleButtonGroup
-        type="radio"
-        name={`shading-renderer-${type}`}
-        className="d-flex"
-        value={onServer ? 'server' : 'browser'}
-        onChange={(value) =>
-          dispatch(mapSetShadingOnServer(value === 'server'))
-        }
-      >
-        <ToggleButton
-          id={`shading-renderer-server-${type}`}
-          value="server"
-          variant="outline-primary"
-          className="flex-grow-1 text-nowrap"
-        >
-          <FaCloud /> <Text m={sm} k="onServer" />
-        </ToggleButton>
-
-        <ToggleButton
-          id={`shading-renderer-browser-${type}`}
-          value="browser"
-          variant="outline-primary"
-          className="flex-grow-1 text-nowrap"
-          disabled={!hasWebGpu}
-        >
-          <FaDesktop /> <Text m={sm} k="inBrowser" /> <ExperimentalFunction />
-        </ToggleButton>
-      </FitToggleButtonGroup>
+      <FitButtonGroup className="d-flex">
+        {(
+          [
+            [true, 'onServer', 'onServerHint', <FaCloud key="icon" />],
+            [false, 'inBrowser', 'inBrowserHint', <FaDesktop key="icon" />],
+          ] as const
+        ).map(([server, label, hint, icon]) => (
+          <LongPressTooltip key={label} label={sm?.[hint]}>
+            {({ props }) => (
+              <ToggleButton
+                id={`shading-renderer-${label}-${type}`}
+                type="radio"
+                name={`shading-renderer-${type}`}
+                variant="outline-primary"
+                className="flex-grow-1 text-nowrap"
+                value={label}
+                checked={onServer === server}
+                disabled={!server && !canShadeInBrowser}
+                onChange={() =>
+                  dispatch(mapSetShadingRenderer(server ? 'server' : 'browser'))
+                }
+                {...props}
+              >
+                {icon} <Text m={sm} k={label} />
+              </ToggleButton>
+            )}
+          </LongPressTooltip>
+        ))}
+      </FitButtonGroup>
 
       {showsModels && (
         <>

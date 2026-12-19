@@ -38,3 +38,42 @@ export function replacingEntry(write: () => void) {
 
 /** Whether the write being made is to replace the entry. */
 export const isReplacingEntry = () => replaceNext;
+
+/**
+ * How what is shown stands to the history entry shown: it `opened` it (or the
+ * page opened with it), and the user has `moved` the map since; it is
+ * `unnamed`, having no entry of its own; or the entry was `restored` by Back or
+ * Forward.
+ */
+type Entry = 'opened' | 'moved' | 'unnamed' | 'restored';
+
+let entry: Entry = 'opened';
+
+export function setEntry(value: Entry) {
+  entry = value;
+}
+
+/** Notes the user's own move of the map: by a gesture, a key or a button. */
+export function noteMapMoved() {
+  if (entry !== 'unnamed') {
+    entry = 'moved';
+  }
+}
+
+/**
+ * Whether the view is the user's: left there before Back or Forward, or moved
+ * to since. What is shown must not move the map to itself then.
+ */
+export const isViewKept = () => entry === 'restored' || entry === 'moved';
+
+/**
+ * Has the map moved, by `write`, to what is shown: part of the entry that
+ * opened it, else a step of its own, or the view Back leads to would be lost.
+ */
+export function ridingEntry(write: () => void) {
+  if (entry === 'opened' || entry === 'restored') {
+    replacingEntry(write);
+  } else {
+    write();
+  }
+}

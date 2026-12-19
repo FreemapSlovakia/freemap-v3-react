@@ -365,6 +365,10 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     compassPermissionDenied: 'Accesso alla bussola negato.',
     compassUnavailable:
       'Nessun dato dalla bussola. Il dispositivo potrebbe non averla, oppure l’accesso è bloccato.',
+    resetNorth: 'Orienta a nord',
+    layFlat: 'Annulla inclinazione',
+    showIn3d: 'Mostra in 3D',
+    compassDrag: 'Trascini per ruotare e inclinare la mappa',
     zoomIn: 'Zoom avanti',
     zoomOut: 'Zoom indietro',
     devInfo: () => (
@@ -457,7 +461,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'modal-offline-maps': 'mappe scaricate, archiviazione',
         'modal-browse-cache': 'cache, tasselli in cache, archiviazione',
         'modal-map-preferences':
-          'impostazioni, opzioni, opacità delle sovrapposizioni',
+          'impostazioni, opzioni, opacità delle sovrapposizioni, lingua dei nomi, toponimi, traslitterazione',
         'modal-elevation-settings': 'profilo altimetrico, quota, grafico',
         'clear-map-features': 'rimuovi tutto, cancella, azzera mappa',
         'weather-forecast':
@@ -485,6 +489,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'layer-c': 'colore, vuota, sfondo, tinta unita, riempimento',
         'layer-l1': 'strade forestali, nlc',
         'layer-l2': 'strade forestali, nlc',
+        'layer-FL': 'vettoriale, openmaptiles, strade',
+        'layer-FP': 'vettoriale, openmaptiles, chiara, grigia, mappa di base',
+        'layer-FD': 'vettoriale, openmaptiles, scura, notte, nera',
+        'layer-UC': 'vettoriale, shortbread, strade',
+        'layer-UG': 'vettoriale, shortbread, grigia, chiara, mappa di base',
+        'layer-UD': 'vettoriale, shortbread, scura, notte',
         'layer-VO': 'vettoriale',
         'layer-VS': 'vettoriale',
         'layer-VD': 'vettoriale',
@@ -566,6 +576,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'aiuto, stampa 3d, stampa, stampante, stl, 3mf, rilievo, plastico, bambu',
         'manual-weather-forecast':
           'aiuto, meteo, temperatura, neve, vento, raffiche, nuvolosità, temporale, orario',
+        'view-north':
+          'bussola, ruotare, rotazione, orientamento, azimut, annulla rotazione, rotate',
+        'view-flat': 'inclinare, 2d, dall’alto, raddrizzare, tilt',
+        'view-3d':
+          'inclinazione, prospettiva, rilievo, terreno, montagne, altitudine, quota, esagerazione, modello 3d, tilt',
+        'view-globe': 'terra, sfera, mondo, proiezione, mappa piatta, globe',
       },
     },
   },
@@ -667,9 +683,40 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     maxZoom: 'Zoom massimo',
     zoomSnap: 'Passo dello zoom',
     zoomSnapFree: 'Libero',
+    terrain3dExaggeration: 'Esagerazione',
+    terrain3dModel: 'Modello 3D',
+    terrain3dModelNone: 'Nessuno',
+    terrain3dModelNoneHint: 'Nessun rilievo: la mappa inclinata resta piatta.',
+    terrain3dModelTerrain: 'Terreno',
+    terrain3dModelTerrainHint: 'Il terreno nudo, ovunque.',
+    terrain3dModelSurface: 'Superficie',
+    terrain3dModelSurfaceHint:
+      'La superficie con boschi ed edifici in Slovacchia, altrove il terreno nudo.',
+    globe: 'Globo',
+    zoomSnapWhen:
+      'Solo per le mappe raster; le mappe vettoriali, il 3D e il globo si ingrandiscono liberamente.',
+    prefSections: {
+      controls: 'Controlli',
+      display: 'Visualizzazione',
+      labels: 'Etichette delle mappe vettoriali',
+      location: 'Posizione',
+    },
+    dragRotation: 'Rotazione con il tasto destro del mouse',
+    dragRotationHints: {
+      linear:
+        'Trascinando a destra la vista gira a destra, ovunque sia il puntatore.',
+      circular:
+        'La mappa segue il puntatore attorno al centro dello schermo, quindi sopra il centro gira al contrario.',
+      pointer:
+        'Trascinando a destra la vista gira a destra e il punto in cui è iniziato il trascinamento resta fermo.',
+    },
+    dragRotations: {
+      linear: 'Uniforme',
+      circular: 'Come una ruota',
+      pointer: 'Attorno al puntatore',
+    },
     zoomSnapHelp:
-      'La variazione di zoom più piccola su cui possono fermarsi lo zoom con rotellina, pizzico e rettangolo. 1 tiene la mappa sui livelli interi, una frazione le permette di fermarsi anche tra due di essi e Libero in qualsiasi punto. I pulsanti e i tasti + e – vanno sempre al livello intero successivo.',
-    forcedScale: 'Risoluzione forzata',
+      'La variazione di zoom più piccola su cui possono fermarsi lo zoom con rotellina, pizzico e rettangolo: 1 tiene i livelli interi, Libero si ferma in qualsiasi punto. + e – vanno sempre al livello intero successivo.',
     resolutionScale: 'Scala di risoluzione',
     resolutionScaleAuto: 'Automatica (predefinita del dispositivo)',
     resolutionScaleHelp:
@@ -679,11 +726,36 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Fa corrispondere ogni pixel della tile a esattamente un pixel dello schermo, così le tile restano nitide anche su un display con un rapporto di pixel frazionario come 1,25 o 1,75. La mappa appare allora leggermente più grande o più piccola. Sostituisce la scala di risoluzione ed è esatto sui livelli di zoom su cui si ferma il passo dello zoom.',
     featureScale: 'Dimensione degli elementi',
     featureScaleHelp:
-      'Ingrandisce etichette e linee renderizzate. Non ha effetto sui livelli satellitari, di ombreggiatura, WMS o vettoriali (MapLibre).',
+      'Ingrandisce etichette e linee renderizzate. Non ha effetto sui livelli satellitari, di ombreggiatura o WMS.',
+    featureScaleVector: 'Mappe vettoriali:',
+    featureScaleRaster: 'Mappe raster:',
     background: 'Sfondo della mappa',
     backgroundHelp:
       'Si vede ovunque nessun livello disegni: senza mappa di base, accanto a una mappa di base che copre solo parte del mondo o è trasparente, e dove le tessere stanno ancora caricando.',
     backgroundCheckerboard: 'Scacchiera',
+    labels: {
+      language: 'Lingua',
+      languageHelp:
+        'I nomi saranno mostrati nella lingua scelta se sono definiti in questa lingua in OpenStreetMap.',
+      app: 'Lingua dell’applicazione',
+      local: 'Nomi locali',
+      latin: 'Alfabeto latino al posto di altre scritture',
+      latinHelp: (
+        <>
+          Mostrare i nomi in alfabeto latino se sono definiti in OpenStreetMap,
+          manca il nome nella lingua scelta e il nome locale è in una scrittura
+          che la lingua scelta non usa. Per esempio: <i>Agrinio</i> al posto di{' '}
+          <i>Αγρίνιο</i>
+        </>
+      ),
+      both: 'Anche i nomi locali',
+      bothHelp: (
+        <>
+          Mostrare anche il nome locale se è diverso. Per esempio:{' '}
+          <i>Vienna, Wien</i>
+        </>
+      ),
+    },
     layer: {
       layer: 'Livello',
       base: 'Base',
@@ -708,6 +780,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         Il server della mappa <b>{name}</b> non risponde.
       </>
     ),
+    noWebGl:
+      'Impossibile visualizzare la mappa perché WebGL2 non è disponibile in questo browser. Attivi l’accelerazione grafica (hardware) nelle impostazioni del browser oppure aggiorni il browser, quindi ricarichi la pagina.',
     offlineMaps: 'Mappe offline',
     browseCache: 'Memorizzazione durante la navigazione',
     legacy: 'legacy',
@@ -832,13 +906,6 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     508: 'Rilevato loop',
     510: 'Non esteso',
     511: 'Autenticazione di rete necessaria',
-  },
-  gpu: {
-    lost: 'Il dispositivo GPU è andato perso: ',
-    noAdapter: "L'adattatore WebGPU non è disponibile in questo browser.",
-    notSupported: 'WebGPU non è supportato in questo browser.',
-    errorRequestingDevice: 'Impossibile creare il dispositivo GPU: ',
-    other: 'Errore durante il rendering: ',
   },
 };
 

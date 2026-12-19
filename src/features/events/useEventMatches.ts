@@ -48,7 +48,7 @@ export function useEventMatches(query: string): EventSummary[] {
         ...filterToRequest({}),
         // As much as the API takes.
         q: trimmed.slice(0, 100),
-        // Leaflet doesn't wrap a center panned past the antimeridian.
+        // The map's center may be panned past the antimeridian.
         near: `${lat},${((((lon + 180) % 360) + 360) % 360) - 180}`,
         sort: 'near',
         limit: String(LIMIT),

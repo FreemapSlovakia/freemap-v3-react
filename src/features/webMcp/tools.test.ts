@@ -201,6 +201,30 @@ describe('map tools', () => {
     });
   });
 
+  it('sets the 3D model by its name and needs something to set', async () => {
+    const { store, dispatched } = fakeStore(state);
+
+    const tool = mapTools.find((t) => t.name === 'set-map-3d')!;
+
+    await tool.execute(
+      { model: 'surface-over-terrain', exaggeration: 2 },
+      ctx(store),
+    );
+
+    expect(dispatched).toEqual([
+      {
+        type: 'MAP_SET_LOCAL_PREFS',
+        payload: {
+          terrain3dModel: 'dsm-dtm',
+          terrain3dExaggeration: 2,
+          globe: undefined,
+        },
+      },
+    ]);
+
+    expect(await tool.execute({}, ctx(store))).toMatchObject({ isError: true });
+  });
+
   it('turns off the overlays and overlay presets on, and refuses an unknown code', async () => {
     const { store, dispatched } = fakeStore(state);
 

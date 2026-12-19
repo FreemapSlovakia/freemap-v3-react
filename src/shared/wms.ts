@@ -101,7 +101,7 @@ export function parseWmsXml(text: string): Document {
   return dom;
 }
 
-/** A catalog map's WMS, which the API proxies by its id; `always` skips the direct try. */
+/** A catalog map, which the API proxies by its id; `always` skips the direct try. */
 export type WmsProxy = { type: string; always?: boolean };
 
 /** Only catalog maps are proxied: the API knows their services. */
@@ -120,8 +120,23 @@ export function wmsProxyOf(def: {
 const proxiedTypes = new Set<string>();
 
 /** The API builds the service URL from the catalog; only the query goes along. */
-const wmsProxyUrl = (type: string, url: string) =>
+export const wmsProxyUrl = (type: string, url: string) =>
   `${process.env['API_URL']}/wms-proxy/${type}${new URL(url).search}`;
+
+// The API's tile drawing this app expects; a new number is a new tile URL, so
+// cached tiles of the old drawing aren't shown.
+const TILE_DRAWING = 3;
+
+/**
+ * The API's cached tiles of a catalog WMS, for a server too slow to render per
+ * view; drawn in its classes' colours.
+ */
+export const wmsCachedTileUrl = (
+  type: string,
+  layers: string[],
+  tileClasses: string[] | undefined,
+) =>
+  `${process.env['API_URL']}/wms-tile/${type}/{z}/{x}/{y}?layers=${encodeURIComponent(layers.join(','))}&v=${TILE_DRAWING}.${(tileClasses ?? []).map((c) => c.slice(1).toLowerCase()).join('-')}`;
 
 /**
  * Requests what the page must read directly, then through the API's proxy on a
@@ -132,13 +147,15 @@ export async function requestWms<T>(
   url: string,
   proxy: WmsProxy | undefined,
   request: (url: string) => Promise<T>,
+  // A catalog tile map's proxy takes the tile, not the query.
+  proxyUrl: (type: string, url: string) => string = wmsProxyUrl,
 ): Promise<T> {
   if (!proxy) {
     return request(url);
   }
 
   if (proxy.always || proxiedTypes.has(proxy.type)) {
-    return request(wmsProxyUrl(proxy.type, url));
+    return request(proxyUrl(proxy.type, url));
   }
 
   try {
@@ -153,7 +170,7 @@ export async function requestWms<T>(
   // The proxy serves only this map's own service, so pinning can't misroute.
   proxiedTypes.add(proxy.type);
 
-  return request(wmsProxyUrl(proxy.type, url));
+  return request(proxyUrl(proxy.type, url));
 }
 
 export async function wms(urlString: string, proxy?: WmsProxy) {
