@@ -1,8 +1,12 @@
 import { showGalleryPickerSelector } from '@app/store/selectors.js';
 import { CursorCircle } from '@features/map/maplibre/overlays/CursorCircle.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { toMaplibreZoom } from '@features/map/maplibre/zoom.js';
 import { useMapClick } from '@features/map/useMapClick.js';
+import { zoomGridOffset } from '@features/map/zoomGrid.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { useDevicePixelRatio } from '@shared/hooks/useDevicePixelRatio.js';
+import photosBody from '@shared/mapLibrary/defs/photos.js';
 import { objectToURLSearchParams } from '@shared/stringUtils.js';
 import { Layer, Source, useMap } from '@vis.gl/react-maplibre';
 import { type ReactElement, useEffect, useMemo, useState } from 'react';
@@ -115,6 +119,11 @@ export function GalleryLayer({
 
   const alpha = opacity * featuresOpacity;
 
+  const offset = zoomGridOffset(
+    useAppSelector((state) => state.map.pixelExact),
+    useDevicePixelRatio(),
+  );
+
   // An empty `sources` reads server-side as every source.
   if (filter.sources?.length === 0) {
     return null;
@@ -160,6 +169,10 @@ export function GalleryLayer({
           type="symbol"
           source-layer="pictures"
           beforeId={SLOTS.halo}
+          // Pixel-exact can put MapLibre's zoom 9 under the store's 10.
+          // TODO with a negative offset it is over it, and the photos start
+          // late: that takes zoom 8 tiles, which the API refuses.
+          minzoom={toMaplibreZoom(photosBody.minZoom ?? 0, offset)}
           layout={{
             // Round our own photo, square a Commons one, wide a panorama.
             'icon-image': [

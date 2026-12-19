@@ -178,10 +178,11 @@ function getKbdShortcut(shortcut?: Shortcut | null) {
 export function MapSwitchButton(): ReactElement {
   const m = useMessages();
 
-  // Both questions asked of it below — is the layer in range, are its tiles
-  // premium here — are about the tiles the layer would request, which
-  // are requested at the rounded map zoom.
-  const zoom = useAppSelector((state) => Math.round(state.map.zoom));
+  // A layer's min zoom hides it by the exact zoom.
+  const exactZoom = useAppSelector((state) => state.map.zoom);
+
+  // Tiles, and so whether they are premium here, go by the rounded one.
+  const zoom = Math.round(exactZoom);
 
   const lat = useAppSelector((state) => state.map.lat);
 
@@ -494,7 +495,7 @@ export function MapSwitchButton(): ReactElement {
       !countriesSet ||
       def.custom ||
       (coverageCountries(def)?.some((c) => countriesSet.has(c)) ?? true),
-    zoomOk: def.minZoom === undefined || zoom >= def.minZoom,
+    zoomOk: def.minZoom === undefined || exactZoom >= def.minZoom,
   }));
 
   const bounds = useAppSelector((state) => state.map.bounds);
