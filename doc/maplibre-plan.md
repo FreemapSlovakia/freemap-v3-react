@@ -118,7 +118,7 @@ The map is MapLibre GL, for 3D terrain, rotation, and vector layers styled and s
 - [ ] Rollback: pushing `main` deploys and the branch has no Leaflet, so going back means reverting the merge; decide whether a public beta address comes first.
 - [x] A failed tile shown as its ancestor enlarged (`overzoomOnError`, the aerial map's 404s past Esri's imagery): the tile protocol (`o=`) fetches the nearest ancestor that answers and crops it, enlarged (`enlargedAncestor`).
 - [x] Browser shading in the map's context only: the protocol answers a blank tile and notes its elevation, and `ShadingLayer` shades every tile (new ones too), so the offscreen context, `renderShadingTile` and the copy of each tile across contexts go. Every tile then rests on MapLibre internals (`style.tileManagers`, `tile.texture`): no server fallback, a test that fails when their shape changes, fixed on upgrade. Also: re-create the layer's GL objects after MapLibre restores a lost context, and shade a tile loaded but not yet among the visible ones before it shows.
-- [ ] Before the release, the encyclopedia's `freemap-snapshot` server must run its branch `standalone-renderer`, which draws the map from OSM tiles and the OSM API without the Freemap site. Its running version loads freemap.sk in a browser and relies on `fmHeadless`.
+- [x] The encyclopedia's `freemap-snapshot` server draws the map from OSM tiles and the OSM API, without the Freemap site.
 - Unaffected: the prerendered pages (written without a browser), and embedding (the MapLibre components carry the `fmEmbedded` checks).
 
 ## After the migration
