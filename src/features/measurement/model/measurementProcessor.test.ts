@@ -4,6 +4,7 @@ import {
   selectFeature,
 } from '@app/store/actions.js';
 import type { RootState } from '@app/store/store.js';
+import { trackInfoStale } from '@features/dataViewer/model/trackInfoToast.js';
 import { mapRefocus } from '@features/map/model/actions.js';
 import { describe, expect, it } from 'vitest';
 import { cancelType, measurementStale } from './measurementProcessor.js';
@@ -42,6 +43,19 @@ describe('measurementStale', () => {
     expect(measurementStale(state(null, 'search'))).toBe(true);
     expect(measurementStale(state(null, 'objects'))).toBe(true);
     expect(measurementStale(state('route-planner'))).toBe(true);
+  });
+});
+
+describe('trackInfoStale', () => {
+  it('keeps the panel while a feature or its vertex is selected', () => {
+    expect(trackInfoStale(state(null, 'feature'))).toBe(false);
+    expect(trackInfoStale(state(null, 'vertex'))).toBe(false);
+  });
+
+  it('dismisses the panel on deselecting, even with a draw tool open', () => {
+    expect(trackInfoStale(state(null))).toBe(true);
+    expect(trackInfoStale(state('draw-lines'))).toBe(true);
+    expect(trackInfoStale(state(null, 'search'))).toBe(true);
   });
 });
 

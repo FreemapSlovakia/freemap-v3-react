@@ -1,4 +1,5 @@
 import { clearMapFeatures } from '@app/store/actions.js';
+import type { RootState } from '@app/store/store.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
 import { elevationCoverage } from '@shared/geoutils.js';
 import { isRecording } from '../trackChannels.js';
@@ -22,6 +23,10 @@ export const infoNeedsElevationPrompt = (
 /** Fixed id, so turning More info off or selecting a non-line removes it. */
 export const TRACK_INFO_TOAST_ID = 'dataViewer.trackInfo';
 
+/** Selecting another line keeps the panel, which then describes that one. */
+export const trackInfoStale = ({ main: { selection } }: RootState) =>
+  selection?.type !== 'feature' && selection?.type !== 'vertex';
+
 /**
  * Toast showing the loaded track's stats (distance, elevation min/max, ascent,
  * descent…). Shared by the "more info" button and the elevation prompt's `info`
@@ -32,6 +37,7 @@ export const trackInfoToast = toastsAdd({
   messageKey: 'info',
   messageLoader: loadDataViewerMessages,
   cancelType: [clearMapFeatures.type, dataViewerSetData.type],
+  statePredicate: trackInfoStale,
   style: 'info',
   // Its × turns More info off.
   onClose: dataViewerSetShowInfo(false),
