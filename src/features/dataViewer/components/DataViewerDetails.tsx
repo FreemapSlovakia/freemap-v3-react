@@ -1,10 +1,18 @@
+import {
+  clearMapFeatures,
+  deleteFeature,
+  selectFeature,
+} from '@app/store/actions.js';
+import type { RootState } from '@app/store/store.js';
+import { ElevationSourcesCredit } from '@features/elevationChart/components/ElevationSourcesCredit.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { formatDistance } from '@shared/distanceFormatter.js';
 import { elevationCoverage, elevationStats } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useDateTimeFormat } from '@shared/hooks/useDateTimeFormat.js';
 import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
+import { elevationCredit } from '../model/elevationCredit.js';
 import { isRecording } from '../trackChannels.js';
 import { trackEndpoints } from '../trackEndpoints.js';
 import {
@@ -15,6 +23,13 @@ import {
 import type { DataViewerMessages } from '../translations/DataViewerMessages.js';
 import { useDataViewerMessages } from '../translations/useDataViewerMessages.js';
 import { useVertexDragPreview, withDragPreview } from '../vertexDragPreview.js';
+
+// The opened credit list is a snapshot, so it goes with the line it is of.
+const SOURCES_TOAST_CANCEL = {
+  cancelType: [clearMapFeatures.type, selectFeature.type, deleteFeature.type],
+  stateChangePredicate: (state: RootState) =>
+    state.trackViewer.renderTrackGeojson,
+};
 
 export function DataViewerDetails(): ReactElement | null {
   // Resolve the active track over the recorded source (its endpoint times live
@@ -63,9 +78,9 @@ function DataViewerDetailsInt({
 
   const tvm = useDataViewerMessages();
 
-  const elevationDecision = useAppSelector(
-    (state) => state.trackViewer.elevationDecision,
-  );
+  const trackViewer = useAppSelector((state) => state.trackViewer);
+
+  const { elevationDecision } = trackViewer;
 
   // Coverage of the recorded active track (not the densified render copy) to
   // distinguish complete from partial recorded elevation in the source row.
@@ -88,7 +103,7 @@ function DataViewerDetailsInt({
     minute: '2-digit',
   });
 
-  const tableData: [keyof DataViewerMessages['details'], string][] = [];
+  const tableData: [keyof DataViewerMessages['details'], ReactNode][] = [];
 
   const endpoints = trackEndpoints(feature);
 
@@ -159,7 +174,22 @@ function DataViewerDetailsInt({
     `${noDecimalDigitsNumberFormat.format(descent)} m`,
   ]);
 
-  if (elevationCov !== 'none') {
+  // Nothing to credit until the line's elevation is there.
+  const sources =
+    minEle === null
+      ? undefined
+      : elevationCredit(trackViewer, statsFeature).attributions;
+
+  if (sources?.length) {
+    tableData.push([
+      'source',
+      <ElevationSourcesCredit
+        key="source"
+        sources={sources}
+        cancel={SOURCES_TOAST_CANCEL}
+      />,
+    ]);
+  } else if (elevationCov !== 'none') {
     // 'missing' keeps the recorded values and only fills gaps from the model, so
     // it's a mix — distinct from a full 'all' overwrite.
     // Any line but a recording is drawn from the terrain, whatever it stores.

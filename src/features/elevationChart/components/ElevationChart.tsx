@@ -8,9 +8,6 @@ import {
   type KeepGesture,
   keepUncovered,
 } from '@features/map/panToUncovered.js';
-import { PremiumGem } from '@features/premium/components/PremiumGem.js';
-import { isPremium } from '@features/premium/premium.js';
-import { usePremiumMessages } from '@features/premium/translations/usePremiumMessages.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
 import {
   CHART_AXIS,
@@ -49,11 +46,7 @@ import { FaCog, FaDownload, FaMapMarkerAlt } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 import { buildFillStops } from '../chartFill.js';
 import { useChartColorize } from '../hooks/useChartColorize.js';
-import {
-  tooManyElevationSources,
-  useElevationSources,
-  useShowElevationSources,
-} from '../hooks/useElevationSources.js';
+import { useElevationSources } from '../hooks/useElevationSources.js';
 import {
   elevationChartClose,
   elevationChartSetActivePoint,
@@ -66,7 +59,7 @@ import { rangeStatsOf } from '../rangeStats.js';
 import { loadElevationChartMessages } from '../translations/loadElevationChartMessages.js';
 import { useElevationChartMessages } from '../translations/useElevationChartMessages.js';
 import classes from './ElevationChart.module.css';
-import { ElevationSourcesInline } from './ElevationSources.js';
+import { ElevationSourcesCredit } from './ElevationSourcesCredit.js';
 
 const ml = 50,
   mr = 30,
@@ -206,10 +199,6 @@ export default function ElevationChart(): ReactElement | null {
     setView(WHOLE_VIEW);
   }
 
-  const prm = usePremiumMessages();
-
-  const premium = useAppSelector((state) => isPremium(state.auth.user));
-
   const provenance = useAppSelector(
     (state) => state.elevationChart.provenance ?? undefined,
   );
@@ -224,14 +213,6 @@ export default function ElevationChart(): ReactElement | null {
     provenance ?? 'recorded',
     reportedAttributions,
   );
-
-  // A read answered from a Sonny-derived dataset credits every agency behind it,
-  // which the footer has no room for; then the count stands in for the list and
-  // opens it. The open list goes when what it credits does — a re-route, another
-  // target, the chart closing — since it snapshots the credits it was given.
-  const tooMany = tooManyElevationSources(sources);
-
-  const showSources = useShowElevationSources(sources, SOURCES_TOAST_CANCEL);
 
   const preventRangeHint = useAppSelector(
     (state) => state.elevationSettings.preventRangeHint,
@@ -1440,23 +1421,10 @@ export default function ElevationChart(): ReactElement | null {
           // auto margin belongs here rather than to them.
           <p className="m-0 ms-auto small text-body-secondary">
             <Text m={m} k="elevationSource" />:{' '}
-            {tooMany ? (
-              <Button
-                variant="link"
-                // `.btn` sets an absolute font size, which beats a `small` class
-                // on the same element — inherit the paragraph's instead.
-                style={{ fontSize: 'inherit' }}
-                className="p-0 align-baseline"
-                onClick={showSources}
-              >
-                <Text m={m} k="showAllSources" /> ({sources.length})
-              </Button>
-            ) : (
-              <ElevationSourcesInline sources={sources} />
-            )}
-            {/* The finer national models are premium's; say so where they'd
-                otherwise just be missing from the list. */}
-            {!premium && <PremiumGem hint={prm?.higherPrecisionElevation} />}
+            <ElevationSourcesCredit
+              sources={sources}
+              cancel={SOURCES_TOAST_CANCEL}
+            />
           </p>
         )}
 

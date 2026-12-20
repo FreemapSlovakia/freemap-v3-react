@@ -343,6 +343,11 @@ names in its ⓘ tooltip. A point readout is always `terrain-model` — which is
 `measurementProcessor` reads it through `fetchElevations` rather than its own request, so
 the model the tooltip credits is the one that answered.
 
+`ElevationSourcesCredit` is the names (or their count) with the gem, shared by the chart's
+footer and the **Elevation source** row of a line's More info (`DataViewerDetails`), which
+takes its credits from `elevationCredit`, as the chart does. A line credited to nobody says
+there only whether its elevation is recorded.
+
 `ElevationValue` (`src/features/elevationChart/components/`) is that readout — spinner,
 em dash for no data, or the value with its source tooltip (`ElevationSourcesInfo`, also
 used by the details toast's terrain facts) and premium gem. The gem is left out for a
