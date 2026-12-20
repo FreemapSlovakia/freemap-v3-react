@@ -111,7 +111,7 @@ export function useOverlayInteraction({
 
       hovered = id;
 
-      if (id !== undefined) {
+      if (id !== undefined && map.getSource(source)) {
         map.setFeatureState({ source, id }, { hover: true });
       }
 

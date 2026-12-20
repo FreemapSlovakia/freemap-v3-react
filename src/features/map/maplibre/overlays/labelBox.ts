@@ -62,7 +62,8 @@ const labelBoxId = (colors: LabelColors) => `fm-label-box:${colors.background}`;
 export function ensureLabelBox(map: RawMap, colors: LabelColors): string {
   const id = labelBoxId(colors);
 
-  if (map.hasImage(id)) {
+  // No style while the WebGL context is lost.
+  if (!map.style || map.hasImage(id)) {
     return id;
   }
 

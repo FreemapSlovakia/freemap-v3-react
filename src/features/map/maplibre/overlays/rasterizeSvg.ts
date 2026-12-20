@@ -51,7 +51,8 @@ export async function ensureSvgImage(
 ): Promise<void> {
   svgImages.set(id, image);
 
-  if (map.hasImage(id)) {
+  // No style while the WebGL context is lost.
+  if (!map.style || map.hasImage(id)) {
     return;
   }
 
@@ -70,7 +71,7 @@ export async function ensureSvgImage(
   const drawn = await raster;
 
   // Checked again: another call may have added it meanwhile.
-  if (!map.hasImage(id)) {
+  if (map.style && !map.hasImage(id)) {
     map.addImage(id, drawn, { pixelRatio });
   }
 }

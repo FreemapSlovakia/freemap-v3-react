@@ -193,7 +193,8 @@ export function attachMarbleImages(map: RawMap): () => void {
   const add = (id: string) => {
     const image = IMAGES.get(id);
 
-    if (image && !map.hasImage(id)) {
+    // No style while the WebGL context is lost.
+    if (image && map.style && !map.hasImage(id)) {
       map.addImage(id, image.draw(), {
         sdf: image.sdf,
         pixelRatio: PIXEL_RATIO,

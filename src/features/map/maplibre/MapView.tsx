@@ -55,7 +55,14 @@ import { useMessages } from '@features/l10n/l10nInjector.js';
 import { usePremiumMessages } from '@features/premium/translations/usePremiumMessages.js';
 import { getViewshedImageUrl } from '@features/viewshed/renderHolder.js';
 import { useRadarPool } from '@features/weatherRadar/radarPool.js';
-import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ReactElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Alert } from 'react-bootstrap';
 import { useDispatch, useStore } from 'react-redux';
 import { setMapController } from '../mapController.js';
@@ -89,6 +96,9 @@ import {
 const EPSILON = 1e-9;
 
 const RESIZE_SETTLE_MS = 200;
+
+// How long a lost WebGL context is waited for before a new map is made.
+const RESTORE_WAIT_MS = 3000;
 
 function setBounds(map: RawMap, dispatch: ReturnType<typeof useDispatch>) {
   dispatch(mapSetBounds(viewBounds(map)));
@@ -562,15 +572,88 @@ export default function MapView(): ReactElement {
 
   useIdleMarker(loadedMap);
 
-  // `pixelRatio` is fixed at creation, so a change takes a new map.
-  const mapKey = pixelExact
-    ? `exact-${dpr}`
-    : String(resolutionScale ?? 'auto');
+  // Without its WebGL context (Android takes it from a sleeping phone) a map
+  // has no style, and most of its methods throw.
+  const [contextLost, setContextLost] = useState(false);
+
+  const [contextRestores, setContextRestores] = useState(0);
+
+  // `pixelRatio` is fixed at creation, so a change takes a new map. So does a
+  // restored context: MapLibre's own restore misses what changed meanwhile.
+  const mapKey = `${pixelExact ? `exact-${dpr}` : (resolutionScale ?? 'auto')}/${contextRestores}`;
 
   // The old map goes with its key, and with it the controller, so what awaits
   // the map waits for the new one rather than reaching the removed one.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs as the key changes
   useEffect(() => () => setLoadedMap(undefined), [mapKey]);
+
+  // From creation, as a context may be lost before the first style is in.
+  // react-maplibre creates the map asynchronously, so an effect would miss it.
+  // Stable: a new callback is detached and attached again, the loss forgotten.
+  const attachMap = useCallback((mapRef: MapRef | null) => {
+    ref.current = mapRef;
+
+    const map = mapRef?.getMap();
+
+    if (!map) {
+      return;
+    }
+
+    setContextLost(false);
+
+    const onLost = () => {
+      setContextLost(true);
+
+      setLoadedMap(undefined);
+    };
+
+    const onRestored = () => {
+      setContextRestores((count) => count + 1);
+    };
+
+    map.on('webglcontextlost', onLost);
+
+    map.on('webglcontextrestored', onRestored);
+
+    // React calls this instead of the ref with null.
+    return () => {
+      ref.current = null;
+
+      map.off('webglcontextlost', onLost);
+
+      map.off('webglcontextrestored', onRestored);
+    };
+  }, []);
+
+  // A context the browser doesn't give back (or MapLibre fails to set up
+  // again) would leave the map blank: a new one is made while shown.
+  useEffect(() => {
+    if (!contextLost) {
+      return;
+    }
+
+    let timer: number | undefined;
+
+    const wait = () => {
+      window.clearTimeout(timer);
+
+      if (document.visibilityState === 'visible') {
+        timer = window.setTimeout(() => {
+          setContextRestores((count) => count + 1);
+        }, RESTORE_WAIT_MS);
+      }
+    };
+
+    wait();
+
+    document.addEventListener('visibilitychange', wait);
+
+    return () => {
+      window.clearTimeout(timer);
+
+      document.removeEventListener('visibilitychange', wait);
+    };
+  }, [contextLost]);
 
   // What code outside the map reaches it by; see `mapController.ts`.
   useEffect(() => {
@@ -691,6 +774,11 @@ export default function MapView(): ReactElement {
     }
 
     const map = e.target;
+
+    // MapLibre's restore of a lost context moves a map that a new one replaces.
+    if (!map.style) {
+      return;
+    }
 
     if (isProgrammaticMove()) {
       // Once the call is done: it may only have cut a move short to start
@@ -875,7 +963,10 @@ export default function MapView(): ReactElement {
     const setStyle = e.target.setStyle.bind(e.target);
 
     e.target.setStyle = (style, options) =>
-      setStyle(style, { ...options, transformStyle: keepOverlays });
+      // Null once the context is lost; a new map replaces this one then.
+      e.target.style === null
+        ? e.target
+        : setStyle(style, { ...options, transformStyle: keepOverlays });
 
     const loadOffset = offsetNow(store);
 
@@ -906,7 +997,7 @@ export default function MapView(): ReactElement {
   return (
     <>
       <MaplibreGlMap
-        ref={ref}
+        ref={attachMap}
         key={mapKey}
         initialViewState={{
           latitude: lat,
@@ -957,7 +1048,7 @@ export default function MapView(): ReactElement {
         onResize={handleResize}
         onError={handleError}
       >
-        <Overlays />
+        {!contextLost && <Overlays />}
       </MaplibreGlMap>
 
       {noWebGl && (

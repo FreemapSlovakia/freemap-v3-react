@@ -119,13 +119,14 @@ export function createThumbnailImages(map: RawMap) {
   const add = (id: string) => {
     const image = images.get(id.slice(PREFIX.length));
 
-    if (image && !map.hasImage(id)) {
+    // No style while the WebGL context is lost.
+    if (image && map.style && !map.hasImage(id)) {
       map.addImage(id, image.data, { pixelRatio: image.pixelRatio });
     }
   };
 
   const remove = (url: string) => {
-    if (map.hasImage(PREFIX + url)) {
+    if (map.style && map.hasImage(PREFIX + url)) {
       map.removeImage(PREFIX + url);
     }
   };
@@ -264,11 +265,6 @@ export function createThumbnailImages(map: RawMap) {
 
       for (const controller of loading.values()) {
         controller.abort();
-      }
-
-      // A map replaced whole is removed before this, its style with it.
-      if (!map.style) {
-        return;
       }
 
       for (const url of images.keys()) {

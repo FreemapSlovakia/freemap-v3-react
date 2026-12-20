@@ -103,7 +103,7 @@ export interface MapController {
   onMove(fn: (byGesture: boolean) => void): () => void;
 }
 
-type Listener = (controller: MapController) => void;
+type Listener = (controller: MapController | undefined) => void;
 
 let current: MapController | undefined;
 
@@ -133,7 +133,7 @@ export function getMapController(): MapController | undefined {
 
 /**
  * Binds to the current controller and every one after it: `bind` answers its
- * undo, called before the next one and by the undo returned.
+ * undo, called as its map goes and by the undo returned.
  */
 export function onMapController(
   bind: (controller: MapController) => () => void,
@@ -143,7 +143,7 @@ export function onMapController(
   const listener: Listener = (controller) => {
     undo?.();
 
-    undo = bind(controller);
+    undo = controller && bind(controller);
   };
 
   listeners.add(listener);
@@ -168,6 +168,12 @@ export function setMapController(controller: MapController | undefined): void {
   current = controller;
 
   if (!controller) {
+    // A gone map may still fire events, and one whose WebGL context is lost
+    // throws from most methods.
+    for (const fn of listeners) {
+      fn(undefined);
+    }
+
     // Awaiting during the gap gets the next map rather than the gone one; an
     // unresolved promise is kept for what awaited before the first mount.
     if (!resolveCurrent) {

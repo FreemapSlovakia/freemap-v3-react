@@ -204,6 +204,11 @@ export async function ensureMarkerImages(
   map: RawMap,
   ids: Iterable<string>,
 ): Promise<void> {
+  // No style while the WebGL context is lost.
+  if (!map.style) {
+    return;
+  }
+
   const pixelRatio = map.getPixelRatio();
 
   const drawn = await Promise.all(
@@ -219,7 +224,7 @@ export async function ensureMarkerImages(
   // Together, as each fires a `styledata`, which re-renders every layer.
   for (const { id, raster } of drawn) {
     // Checked again: another call may have added it meanwhile.
-    if (raster && !map.hasImage(id)) {
+    if (raster && map.style && !map.hasImage(id)) {
       map.addImage(id, raster, { pixelRatio });
     }
   }
