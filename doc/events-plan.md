@@ -232,7 +232,9 @@ from the selection toolbar (**Edit**).
         compressed: brotli, else gzip, in fm6's `backend.freemap.sk` vhost.
   - [x] Posting and deleting (`--post`), sources as modules in
         `scripts/event-sources/`.
-  - [x] KST yearbook parser (`kst.mjs`, needs `pdftotext`), dry run.
+  - [x] KST yearbook parser (`kst.mjs`, needs `pdftotext`), dry run. Each
+        edition has an address of its own, taken from kst.sk's home page; one
+        no longer linked is read from its downloaded copy.
   - [x] KST events with no meeting place in the yearbook: a summit walk at
         its summit (the only one so named, or the nearest within 30 km of
         the club's home, of any country), said so in the description; others
@@ -272,7 +274,8 @@ from the selection toolbar (**Edit**).
         Prievidza from kstturiec.sk's page of the kraj's calendars), Turiec's
         scanned PDF as page images (`pdftoppm`, too big to send whole), and
         web pages (Prešov's per year through its form; Košice, Stará Ľubovňa
-        and Rožňava read once for whatever years they hold, a line with
+        and Rožňava, found by its menu, read once for whatever years they hold,
+        Rožňava's naming none told by its days falling on Saturdays, a line with
         today's date left out so the text changes only with the list).
         Placed within 100 km of the region, a namesake elsewhere refused; an
         event two regions list posted once; its copies of the yearbook's
@@ -321,15 +324,26 @@ from the selection toolbar (**Edit**).
         Macedonia, Montenegro, Albania, Kosovo, Greece, Cyprus, Moldova,
         Turkey, Ukraine, Ireland; Romania has only EKE Kolozsvár's monthly
         page, entered by hand. The Ramblers (UK) block robots.
-  - [ ] Poland: nothing harvested (checked December 2026). PTTK's central
-        calendar (`pttk.pl/imprezy`) is empty, no open dataset lists hikes,
-        and the branches' calendars are small or sell coach trips; the best,
-        Olsztyn's (`warmia.pttk.pl`, HTML, the meeting point in prose), has
-        5–10 upcoming walks. The big lists need permission: EDK's Lenten
-        night walks (`trasy.edk.org.pl`, 662 areas worldwide, with
-        coordinates; its terms require consent) and orienteering.waw.pl (an
-        aggregator, ~50 walking events for 2027). Worth another look if
-        either is asked, PTTK's calendar fills, or Freemap is promoted there.
+  - [ ] PTTK, Poland's walks (`pttk.mjs`): its central calendar
+        (`pttk.pl/imprezy`) is empty and its branches share no platform, so
+        each is a `SITES` entry with a `list` of its own: Kraków Nowa Huta
+        (a table and a page per coach trip), Kielce (Joomla iCagenda), Olsztyn
+        (articles, weeks ahead; its yearly calendar names no start, so is
+        skipped) and Słupsk (a yearly PDF, read whole by `calendarEvents`).
+        The LLM reads where the walk itself starts, not the coach's stops, and
+        about where that is, only to tell namesakes apart; `placeNear.mjs`,
+        Austria's too, finds it. Leaders' names, phones and accounts are cut
+        from the text before the LLM and from its answer. Some outings have a
+        title alone until weeks before, shown at their summit.
+  - [ ] More for Poland: look again in late January, as branches publish then
+        (Świdnica had 83 rows in 2026; also Racibórz, Katowice, Rybnik, Tarnów),
+        and in March (16 national parks share one events page,
+        `<park>.gov.pl/wydarzenia`). To ask: Zabrze's branch (refuses the
+        harvester, has GPX tracks), Wrocław's city calendar (116 guided walks
+        in summer 2026), Kraków's _Nie siedź w domu_ (`kologrodzkie.pl`,
+        robots.txt) and _Kraków na okrągło_ (over 250), EDK's Lenten night
+        walks (`trasy.edk.org.pl`, 662 areas, its terms require consent) and
+        orienteering.waw.pl. Single events are entered by hand.
 - [x] **Colorize by** (`model/colorize.ts`): when (default — ended, happening,
       upcoming graded by how soon), mine and others, transport, length,
       duration, ascent, difficulty, dogs, children; a legend, the
