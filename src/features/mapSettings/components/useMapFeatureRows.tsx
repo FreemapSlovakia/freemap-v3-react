@@ -41,13 +41,15 @@ export type MapFeatureRow = {
   onRemove?: () => void;
 };
 
-/** The tools' features on the map, top first; only those holding anything. */
+/** The tools' features on the map, in the user's order; only those holding anything. */
 export function useMapFeatureRows(): MapFeatureRow[] {
   const m = useMessages();
 
   const dispatch = useDispatch();
 
   const store = useStore<RootState>();
+
+  const order = useAppSelector((state) => state.mapFeaturesSettings.order);
 
   // Counts only: the drawn lines change on every vertex drag.
   const pinned = useAppSelector((state) => mapFeatureCount(state, 'search'));
@@ -168,5 +170,7 @@ export function useMapFeatureRows(): MapFeatureRow[] {
     },
   ];
 
-  return rows.filter((row) => row !== false);
+  return rows
+    .filter((row) => row !== false)
+    .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 }

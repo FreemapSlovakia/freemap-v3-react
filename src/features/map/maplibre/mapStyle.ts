@@ -1,3 +1,4 @@
+import type { MapFeatureId } from '@features/mapSettings/mapFeatureIds.js';
 import type { LabelNames } from '@shared/localizedLabels.js';
 import type {
   LayerSpecification,
@@ -33,6 +34,8 @@ export type StyleOptions = {
   };
   /** The world as a globe at low zooms. */
   globe?: boolean;
+  /** How the features drawn over the maps stack, top first. */
+  featureOrder?: readonly MapFeatureId[];
 };
 
 const HAZE = '#dfe9f2';
@@ -64,7 +67,15 @@ export const terrainSource = (model: string) => `#terrain/${model}`;
 export function buildMapStyle(
   layers: DrawnLayer[],
   styles: Readonly<Record<string, StyleSpecification>>,
-  { offset, featureScale, resampling, labels, terrain, globe }: StyleOptions,
+  {
+    offset,
+    featureScale,
+    resampling,
+    labels,
+    terrain,
+    globe,
+    featureOrder,
+  }: StyleOptions,
 ): StyleSpecification {
   const sources: Record<string, SourceSpecification> = {};
 
@@ -206,7 +217,7 @@ export function buildMapStyle(
     ...(hasGlyphs && { glyphs: GLYPHS_URL }),
     ...(sprites.length && { sprite: sprites }),
     sources,
-    layers: [...out, ...slotLayers],
+    layers: [...out, ...slotLayers(featureOrder)],
     ...(terrain?.on && {
       terrain: {
         source: terrainSource(terrain.model),

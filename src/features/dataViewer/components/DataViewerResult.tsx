@@ -641,6 +641,7 @@ export default function DataViewerResult({
     <>
       <PointsOverlay
         id={SOURCE}
+        band="data"
         data={data}
         interactive={interactive && !transforming}
         onClick={handleClick}

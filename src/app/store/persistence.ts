@@ -71,6 +71,10 @@ import { effectiveZoomSnap } from '@features/map/model/zoomSnap.js';
 import { snapZoom } from '@features/map/zoomGrid.js';
 import { mapDetailsInitialState } from '@features/mapDetails/model/reducer.js';
 import {
+  MapFeatureOrderSchema,
+  mapFeaturesSettingsInitialState,
+} from '@features/mapSettings/model/settingsReducer.js';
+import {
   MyMapsOwnerFilterSchema,
   MyMapsSortSchema,
 } from '@features/myMaps/model/actions.js';
@@ -629,6 +633,10 @@ export const PersistedMyMapsSettingsSchema = z
   })
   .partial();
 
+export const PersistedMapFeaturesSettingsSchema = z
+  .object({ order: MapFeatureOrderSchema })
+  .partial();
+
 export const PersistedOsmNotesSettingsSchema = z
   .object({ listSort: OsmNotesListSortSchema.catch('newest') })
   .partial();
@@ -1001,6 +1009,12 @@ const PERSIST: PersistEntry[] = [
       ...e,
       filter: Object.fromEntries(filterToQuery(e.filter)),
     }),
+  }),
+  defineEntry({
+    key: 'mapFeaturesSettings',
+    schema: PersistedMapFeaturesSettingsSchema,
+    initial: mapFeaturesSettingsInitialState,
+    persist: (s) => s,
   }),
   defineEntry({
     key: 'osmNotesSettings',

@@ -620,6 +620,7 @@ export function RoutePlannerResult(): ReactElement {
 
       <PointsOverlay
         id={LINES}
+        band="route"
         data={lines}
         interactive={interactive}
         onClick={handleLineClick}
@@ -720,6 +721,7 @@ export function RoutePlannerResult(): ReactElement {
 
       <PointsOverlay
         id={POINTS}
+        band="route"
         data={pointData}
         interactive={window.fmEmbedded || interactive}
         onClick={handlePointClick}

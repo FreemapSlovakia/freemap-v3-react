@@ -102,6 +102,7 @@ export default function GpsRecorderResult(): ReactElement | null {
   return (
     <PointsOverlay
       id={SOURCE}
+      band="gps-recorder"
       data={data}
       onClick={handleClick}
       hitLayers={[layer('line'), layer('head')]}

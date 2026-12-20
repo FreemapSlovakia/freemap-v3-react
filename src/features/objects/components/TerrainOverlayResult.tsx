@@ -64,7 +64,7 @@ export function TerrainOverlayResult(): ReactElement | null {
   }
 
   return (
-    <PointsOverlay id={SOURCE} data={data}>
+    <PointsOverlay band="objects" id={SOURCE} data={data}>
       <Layer
         id={`${SOURCE}/route`}
         source={SOURCE}

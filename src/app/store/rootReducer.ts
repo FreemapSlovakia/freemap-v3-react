@@ -27,6 +27,7 @@ import { mapAreaReducer } from '@features/mapArea/model/reducer.js';
 import { mapDetailsReducer } from '@features/mapDetails/model/reducer.js';
 import { mapLibraryReducer } from '@features/mapLibrary/model/reducer.js';
 import { mapPickReducer } from '@features/mapPick/model/reducer.js';
+import { mapFeaturesSettingsReducer } from '@features/mapSettings/model/settingsReducer.js';
 import { mapsReducer } from '@features/myMaps/model/reducer.js';
 import { myMapsSettingsReducer } from '@features/myMaps/model/settingsReducer.js';
 import { objectsReducer } from '@features/objects/model/reducer.js';
@@ -110,4 +111,5 @@ export const reducers = {
   wiki: wikiReducer,
   osmNotes: osmNotesReducer,
   osmNotesSettings: osmNotesSettingsReducer,
+  mapFeaturesSettings: mapFeaturesSettingsReducer,
 };

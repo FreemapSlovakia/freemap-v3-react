@@ -1,7 +1,7 @@
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import { describe, expect, it } from 'vitest';
 import { keepOverlays } from './keepOverlays.js';
-import { SLOTS, slotLayers } from './slots.js';
+import { bandSlot, SLOTS, slotLayers } from './slots.js';
 
 const raster = (id: string): LayerSpecification => ({
   id,
@@ -25,13 +25,13 @@ const style = (layers: LayerSpecification[]): StyleSpecification => ({
         { type: 'raster', tiles: [`https://${layer.id}/{z}/{x}/{y}`] },
       ]),
   ),
-  layers: [...layers, ...slotLayers],
+  layers: [...layers, ...slotLayers()],
 });
 
 const ids = (s: StyleSpecification) => s.layers.map((layer) => layer.id);
 
 const slot = (id: string) => ({
-  ...slotLayers.find((layer) => layer.id === id)!,
+  ...slotLayers().find((layer) => layer.id === id)!,
 });
 
 describe('keepOverlays', () => {
@@ -60,25 +60,45 @@ describe('keepOverlays', () => {
   it('carries the overlays into a new style of the maps, each under its slot', () => {
     const out = keepOverlays(previous, style([raster('O')]));
 
-    const bands = slotLayers
-      .map((layer) => layer.id)
-      .filter((id) => !(Object.values(SLOTS) as string[]).includes(id));
+    const slots = slotLayers().map((layer) => layer.id);
 
-    expect(ids(out)).toEqual([
-      'O',
-      SLOTS.photos,
-      ...bands,
-      SLOTS.lines,
-      SLOTS.permanentLabels,
-      SLOTS.lowPoints,
-      'fm-objects/markers',
-      SLOTS.points,
-      SLOTS.photoThumbnails,
-      'fm-objects/labels',
-      SLOTS.labels,
-    ]);
+    const under = (slot: string, id: string) =>
+      slots.splice(slots.indexOf(slot), 0, id);
+
+    under(SLOTS.points, 'fm-objects/markers');
+
+    under(SLOTS.labels, 'fm-objects/labels');
+
+    expect(ids(out)).toEqual(['O', ...slots]);
 
     expect(Object.keys(out.sources).sort()).toEqual(['O', 'fm-objects']);
+  });
+
+  it('takes the overlays along as their slots change places', () => {
+    const line = (id: string): LayerSpecification => ({
+      id,
+      type: 'line',
+      source: 'fm-objects',
+    });
+
+    const under = (slot: string, id: string, layers: LayerSpecification[]) =>
+      layers.flatMap((l) => (l.id === slot ? [line(id), l] : [l]));
+
+    const route = bandSlot('route', 'lines');
+
+    const data = bandSlot('data', 'lines');
+
+    const out = keepOverlays(
+      {
+        ...previous,
+        layers: under(route, 'fm-r', under(data, 'fm-d', slotLayers())),
+      },
+      { ...style([]), layers: slotLayers(['route', 'data']) },
+    );
+
+    expect(
+      ids(out).filter((id) => ['fm-r', 'fm-d', route, data].includes(id)),
+    ).toEqual(['fm-d', data, 'fm-r', route]);
   });
 
   it('drops the maps the new style leaves out', () => {

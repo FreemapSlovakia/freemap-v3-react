@@ -1,9 +1,7 @@
 import { useMap } from '@vis.gl/react-maplibre';
 import type { Map as RawMap } from 'maplibre-gl';
 import { useEffect } from 'react';
-import { slotLayers } from './slots.js';
-
-const slotIds = new Set(slotLayers.map(({ id }) => id));
+import { slotIds } from './slots.js';
 
 /** Puts those of the layers on the map in the given order, under the slot. */
 export function orderLayers(

@@ -36,6 +36,6 @@ export function RouteMilestones({
   );
 
   return data.features.length > 0 ? (
-    <PointsOverlay id="fm-route-milestones" data={data} />
+    <PointsOverlay band="route" id="fm-route-milestones" data={data} />
   ) : null;
 }

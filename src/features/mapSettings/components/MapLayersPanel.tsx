@@ -100,6 +100,7 @@ import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useCanSaveSettings } from '@shared/hooks/useCanSaveSettings.js';
 import { useFillToBottom } from '@shared/hooks/useFillToBottom.js';
 import { resolveLayerOpacity } from '@shared/mapDefinitions.js';
+import { trackMatomo } from '@shared/trackMatomo.js';
 import clsx from 'clsx';
 import {
   type CSSProperties,
@@ -128,7 +129,9 @@ import {
 import { MdDashboardCustomize, MdDragIndicator } from 'react-icons/md';
 import { useDispatch } from 'react-redux';
 import { useTargetDef, useTargetSetup } from '../layerTarget.js';
+import type { MapFeatureId } from '../mapFeatureIds.js';
 import { type PanelPlace, useMapLayersPanel } from '../mapLayersPanelStore.js';
+import { mapFeatureMove } from '../model/actions.js';
 import { useMapSettingsMessages } from '../translations/useMapSettingsMessages.js';
 import { LayerKindButton } from './LayerKindButton.js';
 import { LayerKindSwitch } from './LayerKindSwitch.js';
@@ -467,19 +470,20 @@ type Drag = {
 
 /**
  * Rows top first, the movable ones by a handle and only among each other;
- * `top` stays above them and `bottom` under them.
+ * `bottom` stays under them.
  */
 function SortableRows({
   items,
   movable,
-  top,
+  handleColumn,
   bottom,
   onMove,
   render,
 }: {
   items: string[];
   movable: ReadonlySet<string>;
-  top?: ReactNode;
+  /** Keeps the handles' column, for rows beside another list with handles. */
+  handleColumn?: boolean;
   bottom?: ReactNode;
   onMove: (item: string, to: string) => void;
   render: (item: string, drag?: Drag) => ReactNode;
@@ -522,9 +526,7 @@ function SortableRows({
   };
 
   return (
-    <HandleColumnContext.Provider value={sortable.length > 0}>
-      {top}
-
+    <HandleColumnContext.Provider value={handleColumn || sortable.length > 0}>
       <DndContext
         sensors={sensors}
         collisionDetection={underPointer}
@@ -867,6 +869,12 @@ function Stack({
 
   const overlays = stack.filter((item) => layers.includes(item));
 
+  const featureIds = featureRows.map((row) => row.id);
+
+  const handleColumn =
+    featureIds.length > 1 ||
+    overlays.filter((item) => movable.has(item)).length > 1;
+
   const base = layers.find((item) => kindOf(item) === 'base');
 
   const layerSetups = useAppSelector((state) => state.map.layerSetups);
@@ -898,17 +906,38 @@ function Stack({
 
   return (
     <>
+      {/* The features only among each other: they draw over every map. */}
+      <SortableRows
+        items={featureIds}
+        movable={new Set(featureIds)}
+        handleColumn={handleColumn}
+        onMove={(id, to) => {
+          trackMatomo(['trackEvent', 'MapSettings', 'moveFeature', id]);
+
+          dispatch(
+            mapFeatureMove({ id: id as MapFeatureId, to: to as MapFeatureId }),
+          );
+        }}
+        render={(id, drag) => {
+          const row = featureRows.find((row) => row.id === id);
+
+          return (
+            row && (
+              <Row
+                drag={drag}
+                label={<FeatureRowLabel row={row} />}
+                onOpen={() => onOpen({ feature: row.id })}
+                onRemove={row.onRemove}
+              />
+            )
+          );
+        }}
+      />
+
       <SortableRows
         items={overlays}
         movable={movable}
-        top={featureRows.map((row) => (
-          <Row
-            key={row.id}
-            label={<FeatureRowLabel row={row} />}
-            onOpen={() => onOpen({ feature: row.id })}
-            onRemove={row.onRemove}
-          />
-        ))}
+        handleColumn={handleColumn}
         bottom={base && render(base)}
         onMove={(type, to) => dispatch(mapOverlayMove({ type, to }))}
         render={render}

@@ -88,6 +88,11 @@ export function ObjectsResult(): ReactElement | null {
   );
 
   return data ? (
-    <PointsOverlay id="fm-objects" data={data} onClick={handleClick} />
+    <PointsOverlay
+      band="objects"
+      id="fm-objects"
+      data={data}
+      onClick={handleClick}
+    />
   ) : null;
 }

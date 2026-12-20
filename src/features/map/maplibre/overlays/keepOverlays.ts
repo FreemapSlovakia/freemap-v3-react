@@ -1,10 +1,8 @@
 import type { StyleSpecification } from 'maplibre-gl';
-import { slotLayers } from './slots.js';
+import { slotIds } from './slots.js';
 
 /** What an overlay's sources and layers are named by, the slots aside. */
 export const OVERLAY_PREFIX = 'fm-';
-
-const slotIds = new Set(slotLayers.map((layer) => layer.id));
 
 const isOverlay = (id: string) =>
   id.startsWith(OVERLAY_PREFIX) && !slotIds.has(id);

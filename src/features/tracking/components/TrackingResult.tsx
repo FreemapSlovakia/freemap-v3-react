@@ -391,6 +391,7 @@ export function TrackingResult(): ReactElement | null {
 
       <PointsOverlay
         id={SOURCE}
+        band="tracking"
         data={data}
         interactive={interactive}
         onClick={handleClick}

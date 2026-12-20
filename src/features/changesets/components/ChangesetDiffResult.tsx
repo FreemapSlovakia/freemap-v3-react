@@ -155,6 +155,7 @@ export default function ChangesetDiffResult(): ReactElement | null {
 
       <PointsOverlay
         id={SOURCE}
+        band="changesets"
         data={data}
         onClick={handleClick}
         hitLayers={[

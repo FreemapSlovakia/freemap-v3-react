@@ -158,6 +158,7 @@ export function SearchResults(): ReactElement | null {
     <>
       <PointsOverlay
         id="fm-search"
+        band="search"
         data={data}
         onClick={handleClick}
         hitLayers={['fm-search/fill', 'fm-search/hit']}
@@ -166,7 +167,7 @@ export function SearchResults(): ReactElement | null {
       </PointsOverlay>
 
       {/* Pointed at in the list, it takes no clicks, and the row says what it is. */}
-      <PointsOverlay id="fm-search-preview" data={previewData}>
+      <PointsOverlay band="search" id="fm-search-preview" data={previewData}>
         <ShapeLayers id="fm-search-preview" style={style} />
       </PointsOverlay>
     </>

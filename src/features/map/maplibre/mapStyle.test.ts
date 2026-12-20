@@ -12,9 +12,7 @@ import type {
 } from './drawnLayers.js';
 import { glyphSourceUrl, LABEL_GLYPHS, prefixFonts } from './glyphs.js';
 import { buildMapStyle } from './mapStyle.js';
-import { bandSlot, SLOTS, slotLayers } from './overlays/slots.js';
-
-const slotIds = new Set(slotLayers.map((layer) => layer.id));
+import { bandPointsSlot, bandSlot, SLOTS, slotIds } from './overlays/slots.js';
 
 /** The maps' own layers, without the slots every style ends with. */
 const mapLayerIds = (style: StyleSpecification) =>
@@ -177,14 +175,32 @@ describe('buildMapStyle', () => {
       ids.indexOf(bandSlot('route', 'over')),
     );
 
-    expect(ids.slice(-6)).toEqual([
-      SLOTS.lines,
-      SLOTS.permanentLabels,
-      SLOTS.lowPoints,
+    expect(ids.slice(-3)).toEqual([
       SLOTS.points,
       SLOTS.photoThumbnails,
       SLOTS.labels,
     ]);
+  });
+
+  it("stacks the features' lines and markers in the order given, top first", () => {
+    const out = buildMapStyle(
+      [raster('X')],
+      {},
+      {
+        ...options,
+        featureOrder: ['route', 'data'],
+      },
+    );
+
+    const ids = out.layers.map((l) => l.id);
+
+    expect(ids.indexOf(bandSlot('route', 'areas'))).toBeGreaterThan(
+      ids.indexOf(bandSlot('data', 'over')),
+    );
+
+    expect(ids.indexOf(bandPointsSlot('route'))).toBeGreaterThan(
+      ids.indexOf(bandPointsSlot('data')),
+    );
   });
 
   it("puts a vector map's sources and layers under its own id, in order", () => {

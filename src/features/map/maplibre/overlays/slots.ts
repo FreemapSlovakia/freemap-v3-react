@@ -4,9 +4,6 @@ import {
 } from '@features/mapSettings/mapFeatureIds.js';
 import type { LayerSpecification } from 'maplibre-gl';
 
-/** The features with a band of their own for lines and areas, bottom first. */
-const BANDS = MAP_FEATURE_IDS.toReversed();
-
 /** A band's parts, bottom first; `over` is for hit lines and a track's head. */
 const BAND_PARTS = ['areas', 'casing', 'lines', 'colorized', 'over'] as const;
 
@@ -15,6 +12,9 @@ export const bandSlot = (
   band: MapFeatureId,
   part: (typeof BAND_PARTS)[number],
 ) => `fm-slot-${band}-${part}`;
+
+/** Where a feature's markers go, over every band; used as those of `SLOTS`. */
+export const bandPointsSlot = (band: MapFeatureId) => `fm-slot-${band}-points`;
 
 /**
  * Where the features drawn over the maps go. A feature's layer names its slot
@@ -31,17 +31,35 @@ export const SLOTS = {
   permanentLabels: 'fm-slot-permanent-labels',
   /** Markers under the others' (events). */
   lowPoints: 'fm-slot-low-points',
+  /** Markers of no band, and the handles of what is edited. */
   points: 'fm-slot-points',
   /** Over every marker, under the hovered one's label. */
   photoThumbnails: 'fm-slot-photo-thumbnails',
   labels: 'fm-slot-labels',
 } as const;
 
-const { photos, ...upper } = SLOTS;
+/**
+ * Bottom first, the features as `order` has them, top first; drawing nothing,
+ * they only hold the places. Last in every style.
+ */
+export function slotLayers(
+  order: readonly MapFeatureId[] = MAP_FEATURE_IDS,
+): LayerSpecification[] {
+  const bands = order.toReversed();
 
-/** Bottom first; drawing nothing, they only hold the places. Last in every style. */
-export const slotLayers: LayerSpecification[] = [
-  photos,
-  ...BANDS.flatMap((band) => BAND_PARTS.map((part) => bandSlot(band, part))),
-  ...Object.values(upper),
-].map((id) => ({ id, type: 'background', layout: { visibility: 'none' } }));
+  return [
+    SLOTS.photos,
+    ...bands.flatMap((band) => BAND_PARTS.map((part) => bandSlot(band, part))),
+    SLOTS.lines,
+    SLOTS.permanentLabels,
+    SLOTS.lowPoints,
+    ...bands.map(bandPointsSlot),
+    SLOTS.points,
+    SLOTS.photoThumbnails,
+    SLOTS.labels,
+  ].map((id) => ({ id, type: 'background', layout: { visibility: 'none' } }));
+}
+
+export const slotIds: ReadonlySet<string> = new Set(
+  slotLayers().map(({ id }) => id),
+);

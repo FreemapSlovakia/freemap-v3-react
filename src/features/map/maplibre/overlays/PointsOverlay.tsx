@@ -3,6 +3,7 @@ import {
   selectingModeSelector,
 } from '@app/store/selectors.js';
 import { areFeaturesHidden } from '@features/map/featuresOpacity.js';
+import type { MapFeatureId } from '@features/mapSettings/mapFeatureIds.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useBsTheme } from '@shared/hooks/useBsTheme.js';
 import type { LabelTooltipMode } from '@shared/labelVisibility.js';
@@ -34,7 +35,7 @@ import {
   markerIconOffset,
 } from './markerImages.js';
 import { type LatLng, useOverlayInteraction } from './overlayInteraction.js';
-import { SLOTS } from './slots.js';
+import { bandPointsSlot, SLOTS } from './slots.js';
 
 export type PointProps = {
   /**
@@ -82,6 +83,8 @@ type Props = {
   onPointerMove?: (id: string | null, at: LatLng) => void;
   /** Markers stacked by their `order`, not with the lower one in front. */
   ordered?: boolean;
+  /** The feature whose place among the others the markers take. */
+  band?: MapFeatureId;
   /** Under the other overlays' markers. */
   low?: boolean;
 };
@@ -138,6 +141,7 @@ export function PointsOverlay({
   onHover,
   onPointerMove,
   ordered,
+  band,
   low,
 }: Props): ReactElement {
   const map = useMap().current?.getMap();
@@ -201,7 +205,11 @@ export function PointsOverlay({
     onPointerMove,
   });
 
-  const pointsSlot = low ? SLOTS.lowPoints : SLOTS.points;
+  const pointsSlot = band
+    ? bandPointsSlot(band)
+    : low
+      ? SLOTS.lowPoints
+      : SLOTS.points;
 
   const markerLayout: SymbolLayerSpecification['layout'] = {
     'icon-image': ['get', 'icon'],
