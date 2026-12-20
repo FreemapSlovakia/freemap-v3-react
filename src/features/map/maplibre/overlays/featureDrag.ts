@@ -77,7 +77,11 @@ export function useFeatureDrag(options: Options): void {
     const handleDown = (e: MapLayerMouseEvent | MapLayerTouchEvent) => {
       const { enabled, canDrag, yieldTo } = optionsRef.current;
 
-      const id = e.features?.[0]?.properties?.['id'];
+      // The topmost that may be dragged, if under one that may not.
+      const hit = e.features?.find(
+        ({ properties: { id } }) =>
+          id !== undefined && (!canDrag || canDrag(String(id))),
+      );
 
       if (
         !enabled ||
@@ -85,18 +89,14 @@ export function useFeatureDrag(options: Options): void {
         e.defaultPrevented ||
         (e.originalEvent.target as Element).closest?.('.maplibregl-marker') ||
         (yieldTo && featuresAt(map, e.point, yieldTo).length > 0) ||
-        id === undefined ||
+        !hit ||
         ('button' in e.originalEvent && e.originalEvent.button !== 0) ||
         ('touches' in e.originalEvent && e.originalEvent.touches.length !== 1)
       ) {
         return;
       }
 
-      const featureId = String(id);
-
-      if (canDrag && !canDrag(featureId)) {
-        return;
-      }
+      const featureId = String(hit.properties['id']);
 
       // No pan, rotation or pinch from this press.
       e.preventDefault();
@@ -105,10 +105,10 @@ export function useFeatureDrag(options: Options): void {
 
       // A point keeps where it was grabbed, not its anchor jumping to the
       // pointer; a line is dragged from the pointer.
-      const geometry = e.features?.[0]?.geometry;
+      const { geometry } = hit;
 
       const anchor =
-        geometry?.type === 'Point'
+        geometry.type === 'Point'
           ? map.project(geometry.coordinates as [number, number])
           : e.point;
 

@@ -23,6 +23,7 @@ import {
   dataViewerGpxLoad,
   dataViewerInsertVertex,
   dataViewerJoinTracks,
+  dataViewerMoveFeature,
   dataViewerSetColorize,
   dataViewerSetData,
   dataViewerSetFeatureProperties,
@@ -428,6 +429,38 @@ describe('dataViewerReducer — deleteFeature', () => {
     expect(dataViewerReducer(state, dataViewerDeleteFeature(0))).toEqual(
       dataViewerInitialState,
     );
+  });
+
+  it('moves a feature, the active line going along', () => {
+    const state = {
+      ...stateOf(0),
+      renderTrackGeojson: structuredClone(three),
+    };
+
+    const next = dataViewerReducer(
+      state,
+      dataViewerMoveFeature({ index: 0, to: 2 }),
+    );
+
+    const names = (fc: FeatureCollection | null) =>
+      fc?.features.map((f) => f.properties?.['name']);
+
+    expect(names(next.trackGeojson)).toEqual(['b', 'c', 'a']);
+
+    expect(names(next.renderTrackGeojson)).toEqual(['b', 'c', 'a']);
+
+    expect(next.activeTrackIndex).toBe(2);
+
+    expect(next.trackUID).toBeNull();
+  });
+
+  it('keeps the first line active when another is moved before it', () => {
+    expect(
+      dataViewerReducer(
+        stateOf(null),
+        dataViewerMoveFeature({ index: 2, to: 0 }),
+      ).activeTrackIndex,
+    ).toBe(1);
   });
 
   it('ignores an index that names no feature', () => {

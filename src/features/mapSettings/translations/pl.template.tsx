@@ -95,7 +95,7 @@ const pl: DeepPartialWithRequiredObjects<MapSettingsMessages> = {
   presetEmpty: 'Brak warstw.',
   filterItems: 'Filtruj',
   sorts: {
-    order: 'Pierwotna kolejność',
+    order: 'Kolejność na mapie',
     name: 'Według nazwy',
     longest: 'Najdłuższe najpierw',
     largest: 'Największe najpierw',

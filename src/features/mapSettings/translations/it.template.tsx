@@ -95,7 +95,7 @@ const it: DeepPartialWithRequiredObjects<MapSettingsMessages> = {
   presetEmpty: 'Nessun livello.',
   filterItems: 'Filtra',
   sorts: {
-    order: 'Ordine originale',
+    order: 'Ordine sulla mappa',
     name: 'Per nome',
     longest: 'Prima i più lunghi',
     largest: 'Prima i più grandi',

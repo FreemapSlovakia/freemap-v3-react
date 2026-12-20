@@ -87,6 +87,17 @@ describe('shapeLevels', () => {
     expect(shapeLevels(lines, [], undefined).size).toBe(0);
   });
 
+  it('puts a later plain shape over a colorized line, not the other way', () => {
+    const lines = [line(0, 0, 9), line(1, 0, 9), line(2, 0, 9)];
+
+    expect([...shapeLevels(lines, [], undefined, new Set([1]))]).toEqual([
+      [2, 1],
+    ]);
+
+    // Colorized lines are layers of their own, in order within the level.
+    expect(shapeLevels(lines, [], 1, new Set([0, 1, 2])).size).toBe(0);
+  });
+
   it('goes no higher than there are levels', () => {
     const areas = Array.from({ length: 20 }, (_, i) => area(i, 0, 9));
 

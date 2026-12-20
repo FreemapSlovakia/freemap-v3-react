@@ -88,7 +88,7 @@ const es: DeepPartialWithRequiredObjects<MapSettingsMessages> = {
   presetEmpty: 'Sin capas.',
   filterItems: 'Filtrar',
   sorts: {
-    order: 'Orden original',
+    order: 'Orden en el mapa',
     name: 'Por nombre',
     longest: 'Los más largos primero',
     largest: 'Los más grandes primero',

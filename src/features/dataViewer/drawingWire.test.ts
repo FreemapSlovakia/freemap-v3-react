@@ -147,3 +147,41 @@ describe('sameValue', () => {
     expect(sameValue({ a: 1 }, { a: 2 })).toBe(false);
   });
 });
+
+it('numbers a hole by its polygon, wherever the polygon is in the order', () => {
+  const ring = (at: number, size: number) => [
+    [at, at],
+    [at + size, at],
+    [at + size, at + size],
+    [at, at],
+  ];
+
+  const polygon: Feature = {
+    type: 'Feature',
+    properties: {},
+    geometry: { type: 'Polygon', coordinates: [ring(0, 9), ring(1, 2)] },
+  };
+
+  const line: Feature = {
+    type: 'Feature',
+    properties: {},
+    geometry: {
+      type: 'LineString',
+      coordinates: [
+        [20, 20],
+        [21, 21],
+      ],
+    },
+  };
+
+  for (const features of [
+    [polygon, line],
+    [line, polygon],
+  ]) {
+    expect(
+      fromWire(toWire(features).items).map(({ geometry }) =>
+        geometry.type === 'Polygon' ? geometry.coordinates.length : 'line',
+      ),
+    ).toEqual(features.map((f) => (f === polygon ? 2 : 'line')));
+  }
+});

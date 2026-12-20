@@ -46,7 +46,7 @@ export type PointProps = {
   /** `markerImageId`; unset for a label alone or a line or an area. */
   icon?: string;
   shape: MarkerShapeName;
-  /** Drawn over the other markers, its label placed first where they collide. */
+  /** Its label is placed first where they collide; the marker keeps its place. */
   selected?: boolean;
   /** Higher drawn over lower, where the overlay is `ordered`. */
   order?: number;
@@ -64,6 +64,20 @@ export type PointProps = {
 
 /** Points with markers or labels; lines and areas for the `children` to draw. */
 export type PointCollection = FeatureCollection<Geometry, PointProps>;
+
+/**
+ * By a sort key each marker is a draw call in every frame; past so many they are
+ * drawn in the data's order, which is kept within a tile only.
+ */
+const MAX_KEYED = 300;
+
+/** Where markers overlap, MapLibre hits the one later in the data. */
+const inOrder = (data: PointCollection): PointCollection => ({
+  ...data,
+  features: data.features.toSorted(
+    (a, b) => (a.properties.order ?? 0) - (b.properties.order ?? 0),
+  ),
+});
 
 const EMPTY: PointCollection = { type: 'FeatureCollection', features: [] };
 
@@ -172,18 +186,16 @@ export function PointsOverlay({
       data.features.flatMap((feature) => feature.properties.icon ?? []),
     ).then(() => {
       if (current) {
-        setShown(data);
+        setShown(ordered ? inOrder(data) : data);
       }
     });
 
     return () => {
       current = false;
     };
-  }, [map, data, colors]);
+  }, [map, data, colors, ordered]);
 
   const markersId = `${id}/markers`;
-
-  const selectedMarkersId = `${id}/selected-markers`;
 
   // Labels on hover with a map-click tool open too, whose click it stays.
   const hoverable = useAppSelector(
@@ -196,7 +208,7 @@ export function PointsOverlay({
   const faint = areFeaturesHidden(featuresOpacity);
 
   useOverlayInteraction({
-    layers: [markersId, selectedMarkersId, ...hitLayers],
+    layers: [markersId, ...hitLayers],
     source: id,
     hoverable: hoverable && !faint,
     clickable: Boolean(onClick) && (interactive ?? selecting) && !faint,
@@ -211,6 +223,10 @@ export function PointsOverlay({
       ? SLOTS.lowPoints
       : SLOTS.points;
 
+  const keyed =
+    shown.features.filter(({ properties }) => properties.icon).length <=
+    MAX_KEYED;
+
   const markerLayout: SymbolLayerSpecification['layout'] = {
     'icon-image': ['get', 'icon'],
     'icon-anchor': 'top-left',
@@ -218,9 +234,10 @@ export function PointsOverlay({
     // Every marker shows, overlapping or not.
     'icon-allow-overlap': true,
     'icon-ignore-placement': true,
-    ...(ordered && {
-      'symbol-sort-key': ['coalesce', ['get', 'order'], 0],
-    }),
+    ...(ordered &&
+      (keyed
+        ? { 'symbol-sort-key': ['coalesce', ['get', 'order'], 0] }
+        : { 'symbol-z-order': 'source' })),
   };
 
   const opacity: ExpressionSpecification = [
@@ -251,17 +268,7 @@ export function PointsOverlay({
         id={markersId}
         type="symbol"
         beforeId={pointsSlot}
-        filter={['all', isMarker, ['!', isSelected]]}
-        layout={markerLayout}
-        paint={{ 'icon-opacity': opacity }}
-      />
-
-      {/* Its own layer, as a sort key would end the lower-in-front stacking. */}
-      <Layer
-        id={selectedMarkersId}
-        type="symbol"
-        beforeId={pointsSlot}
-        filter={['all', isMarker, isSelected]}
+        filter={isMarker}
         layout={markerLayout}
         paint={{ 'icon-opacity': opacity }}
       />

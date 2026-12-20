@@ -41,6 +41,7 @@ import {
   type LineEnd,
   type TrackJoinMode,
 } from '../joinTracks.js';
+import { movedIndex } from '../movedIndex.js';
 import type { PropertyColorize } from '../propertyColorize.js';
 import { simplifyDataFeature } from '../simplifyTrack.js';
 import {
@@ -50,7 +51,11 @@ import {
   type TrackSplitPoint,
 } from '../splitTrack.js';
 import { isRecording, withCanonicalTimesAll } from '../trackChannels.js';
-import { isTrackLine, type TrackLine } from '../trackSelection.js';
+import {
+  isTrackLine,
+  resolveActiveTrack,
+  type TrackLine,
+} from '../trackSelection.js';
 import { type TransformOp, transformFeature } from '../transformFeature.js';
 import {
   completed,
@@ -85,6 +90,7 @@ import {
   dataViewerInsertVertex,
   dataViewerJoinTracks,
   dataViewerMakeHole,
+  dataViewerMoveFeature,
   dataViewerMoveVertex,
   dataViewerResolveElevationPrompt,
   dataViewerRestoreStored,
@@ -169,8 +175,7 @@ export interface DataViewerState extends DataViewerStateBase {
 }
 
 export type ElevationDecision =
-  | 'undecided'
-  | Exclude<ElevationFillMode, 'clear'>;
+  'undecided' | Exclude<ElevationFillMode, 'clear'>;
 
 export const cleanState: DataViewerStateBase = {
   trackGeojson: null,
@@ -279,6 +284,26 @@ function markGeometryEdited(state: DataViewerState) {
   clearModes(state);
 }
 
+/** Moves every feature index held beside the features; null, it is gone. */
+function renumber(
+  state: Draft<DataViewerState>,
+  shift: (at: number) => number | null,
+) {
+  if (state.activeTrackIndex !== null) {
+    state.activeTrackIndex = shift(state.activeTrackIndex);
+  }
+
+  if (state.drawing) {
+    const at = shift(state.drawing.index);
+
+    state.drawing = at === null ? null : { ...state.drawing, index: at };
+  }
+
+  if (state.holeFor !== null) {
+    state.holeFor = shift(state.holeFor);
+  }
+}
+
 /**
  * Puts the given features in the place of one, shifting whatever a later index
  * names. Nothing left takes the collection with it.
@@ -310,19 +335,7 @@ function replaceFeature(
         ? at + replacement.length - 1
         : at;
 
-  if (state.activeTrackIndex !== null) {
-    state.activeTrackIndex = shift(state.activeTrackIndex);
-  }
-
-  if (state.drawing) {
-    const at = shift(state.drawing.index);
-
-    state.drawing = at === null ? null : { ...state.drawing, index: at };
-  }
-
-  if (state.holeFor !== null) {
-    state.holeFor = shift(state.holeFor);
-  }
+  renumber(state, shift);
 }
 
 /**
@@ -811,6 +824,32 @@ export const dataViewerReducer = createReducer(
 
         // A replacement with nothing, which leaves no active line behind.
         replaceFeature(state, payload, []);
+      })
+      .addCase(dataViewerMoveFeature, (state, { payload }) => {
+        const features = state.trackGeojson?.features;
+
+        const { index, to } = payload;
+
+        if (index === to || !features?.[index] || !features[to]) {
+          return;
+        }
+
+        // Pinned, as none falls back to the first line, now maybe another one.
+        state.activeTrackIndex =
+          resolveActiveTrack(
+            original(state)!.trackGeojson,
+            state.activeTrackIndex,
+          )?.index ?? null;
+
+        for (const list of [features, state.renderTrackGeojson?.features]) {
+          list?.splice(to, 0, ...list.splice(index, 1));
+        }
+
+        markEdited(state);
+
+        clearModes(state);
+
+        renumber(state, (at) => movedIndex(at, payload));
       })
       .addCase(dataViewerSetFeatureProperties, (state, { payload }) => {
         writeProperties(state, payload);

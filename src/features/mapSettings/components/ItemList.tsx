@@ -22,7 +22,13 @@ import { DELETABLE_SELECTIONS, sameSelection } from '@shared/selection.js';
 import { bbox as turfBbox } from '@turf/bbox';
 import clsx from 'clsx';
 import type { GeoJSON } from 'geojson';
-import { type ReactElement, type ReactNode, useMemo, useState } from 'react';
+import {
+  Fragment,
+  type ReactElement,
+  type ReactNode,
+  useMemo,
+  useState,
+} from 'react';
 import { useDispatch, useStore } from 'react-redux';
 import {
   isWideScreen,
@@ -38,6 +44,7 @@ import {
   PanelToolbar,
 } from './PanelListControls.js';
 import { RowRemoveButton } from './RowRemoveButton.js';
+import { type Drag, DragHandle, SortableRows } from './SortableRows.js';
 
 export type Item = {
   key: string;
@@ -68,6 +75,11 @@ export type Item = {
   onPick?: () => void;
   /** The pointer entering (`true`) or leaving the row. */
   onHover?: (hovering: boolean) => void;
+  /**
+   * Set apart from the others in the list's own order, and moved only among its
+   * own; the groups come in the order of their first items.
+   */
+  group?: string;
   /** A page of its own, which picking it opens beside its other effects. */
   opens?: PanelPlace;
   /** Worked out only when it is picked: a long line has many points. */
@@ -77,6 +89,8 @@ export type Item = {
 export type ItemSortOption = ListSortOption & {
   /** The `sortKeys` entry it orders by, its `id` unless set; one no item has keeps their order. */
   key?: string;
+  /** Another entry, for the items equal by the first or all without it. */
+  tieKey?: string;
   desc?: boolean;
 };
 
@@ -126,7 +140,7 @@ function asNumber(value: string | number): number | undefined {
 
 function sortItems(
   items: Item[],
-  { id, key = id, desc }: ItemSortOption,
+  { id, key = id, tieKey, desc }: ItemSortOption,
   collator: Intl.Collator,
 ): Item[] {
   // As given where no item has the key, as under the original order.
@@ -136,7 +150,7 @@ function sortItems(
 
   const sign = desc ? -1 : 1;
 
-  return items.toSorted((a, b) => {
+  const compareBy = (key: string, a: Item, b: Item) => {
     const x = a.sortKeys?.[key];
 
     const y = b.sortKeys?.[key];
@@ -160,7 +174,11 @@ function sortItems(
     }
 
     return sign * (nx - ny);
-  });
+  };
+
+  return items.toSorted(
+    (a, b) => compareBy(key, a, b) || (tieKey ? compareBy(tieKey, a, b) : 0),
+  );
 }
 
 export function ItemList({
@@ -168,6 +186,7 @@ export function ItemList({
   footer,
   empty,
   sort,
+  onMove,
   onSearchStart,
 }: {
   items: Item[];
@@ -176,6 +195,11 @@ export function ItemList({
   /** Said where there are no items at all; most lists are never empty. */
   empty?: string;
   sort?: ItemSort;
+  /**
+   * Puts an item in the place of another, by their keys; dragged only while the
+   * list is whole and in the first sort's order, its own.
+   */
+  onMove?: (key: string, to: string) => void;
   /** Called once per search, not per keystroke. */
   onSearchStart?: () => void;
 }): ReactElement {
@@ -310,6 +334,111 @@ export function ItemList({
     fitOnceSettled(bringIntoView, toolbarComing);
   };
 
+  const ownOrder = sortedBy === sort?.options[0];
+
+  // Under another sort the groups are mixed.
+  const groups = [
+    ...Map.groupBy(shown, (item) => (ownOrder ? item.group : undefined)),
+  ].map(([group = '', items]) => ({
+    group,
+    keys: items.map((item) => item.key),
+  }));
+
+  const movable = onMove !== undefined && ownOrder && !query;
+
+  // Apart from the rows around them, which a drag renders anew at every step.
+  const contents = new Map(
+    shown.map((item) => {
+      const selected =
+        item.current ??
+        (item.selects !== undefined && sameSelection(selection, item.selects));
+
+      // Selected, the row is Bootstrap's `.active`: all of it white, the
+      // muted parts a fainter white, as grey is lost on the blue.
+      const muted = selected ? 'opacity-75' : 'text-muted';
+
+      const content = (
+        <>
+          <button
+            type="button"
+            className={clsx(
+              classes.rowToggle,
+              'flex-grow-1 d-flex align-items-center gap-1 text-start',
+            )}
+            onClick={() => pick(item)}
+          >
+            <span
+              className="d-inline-flex flex-shrink-0"
+              style={
+                item.color && !selected ? { color: item.color } : undefined
+              }
+            >
+              {item.icon}
+            </span>
+
+            <span className="d-flex flex-column min-w-0">
+              <TruncatedText
+                className={clsx(item.muted && muted)}
+                // Muted grey is lost on the tooltip's dark background.
+                tooltip={
+                  item.detail ? `${item.label} · ${item.detail}` : undefined
+                }
+              >
+                {item.display ?? item.label}
+
+                {item.detail && <span className={muted}> · {item.detail}</span>}
+              </TruncatedText>
+
+              {item.subline && (
+                <TruncatedText className={clsx('small', muted)}>
+                  {item.subline}
+                </TruncatedText>
+              )}
+            </span>
+          </button>
+
+          {/* The selection stays, unless it is this item. */}
+          {item.selects && DELETABLE_SELECTIONS.has(item.selects.type) && (
+            <RowRemoveButton
+              onClick={() => dispatch(deleteFeature(item.selects))}
+            />
+          )}
+        </>
+      );
+
+      return [item.key, { item, selected, muted, content }];
+    }),
+  );
+
+  const renderRow = (key: string, drag?: Drag) => {
+    const row = contents.get(key);
+
+    if (!row) {
+      return undefined;
+    }
+
+    const { item, selected, muted, content } = row;
+
+    return (
+      <div
+        key={key}
+        ref={drag?.setNodeRef}
+        style={drag?.style}
+        className={clsx(
+          classes.row,
+          selected && classes.rowSelected,
+          'd-flex align-items-center gap-1 mx-n2 px-3',
+        )}
+        onMouseEnter={item.onHover && (() => item.onHover?.(true))}
+        onMouseLeave={item.onHover && (() => item.onHover?.(false))}
+      >
+        <DragHandle drag={drag} className={muted} />
+
+        {content}
+      </div>
+    );
+  };
+
   return (
     <>
       {(filterable || sortable) && (
@@ -343,76 +472,23 @@ export function ItemList({
         </PanelToolbar>
       )}
 
-      {shown.map((item) => {
-        const selected =
-          item.current ??
-          (item.selects !== undefined &&
-            sameSelection(selection, item.selects));
+      {groups.map(({ group, keys }, i) => (
+        <Fragment key={group}>
+          {i > 0 && <hr className="my-1 mx-n2" />}
 
-        // Selected, the row is Bootstrap's `.active`: all of it white, the
-        // muted parts a fainter white, as grey is lost on the blue.
-        const muted = selected ? 'opacity-75' : 'text-muted';
-
-        return (
-          <div
-            key={item.key}
-            className={clsx(
-              classes.row,
-              selected && classes.rowSelected,
-              'd-flex align-items-center gap-1 mx-n2 px-3',
-            )}
-            onMouseEnter={item.onHover && (() => item.onHover?.(true))}
-            onMouseLeave={item.onHover && (() => item.onHover?.(false))}
-          >
-            <button
-              type="button"
-              className={clsx(
-                classes.rowToggle,
-                'flex-grow-1 d-flex align-items-center gap-1 text-start',
-              )}
-              onClick={() => pick(item)}
-            >
-              <span
-                className="d-inline-flex flex-shrink-0"
-                style={
-                  item.color && !selected ? { color: item.color } : undefined
-                }
-              >
-                {item.icon}
-              </span>
-
-              <span className="d-flex flex-column min-w-0">
-                <TruncatedText
-                  className={clsx(item.muted && muted)}
-                  // Muted grey is lost on the tooltip's dark background.
-                  tooltip={
-                    item.detail ? `${item.label} · ${item.detail}` : undefined
-                  }
-                >
-                  {item.display ?? item.label}
-
-                  {item.detail && (
-                    <span className={muted}> · {item.detail}</span>
-                  )}
-                </TruncatedText>
-
-                {item.subline && (
-                  <TruncatedText className={clsx('small', muted)}>
-                    {item.subline}
-                  </TruncatedText>
-                )}
-              </span>
-            </button>
-
-            {/* The selection stays, unless it is this item. */}
-            {item.selects && DELETABLE_SELECTIONS.has(item.selects.type) && (
-              <RowRemoveButton
-                onClick={() => dispatch(deleteFeature(item.selects))}
-              />
-            )}
-          </div>
-        );
-      })}
+          {movable ? (
+            <SortableRows
+              items={keys}
+              // Beside a row alone in its group too, so the names line up.
+              handleColumn={groups.some(({ keys }) => keys.length > 1)}
+              onMove={onMove}
+              render={renderRow}
+            />
+          ) : (
+            keys.map((key) => renderRow(key))
+          )}
+        </Fragment>
+      ))}
 
       {more}
 

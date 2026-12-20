@@ -4,9 +4,9 @@
  * the map style takes it too.
  */
 export const MAP_FEATURE_IDS = [
+  'gps-recorder',
   'search',
   'objects',
-  'gps-recorder',
   'tracking',
   'data',
   'route',

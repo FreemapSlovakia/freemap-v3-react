@@ -1,3 +1,4 @@
+import { selectedFeatureIndexSelector } from '@app/store/selectors.js';
 import {
   useVertexDragPreview,
   withDragPreview,
@@ -8,7 +9,7 @@ import { formatDistance } from '@shared/distanceFormatter.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 
 type Props = {
-  /** The polygon's feature index. */
+  /** The polygon's feature index as the panel opened. */
   index: number;
   areaLabel: string;
   perimeterLabel: string;
@@ -18,9 +19,16 @@ type Props = {
  * A polygon's area and perimeter, laid out as a line's details are. Read from
  * the polygon itself, so it follows edits and a dragged vertex (a midpoint
  * pulled out only on release).
- * TODO an index shift with the panel open (undo) can show another feature.
+ * TODO undoing a move with the panel open can show another feature.
  */
-export function AreaInfo({ index, areaLabel, perimeterLabel }: Props) {
+export function AreaInfo({
+  index: openedWith,
+  areaLabel,
+  perimeterLabel,
+}: Props) {
+  // The panel is the selected polygon's, which follows it as it is moved.
+  const index = useAppSelector(selectedFeatureIndexSelector) ?? openedWith;
+
   const language = useAppSelector((state) => state.l10n.language);
 
   const feature = useAppSelector(

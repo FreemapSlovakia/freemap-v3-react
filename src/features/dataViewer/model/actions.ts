@@ -261,6 +261,15 @@ export const dataViewerDeleteFeature = createAction<number>(
 );
 
 /**
+ * Puts a feature in the place of another, the ones between making room. Later
+ * ones are drawn over earlier ones. An edit, like {@link dataViewerDeleteFeature}.
+ */
+export const dataViewerMoveFeature = createAction<{
+  index: number;
+  to: number;
+}>('DATA_VIEWER_MOVE_FEATURE');
+
+/**
  * Replaces one feature's properties (by index into `trackGeojson.features`) —
  * its name, its own data table and the style it is drawn with. Like
  * {@link dataViewerDeleteFeature} this edits the loaded data, so the result is

@@ -16,7 +16,10 @@ import {
 } from '@features/changesets/model/changesetDiff.js';
 import { listedChangesetsSelector } from '@features/changesets/model/selectors.js';
 import { useChangesetsMessages } from '@features/changesets/translations/useChangesetsMessages.js';
-import { dataViewerSetListSort } from '@features/dataViewer/model/actions.js';
+import {
+  dataViewerMoveFeature,
+  dataViewerSetListSort,
+} from '@features/dataViewer/model/actions.js';
 import { featureCategoryColors } from '@features/dataViewer/propertyColorize.js';
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
 import { selectRecorderLines } from '@features/gpsRecorder/model/selectors.js';
@@ -69,6 +72,7 @@ import {
 } from '@shared/types/featureId.js';
 import { area as turfArea } from '@turf/area';
 import { length as turfLength } from '@turf/length';
+import type { Feature } from 'geojson';
 import { type ReactElement, useEffect, useMemo } from 'react';
 import {
   FaBullseye,
@@ -314,6 +318,33 @@ function TrackingItems(): ReactElement {
   );
 }
 
+const keysOfFeatures = new WeakMap<Feature, string>();
+
+let lastKey = 0;
+
+/**
+ * A key per feature that goes along as it is moved: by its place, a dropped row
+ * would animate back to where it came from.
+ */
+function featureKeys(features: readonly Feature[]): string[] {
+  const taken = new Set<string>();
+
+  return features.map((feature) => {
+    let key = keysOfFeatures.get(feature);
+
+    // One object listed twice gets a key for each.
+    if (key === undefined || taken.has(key)) {
+      key = String(++lastKey);
+
+      keysOfFeatures.set(feature, key);
+    }
+
+    taken.add(key);
+
+    return key;
+  });
+}
+
 function DataItems(): ReactElement {
   const features = useAppSelector(
     (state) => state.trackViewer.trackGeojson?.features,
@@ -364,6 +395,8 @@ function DataItems(): ReactElement {
             return {
               text: formatArea(area, naturalAreaUnit(area), language),
               area,
+              // Its perimeter, around the holes too.
+              length: turfLength(feature, { units: 'meters' }),
             };
           }
 
@@ -425,6 +458,8 @@ function DataItems(): ReactElement {
         ? [
             {
               id: 'area',
+              // The lines, having none, after the polygons.
+              tieKey: 'length',
               label: msm?.sorts.largest,
               icon: <FaDrawPolygon />,
               desc: true,
@@ -456,6 +491,8 @@ function DataItems(): ReactElement {
     [features, language],
   );
 
+  const keys = useMemo(() => featureKeys(features ?? []), [features]);
+
   return (
     <ItemList
       onSearchStart={() =>
@@ -475,68 +512,92 @@ function DataItems(): ReactElement {
           dispatch(dataViewerSetListSort(id));
         },
       }}
-      items={(features ?? []).map((feature, index): Item => {
-        const name = names[index]!;
+      // Dragged up, drawn over the others of its group: the last in the data
+      // is on top.
+      onMove={(key, to) => {
+        trackMatomo(['trackEvent', 'DataViewer', 'moveFeature']);
 
-        const type = feature.geometry?.type;
+        dispatch(
+          dataViewerMoveFeature({
+            index: keys.indexOf(key),
+            to: keys.indexOf(to),
+          }),
+        );
+      }}
+      items={(features ?? [])
+        .map((feature, index): Item => {
+          const name = names[index]!;
 
-        const point = type === 'Point' || type === 'MultiPoint';
+          const type = feature.geometry?.type;
 
-        const polygon = type === 'Polygon' || type === 'MultiPolygon';
+          const point = type === 'Point' || type === 'MultiPoint';
 
-        const { text: size, length, area } = sizes[index] ?? {};
+          const polygon = type === 'Polygon' || type === 'MultiPolygon';
 
-        const data = props[index]!;
+          const { text: size, length, area } = sizes[index] ?? {};
 
-        return {
-          key: String(index),
-          icon: point ? (
-            <FaMapMarkerAlt />
-          ) : polygon ? (
-            <FaDrawPolygon />
-          ) : (
-            <MdPolyline />
-          ),
-          // As it is drawn: its value's color, its own style, else the track
-          // viewer's default.
-          color: splitColorAlpha(
-            categoryColors?.[index] ??
-              (point
-                ? pointStyleFromProperties(feature.properties).color
-                : lineStyleFromProperties(feature.properties, polygon).color) ??
-              defaultStyle.color,
-          ).color,
-          label: name || size || `#${index + 1}`,
-          // The property sorted by shows, as the events' sorted stat does.
-          subline:
-            [
-              name && size,
-              sortedProp !== undefined &&
-                data[sortedProp] &&
-                `${sortedProp}: ${data[sortedProp]}`,
-            ]
-              .filter(Boolean)
-              .join(' · ') || undefined,
-          muted: !name,
-          search: Object.values(data).join(' '),
-          sortKeys: {
-            name: name || undefined,
-            length,
-            area,
-            ...Object.fromEntries(
-              Object.entries(data)
-                .filter(([, value]) => value !== '')
-                .map(([key, value]) => [`prop:${key}`, value]),
+          const data = props[index]!;
+
+          return {
+            key: keys[index]!,
+            group: point ? 'points' : 'shapes',
+            icon: point ? (
+              <FaMapMarkerAlt />
+            ) : polygon ? (
+              <FaDrawPolygon />
+            ) : (
+              <MdPolyline />
             ),
-          },
-          selects: { type: 'feature', id: index },
-          actions: [
-            selectFeature({ type: 'feature', id: index }),
-            drawingMeasure({}),
-          ],
-          bbox: () => geojsonBbox(feature.geometry),
-        };
-      })}
+            // As it is drawn: its value's color, its own style, else the track
+            // viewer's default.
+            color: splitColorAlpha(
+              categoryColors?.[index] ??
+                (point
+                  ? pointStyleFromProperties(feature.properties).color
+                  : lineStyleFromProperties(feature.properties, polygon)
+                      .color) ??
+                defaultStyle.color,
+            ).color,
+            label: name || size || `#${index + 1}`,
+            // The property sorted by shows, as the events' sorted stat does.
+            subline:
+              [
+                name && size,
+                sortedBy?.id === 'length' &&
+                  polygon &&
+                  length !== undefined &&
+                  formatDistance(length, language),
+                sortedProp !== undefined &&
+                  data[sortedProp] &&
+                  `${sortedProp}: ${data[sortedProp]}`,
+              ]
+                .filter(Boolean)
+                .join(' · ') || undefined,
+            muted: !name,
+            search: Object.values(data).join(' '),
+            sortKeys: {
+              name: name || undefined,
+              length,
+              area,
+              ...Object.fromEntries(
+                Object.entries(data)
+                  .filter(([, value]) => value !== '')
+                  .map(([key, value]) => [`prop:${key}`, value]),
+              ),
+            },
+            selects: { type: 'feature', id: index },
+            actions: [
+              selectFeature({ type: 'feature', id: index }),
+              drawingMeasure({}),
+            ],
+            bbox: () => geojsonBbox(feature.geometry),
+          };
+        })
+        .toReversed()
+        // Markers are drawn over every line and area.
+        .sort(
+          (a, b) => Number(b.group === 'points') - Number(a.group === 'points'),
+        )}
     />
   );
 }

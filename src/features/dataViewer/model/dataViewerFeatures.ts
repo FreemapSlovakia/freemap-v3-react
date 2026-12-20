@@ -248,6 +248,7 @@ export function dataViewerFeatures({
         icon,
         shape: shapeNameOf(look.markerType),
         kind: 'point',
+        order: featureIndex,
         ...(selected && { selected }),
         ...(label && labelMode && { labelMode, labelText: label }),
       },

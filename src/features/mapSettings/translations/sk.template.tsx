@@ -103,7 +103,7 @@ const sk: DeepPartialWithRequiredObjects<MapSettingsMessages> = {
   presetEmpty: 'Žiadne vrstvy.',
   filterItems: 'Filtrovať',
   sorts: {
-    order: 'Pôvodné poradie',
+    order: 'Poradie na mape',
     name: 'Podľa názvu',
     longest: 'Najdlhšie prvé',
     largest: 'Najväčšie prvé',

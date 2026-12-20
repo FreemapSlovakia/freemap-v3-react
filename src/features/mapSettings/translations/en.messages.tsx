@@ -101,7 +101,7 @@ const en: MapSettingsMessages = {
   presetEmpty: 'No layers.',
   filterItems: 'Filter',
   sorts: {
-    order: 'Original order',
+    order: 'Order on the map',
     name: 'By name',
     longest: 'Longest first',
     largest: 'Largest first',

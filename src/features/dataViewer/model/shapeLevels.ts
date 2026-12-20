@@ -11,21 +11,23 @@ type Shape = {
   box: [number, number, number, number];
   /** Has a fill, or a halo, to cover what is under it. */
   filled: boolean;
+  /** Drawn over its level's plain lines. */
+  colorized: boolean;
 };
 
 const overlap = ({ box: a }: Shape, { box: b }: Shape) =>
   a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
 
 /**
- * Which level each line or area is drawn at, by its feature's index; those
- * left out at 0. A level draws its fills, then the selected one's halo, then
- * its strokes, so an area and the selected one go a level over whatever
- * earlier their box overlaps, to cover it whole.
+ * The level each line or area is drawn at, by feature index; 0 is left out. One
+ * draws fills, the selected halo, strokes, then colorized lines; a shape this
+ * would put under an earlier one it overlaps goes a level higher.
  */
 export function shapeLevels(
   lines: readonly LineEntry[],
   polygons: readonly PolygonEntry[],
   selectedIndex: number | undefined,
+  colorized: ReadonlySet<number> = new Set(),
 ): Map<number, number> {
   const levels = new Map<number, number>();
 
@@ -38,12 +40,14 @@ export function shapeLevels(
       shape = {
         box: [Infinity, Infinity, -Infinity, -Infinity],
         filled: false,
+        colorized: colorized.has(index),
       };
 
       shapes.set(index, shape);
     }
 
-    shape.filled ||= filled;
+    // A colorized area's fill isn't drawn.
+    shape.filled ||= filled && !shape.colorized;
 
     const { box } = shape;
 
@@ -75,11 +79,11 @@ export function shapeLevels(
     return selected ? levels.set(selectedIndex!, 1) : levels;
   }
 
-  if (selected) {
+  if (selected && !selected.colorized) {
     selected.filled = true;
   }
 
-  if (![...shapes.values()].some(({ filled }) => filled)) {
+  if (![...shapes.values()].some((s) => s.filled || s.colorized)) {
     return levels;
   }
 
@@ -89,7 +93,9 @@ export function shapeLevels(
     let level = 0;
 
     for (const other of placed) {
-      const least = other.level + (shape.filled ? 1 : 0);
+      const over = shape.filled || (other.shape.colorized && !shape.colorized);
+
+      const least = other.level + (over ? 1 : 0);
 
       if (least > level && overlap(shape, other.shape)) {
         level = least;

@@ -94,7 +94,7 @@ const hu: DeepPartialWithRequiredObjects<MapSettingsMessages> = {
   presetEmpty: 'Nincsenek rétegek.',
   filterItems: 'Szűrés',
   sorts: {
-    order: 'Eredeti sorrend',
+    order: 'Sorrend a térképen',
     name: 'Név szerint',
     longest: 'Leghosszabbak elöl',
     largest: 'Legnagyobbak elöl',

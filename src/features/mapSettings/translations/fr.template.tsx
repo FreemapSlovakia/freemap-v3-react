@@ -100,7 +100,7 @@ const fr: DeepPartialWithRequiredObjects<MapSettingsMessages> = {
   presetEmpty: 'Aucune couche.',
   filterItems: 'Filtrer',
   sorts: {
-    order: 'Ordre d’origine',
+    order: 'Ordre sur la carte',
     name: 'Par nom',
     longest: 'Les plus longs d’abord',
     largest: 'Les plus grands d’abord',

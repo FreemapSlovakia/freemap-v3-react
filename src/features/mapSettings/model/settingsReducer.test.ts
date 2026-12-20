@@ -15,9 +15,9 @@ describe('mapFeatureMove', () => {
     );
 
     expect(up.order).toEqual([
+      'gps-recorder',
       'search',
       'objects',
-      'gps-recorder',
       'route',
       'tracking',
       'data',

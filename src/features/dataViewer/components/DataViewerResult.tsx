@@ -85,8 +85,6 @@ const SOURCE = DATA_VIEWER_SOURCE;
 
 const COLORIZE_SOURCE = 'fm-data-viewer-colorize';
 
-const COLORIZED_SLOT = bandSlot('data', 'colorized');
-
 const LINES_SLOT = bandSlot('data', 'lines');
 
 /** How wide a colorized line is drawn, whatever its own width. */
@@ -275,8 +273,8 @@ export default function DataViewerResult({
   );
 
   const levels = useMemo(
-    () => shapeLevels(lines, polygons, selectedIndex),
-    [lines, polygons, selectedIndex],
+    () => shapeLevels(lines, polygons, selectedIndex, colorizedFeatures),
+    [lines, polygons, selectedIndex, colorizedFeatures],
   );
 
   // A selected point being dragged leaves the data while the drag lasts, drawn
@@ -388,7 +386,7 @@ export default function DataViewerResult({
     return {
       type: 'FeatureCollection',
       features: [
-        ...collection.features,
+        // Under the waypoints.
         ...startPoints.flatMap((p) =>
           endpoint(p, START_COLOR, START_ICON, formatTime(p.startTime)),
         ),
@@ -402,6 +400,7 @@ export default function DataViewerResult({
               .join(', '),
           ),
         ),
+        ...collection.features,
       ],
     };
   }, [
@@ -428,7 +427,7 @@ export default function DataViewerResult({
 
   // Only the selected point drags, and not when embedded.
   useFeatureDrag({
-    layers: [`${SOURCE}/selected-markers`],
+    layers: [`${SOURCE}/markers`],
     enabled: !window.fmEmbedded,
     canDrag: (id) => {
       const { featureIndex } = parseFeatureId(id);
@@ -606,6 +605,8 @@ export default function DataViewerResult({
     { id: RANGE_LAYER, on: charted },
   ];
 
+  const levelOf = (index: number) => levels.get(index) ?? 0;
+
   useLayerOrder(
     LEVELS.flatMap((level) => [
       layer(`fill-${level}`),
@@ -615,26 +616,26 @@ export default function DataViewerResult({
           ({ on }) =>
             on !== undefined &&
             !colorizedFeatures.has(on) &&
-            (levels.get(on) ?? 0) === level,
+            levelOf(on) === level,
         )
         .map(({ id }) => id),
       layer(`lines-${level}`),
+      ...(colorized ?? [])
+        .filter(({ featureIndex }) => levelOf(featureIndex) === level)
+        .flatMap(({ featureIndex, runs }) => {
+          const { casing, noData } = colorizedLayers(featureIndex);
+
+          return [
+            casing,
+            ...marks
+              .filter(({ on }) => on === featureIndex)
+              .map(({ id }) => id),
+            noData,
+            ...runs.map(({ index }) => runLayer(index)),
+          ];
+        }),
     ]),
     LINES_SLOT,
-  );
-
-  useLayerOrder(
-    (colorized ?? []).flatMap(({ featureIndex, runs }) => {
-      const { casing, noData } = colorizedLayers(featureIndex);
-
-      return [
-        casing,
-        ...marks.filter(({ on }) => on === featureIndex).map(({ id }) => id),
-        noData,
-        ...runs.map(({ index }) => runLayer(index)),
-      ];
-    }),
-    COLORIZED_SLOT,
   );
 
   return (
@@ -643,6 +644,7 @@ export default function DataViewerResult({
         id={SOURCE}
         band="data"
         data={data}
+        ordered
         interactive={interactive && !transforming}
         onClick={handleClick}
         onPointerMove={handlePointerMove}
@@ -841,7 +843,7 @@ export default function DataViewerResult({
             id={colorizedLayers(featureIndex).casing}
             source={SOURCE}
             type="line"
-            beforeId={COLORIZED_SLOT}
+            beforeId={LINES_SLOT}
             filter={[
               'all',
               ['==', ['get', 'id'], featureId(featureIndex)],
@@ -859,7 +861,7 @@ export default function DataViewerResult({
           {noData.features.length > 0 && (
             <ColorizedNoDataLayer
               id={colorizedLayers(featureIndex).noData}
-              slot={COLORIZED_SLOT}
+              slot={LINES_SLOT}
               data={noData}
               width={4}
               opacity={featuresOpacity}
@@ -870,7 +872,7 @@ export default function DataViewerResult({
             <ColorizedRunLayer
               key={run.index}
               id={runLayer(run.index)}
-              slot={COLORIZED_SLOT}
+              slot={LINES_SLOT}
               run={run}
               width={COLORIZED_WIDTH}
               opacity={featuresOpacity}

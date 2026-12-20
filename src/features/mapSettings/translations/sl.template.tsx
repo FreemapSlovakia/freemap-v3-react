@@ -95,7 +95,7 @@ const sl: DeepPartialWithRequiredObjects<MapSettingsMessages> = {
   presetEmpty: 'Ni slojev.',
   filterItems: 'Filtriraj',
   sorts: {
-    order: 'Izvirni vrstni red',
+    order: 'Vrstni red na zemljevidu',
     name: 'Po imenu',
     longest: 'Najdaljši najprej',
     largest: 'Največji najprej',

@@ -109,7 +109,7 @@ const cs: DeepPartialWithRequiredObjects<MapSettingsMessages> = {
   presetEmpty: 'Žádné vrstvy.',
   filterItems: 'Filtrovat',
   sorts: {
-    order: 'Původní pořadí',
+    order: 'Pořadí na mapě',
     name: 'Podle názvu',
     longest: 'Nejdelší první',
     largest: 'Největší první',

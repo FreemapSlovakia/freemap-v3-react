@@ -107,7 +107,7 @@ const LINE_LAYOUT: LineLayerSpecification['layout'] = {
 
 const hoverQuery = window.matchMedia('(hover: hover)');
 
-const POINT_LAYERS = [`${POINTS}/markers`, `${POINTS}/selected-markers`];
+const POINT_LAYERS = [`${POINTS}/markers`];
 
 /** Where the row hovered in the route panel is. */
 function HoverSpot(): ReactElement | null {
@@ -408,8 +408,8 @@ export function RoutePlannerResult(): ReactElement {
 
   useFeatureDrag({
     layers: [HIT_LAYER],
-    // To the points over it, the data viewer's selected one dragged too.
-    yieldTo: [...POINT_LAYERS, `${DATA_VIEWER_SOURCE}/selected-markers`],
+    // To the points over it, the data viewer's too.
+    yieldTo: [...POINT_LAYERS, `${DATA_VIEWER_SOURCE}/markers`],
     enabled: lineDraggable,
     onStart: () => {
       lineDraggingRef.current = true;

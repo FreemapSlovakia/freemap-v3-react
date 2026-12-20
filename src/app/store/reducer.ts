@@ -15,8 +15,10 @@ import {
   dataViewerDetachHole,
   dataViewerEditFeatures,
   dataViewerMakeHole,
+  dataViewerMoveFeature,
   dataViewerSetData,
 } from '@features/dataViewer/model/actions.js';
+import { movedIndex } from '@features/dataViewer/movedIndex.js';
 import { documentShow } from '@features/documents/model/actions.js';
 import { mapsLoaded } from '@features/myMaps/model/actions.js';
 import {
@@ -288,6 +290,16 @@ export const mainReducer = createReducer(mainInitialState, (builder) => {
     })
     .addCase(selectionRenumbered, (state, action) => {
       state.selection = action.payload;
+    })
+    .addCase(dataViewerMoveFeature, (state, { payload }) => {
+      const { selection } = state;
+
+      if (selection?.type === 'feature' || selection?.type === 'vertex') {
+        state.selection = {
+          ...selection,
+          id: movedIndex(selection.id, payload),
+        };
+      }
     })
     // The inner polygon becomes its parent's hole and leaves the list.
     .addCase(dataViewerMakeHole, (state, { payload: { index, parent } }) => {
