@@ -524,6 +524,12 @@ Bugs and feature requests are issues under `area: maps-layers`.
       a layer above the labels claims its space first. For wiki, notes, changesets
       and events; for objects it would drop most labels in a busy town, so there
       only with the planned label density preference.
+- [ ] **MapLibre: NaN inertia after a steeply tilted zoom (FREEMAP-WEB-K3).**
+      A gesture's inertia eases `around` the unprojected last pointer position
+      (`handler_inertia.ts`); at a pitch near 81° that point may be past the
+      horizon, `easeTo` throws `Invalid LngLat object: (NaN, NaN)` and the app
+      shows the error toast. MapLibre's bug, seen once; if it recurs, report it
+      upstream or drop a non-finite `around` in a wrapped `easeTo`.
 
 - [ ] **Stored setups at their defaults.** `withoutDefaults` cleans a map's own
       setup on change, sign-in and reload, but a stored preset's copies, and
