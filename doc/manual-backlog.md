@@ -6,6 +6,7 @@ One entry per change, newest first: what changed for the user, the chapters it t
 
 ## Pending
 
+- **Pin on a notice.** The button that cancels a notice's auto-close has a pin icon (:FaThumbtack:) instead of a crossed clock. The manual doesn't mention the button. Chapter: `getting-started`, if anywhere. Screenshots showing a notice with a countdown are out of date.
 - **A line's More info closes on deselecting.** The panel opened by **More info** / **Viac info** on a line closes when the line is deselected, as a point's does; selecting another shape shows that one's. Chapters: `drawing`, `tracks`, if anywhere.
 - **Events from zoom 7.** The event markers show from zoom 7 on, not 8. Chapter: `events` (the sentence on when the events show).
 - **`+`/`-` zoom animated** (MapLibre map). The zoom buttons and the <kbd>+</kbd>/<kbd>-</kbd> keys glide to the next level as the mouse wheel does; quick presses add up. Chapter: `getting-started`, if anywhere.

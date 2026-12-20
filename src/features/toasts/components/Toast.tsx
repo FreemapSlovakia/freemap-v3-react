@@ -10,7 +10,7 @@ import {
   useState,
 } from 'react';
 import { Button, ButtonToolbar, CloseButton } from 'react-bootstrap';
-import { LuAlarmClockOff } from 'react-icons/lu';
+import { FaThumbtack } from 'react-icons/fa';
 import type { ResolvedToast, ToastAction } from '../model/actions.js';
 import classes from './Toast.module.css';
 
@@ -199,7 +199,7 @@ export function Toast({
                   onClick={handleKeepOpen}
                   {...props}
                 >
-                  <LuAlarmClockOff />
+                  <FaThumbtack />
                 </button>
               )}
             </LongPressTooltip>
