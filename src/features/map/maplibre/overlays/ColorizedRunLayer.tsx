@@ -1,7 +1,6 @@
 import type { ColorizedRun } from '@shared/colorizers/colorizedRuns.js';
 import { Layer, Source } from '@vis.gl/react-maplibre';
 import type { ReactElement } from 'react';
-import { SLOTS } from './slots.js';
 import { useTerrainRestyle } from './terrainRestyle.js';
 
 /**
@@ -10,11 +9,13 @@ import { useTerrainRestyle } from './terrainRestyle.js';
  */
 export function ColorizedRunLayer({
   id,
+  slot,
   run,
   width,
   opacity,
 }: {
   id: string;
+  slot: string;
   run: ColorizedRun;
   width: number;
   opacity: number;
@@ -26,7 +27,7 @@ export function ColorizedRunLayer({
       <Layer
         id={id}
         type="line"
-        beforeId={SLOTS.lines}
+        beforeId={slot}
         layout={{ 'line-cap': 'round', 'line-join': 'round' }}
         paint={{
           'line-gradient': run.gradient,

@@ -60,6 +60,7 @@ describe('searchFeatures', () => {
       id: 'osm:way:7',
       shape: 'none',
       active: true,
+      over: true,
     });
 
     expect(features[1]?.properties).toMatchObject({

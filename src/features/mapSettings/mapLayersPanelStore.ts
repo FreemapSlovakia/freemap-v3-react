@@ -8,7 +8,8 @@ import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import storage from 'local-storage-fallback';
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useStore } from 'react-redux';
-import { type MapFeatureId, mapFeatureCount } from './mapFeatureCounts.js';
+import { mapFeatureCount } from './mapFeatureCounts.js';
+import type { MapFeatureId } from './mapFeatureIds.js';
 
 const OPEN_KEY = 'fm.mapLayersPanel.open';
 

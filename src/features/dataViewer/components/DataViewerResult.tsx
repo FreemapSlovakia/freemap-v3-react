@@ -4,9 +4,11 @@ import {
   selectingModeSelector,
 } from '@app/store/selectors.js';
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
+import { RANGE_LAYER } from '@features/elevationChart/rangeLayer.js';
 import { ColorizedNoDataLayer } from '@features/map/maplibre/overlays/ColorizedNoDataLayer.js';
 import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
 import { useFeatureDrag } from '@features/map/maplibre/overlays/featureDrag.js';
+import { useLayerOrder } from '@features/map/maplibre/overlays/layerOrder.js';
 import { MapPin } from '@features/map/maplibre/overlays/MapPin.js';
 import {
   markerIconOffset,
@@ -17,7 +19,7 @@ import {
   type PointCollection,
   PointsOverlay,
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
-import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { bandSlot, SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
 import { availableColorizer } from '@shared/colorizers/colorize.js';
 import { colorizedRuns } from '@shared/colorizers/colorizedRuns.js';
@@ -47,8 +49,11 @@ import {
 import type { LatLon } from '@shared/types/common.js';
 import { Layer, Source } from '@vis.gl/react-maplibre';
 import type { FeatureCollection, LineString, Position } from 'geojson';
-import type { ExpressionSpecification } from 'maplibre-gl';
-import { type ReactElement, useMemo, useState } from 'react';
+import type {
+  ExpressionSpecification,
+  LineLayerSpecification,
+} from 'maplibre-gl';
+import { Fragment, type ReactElement, useMemo, useState } from 'react';
 import { FaFlag, FaPlay, FaStop } from 'react-icons/fa';
 import { RiScissorsFill } from 'react-icons/ri';
 import { useDispatch } from 'react-redux';
@@ -68,9 +73,10 @@ import {
   type PointEntry,
   polygonAndPointEntries,
 } from '../model/renderEntries.js';
+import { SHAPE_LEVELS, shapeLevels } from '../model/shapeLevels.js';
 import { featureCategoryColors } from '../propertyColorize.js';
 import { lineParts } from '../trackLineParts.js';
-import { trackLineFeatures } from '../trackSelection.js';
+import { resolveActiveTrack, trackLineFeatures } from '../trackSelection.js';
 import { FeatureMover } from './FeatureMover.js';
 import { JoinEnds } from './JoinEnds.js';
 import { VertexHandles } from './VertexHandles.js';
@@ -78,6 +84,21 @@ import { VertexHandles } from './VertexHandles.js';
 const SOURCE = DATA_VIEWER_SOURCE;
 
 const COLORIZE_SOURCE = 'fm-data-viewer-colorize';
+
+const COLORIZED_SLOT = bandSlot('data', 'colorized');
+
+const LINES_SLOT = bandSlot('data', 'lines');
+
+/** How wide a colorized line is drawn, whatever its own width. */
+const COLORIZED_WIDTH = 6;
+
+/** The layers of a colorized line, its casing first. */
+const colorizedLayers = (featureIndex: number) => ({
+  casing: `${COLORIZE_SOURCE}/casing-${featureIndex}`,
+  noData: `${COLORIZE_SOURCE}/no-data-${featureIndex}`,
+});
+
+const runLayer = (index: number) => `${COLORIZE_SOURCE}/${index}`;
 
 const MODE_HALO_SOURCE = 'fm-data-viewer-mode-halos';
 
@@ -98,6 +119,14 @@ const kindIs = (...kinds: string[]): ExpressionSpecification => [
   'in',
   ['get', 'kind'],
   ['literal', kinds],
+];
+
+const LEVELS = Array.from({ length: SHAPE_LEVELS }, (_, level) => level);
+
+const isAtLevel = (level: number): ExpressionSpecification => [
+  '==',
+  ['get', 'level'],
+  level,
 ];
 
 const isSelected: ExpressionSpecification = [
@@ -175,21 +204,23 @@ export default function DataViewerResult({
       activeColorizer.palette,
     );
 
-    const features = new Set(
-      runs.map(({ index }) => lineFeatureIndices[index]!),
+    const byFeature = Map.groupBy(
+      runs,
+      ({ index }) => lineFeatureIndices[index]!,
+    );
+
+    const gaps = Map.groupBy(
+      noData.features,
+      ({ properties }) => lineFeatureIndices[properties.index]!,
     );
 
     return [
-      {
+      [...byFeature].map(([featureIndex, runs]) => ({
+        featureIndex,
         runs,
-        noData: {
-          ...noData,
-          features: noData.features.filter(({ properties }) =>
-            features.has(lineFeatureIndices[properties.index]!),
-          ),
-        },
-      },
-      features,
+        noData: { ...noData, features: gaps.get(featureIndex) ?? [] },
+      })),
+      new Set(byFeature.keys()),
     ];
   }, [activeColorizer, colorizedPositions, lineFeatureIndices]);
 
@@ -241,6 +272,11 @@ export default function DataViewerResult({
   const [polygons, points] = useMemo(
     () => polygonAndPointEntries(trackGeojson, defaultStyle, featureColors),
     [trackGeojson, defaultStyle, featureColors],
+  );
+
+  const levels = useMemo(
+    () => shapeLevels(lines, polygons, selectedIndex),
+    [lines, polygons, selectedIndex],
   );
 
   // A selected point being dragged leaves the data while the drag lasts, drawn
@@ -315,6 +351,7 @@ export default function DataViewerResult({
       selectedIndex,
       selectedHole,
       colorized: colorizedFeatures,
+      levels,
       waypointLook,
     });
 
@@ -384,6 +421,7 @@ export default function DataViewerResult({
     language,
     iconsLoaded,
     colorizedFeatures,
+    levels,
   ]);
 
   const dispatch = useDispatch();
@@ -538,6 +576,67 @@ export default function DataViewerResult({
     ['coalesce', ['get', 'opacity'], 1],
   ];
 
+  const haloPaint = {
+    'line-width': ['+', ['get', 'width'], HALO_WIDTH],
+    'line-opacity': HALO_OPACITY * featuresOpacity,
+  } satisfies LineLayerSpecification['paint'];
+
+  const charting = useAppSelector(
+    (state) => state.elevationChart.target?.type === 'track-viewer',
+  );
+
+  const activeTrackIndex = useAppSelector(
+    (state) => state.trackViewer.activeTrackIndex,
+  );
+
+  const charted = useMemo(
+    () =>
+      charting
+        ? resolveActiveTrack(trackGeojson, activeTrackIndex)?.index
+        : undefined,
+    [charting, trackGeojson, activeTrackIndex],
+  );
+
+  // What is drawn between a line's halo and the line.
+  const marks = [
+    {
+      id: MODE_HALO_SOURCE,
+      on: split.preview ? selectedIndex : (join.hovered ?? undefined),
+    },
+    { id: RANGE_LAYER, on: charted },
+  ];
+
+  useLayerOrder(
+    LEVELS.flatMap((level) => [
+      layer(`fill-${level}`),
+      layer(`halo-${level}`),
+      ...marks
+        .filter(
+          ({ on }) =>
+            on !== undefined &&
+            !colorizedFeatures.has(on) &&
+            (levels.get(on) ?? 0) === level,
+        )
+        .map(({ id }) => id),
+      layer(`lines-${level}`),
+    ]),
+    LINES_SLOT,
+  );
+
+  useLayerOrder(
+    (colorized ?? []).flatMap(({ featureIndex, runs }) => {
+      const { casing, noData } = colorizedLayers(featureIndex);
+
+      return [
+        casing,
+        ...marks.filter(({ on }) => on === featureIndex).map(({ id }) => id),
+        noData,
+        ...runs.map(({ index }) => runLayer(index)),
+      ];
+    }),
+    COLORIZED_SLOT,
+  );
+
   return (
     <>
       <PointsOverlay
@@ -546,69 +645,85 @@ export default function DataViewerResult({
         interactive={interactive && !transforming}
         onClick={handleClick}
         onPointerMove={handlePointerMove}
-        hitLayers={[layer('fill'), layer('hit')]}
+        hitLayers={[
+          ...LEVELS.map((level) => layer(`fill-${level}`)),
+          layer('hit'),
+        ]}
       >
-        <Layer
-          id={layer('halo')}
-          source={SOURCE}
-          type="line"
-          beforeId={SLOTS.halo}
-          // A colorized line's colors are the mode's: unselected, it wears a
-          // white casing to stay legible over the map.
-          filter={[
-            'any',
-            [
-              'all',
-              kindIs('line', 'area'),
-              ['any', isSelected, isColorized],
-              // An aimed cut's halves take the selected one's place.
-              split.preview ? ['!', isSelected] : true,
-            ],
-            kindIs('halo'),
-          ]}
-          layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{
-            'line-color': [
-              'case',
-              ['any', isSelected, kindIs('halo')],
-              SELECTION_COLOR,
-              HALO_COLOR,
-            ],
-            'line-width': ['+', ['get', 'width'], HALO_WIDTH],
-            'line-opacity': HALO_OPACITY * featuresOpacity,
-          }}
-        />
+        {/* Level by level, so an area covers what is under it with its fill
+            and its stroke alike, and the selected one with its halo. */}
+        {LEVELS.map((level) => (
+          <Fragment key={level}>
+            <Layer
+              id={layer(`fill-${level}`)}
+              source={SOURCE}
+              type="fill"
+              beforeId={LINES_SLOT}
+              filter={[
+                'all',
+                kindIs('area'),
+                ['!', isColorized],
+                isAtLevel(level),
+              ]}
+              paint={{
+                'fill-color': ['get', 'fill'],
+                'fill-opacity': ['*', featuresOpacity, ['get', 'fillOpacity']],
+              }}
+            />
 
-        <Layer
-          id={layer('fill')}
-          source={SOURCE}
-          type="fill"
-          beforeId={SLOTS.lines}
-          filter={['all', kindIs('area'), ['!', isColorized]]}
-          paint={{
-            'fill-color': ['get', 'fill'],
-            'fill-opacity': ['*', featuresOpacity, ['get', 'fillOpacity']],
-          }}
-        />
+            <Layer
+              id={layer(`halo-${level}`)}
+              source={SOURCE}
+              type="line"
+              beforeId={LINES_SLOT}
+              filter={[
+                'all',
+                isAtLevel(level),
+                [
+                  'any',
+                  [
+                    'all',
+                    kindIs('line', 'area'),
+                    isSelected,
+                    ['!', isColorized],
+                    // An aimed cut's halves take its place.
+                    !split.preview,
+                  ],
+                  kindIs('halo'),
+                ],
+              ]}
+              layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+              paint={{ ...haloPaint, 'line-color': SELECTION_COLOR }}
+            />
 
-        <Layer
-          id={layer('lines')}
-          source={SOURCE}
-          type="line"
-          beforeId={SLOTS.lines}
-          filter={['all', kindIs('line', 'area'), ['!', isColorized]]}
-          layout={{ 'line-cap': ['get', 'cap'], 'line-join': ['get', 'join'] }}
-          paint={{
-            'line-color': ['get', 'color'],
-            'line-width': ['get', 'width'],
-            'line-opacity': strokeOpacity,
-            'line-dasharray': [
-              'coalesce',
-              ['get', 'dash'],
-              ['literal', [1, 0]],
-            ],
-          }}
-        />
+            <Layer
+              id={layer(`lines-${level}`)}
+              source={SOURCE}
+              type="line"
+              beforeId={LINES_SLOT}
+              filter={[
+                'all',
+                kindIs('line', 'area'),
+                ['!', isColorized],
+                isAtLevel(level),
+              ]}
+              layout={{
+                'line-cap': ['get', 'cap'],
+                'line-join': ['get', 'join'],
+              }}
+              paint={{
+                'line-color': ['get', 'color'],
+                'line-width': ['get', 'width'],
+                'line-opacity': strokeOpacity,
+                'line-dasharray': [
+                  'coalesce',
+                  ['get', 'dash'],
+                  ['literal', [1, 0]],
+                ],
+              }}
+            />
+          </Fragment>
+        ))}
 
         {/* A thin line, or a hole's outline, takes a click within 4 px of it;
             so does a colorized area's, which has no fill to take it. */}
@@ -616,7 +731,7 @@ export default function DataViewerResult({
           id={layer('hit')}
           source={SOURCE}
           type="line"
-          beforeId={SLOTS.lines}
+          beforeId={bandSlot('data', 'over')}
           filter={[
             'any',
             [
@@ -637,13 +752,10 @@ export default function DataViewerResult({
         <Layer
           id={MODE_HALO_SOURCE}
           type="line"
-          beforeId={SLOTS.halo}
+          // Then put under the line it rings, by `useLayerOrder`.
+          beforeId={bandSlot('data', 'over')}
           layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{
-            'line-color': ['get', 'color'],
-            'line-width': ['+', ['get', 'width'], HALO_WIDTH],
-            'line-opacity': HALO_OPACITY * featuresOpacity,
-          }}
+          paint={{ ...haloPaint, 'line-color': ['get', 'color'] }}
         />
       </Source>
 
@@ -717,25 +829,53 @@ export default function DataViewerResult({
           />
         )}
 
-      {colorized && (
-        <ColorizedNoDataLayer
-          id={`${COLORIZE_SOURCE}/no-data`}
-          data={colorized.noData}
-          width={4}
-          opacity={featuresOpacity}
-        />
-      )}
+      {/* A layer per line, as a gradient is one per layer, each over its own
+          casing. TODO hundreds of colorized lines make twice as many layers, the
+          gradients rebuilt per zoom and each casing filtering all the data. */}
+      {colorized?.map(({ featureIndex, runs, noData }) => (
+        <Fragment key={featureIndex}>
+          {/* The colors are the mode's: unselected, it wears a white casing to
+              stay legible over the map. */}
+          <Layer
+            id={colorizedLayers(featureIndex).casing}
+            source={SOURCE}
+            type="line"
+            beforeId={COLORIZED_SLOT}
+            filter={[
+              'all',
+              ['==', ['get', 'id'], featureId(featureIndex)],
+              kindIs('line', 'area'),
+              // An aimed cut's halves take its place.
+              !(split.preview && featureIndex === selectedIndex),
+            ]}
+            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{
+              ...haloPaint,
+              'line-color': ['case', isSelected, SELECTION_COLOR, HALO_COLOR],
+            }}
+          />
 
-      {/* A layer per line, as a gradient is one per layer. TODO hundreds of
-          colorized lines make hundreds of layers, each rebuilt per zoom. */}
-      {colorized?.runs.map((run) => (
-        <ColorizedRunLayer
-          key={run.index}
-          id={`${COLORIZE_SOURCE}/${run.index}`}
-          run={run}
-          width={6}
-          opacity={featuresOpacity}
-        />
+          {noData.features.length > 0 && (
+            <ColorizedNoDataLayer
+              id={colorizedLayers(featureIndex).noData}
+              slot={COLORIZED_SLOT}
+              data={noData}
+              width={4}
+              opacity={featuresOpacity}
+            />
+          )}
+
+          {runs.map((run) => (
+            <ColorizedRunLayer
+              key={run.index}
+              id={runLayer(run.index)}
+              slot={COLORIZED_SLOT}
+              run={run}
+              width={COLORIZED_WIDTH}
+              opacity={featuresOpacity}
+            />
+          ))}
+        </Fragment>
       ))}
     </>
   );

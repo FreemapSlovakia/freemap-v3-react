@@ -29,6 +29,15 @@ export function featuresAt(
 }
 
 /**
+ * The one the pointer is for: the topmost, but an area's fill only where
+ * nothing else is, or a line inside an area above it couldn't be picked.
+ */
+export const pickTop = <T extends { layer: { type: string } }>(
+  features: readonly T[],
+): T | undefined =>
+  features.find(({ layer }) => layer.type !== 'fill') ?? features[0];
+
+/**
  * Whether a click here lands on a feature that takes it, which a click on the
  * map itself (deselecting, a tool's point) must then leave alone: MapLibre fires
  * both.
@@ -112,7 +121,7 @@ export function useOverlayInteraction({
     // MapLibre fires each overlay's listener where layers overlap; only the
     // topmost counts. A click passes a hover-only overlay over a clickable one.
     const topFeature = (e: MapLayerMouseEvent, among: Set<string>) => {
-      const top = featuresAt(map, e.point, among)[0]?.layer.id;
+      const top = pickTop(featuresAt(map, e.point, among))?.layer.id;
 
       return e.features?.find((feature) => feature.layer.id === top);
     };

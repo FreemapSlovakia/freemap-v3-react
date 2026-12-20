@@ -52,6 +52,7 @@ const options = {
   selectedIndex: undefined,
   selectedHole: undefined,
   colorized: new Set<number>(),
+  levels: new Map<number, number>(),
   waypointLook: () => ({}),
 };
 

@@ -46,7 +46,7 @@ describe('keepOverlays', () => {
     },
     layers: [
       raster('X'),
-      slot(SLOTS.halo),
+      slot(SLOTS.photos),
       slot(SLOTS.lines),
       slot(SLOTS.permanentLabels),
       slot(SLOTS.lowPoints),
@@ -60,9 +60,14 @@ describe('keepOverlays', () => {
   it('carries the overlays into a new style of the maps, each under its slot', () => {
     const out = keepOverlays(previous, style([raster('O')]));
 
+    const bands = slotLayers
+      .map((layer) => layer.id)
+      .filter((id) => !(Object.values(SLOTS) as string[]).includes(id));
+
     expect(ids(out)).toEqual([
       'O',
-      SLOTS.halo,
+      SLOTS.photos,
+      ...bands,
       SLOTS.lines,
       SLOTS.permanentLabels,
       SLOTS.lowPoints,

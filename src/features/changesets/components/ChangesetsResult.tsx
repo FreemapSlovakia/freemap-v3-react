@@ -6,7 +6,7 @@ import {
   type PointCollection,
   PointsOverlay,
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
-import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { bandSlot } from '@features/map/maplibre/overlays/slots.js';
 import { COLORS } from '@shared/colors.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { usePermanentLabels } from '@shared/permanentLabels.js';
@@ -172,7 +172,7 @@ export function ChangesetsResult(): ReactElement | null {
           <Layer
             id="fm-changeset-outline/fill"
             type="fill"
-            beforeId={SLOTS.lines}
+            beforeId={bandSlot('changesets', 'lines')}
             paint={{
               'fill-color': COLORS.normal,
               'fill-opacity': 0.1 * featuresOpacity,
@@ -182,7 +182,7 @@ export function ChangesetsResult(): ReactElement | null {
           <Layer
             id="fm-changeset-outline/line"
             type="line"
-            beforeId={SLOTS.lines}
+            beforeId={bandSlot('changesets', 'lines')}
             paint={{
               'line-color': COLORS.normal,
               'line-width': 2,

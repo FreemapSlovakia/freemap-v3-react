@@ -154,7 +154,7 @@ export function GalleryLayer({
             id={`${SOURCE}/direction`}
             type="symbol"
             source-layer="pictures"
-            beforeId={SLOTS.halo}
+            beforeId={SLOTS.photos}
             // The store's zoom 14.
             minzoom={13}
             filter={['has', 'azimuth']}
@@ -173,7 +173,7 @@ export function GalleryLayer({
           id={`${SOURCE}/marbles`}
           type="symbol"
           source-layer="pictures"
-          beforeId={SLOTS.halo}
+          beforeId={SLOTS.photos}
           minzoom={minZoom}
           layout={{
             // Round our own photo, square a Commons one, wide a panorama.

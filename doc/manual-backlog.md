@@ -6,6 +6,7 @@ One entry per change, newest first: what changed for the user, the chapters it t
 
 ## Pending
 
+- **Lines cross whole.** Where lines of two tools cross, the upper one covers the lower one together with its outline, always in the order of the Map layers panel (drawings and data above the planned route). Drawn lines and areas cover one another whole, fill and stroke, in the order of their list; a selected one keeps its place, its outline right around it. Chapters: `drawing`, `maps`, if anywhere.
 - **Pin on a notice.** The button that cancels a notice's auto-close has a pin icon (:FaThumbtack:) instead of a crossed clock. The manual doesn't mention the button. Chapter: `getting-started`, if anywhere. Screenshots showing a notice with a countdown are out of date.
 - **A line's More info closes on deselecting.** The panel opened by **More info** / **Viac info** on a line closes when the line is deselected, as a point's does; selecting another shape shows that one's. Chapters: `drawing`, `tracks`, if anywhere.
 - **Events from zoom 7.** The event markers show from zoom 7 on, not 8. Chapter: `events` (the sentence on when the events show).

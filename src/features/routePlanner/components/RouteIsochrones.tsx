@@ -1,4 +1,4 @@
-import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { bandSlot } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { Layer, Source } from '@vis.gl/react-maplibre';
@@ -47,7 +47,7 @@ export function RouteIsochrones({
         <Layer
           id={`${ID}/fill`}
           type="fill"
-          beforeId={SLOTS.lines}
+          beforeId={bandSlot('route', 'areas')}
           filter={['get', 'filled']}
           paint={{
             'fill-color': ['get', 'color'],
@@ -58,7 +58,7 @@ export function RouteIsochrones({
         <Layer
           id={`${ID}/line`}
           type="line"
-          beforeId={SLOTS.lines}
+          beforeId={bandSlot('route', 'lines')}
           paint={{
             'line-color': ['get', 'color'],
             'line-width': width,

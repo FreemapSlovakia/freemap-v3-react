@@ -4,8 +4,10 @@ import {
   trackingActiveTrackIdSelector,
 } from '@app/store/selectors.js';
 import type { RootState } from '@app/store/store.js';
+import { RANGE_LAYER } from '@features/elevationChart/rangeLayer.js';
 import { ColorizedNoDataLayer } from '@features/map/maplibre/overlays/ColorizedNoDataLayer.js';
 import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
+import { useLayerOrder } from '@features/map/maplibre/overlays/layerOrder.js';
 import { MapTooltip } from '@features/map/maplibre/overlays/MapTooltip.js';
 import { markerImageId } from '@features/map/maplibre/overlays/markerImages.js';
 import {
@@ -13,7 +15,7 @@ import {
   type PointProps,
   PointsOverlay,
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
-import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { bandSlot } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
 import { circlePolygon } from '@shared/circlePolygon.js';
 import { availableColorizer } from '@shared/colorizers/colorize.js';
@@ -32,15 +34,9 @@ import { useDateTimeFormat } from '@shared/hooks/useDateTimeFormat.js';
 import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import { Layer, Source } from '@vis.gl/react-maplibre';
-import type {
-  Feature,
-  FeatureCollection,
-  Geometry,
-  LineString,
-  Polygon,
-} from 'geojson';
+import type { Feature, FeatureCollection, Geometry, Polygon } from 'geojson';
 import type { ExpressionSpecification } from 'maplibre-gl';
-import { type ReactElement, useMemo, useState } from 'react';
+import { Fragment, type ReactElement, useMemo, useState } from 'react';
 import { FaCrosshairs, FaUser } from 'react-icons/fa';
 import { useDispatch, useStore } from 'react-redux';
 import { hasElevation } from '../chartTrack.js';
@@ -67,13 +63,30 @@ const isLine: ExpressionSpecification = ['==', ['geometry-type'], 'LineString'];
 
 const isDot: ExpressionSpecification = ['==', ['get', 'kind'], 'dot'];
 
+const LINES_SLOT = bandSlot('tracking', 'lines');
+
+/** A track's layers, bottom first, its line's or its colorized runs' last. */
+const trackLayers = (token: string) => {
+  const id = deviceId(token);
+
+  const layer = (part: string) => `${SOURCE}/${part}/${id}`;
+
+  return {
+    halo: layer('halo'),
+    dots: layer('dots'),
+    line: layer('line'),
+    noData: `${COLORIZE}/no-data/${id}`,
+    run: (index: number) => `${COLORIZE}/run/${id}/${index}`,
+  };
+};
+
 type TrackProps = PointProps & {
   /** A point of a track but its last, which is the device's pin. */
   kind?: 'dot';
+  /** The device's token, of its line and dots. */
+  token?: string;
   color?: string;
   width?: number;
-  /** A line drawn by its colorized runs instead. */
-  colorized?: boolean;
 };
 
 /** The tracked devices' tracks. */
@@ -177,7 +190,7 @@ export function TrackingResult(): ReactElement | null {
   const data = useMemo((): PointCollection => {
     const features: Feature<Geometry, TrackProps>[] = [];
 
-    for (const { track, segments, colorized } of perTrack) {
+    for (const { track, segments } of perTrack) {
       const color = track.color || DEFAULT_TRACK_COLOR;
 
       const width = track.width || DEFAULT_TRACK_WIDTH;
@@ -200,10 +213,9 @@ export function TrackingResult(): ReactElement | null {
               // Hovered as a line, no point's: the tooltip stays where it is.
               id: `${deviceId(track.token)}#line`,
               shape: 'none',
+              token: track.token,
               color,
               width,
-              selected: isSelected,
-              colorized: Boolean(colorized),
             },
           });
         }
@@ -220,6 +232,7 @@ export function TrackingResult(): ReactElement | null {
               id: `${deviceId(track.token)}/${tp.id}`,
               shape: 'none',
               kind: 'dot',
+              token: track.token,
               color,
               width,
             },
@@ -302,19 +315,24 @@ export function TrackingResult(): ReactElement | null {
 
   useTerrainRestyle(ACCURACY, restyleKey);
 
-  const noData = useMemo(
-    (): FeatureCollection<LineString> => ({
-      type: 'FeatureCollection',
-      features: perTrack.flatMap(({ track, colorized }) =>
-        (colorized?.noData.features ?? []).map(
-          (feature): Feature<LineString> => ({
-            ...feature,
-            properties: { width: track.width || DEFAULT_TRACK_WIDTH },
-          }),
-        ),
-      ),
+  const charted = useAppSelector(({ elevationChart: { target } }) =>
+    target?.type === 'tracking' ? target.token : null,
+  );
+
+  useLayerOrder(
+    perTrack.flatMap(({ track, colorized }) => {
+      const { halo, dots, line, noData, run } = trackLayers(track.token);
+
+      return [
+        halo,
+        ...(track.token === charted ? [RANGE_LAYER] : []),
+        dots,
+        line,
+        noData,
+        ...(colorized?.runs ?? []).map(({ index }) => run(index)),
+      ];
     }),
-    [perTrack],
+    LINES_SLOT,
   );
 
   if (resolved.length === 0) {
@@ -352,7 +370,7 @@ export function TrackingResult(): ReactElement | null {
         <Layer
           id={`${ACCURACY}/fill`}
           type="fill"
-          beforeId={SLOTS.lines}
+          beforeId={bandSlot('tracking', 'areas')}
           paint={{
             'fill-color': '#3388ff',
             'fill-opacity': 0.2 * featuresOpacity,
@@ -362,7 +380,7 @@ export function TrackingResult(): ReactElement | null {
         <Layer
           id={`${ACCURACY}/line`}
           type="line"
-          beforeId={SLOTS.lines}
+          beforeId={bandSlot('tracking', 'areas')}
           paint={{
             'line-color': '#3388ff',
             'line-width': 2,
@@ -377,57 +395,20 @@ export function TrackingResult(): ReactElement | null {
         interactive={interactive}
         onClick={handleClick}
         onHover={setHovered}
-        hitLayers={[layer('hit'), layer('dots')]}
+        hitLayers={[
+          layer('hit'),
+          ...(showPoints
+            ? perTrack.map(({ track }) => trackLayers(track.token).dots)
+            : []),
+        ]}
       >
-        {/* The selection's halo, or a colorized track's casing. */}
-        <Layer
-          id={layer('halo')}
-          source={SOURCE}
-          type="line"
-          beforeId={SLOTS.halo}
-          filter={[
-            'all',
-            isLine,
-            ['any', ['get', 'selected'], ['get', 'colorized']],
-          ]}
-          layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{
-            'line-color': [
-              'case',
-              ['get', 'selected'],
-              SELECTION_COLOR,
-              HALO_COLOR,
-            ],
-            'line-width': ['+', ['get', 'width'], HALO_WIDTH],
-            'line-opacity': [
-              'case',
-              ['get', 'selected'],
-              HALO_OPACITY * featuresOpacity,
-              featuresOpacity,
-            ],
-          }}
-        />
-
-        <Layer
-          id={layer('lines')}
-          source={SOURCE}
-          type="line"
-          beforeId={SLOTS.lines}
-          filter={['all', isLine, ['!', ['get', 'colorized']]]}
-          layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{
-            'line-color': ['get', 'color'],
-            'line-width': ['get', 'width'],
-            'line-opacity': featuresOpacity,
-          }}
-        />
-
-        {/* Wider than the line, so a finger needn't land on it exactly. */}
+        {/* Wider than the line, so a finger needn't land on it exactly; under
+            the dots, which are hovered on their own. */}
         <Layer
           id={layer('hit')}
           source={SOURCE}
           type="line"
-          beforeId={SLOTS.lines}
+          beforeId={bandSlot('tracking', 'areas')}
           filter={isLine}
           paint={{
             'line-color': '#000',
@@ -436,41 +417,108 @@ export function TrackingResult(): ReactElement | null {
           }}
         />
 
-        <Layer
-          id={layer('dots')}
-          source={SOURCE}
-          type="circle"
-          beforeId={SLOTS.lines}
-          filter={isDot}
-          paint={{
-            'circle-color': ['get', 'color'],
-            'circle-radius': ['get', 'width'],
-            'circle-opacity': featuresOpacity,
-          }}
-        />
+        {perTrack.map(({ track, colorized }) => {
+          const layers = trackLayers(track.token);
+
+          const ofTrack: ExpressionSpecification = [
+            '==',
+            ['get', 'token'],
+            track.token,
+          ];
+
+          const isSelected = track.token === selected;
+
+          return (
+            <Fragment key={track.token}>
+              {/* The selection's halo, or a colorized track's casing. */}
+              <Layer
+                id={layers.halo}
+                source={SOURCE}
+                type="line"
+                beforeId={LINES_SLOT}
+                filter={[
+                  'all',
+                  isLine,
+                  ofTrack,
+                  isSelected || colorized !== null,
+                ]}
+                layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+                paint={{
+                  'line-color': isSelected ? SELECTION_COLOR : HALO_COLOR,
+                  'line-width': ['+', ['get', 'width'], HALO_WIDTH],
+                  'line-opacity':
+                    (isSelected ? HALO_OPACITY : 1) * featuresOpacity,
+                }}
+              />
+
+              {/* Under the line, so a colorized one stays readable. Only when
+                  shown: over 3D terrain each circle layer costs textures. */}
+              {showPoints && (
+                <Layer
+                  id={layers.dots}
+                  source={SOURCE}
+                  type="circle"
+                  beforeId={LINES_SLOT}
+                  filter={['all', isDot, ofTrack]}
+                  paint={{
+                    'circle-color': ['get', 'color'],
+                    'circle-radius': ['get', 'width'],
+                    'circle-opacity': featuresOpacity,
+                  }}
+                />
+              )}
+
+              <Layer
+                id={layers.line}
+                source={SOURCE}
+                type="line"
+                beforeId={LINES_SLOT}
+                filter={['all', isLine, ofTrack, colorized === null]}
+                layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+                paint={{
+                  'line-color': ['get', 'color'],
+                  'line-width': ['get', 'width'],
+                  'line-opacity': featuresOpacity,
+                }}
+              />
+            </Fragment>
+          );
+        })}
       </PointsOverlay>
 
-      {showLine && noData.features.length > 0 && (
-        <ColorizedNoDataLayer
-          id={`${COLORIZE}/no-data`}
-          data={noData}
-          width={['max', 1, ['-', ['get', 'width'], 2]]}
-          opacity={featuresOpacity}
-        />
-      )}
-
       {showLine &&
-        perTrack.flatMap(({ track, colorized }) =>
-          (colorized?.runs ?? []).map((run) => (
-            <ColorizedRunLayer
-              key={`${track.token}/${run.index}`}
-              id={`${COLORIZE}/${track.token}/${run.index}`}
-              run={run}
-              width={track.width || DEFAULT_TRACK_WIDTH}
-              opacity={featuresOpacity}
-            />
-          )),
-        )}
+        perTrack.map(({ track, colorized }) => {
+          const layers = trackLayers(track.token);
+
+          const width = track.width || DEFAULT_TRACK_WIDTH;
+
+          return (
+            colorized && (
+              <Fragment key={track.token}>
+                {colorized.noData.features.length > 0 && (
+                  <ColorizedNoDataLayer
+                    id={layers.noData}
+                    slot={LINES_SLOT}
+                    data={colorized.noData}
+                    width={Math.max(1, width - 2)}
+                    opacity={featuresOpacity}
+                  />
+                )}
+
+                {colorized.runs.map((run) => (
+                  <ColorizedRunLayer
+                    key={run.index}
+                    id={layers.run(run.index)}
+                    slot={LINES_SLOT}
+                    run={run}
+                    width={width}
+                    opacity={featuresOpacity}
+                  />
+                ))}
+              </Fragment>
+            )
+          );
+        })}
 
       {tooltipFor(selectedId)}
 

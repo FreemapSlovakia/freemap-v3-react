@@ -87,7 +87,7 @@ import {
 import { MdPolyline } from 'react-icons/md';
 import { TbMapPin } from 'react-icons/tb';
 import { useDispatch, useStore } from 'react-redux';
-import type { MapFeatureId } from '../mapFeatureCounts.js';
+import type { MapFeatureId } from '../mapFeatureIds.js';
 import { useMapSettingsMessages } from '../translations/useMapSettingsMessages.js';
 import {
   effectiveSort,

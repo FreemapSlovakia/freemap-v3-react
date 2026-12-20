@@ -20,7 +20,8 @@ import type { ReactElement, ReactNode } from 'react';
 import { FaSearch } from 'react-icons/fa';
 import { TbMapPins } from 'react-icons/tb';
 import { useDispatch, useStore } from 'react-redux';
-import { type MapFeatureId, mapFeatureCount } from '../mapFeatureCounts.js';
+import { mapFeatureCount } from '../mapFeatureCounts.js';
+import type { MapFeatureId } from '../mapFeatureIds.js';
 
 export type MapFeatureRow = {
   id: MapFeatureId;

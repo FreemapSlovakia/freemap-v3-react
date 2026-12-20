@@ -4,6 +4,7 @@ import {
   selectingModeSelector,
 } from '@app/store/selectors.js';
 import { DATA_VIEWER_SOURCE } from '@features/dataViewer/model/dataViewerFeatures.js';
+import { RANGE_LAYER } from '@features/elevationChart/rangeLayer.js';
 import { Text } from '@features/l10n/Text.js';
 import { ColorizedNoDataLayer } from '@features/map/maplibre/overlays/ColorizedNoDataLayer.js';
 import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
@@ -12,6 +13,7 @@ import {
   nearestOnLines,
   useFeatureDrag,
 } from '@features/map/maplibre/overlays/featureDrag.js';
+import { useLayerOrder } from '@features/map/maplibre/overlays/layerOrder.js';
 import { lineDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
 import { MapTooltip } from '@features/map/maplibre/overlays/MapTooltip.js';
 import { markerImageId } from '@features/map/maplibre/overlays/markerImages.js';
@@ -20,7 +22,7 @@ import {
   type PointCollection,
   PointsOverlay,
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
-import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { bandSlot } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
 import { useMapClick } from '@features/map/useMapClick.js';
 import { colorizeGeometrySource } from '@shared/colorizers/colorize.js';
@@ -603,6 +605,15 @@ export function RoutePlannerResult(): ReactElement {
 
   const opacity = lineOpacity * featuresOpacity;
 
+  const charted = useAppSelector(
+    (state) => state.elevationChart.target?.type === 'route-planner',
+  );
+
+  useLayerOrder(
+    charted ? [RANGE_LAYER, layer('lines')] : [],
+    bandSlot('route', 'lines'),
+  );
+
   return (
     <>
       <HoverSpot />
@@ -614,12 +625,13 @@ export function RoutePlannerResult(): ReactElement {
         onClick={handleLineClick}
         hitLayers={[HIT_LAYER]}
       >
-        {/* The casing, and a selected stretch's in the selection's color. */}
+        {/* The casing, and a selected stretch's in the selection's color; under
+            all the stretches, as its round ends would cover the next ones. */}
         <Layer
           id={layer('casing')}
           source={LINES}
           type="line"
-          beforeId={SLOTS.halo}
+          beforeId={bandSlot('route', 'casing')}
           filter={isLine}
           layout={LINE_LAYOUT}
           paint={{
@@ -638,7 +650,7 @@ export function RoutePlannerResult(): ReactElement {
           id={layer('lines')}
           source={LINES}
           type="line"
-          beforeId={SLOTS.lines}
+          beforeId={bandSlot('route', 'lines')}
           // The colorized line stands for the active one's, but where routing
           // failed: those metres it leaves unpainted.
           filter={
@@ -669,7 +681,7 @@ export function RoutePlannerResult(): ReactElement {
           id={HIT_LAYER}
           source={LINES}
           type="line"
-          beforeId={SLOTS.lines}
+          beforeId={bandSlot('route', 'over')}
           filter={['all', isLine, ['!', ['get', 'connector']]]}
           paint={{
             'line-color': '#000',
@@ -684,6 +696,7 @@ export function RoutePlannerResult(): ReactElement {
       {colorized && showColorized && (
         <ColorizedNoDataLayer
           id={`${COLORIZE}/no-data`}
+          slot={bandSlot('route', 'colorized')}
           data={colorized.noData}
           width={Math.max(1, lineWidth - 2)}
           opacity={opacity}
@@ -694,6 +707,7 @@ export function RoutePlannerResult(): ReactElement {
         <ColorizedRunLayer
           key={run.index}
           id={`${COLORIZE}/${run.index}`}
+          slot={bandSlot('route', 'colorized')}
           run={run}
           width={lineWidth}
           opacity={opacity}

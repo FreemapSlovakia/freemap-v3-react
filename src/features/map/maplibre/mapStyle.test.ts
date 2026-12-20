@@ -12,7 +12,7 @@ import type {
 } from './drawnLayers.js';
 import { glyphSourceUrl, LABEL_GLYPHS, prefixFonts } from './glyphs.js';
 import { buildMapStyle } from './mapStyle.js';
-import { SLOTS, slotLayers } from './overlays/slots.js';
+import { bandSlot, SLOTS, slotLayers } from './overlays/slots.js';
 
 const slotIds = new Set(slotLayers.map((layer) => layer.id));
 
@@ -161,11 +161,23 @@ describe('buildMapStyle', () => {
     ).toEqual({ type: 'globe' });
   });
 
-  it('ends with the slots features are drawn under, halo lowest', () => {
+  it('ends with the slots features are drawn under, a band per feature', () => {
     const out = buildMapStyle([raster('X')], {}, options);
 
-    expect(out.layers.slice(-7).map((l) => l.id)).toEqual([
-      SLOTS.halo,
+    const ids = out.layers.map((l) => l.id);
+
+    expect(ids.slice(0, 2)).toEqual(['X', SLOTS.photos]);
+
+    const route = ids.indexOf(bandSlot('route', 'casing'));
+
+    expect(ids.indexOf(bandSlot('route', 'lines'))).toBeGreaterThan(route);
+
+    // Drawings lie over the planned route, as in the Map layers panel.
+    expect(ids.indexOf(bandSlot('data', 'areas'))).toBeGreaterThan(
+      ids.indexOf(bandSlot('route', 'over')),
+    );
+
+    expect(ids.slice(-6)).toEqual([
       SLOTS.lines,
       SLOTS.permanentLabels,
       SLOTS.lowPoints,

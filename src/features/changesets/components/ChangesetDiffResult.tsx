@@ -3,7 +3,7 @@ import {
   type PointProps,
   PointsOverlay,
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
-import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { bandSlot } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
 import { HALO_OPACITY, HALO_WIDTH, SELECTION_COLOR } from '@shared/halo.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
@@ -170,7 +170,7 @@ export default function ChangesetDiffResult(): ReactElement | null {
           id={layer('old-ways')}
           source={SOURCE}
           type="line"
-          beforeId={SLOTS.lines}
+          beforeId={bandSlot('changesets', 'lines')}
           filter={['all', isLine, isOld]}
           paint={{
             'line-color': OLD_COLOR,
@@ -185,7 +185,7 @@ export default function ChangesetDiffResult(): ReactElement | null {
           id={layer('old-nodes')}
           source={SOURCE}
           type="circle"
-          beforeId={SLOTS.lines}
+          beforeId={bandSlot('changesets', 'lines')}
           filter={['all', isPoint, isOld]}
           paint={{
             'circle-radius': ['get', 'radius'],
@@ -201,7 +201,7 @@ export default function ChangesetDiffResult(): ReactElement | null {
           id={layer('ways')}
           source={SOURCE}
           type="line"
-          beforeId={SLOTS.lines}
+          beforeId={bandSlot('changesets', 'lines')}
           filter={['all', isLine, ['!', isOld], ['!', isDeleted]]}
           layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{
@@ -215,7 +215,7 @@ export default function ChangesetDiffResult(): ReactElement | null {
           id={layer('deleted-ways')}
           source={SOURCE}
           type="line"
-          beforeId={SLOTS.lines}
+          beforeId={bandSlot('changesets', 'lines')}
           filter={['all', isLine, isDeleted]}
           paint={{
             'line-color': ['get', 'color'],
@@ -230,7 +230,7 @@ export default function ChangesetDiffResult(): ReactElement | null {
           id={layer('hit')}
           source={SOURCE}
           type="line"
-          beforeId={SLOTS.lines}
+          beforeId={bandSlot('changesets', 'lines')}
           filter={isLine}
           paint={{ 'line-width': 16, 'line-opacity': 0 }}
         />
@@ -239,7 +239,7 @@ export default function ChangesetDiffResult(): ReactElement | null {
           id={layer('nodes')}
           source={SOURCE}
           type="circle"
-          beforeId={SLOTS.lines}
+          beforeId={bandSlot('changesets', 'lines')}
           filter={['all', isPoint, ['!', isOld]]}
           paint={{
             'circle-radius': ['get', 'radius'],
@@ -284,7 +284,7 @@ function SelectedHalo(): ReactElement | null {
       <Layer
         id={`${SOURCE}-halo/line`}
         type="line"
-        beforeId={SLOTS.halo}
+        beforeId={bandSlot('changesets', 'casing')}
         filter={isLine}
         layout={{ 'line-cap': 'round', 'line-join': 'round' }}
         paint={{
@@ -297,7 +297,7 @@ function SelectedHalo(): ReactElement | null {
       <Layer
         id={`${SOURCE}-halo/point`}
         type="circle"
-        beforeId={SLOTS.halo}
+        beforeId={bandSlot('changesets', 'casing')}
         filter={isPoint}
         paint={{
           'circle-radius': 6 + HALO_WIDTH / 2,

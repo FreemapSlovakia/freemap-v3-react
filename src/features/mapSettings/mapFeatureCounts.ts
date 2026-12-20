@@ -8,18 +8,7 @@ import {
   mapEntryOf,
 } from '@features/mapLibrary/model/selectors.js';
 import { keptSearchResultsSelector } from '@features/search/model/selectors.js';
-
-const MAP_FEATURE_IDS = [
-  'search',
-  'objects',
-  'gps-recorder',
-  'tracking',
-  'data',
-  'route',
-  'changesets',
-] as const;
-
-export type MapFeatureId = (typeof MAP_FEATURE_IDS)[number];
+import { MAP_FEATURE_IDS, type MapFeatureId } from './mapFeatureIds.js';
 
 const anyFeatureLayer = (state: RootState) => {
   const byId = mapByIdSelector(state);

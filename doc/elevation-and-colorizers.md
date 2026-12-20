@@ -477,8 +477,8 @@ both gestures — creating anchors where the drag started, dragging an edge anch
 one — so dragging past the far edge turns the stretch round instead of collapsing it. Its
 climb figures are the difference of the profile's cumulative `climbUp`/`climbDown` at the
 two (interpolated) ends, so they cost nothing and agree with the whole-line totals. The map
-draws it as a band at the `halo` slot (`SLOTS`): over the halo a line wears and under the
-line, which keeps a colorized line's own colors.
+draws it over the halo the charted line wears and under the line, which keeps a colorized
+line's own colors: the line's component puts it there (`useLayerOrder`).
 Nothing on screen says the chart's gestures exist, so a one-off toast names them
 (`rangeHint` / `rangeHintTouch`, chosen by `(pointer: coarse)`; `preventRangeHint` in the
 settings slice). `rangeHint` is a _function_

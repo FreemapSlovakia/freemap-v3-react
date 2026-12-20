@@ -1,10 +1,12 @@
 import { openTool } from '@app/store/actions.js';
+import { RANGE_LAYER } from '@features/elevationChart/rangeLayer.js';
+import { useLayerOrder } from '@features/map/maplibre/overlays/layerOrder.js';
 import { lineDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
 import {
   type PointCollection,
   PointsOverlay,
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
-import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { bandSlot } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
 import { splitColorAlpha } from '@shared/colorAlpha.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
@@ -78,6 +80,15 @@ export default function GpsRecorderResult(): ReactElement | null {
     dispatch(openTool('gps-recorder'));
   }, [dispatch]);
 
+  const charted = useAppSelector(
+    (state) => state.elevationChart.target?.type === 'gps-recorder',
+  );
+
+  useLayerOrder(
+    charted ? [RANGE_LAYER, `${SOURCE}/line`] : [],
+    bandSlot('gps-recorder', 'lines'),
+  );
+
   if (!data.features.length) {
     return null;
   }
@@ -99,7 +110,7 @@ export default function GpsRecorderResult(): ReactElement | null {
         id={layer('line')}
         source={SOURCE}
         type="line"
-        beforeId={SLOTS.lines}
+        beforeId={bandSlot('gps-recorder', 'lines')}
         filter={['==', ['geometry-type'], 'LineString']}
         layout={{ 'line-cap': style.lineCap, 'line-join': style.lineJoin }}
         paint={{
@@ -114,7 +125,7 @@ export default function GpsRecorderResult(): ReactElement | null {
         id={layer('head')}
         source={SOURCE}
         type="circle"
-        beforeId={SLOTS.lines}
+        beforeId={bandSlot('gps-recorder', 'over')}
         filter={['==', ['geometry-type'], 'Point']}
         paint={{
           'circle-radius': 5,

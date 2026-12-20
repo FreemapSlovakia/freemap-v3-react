@@ -4,7 +4,7 @@ import {
   type PointCollection,
   PointsOverlay,
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
-import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { bandSlot } from '@features/map/maplibre/overlays/slots.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { Layer } from '@vis.gl/react-maplibre';
 import { type ReactElement, useMemo } from 'react';
@@ -69,7 +69,7 @@ export function TerrainOverlayResult(): ReactElement | null {
         id={`${SOURCE}/route`}
         source={SOURCE}
         type="line"
-        beforeId={SLOTS.lines}
+        beforeId={bandSlot('objects', 'lines')}
         filter={['==', ['geometry-type'], 'LineString']}
         paint={{
           'line-color': danger,

@@ -2,7 +2,7 @@ import type { DrawingStyle } from '@features/drawing/model/reducers/drawingSetti
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { lineDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
 import { PointsOverlay } from '@features/map/maplibre/overlays/PointsOverlay.js';
-import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { bandSlot } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
 import { useOsmMapping } from '@osm/useOsmMapping.js';
 import { splitColorAlpha } from '@shared/colorAlpha.js';
@@ -39,6 +39,8 @@ const isArea: ExpressionSpecification = [
 ];
 
 const isShape: ExpressionSpecification = ['any', isLine, isArea];
+
+const isOver: ExpressionSpecification = ['to-boolean', ['get', 'over']];
 
 export function SearchResults(): ReactElement | null {
   const selectedResults = useAppSelector(
@@ -192,13 +194,46 @@ function ShapeLayers({ id, style, hit }: ShapeLayersProps): ReactElement {
 
   useTerrainRestyle(id, JSON.stringify([style, featuresOpacity]));
 
+  const lines = {
+    source: id,
+    type: 'line',
+    beforeId: bandSlot('search', 'lines'),
+    layout: { 'line-cap': style.lineCap, 'line-join': style.lineJoin },
+    paint: {
+      'line-color': stroke.color,
+      'line-width': style.width,
+      'line-opacity': stroke.opacity * featuresOpacity,
+      ...dashes,
+    },
+  } as const;
+
   return (
     <>
+      <Layer
+        id={`${id}/fill`}
+        source={id}
+        type="fill"
+        beforeId={bandSlot('search', 'areas')}
+        filter={isArea}
+        paint={{
+          'fill-color': fill.color,
+          'fill-opacity': fill.opacity * featuresOpacity,
+        }}
+      />
+
+      {/* The active one's halo over the results before it, under its own line
+          and those after it. */}
+      <Layer
+        {...lines}
+        id={`${id}/lines`}
+        filter={['all', isShape, ['!', isOver]]}
+      />
+
       <Layer
         id={`${id}/halo`}
         source={id}
         type="line"
-        beforeId={SLOTS.halo}
+        beforeId={bandSlot('search', 'lines')}
         filter={['all', isShape, ['to-boolean', ['get', 'active']]]}
         layout={{ 'line-cap': 'round', 'line-join': 'round' }}
         paint={{
@@ -209,30 +244,9 @@ function ShapeLayers({ id, style, hit }: ShapeLayersProps): ReactElement {
       />
 
       <Layer
-        id={`${id}/fill`}
-        source={id}
-        type="fill"
-        beforeId={SLOTS.lines}
-        filter={isArea}
-        paint={{
-          'fill-color': fill.color,
-          'fill-opacity': fill.opacity * featuresOpacity,
-        }}
-      />
-
-      <Layer
-        id={`${id}/lines`}
-        source={id}
-        type="line"
-        beforeId={SLOTS.lines}
-        filter={isShape}
-        layout={{ 'line-cap': style.lineCap, 'line-join': style.lineJoin }}
-        paint={{
-          'line-color': stroke.color,
-          'line-width': style.width,
-          'line-opacity': stroke.opacity * featuresOpacity,
-          ...dashes,
-        }}
+        {...lines}
+        id={`${id}/lines-over`}
+        filter={['all', isShape, isOver]}
       />
 
       {hit && (
@@ -240,7 +254,7 @@ function ShapeLayers({ id, style, hit }: ShapeLayersProps): ReactElement {
           id={`${id}/hit`}
           source={id}
           type="line"
-          beforeId={SLOTS.lines}
+          beforeId={bandSlot('search', 'over')}
           filter={isLine}
           paint={{ 'line-width': 15, 'line-opacity': 0 }}
         />

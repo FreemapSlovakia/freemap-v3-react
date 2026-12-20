@@ -35,8 +35,10 @@ type ShapeProps = {
 export type DataViewerProps = PointProps &
   Partial<ShapeProps> & {
     kind: 'line' | 'area' | 'halo' | 'hole' | 'point';
-    /** Drawn by the colorize layers instead, cased when not selected. */
+    /** Drawn by the colorize layers instead. */
     colorized?: boolean;
+    /** Of `shapeLevels`; a line's or an area's. */
+    level?: number;
   };
 
 /** The data viewer's source on the MapLibre map, its layers' prefix. */
@@ -85,6 +87,8 @@ type Options = {
   selectedHole: number | undefined;
   /** The features whose lines are drawn colorized, which the lines' own layers leave out. */
   colorized: ReadonlySet<number>;
+  /** `shapeLevels` of the lines and polygons. */
+  levels: ReadonlyMap<number, number>;
   waypointLook: (point: PointEntry) => MarkerIconProps;
 };
 
@@ -103,6 +107,7 @@ export function dataViewerFeatures({
   selectedIndex,
   selectedHole,
   colorized,
+  levels,
   waypointLook,
 }: Options): PointCollection {
   const features: Feature<Geometry, DataViewerProps>[] = [];
@@ -133,6 +138,7 @@ export function dataViewerFeatures({
         shape: 'none',
         kind: area ? 'area' : 'line',
         ...shapeProps(style),
+        level: levels.get(featureIndex) ?? 0,
         ...(selected && { selected }),
         ...(colorized.has(featureIndex) && { colorized: true }),
       },
@@ -156,6 +162,7 @@ export function dataViewerFeatures({
         shape: 'none',
         kind: 'area',
         ...props,
+        level: levels.get(featureIndex) ?? 0,
         // A picked hole is the ring that wears the halo.
         ...(selected && selectedHole === undefined && { selected }),
       },
@@ -174,12 +181,20 @@ export function dataViewerFeatures({
           shape: 'none',
           kind: selected && selectedHole === hole ? 'halo' : 'hole',
           width: props.width,
+          level: levels.get(featureIndex) ?? 0,
         },
       });
     }
 
     labelOn(featureIndex, { type: 'Polygon', coordinates: rings });
   }
+
+  // A layer draws in the data's order: the loaded one, lines and areas mixed.
+  features.sort(
+    (a, b) =>
+      parseFeatureId(a.properties.id).featureIndex -
+      parseFeatureId(b.properties.id).featureIndex,
+  );
 
   for (const [featureIndex, geometries] of labelled) {
     const label = labels[featureIndex];

@@ -1,12 +1,31 @@
+import {
+  MAP_FEATURE_IDS,
+  type MapFeatureId,
+} from '@features/mapSettings/mapFeatureIds.js';
 import type { LayerSpecification } from 'maplibre-gl';
 
+/** The features with a band of their own for lines and areas, bottom first. */
+const BANDS = MAP_FEATURE_IDS.toReversed();
+
+/** A band's parts, bottom first; `over` is for hit lines and a track's head. */
+const BAND_PARTS = ['areas', 'casing', 'lines', 'colorized', 'over'] as const;
+
+/** The slot of a feature's band; used as those of `SLOTS`. */
+export const bandSlot = (
+  band: MapFeatureId,
+  part: (typeof BAND_PARTS)[number],
+) => `fm-slot-${band}-${part}`;
+
 /**
- * Where the features drawn over the maps go, bottom first. A feature's layer
- * names its slot as `beforeId` and sits right under it, so the maps changing
- * never reorders it.
+ * Where the features drawn over the maps go. A feature's layer names its slot
+ * as `beforeId` and sits right under it, so the maps changing never reorders
+ * it. Layers of one slot stack in the order they were added; `useLayerOrder`
+ * keeps those of several sources in theirs.
  */
 export const SLOTS = {
-  halo: 'fm-slot-halo',
+  /** The photos layer, under every band. */
+  photos: 'fm-slot-photos',
+  /** Lines and areas with no band of their own, over the bands. */
   lines: 'fm-slot-lines',
   /** Labels shown always, under every marker so none hides one. */
   permanentLabels: 'fm-slot-permanent-labels',
@@ -18,7 +37,11 @@ export const SLOTS = {
   labels: 'fm-slot-labels',
 } as const;
 
-/** Drawing nothing, they only hold the places; last in every style. */
-export const slotLayers: LayerSpecification[] = Object.values(SLOTS).map(
-  (id) => ({ id, type: 'background', layout: { visibility: 'none' } }),
-);
+const { photos, ...upper } = SLOTS;
+
+/** Bottom first; drawing nothing, they only hold the places. Last in every style. */
+export const slotLayers: LayerSpecification[] = [
+  photos,
+  ...BANDS.flatMap((band) => BAND_PARTS.map((part) => bandSlot(band, part))),
+  ...Object.values(upper),
+].map((id) => ({ id, type: 'background', layout: { visibility: 'none' } }));

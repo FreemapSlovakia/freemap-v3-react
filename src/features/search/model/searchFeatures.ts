@@ -33,6 +33,8 @@ import {
 export type SearchFeatureProps = PointProps & {
   /** Wears the selection halo, a line's or an area's; a marker's is its image. */
   active?: boolean;
+  /** The active one or after it, so drawn over its halo. */
+  over?: boolean;
 };
 
 export type ShownResult = {
@@ -107,9 +109,13 @@ export function searchFeatures(
 ): PointCollection {
   const shape = shapeNameOf(markerType);
 
+  const activeAt = shown.findIndex(({ active }) => active);
+
   return {
     type: 'FeatureCollection',
-    features: shown.flatMap(({ result, selected, active, labelMode }) => {
+    features: shown.flatMap(({ result, selected, active, labelMode }, i) => {
+      const over = activeAt >= 0 && i >= activeAt;
+
       const id = idPrefix + stringifyFeatureId(result.id);
 
       const isOsm = result.id.type === 'osm';
@@ -191,7 +197,12 @@ export function searchFeatures(
               out.push({
                 type: 'Feature',
                 geometry: part,
-                properties: { id, shape: 'none', ...(active && { active }) },
+                properties: {
+                  id,
+                  shape: 'none',
+                  ...(active && { active }),
+                  ...(over && { over }),
+                },
               });
             }
           }

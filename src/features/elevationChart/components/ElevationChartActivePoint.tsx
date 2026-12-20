@@ -23,6 +23,7 @@ import {
   profileSlice,
   projectOnProfile,
 } from '../profilePoint.js';
+import { RANGE_LAYER } from '../rangeLayer.js';
 import { targetLineWidth } from '../targetLineWidth.js';
 import styles from './ElevationChartActivePoint.module.css';
 
@@ -31,8 +32,6 @@ import styles from './ElevationChartActivePoint.module.css';
 const HOVER_TOLERANCE_PX = 14;
 
 const MIN_STEP_M = 0.1;
-
-const RANGE_SOURCE = 'fm-elevation-range';
 
 const PIN = markerShape(undefined);
 
@@ -150,7 +149,7 @@ export function ElevationChartActivePoint(): ReactElement {
 
   const danger = useCssColor('--bs-danger', '#dc3545');
 
-  useTerrainRestyle(RANGE_SOURCE, JSON.stringify([rangeWidth, danger]));
+  useTerrainRestyle(RANGE_LAYER, JSON.stringify([rangeWidth, danger]));
 
   const nf0 = useNumberFormat({
     minimumFractionDigits: 0,
@@ -187,13 +186,14 @@ export function ElevationChartActivePoint(): ReactElement {
   return (
     <>
       {/* Over the halo the line wears, under the line, which keeps a
-          colorized line's own colors. */}
+          colorized line's own colors: put there by the line's component
+          (`useLayerOrder`). */}
       {band && (
-        <Source id={RANGE_SOURCE} type="geojson" data={band}>
+        <Source id={RANGE_LAYER} type="geojson" data={band}>
           <Layer
-            id={RANGE_SOURCE}
+            id={RANGE_LAYER}
             type="line"
-            beforeId={SLOTS.halo}
+            beforeId={SLOTS.lines}
             // Butt ends, so the band stops where the marked stretch does.
             layout={{ 'line-cap': 'butt', 'line-join': 'round' }}
             paint={{
