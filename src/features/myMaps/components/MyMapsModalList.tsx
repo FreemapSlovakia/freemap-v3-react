@@ -25,7 +25,7 @@ import { UserChip } from '@shared/components/UserChip.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useDateTimeFormat } from '@shared/hooks/useDateTimeFormat.js';
 import { useOnline } from '@shared/hooks/useOnline.js';
-import { makeLabelComparator } from '@shared/stringUtils.js';
+import { makeLabelComparator, removeAccents } from '@shared/stringUtils.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import { type ReactElement, useMemo, useState } from 'react';
 import {
@@ -229,9 +229,14 @@ export function MyMapsModalList({
     }
   };
 
+  const fold = (s: string) => removeAccents(s).toLowerCase();
+
+  const needle = fold(filter.trim());
+
+  const matchesName = (name: string) => !needle || fold(name).includes(needle);
+
   const matchesFilter = (map: MapListItem) =>
-    (!filter || map.name.toLowerCase().includes(filter.toLowerCase().trim())) &&
-    matchesOwner(map);
+    matchesName(map.name) && matchesOwner(map);
 
   const filteredMaps = sortedMaps.filter(
     (map) => matchesFilter(map) && !isHidden(map) && isPicked(map),
@@ -314,8 +319,7 @@ export function MyMapsModalList({
     (entry): entry is typeof entry & { blocked: BlockedReason } =>
       entry.blocked !== undefined &&
       !maps.some((map) => map.id === entry.mapId) &&
-      (!filter ||
-        entry.name.toLowerCase().includes(filter.toLowerCase().trim())),
+      matchesName(entry.name),
   );
 
   return (
