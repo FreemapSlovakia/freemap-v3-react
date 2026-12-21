@@ -175,7 +175,9 @@ or `useFitCollapsed` for a piece of text of its own) and an `Action` takes
 a higher number stays longer, and at equal priority a label goes before an
 action folds. No priority means tooltip-only for a label and never folding for
 an action; `showFrom="never"` keeps an action in the ⋮. The tool's own name
-uses 5, so 4 and below give way first. Outside such a row — modals, panels,
+uses 5, so 4 and below give way first. A `breakpoint` given with a `priority`
+is a floor: below it the label stays hidden even where it would fit, as the
+tool's name does below `sm`. Outside such a row — modals, panels,
 lists — a `LongPressTooltip`'s `breakpoint` and an `Action`'s `showFrom` apply
 instead, against the screen's width.
 

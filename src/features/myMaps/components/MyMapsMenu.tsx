@@ -4,6 +4,7 @@ import { MapEventsButton } from '@features/events/components/MapEventsButton.js'
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
+import { useBreakpointMatches } from '@shared/breakpoints.js';
 import { useFitCollapsed } from '@shared/components/FitScope.js';
 import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
@@ -259,9 +260,11 @@ export function MyMapsMenu(): ReactElement {
 
 /** The active map's name, capped and ellipsized; the tooltip has it whole. */
 function ActiveMapName({ mapName }: { mapName: string }): ReactElement {
-  const prefixHidden = useFitCollapsed(4, 'label');
+  const { sm, md } = useBreakpointMatches();
 
-  const nameHidden = useFitCollapsed(5, 'label');
+  const prefixHidden = useFitCollapsed(4, 'label') || !md;
+
+  const nameHidden = useFitCollapsed(5, 'label') || !sm;
 
   return (
     <LongPressTooltip

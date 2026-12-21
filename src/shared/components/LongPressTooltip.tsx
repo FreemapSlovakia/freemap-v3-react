@@ -150,12 +150,16 @@ export function LongPressTooltip({
     fitId,
   );
 
-  // Named through the tooltip alone where nothing prints the label. Without a
-  // priority, or outside a fitting row, the breakpoint decides.
+  const belowBreakpoint =
+    breakpoint !== undefined && breakpoint !== 'xs' && !matches[breakpoint];
+
+  // Named through the tooltip alone where nothing prints the label. In a fitting
+  // row the breakpoint is a floor under the fit; elsewhere it decides alone.
   const labelHidden =
     hideLabel ??
-    (priority === undefined ? undefined : collapsed) ??
-    (breakpoint === undefined || (breakpoint !== 'xs' && !matches[breakpoint]));
+    (collapsed === undefined
+      ? breakpoint === undefined || belowBreakpoint
+      : collapsed || belowBreakpoint);
 
   const handleStart = useCallback(
     (e: PointerEvent) => {

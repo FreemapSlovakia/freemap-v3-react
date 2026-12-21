@@ -6,6 +6,7 @@ import {
   integratedLayerDefsSelector,
   resolvedCustomLayersSelector,
 } from '@features/mapLibrary/model/selectors.js';
+import { useBreakpointMatches } from '@shared/breakpoints.js';
 import { Checkbox } from '@shared/components/Checkbox.js';
 import { useFitCollapsed } from '@shared/components/FitScope.js';
 import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
@@ -32,7 +33,9 @@ import { useMapDetailsMessages } from '../translations/useMapDetailsMessages.js'
 function SourcesPrefix(): ReactNode {
   const mdm = useMapDetailsMessages();
 
-  return useFitCollapsed(5, 'label') ? null : (
+  const { sm } = useBreakpointMatches();
+
+  return useFitCollapsed(5, 'label') || !sm ? null : (
     <span>
       {' '}
       <Text m={mdm} k="sources" />:

@@ -239,7 +239,11 @@ export default function GalleryMenu() {
 
         <Toolbar className="mt-2">
           <ButtonToolbar>
-            <LongPressTooltip label={m?.tools.photos} priority={5}>
+            <LongPressTooltip
+              label={m?.tools.photos}
+              breakpoint="sm"
+              priority={5}
+            >
               {({ props, label, labelClassName }) => (
                 <span
                   className="align-self-center d-inline-flex align-items-center gap-2 px-1 py-2 my-n2"
