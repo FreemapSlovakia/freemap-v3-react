@@ -318,26 +318,6 @@
       }
     },
     {
-      "type": "0CUN4",
-      "layer": "base",
-      "name": "NOAA NGS West Coast Imagery (2026)",
-      "countries": ["us"],
-      "bbox": [-124.7636, 32.5254, -117.0854, 43.8091],
-      "category": "photo",
-      "body": {
-        "url": "https://stormscdn.ngs.noaa.gov/wc2601a-ob-n/{z}/{x}/{y}",
-        "maxNativeZoom": 19,
-        "scaleWithDpi": true,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "NOAA National Geodetic Survey",
-            "url": "https://www.ngs.noaa.gov/"
-          }
-        ]
-      }
-    },
-    {
       "type": "0CWRT",
       "layer": "base",
       "name": "imagico.de: Eastern Iceland",
@@ -600,25 +580,6 @@
             "type": "map",
             "name": "© SPW (Service public de Wallonie)",
             "url": "https://geoportail.wallonie.be/"
-          }
-        ]
-      }
-    },
-    {
-      "type": "0OLNE",
-      "layer": "base",
-      "name": "IDEIB - Ortofoto més recent de les Illes Balears",
-      "countries": ["es"],
-      "bbox": [0.6152, 38.0567, 4.9384, 40.7098],
-      "category": "photo",
-      "technology": "wms",
-      "body": {
-        "url": "https://ideib.caib.es/geoserveis/services/imatges/GOIB_Orto_IB/MapServer/WmsServer",
-        "layers": ["0"],
-        "attribution": [
-          {
-            "type": "map",
-            "name": "Infraestructura de Dades Espacials de les Illes Balears"
           }
         ]
       }
@@ -1142,7 +1103,7 @@
       "name": "Tallahassee - Leon County Orthoimagery (2024 CIR)",
       "countries": ["us"],
       "bbox": [-84.7154, 30.2737, -83.978, 30.6859],
-      "category": "photo",
+      "category": "historicphoto",
       "body": {
         "url": "https://tiles.arcgis.com/tiles/ptvDyBs1KkcwzQNJ/arcgis/rest/services/Imagery_2024_Color_Infrared_Leon_County_FL/MapServer/tile/{z}/{y}/{x}",
         "maxNativeZoom": 19,
@@ -1333,6 +1294,48 @@
             "type": "map",
             "name": "© ŠGÚDŠ",
             "url": "https://www.geology.sk/"
+          }
+        ]
+      }
+    },
+    {
+      "type": "1J65W",
+      "layer": "base",
+      "name": "Citrus County Orthoimagery (2026)",
+      "countries": ["us"],
+      "bbox": [-82.7858, 28.6518, -82.1597, 29.0649],
+      "category": "photo",
+      "body": {
+        "url": "https://maps.citruspa.org/hosting/rest/services/NoMax_TY_2026_Color_aerials/MapServer/tile/{z}/{y}/{x}",
+        "minZoom": 15,
+        "maxNativeZoom": 20,
+        "scaleWithDpi": true,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Citrus County Property Appraiser's Office",
+            "url": "https://www.citruspa.org/"
+          }
+        ]
+      }
+    },
+    {
+      "type": "1JS5L",
+      "layer": "base",
+      "name": "FNSB Aerial Imagery (2026)",
+      "countries": ["us"],
+      "bbox": [-148.703, 64.2429, -145.4161, 65.2749],
+      "category": "photo",
+      "body": {
+        "url": "https://gisportal.fnsb.gov/image/rest/services/Imagery_2026_Pictometry_Fairbanks/MapServer/tile/{z}/{y}/{x}",
+        "minZoom": 5,
+        "maxNativeZoom": 21,
+        "scaleWithDpi": true,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Fairbanks North Star Borough",
+            "url": "https://fnsb.gov/"
           }
         ]
       }
@@ -2639,6 +2642,26 @@
       }
     },
     {
+      "type": "2NOHT",
+      "layer": "base",
+      "name": "Manatee County Orthoimagery (2025)",
+      "countries": ["us"],
+      "bbox": [-82.7597, 27.1946, -82.0497, 27.6487],
+      "category": "historicphoto",
+      "body": {
+        "url": "https://www.mymanatee.org/gisimg/rest/services/2025/AERIAL_2025_RGB/ImageServer/tile/{z}/{y}/{x}",
+        "maxNativeZoom": 19,
+        "scaleWithDpi": true,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Manatee County GIS",
+            "url": "https://www.mymanatee.org/departments/information_technology_services/geographic_information_systems"
+          }
+        ]
+      }
+    },
+    {
       "type": "2PF1F",
       "layer": "base",
       "name": "GIS-Steiermark orthophoto 2008-2011",
@@ -3558,7 +3581,7 @@
       "name": "Baker County Orthoimagery (2020)",
       "countries": ["us"],
       "bbox": [-82.4708, 30.1244, -82.0376, 30.5929],
-      "category": "photo",
+      "category": "historicphoto",
       "body": {
         "url": "https://tiles.arcgis.com/tiles/HSWu3dhzHf7nZfIa/arcgis/rest/services/basemap_imagery_2020/MapServer/tile/{z}/{y}/{x}",
         "maxNativeZoom": 22,
@@ -3836,7 +3859,7 @@
       "name": "FNSB Aerial Imagery (2023)",
       "countries": ["us"],
       "bbox": [-148.703, 64.2429, -145.4161, 65.2749],
-      "category": "photo",
+      "category": "historicphoto",
       "body": {
         "url": "https://gisportal.fnsb.gov/image/rest/services/Imagery_2023_Pict_Fairbanks/MapServer/tile/{z}/{y}/{x}",
         "minZoom": 5,
@@ -4469,26 +4492,6 @@
       }
     },
     {
-      "type": "4P27U",
-      "layer": "base",
-      "name": "Manatee County Orthoimagery (2022)",
-      "countries": ["us"],
-      "bbox": [-82.7597, 27.1946, -82.0497, 27.6487],
-      "category": "historicphoto",
-      "body": {
-        "url": "https://www.mymanatee.org/gisimg/rest/services/POST_IAN_IMAGERY/POST_IAN_IMAGERY_2022/ImageServer/tile/{z}/{y}/{x}",
-        "maxNativeZoom": 19,
-        "scaleWithDpi": true,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "Manatee County GIS",
-            "url": "https://www.mymanatee.org/departments/information_technology_services/geographic_information_systems"
-          }
-        ]
-      }
-    },
-    {
       "type": "4QEY4",
       "layer": "base",
       "name": "NOAA NGS Gulf Coast Imagery (2025)",
@@ -5103,6 +5106,7 @@
       "body": {
         "url": "https://vogis.cnv.at/geoserver/ows",
         "layers": ["vogis:gletscherflaechen_grp"],
+        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -5857,6 +5861,26 @@
       }
     },
     {
+      "type": "63NS0",
+      "layer": "base",
+      "name": "NOAA NGS Typhoon Sinlaku Imagery (2026)",
+      "countries": ["us"],
+      "bbox": [145.6948, 15.1153, 145.8015, 15.2731],
+      "category": "photo",
+      "body": {
+        "url": "https://stormscdn.ngs.noaa.gov/20260425a-cap/{z}/{x}/{y}",
+        "maxNativeZoom": 19,
+        "scaleWithDpi": true,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "NOAA National Geodetic Survey",
+            "url": "https://www.ngs.noaa.gov/"
+          }
+        ]
+      }
+    },
+    {
       "type": "63UV5",
       "layer": "base",
       "name": "IGN Photographies aériennes 1950-1965",
@@ -6349,6 +6373,7 @@
       "body": {
         "url": "https://vogis.cnv.at/geoserver/ows",
         "layers": ["vogis:Schutzgebiete_grp"],
+        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -6887,6 +6912,7 @@
       "body": {
         "url": "https://vogis.cnv.at/geoserver/ows",
         "layers": ["vogis:Skipisten_grp"],
+        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -7242,6 +7268,26 @@
       }
     },
     {
+      "type": "7XY8U",
+      "layer": "base",
+      "name": "Seminole County Orthoimagery (2026)",
+      "countries": ["us"],
+      "bbox": [-81.4717, 28.5972, -80.9724, 28.8863],
+      "category": "photo",
+      "body": {
+        "url": "https://utility.arcgis.com/usrsvcs/servers/c4251cfe39c240bfb72e5cf9fdd05403/rest/services/Aerials2026/MapServer/tile/{z}/{y}/{x}",
+        "maxNativeZoom": 20,
+        "scaleWithDpi": true,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Seminole County GIS",
+            "url": "https://maps2.scpafl.org/SCPAExternal/"
+          }
+        ]
+      }
+    },
+    {
       "type": "7YLZA",
       "layer": "overlay",
       "name": "Tiris: contour lines",
@@ -7315,7 +7361,7 @@
       "name": "MetroCOG Orthoimagery (2020)",
       "countries": ["us"],
       "bbox": [-73.3771, 41.1132, -73.0791, 41.3963],
-      "category": "photo",
+      "category": "historicphoto",
       "body": {
         "url": "https://maps.ctmetro.org/server/rest/services/MetroCOG/MetroCOG_2020_Aerial/MapServer/WMTS/tile/1.0.0/MetroCOG_MetroCOG_2020_Aerial/default/default028mm/{z}/{y}/{x}",
         "maxNativeZoom": 21,
@@ -7778,26 +7824,6 @@
       }
     },
     {
-      "type": "8I7NL",
-      "layer": "overlay",
-      "name": "Brussels Environment Natura 2000 and nature reserves",
-      "countries": ["be"],
-      "bbox": [4.24, 50.76, 4.4801, 50.92],
-      "category": "other",
-      "technology": "wms",
-      "body": {
-        "url": "https://wms.environnement.brussels/be_wms",
-        "layers": ["bruenvi_natura_2000_station", "bruenvi_natural_reserve"],
-        "attribution": [
-          {
-            "type": "map",
-            "name": "© Bruxelles Environnement / Leefmilieu Brussel",
-            "url": "https://environnement.brussels/"
-          }
-        ]
-      }
-    },
-    {
       "type": "8IKBR",
       "layer": "base",
       "name": "imagico.de: Fimbul Ice Shelf to Heimefront Range",
@@ -8044,7 +8070,7 @@
       "name": "Pinellas County Orthoimagery (2025)",
       "countries": ["us"],
       "bbox": [-82.9638, 27.5642, -82.5608, 28.1836],
-      "category": "photo",
+      "category": "historicphoto",
       "body": {
         "url": "https://egis.pinellas.gov/gis/rest/services/Aerials2025/ImageServer/tile/{z}/{y}/{x}",
         "maxNativeZoom": 23,
@@ -8508,7 +8534,6 @@
       "body": {
         "url": "https://gismaps.kingcounty.gov/arcgis/rest/services/BaseMaps/KingCo_Aerial_2023/MapServer/WMTS/tile/1.0.0/BaseMaps_KingCo_Aerial_2023/default/default028mm/{z}/{y}/{x}",
         "maxNativeZoom": 20,
-        "cors": false,
         "scaleWithDpi": true,
         "attribution": [
           {
@@ -8573,6 +8598,26 @@
             "type": "map",
             "name": "National Library of Scotland Historic Maps",
             "url": "https://maps.nls.uk/"
+          }
+        ]
+      }
+    },
+    {
+      "type": "9ILM2",
+      "layer": "base",
+      "name": "Manatee County Orthoimagery Infrared (2025)",
+      "countries": ["us"],
+      "bbox": [-82.7597, 27.1946, -82.0497, 27.6487],
+      "category": "historicphoto",
+      "body": {
+        "url": "https://www.mymanatee.org/gisimg/rest/services/2025/AERIAL_2025_CIR/ImageServer/tile/{z}/{y}/{x}",
+        "maxNativeZoom": 19,
+        "scaleWithDpi": true,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Manatee County GIS",
+            "url": "https://www.mymanatee.org/departments/information_technology_services/geographic_information_systems"
           }
         ]
       }
@@ -9751,6 +9796,27 @@
       }
     },
     {
+      "type": "AGXEE",
+      "layer": "base",
+      "name": "Saarland DEM Shaded Relief",
+      "countries": ["de"],
+      "bbox": [6.3545, 49.1108, 7.4059, 49.6403],
+      "category": "elevation",
+      "technology": "wms",
+      "body": {
+        "url": "https://geoportal.saarland.de/freewms/dgm",
+        "layers": ["sl_shaded_relief_2025"],
+        "minZoom": 10,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "© GeoBasis DE/LVGL-SL (2025)",
+            "url": "https://www.saarland.de/lvgl/DE/home"
+          }
+        ]
+      }
+    },
+    {
       "type": "AIM3E",
       "layer": "base",
       "name": "Hennepin County Orthoimagery (2026)",
@@ -10544,6 +10610,26 @@
       }
     },
     {
+      "type": "BGRMK",
+      "layer": "base",
+      "name": "Tallahassee - Leon County Orthoimagery (2025 RGB)",
+      "countries": ["us"],
+      "bbox": [-84.7154, 30.2737, -83.978, 30.6859],
+      "category": "historicphoto",
+      "body": {
+        "url": "https://tiles.arcgis.com/tiles/ptvDyBs1KkcwzQNJ/arcgis/rest/services/Imagery_2025_Color_Leon_County_FL/MapServer/tile/{z}/{y}/{x}",
+        "maxNativeZoom": 19,
+        "scaleWithDpi": true,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Tallahassee - Leon County GIS, Leon County Property Appraiser’s Office, Leon County Board of County Commissioners",
+            "url": "https://cms.leoncountyfl.gov/Home/Departments/MIS-GIS/Tallahassee-Leon-County-GIS"
+          }
+        ]
+      }
+    },
+    {
       "type": "BGTAS",
       "layer": "base",
       "name": "Philadelphia Orthoimagery 2025 (3in)",
@@ -10862,26 +10948,6 @@
       }
     },
     {
-      "type": "BYR3D",
-      "layer": "base",
-      "name": "Seminole County Orthoimagery (2023)",
-      "countries": ["us"],
-      "bbox": [-81.4598, 28.6105, -80.987, 28.8785],
-      "category": "historicphoto",
-      "body": {
-        "url": "https://utility.arcgis.com/usrsvcs/servers/21b825bd71554beeac06ffd4a8475038/rest/services/Aerials2023/MapServer/tile/{z}/{y}/{x}",
-        "maxNativeZoom": 23,
-        "scaleWithDpi": true,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "Seminole County GIS",
-            "url": "https://maps2.scpafl.org/SCPAExternal/"
-          }
-        ]
-      }
-    },
-    {
       "type": "BZ5R3",
       "layer": "overlay",
       "name": "Pro Natura nature reserves",
@@ -10975,7 +11041,6 @@
       "body": {
         "url": "https://gismaps.kingcounty.gov/arcgis/rest/services/BaseMaps/KingCo_Aerial_2025/MapServer/WMTS/tile/1.0.0/BaseMaps_KingCo_Aerial_2025/default/default028mm/{z}/{y}/{x}",
         "maxNativeZoom": 20,
-        "cors": false,
         "scaleWithDpi": true,
         "attribution": [
           {
@@ -11230,6 +11295,27 @@
             "type": "map",
             "name": "© GeoBasis-DE / LVermGeoRP 2019, dl-de/by-2-0, www.lvermgeo.rlp.de",
             "url": "https://www.lvermgeo.rlp.de/"
+          }
+        ]
+      }
+    },
+    {
+      "type": "CHI7E",
+      "layer": "base",
+      "name": "Kanton Basel-Stadt 2026",
+      "countries": ["ch"],
+      "bbox": [7.5489, 47.5172, 7.6994, 47.606],
+      "category": "photo",
+      "technology": "wms",
+      "body": {
+        "url": "https://wms.geo.bs.ch/",
+        "layers": ["OF_TrueOrthofoto2026Maerz"],
+        "minZoom": 10,
+        "maxNativeZoom": 21,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Geodaten Kanton Basel-Stadt"
           }
         ]
       }
@@ -11826,6 +11912,27 @@
       }
     },
     {
+      "type": "D6G7S",
+      "layer": "base",
+      "name": "City of Bend Orthoimagery (2026)",
+      "countries": ["us"],
+      "bbox": [-121.4096, 43.9854, -121.1824, 44.1569],
+      "category": "photo",
+      "body": {
+        "url": "https://tiles.arcgis.com/tiles/JisFYcK2mIVg9ueP/arcgis/rest/services/Imagery_2026_Final/MapServer/tile/{z}/{y}/{x}",
+        "minZoom": 11,
+        "maxNativeZoom": 20,
+        "scaleWithDpi": true,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "City of Bend, Oregon",
+            "url": "https://data.bendoregon.gov/"
+          }
+        ]
+      }
+    },
+    {
       "type": "D7Q96",
       "layer": "base",
       "name": "imagico.de: Mühlig-Hofmann Mountains evening",
@@ -12210,26 +12317,6 @@
             "type": "map",
             "name": "© GUGiK (Główny Urząd Geodezji i Kartografii)",
             "url": "https://www.geoportal.gov.pl/"
-          }
-        ]
-      }
-    },
-    {
-      "type": "DNQWW",
-      "layer": "base",
-      "name": "Pinellas County Orthoimagery (2023)",
-      "countries": ["us"],
-      "bbox": [-82.9638, 27.5642, -82.5608, 28.1836],
-      "category": "historicphoto",
-      "body": {
-        "url": "https://egis.pinellas.gov/gis/rest/services/Aerials/Aerials2023/ImageServer/tile/{z}/{y}/{x}",
-        "maxNativeZoom": 23,
-        "scaleWithDpi": true,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "Pinellas County",
-            "url": "https://new-pinellas-egis.opendata.arcgis.com/"
           }
         ]
       }
@@ -14076,7 +14163,7 @@
       "name": "Tallahassee - Leon County Orthoimagery (2024 RGB)",
       "countries": ["us"],
       "bbox": [-84.7154, 30.2737, -83.978, 30.6859],
-      "category": "photo",
+      "category": "historicphoto",
       "body": {
         "url": "https://tiles.arcgis.com/tiles/ptvDyBs1KkcwzQNJ/arcgis/rest/services/Imagery_2024_Color_Leon_County_FL/MapServer/tile/{z}/{y}/{x}",
         "maxNativeZoom": 19,
@@ -14294,6 +14381,26 @@
           {
             "type": "map",
             "name": "Geoportal Berlin/Straßenbefahrung 2014; ALKIS s/w (codefor.de proxy)"
+          }
+        ]
+      }
+    },
+    {
+      "type": "G48UM",
+      "layer": "base",
+      "name": "Baker County Orthoimagery (2023)",
+      "countries": ["us"],
+      "bbox": [-82.4708, 30.1244, -82.0376, 30.5929],
+      "category": "historicphoto",
+      "body": {
+        "url": "https://tiles.arcgis.com/tiles/HSWu3dhzHf7nZfIa/arcgis/rest/services/Basemap/MapServer/tile/{z}/{y}/{x}",
+        "maxNativeZoom": 22,
+        "scaleWithDpi": true,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Baker County Property Appraiser’s Office",
+            "url": "http://www.bakerpa.com/"
           }
         ]
       }
@@ -14897,6 +15004,7 @@
       "body": {
         "url": "https://vogis.cnv.at/geoserver/ows",
         "layers": ["vogis:mountainbike_strecken"],
+        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -15184,6 +15292,26 @@
       }
     },
     {
+      "type": "H43XX",
+      "layer": "base",
+      "name": "Baker County Orthoimagery (2026)",
+      "countries": ["us"],
+      "bbox": [-82.4708, 30.1244, -82.0376, 30.5929],
+      "category": "photo",
+      "body": {
+        "url": "https://tiles.arcgis.com/tiles/HSWu3dhzHf7nZfIa/arcgis/rest/services/Map1/MapServer/tile/{z}/{y}/{x}",
+        "maxNativeZoom": 22,
+        "scaleWithDpi": true,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Baker County Property Appraiser’s Office",
+            "url": "http://www.bakerpa.com/"
+          }
+        ]
+      }
+    },
+    {
       "type": "H5FYY",
       "layer": "overlay",
       "name": "LGRB Baden-Württemberg Natural Risk Zones",
@@ -15222,6 +15350,31 @@
             "type": "map",
             "name": "City of Philadelphia",
             "url": "https://www.opendataphilly.org/dataset/aerial-photography"
+          }
+        ]
+      }
+    },
+    {
+      "type": "H6FHY",
+      "layer": "base",
+      "name": "NOAA NGS West Coast Imagery (2026 Flight B)",
+      "countries": ["us"],
+      "bbox": [-124.794, 45.0807, -122.6963, 48.4589],
+      "bboxes": [
+        [-124.794, 45.0807, -122.6963, 48.4589],
+        [-124.2254, 43.6903, -123.9836, 45.0694],
+        [-118.5507, 32.7748, -118.3258, 32.9772]
+      ],
+      "category": "photo",
+      "body": {
+        "url": "https://stormscdn.ngs.noaa.gov/wc2601b-ob-n/{z}/{x}/{y}",
+        "maxNativeZoom": 19,
+        "scaleWithDpi": true,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "NOAA National Geodetic Survey",
+            "url": "https://www.ngs.noaa.gov/"
           }
         ]
       }
@@ -15316,6 +15469,26 @@
           {
             "type": "map",
             "name": "Realized by means of Brussels UrbIS®© - Distribution & Copyright CIRB"
+          }
+        ]
+      }
+    },
+    {
+      "type": "H8IVH",
+      "layer": "base",
+      "name": "Nassau County Orthoimagery (2026)",
+      "countries": ["us"],
+      "bbox": [-82.0694, 30.257, -81.4174, 30.8359],
+      "category": "photo",
+      "body": {
+        "url": "https://maps.ncpafl.com/ncflpa_arcgis/rest/services/NassauAerials2026_ROK/MapServer/tile/{z}/{y}/{x}",
+        "maxNativeZoom": 22,
+        "scaleWithDpi": true,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Nassau County GIS",
+            "url": "https://www.nassauflpa.com/gis/"
           }
         ]
       }
@@ -15711,27 +15884,6 @@
       }
     },
     {
-      "type": "HUU5E",
-      "layer": "base",
-      "name": "Escambia County Orthoimagery (2019)",
-      "countries": ["us"],
-      "bbox": [-87.6506, 30.2714, -86.9177, 31.0083],
-      "category": "historicphoto",
-      "body": {
-        "url": "https://arcgis5.roktech.net/arcgis/rest/services/escambia/orthos2019/MapServer/WMTS/tile/1.0.0/escambia_orthos2019/default/default028mm/{z}/{y}/{x}",
-        "maxNativeZoom": 20,
-        "cors": false,
-        "scaleWithDpi": true,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "Florida Department of Transportation",
-            "url": "https://www.fdot.gov/gis/aerialmain.shtm"
-          }
-        ]
-      }
-    },
-    {
       "type": "HUXSG",
       "layer": "overlay",
       "name": "INPN Réserves naturelles nationales",
@@ -16018,6 +16170,7 @@
       "body": {
         "url": "https://vogis.cnv.at/geoserver/ows",
         "layers": ["vogis:hinweiskarte_schutzwald"],
+        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -16112,6 +16265,26 @@
       }
     },
     {
+      "type": "IFUD0",
+      "layer": "base",
+      "name": "MetroCOG Orthoimagery (2024)",
+      "countries": ["us"],
+      "bbox": [-73.3782, 41.1125, -73.0801, 41.3956],
+      "category": "photo",
+      "body": {
+        "url": "https://maps.ctmetro.org/server/rest/services/MetroCOG/MetroCOG_2024_Imagery/MapServer/tile/{z}/{y}/{x}",
+        "maxNativeZoom": 21,
+        "scaleWithDpi": true,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Connecticut Metropolitan Council of Governments",
+            "url": "https://ctmetro.org/gis-shared-services/"
+          }
+        ]
+      }
+    },
+    {
       "type": "IFZXR",
       "layer": "overlay",
       "name": "VoGIS WLV hazard zone plan",
@@ -16122,6 +16295,7 @@
       "body": {
         "url": "https://vogis.cnv.at/geoserver/ows",
         "layers": ["vogis:gefahrenzonenplan_WLV_grp"],
+        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -16241,26 +16415,6 @@
       }
     },
     {
-      "type": "IKI5T",
-      "layer": "base",
-      "name": "Ludwigshafen 2019",
-      "countries": ["de"],
-      "bbox": [8.2967, 49.4056, 8.4785, 49.5679],
-      "category": "historicphoto",
-      "technology": "wms",
-      "body": {
-        "url": "https://geodaten.ludwigshafen.de/wms/luftbild_historisch",
-        "layers": ["C7F0E141BD264811A166B9D478C0E20F"],
-        "attribution": [
-          {
-            "type": "map",
-            "name": "© Stadt Ludwigshafen am Rhein",
-            "url": "https://ludwigshafen.de/impressum/ludwigshafende"
-          }
-        ]
-      }
-    },
-    {
       "type": "IKSVR",
       "layer": "overlay",
       "name": "VoGIS BWV flood hazard zones",
@@ -16271,6 +16425,7 @@
       "body": {
         "url": "https://vogis.cnv.at/geoserver/ows",
         "layers": ["vogis:gefahrenzonen_BWV_grp"],
+        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -16568,26 +16723,6 @@
           {
             "type": "map",
             "name": "Realized by means of Brussels UrbIS®© - Distribution & Copyright CIRB"
-          }
-        ]
-      }
-    },
-    {
-      "type": "J38N0",
-      "layer": "base",
-      "name": "Seminole County Orthoimagery (2021)",
-      "countries": ["us"],
-      "bbox": [-81.4598, 28.6105, -80.987, 28.8785],
-      "category": "historicphoto",
-      "body": {
-        "url": "https://utility.arcgis.com/usrsvcs/servers/29aa5eb310654335b448551280f2fb89/rest/services/Aerials2021/MapServer/tile/{z}/{y}/{x}",
-        "maxNativeZoom": 19,
-        "scaleWithDpi": true,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "Seminole County GIS",
-            "url": "https://maps2.scpafl.org/SCPAExternal/"
           }
         ]
       }
@@ -17309,6 +17444,7 @@
       "body": {
         "url": "https://vogis.cnv.at/geoserver/ows",
         "layers": ["vogis:biotope"],
+        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -17790,7 +17926,7 @@
       "bbox": [-82.0694, 30.257, -81.4174, 30.8359],
       "category": "photo",
       "body": {
-        "url": "https://maps.ncpafl.com/ncflpa_arcgis/rest/services/nassau/NassauAerials2023/MapServer/tile/{z}/{y}/{x}",
+        "url": "https://maps.ncpafl.com/ncflpa_arcgis/rest/services/NassauAerials2023_ROK_tile/MapServer/tile/{z}/{y}/{x}",
         "maxNativeZoom": 22,
         "scaleWithDpi": true,
         "attribution": [
@@ -18020,6 +18156,26 @@
             "type": "map",
             "name": "Manatee County GIS",
             "url": "https://www.mymanatee.org/departments/information_technology_services/geographic_information_systems"
+          }
+        ]
+      }
+    },
+    {
+      "type": "KPR6V",
+      "layer": "base",
+      "name": "Pinellas County Orthoimagery (2026)",
+      "countries": ["us"],
+      "bbox": [-82.9638, 27.5642, -82.5608, 28.1836],
+      "category": "photo",
+      "body": {
+        "url": "https://egis.pinellas.gov/gis/rest/services/Aerials/Aerials2026/ImageServer/tile/{z}/{y}/{x}",
+        "maxNativeZoom": 23,
+        "scaleWithDpi": true,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Pinellas County",
+            "url": "https://new-pinellas-egis.opendata.arcgis.com/"
           }
         ]
       }
@@ -18414,7 +18570,7 @@
       "category": "historicphoto",
       "body": {
         "url": "https://tiles.arcgis.com/tiles/SCn6czzcqKAFwdGU/arcgis/rest/services/Aerial2022_WGS84_ESRI_Aux/MapServer/tile/{z}/{y}/{x}",
-        "maxNativeZoom": 23,
+        "maxNativeZoom": 21,
         "scaleWithDpi": true,
         "attribution": [
           {
@@ -19456,26 +19612,6 @@
             "type": "map",
             "name": "© swisstopo",
             "url": "https://www.swisstopo.admin.ch"
-          }
-        ]
-      }
-    },
-    {
-      "type": "ME0CB",
-      "layer": "base",
-      "name": "Ludwigshafen 2022",
-      "countries": ["de"],
-      "bbox": [8.2974, 49.4007, 8.4778, 49.576],
-      "category": "photo",
-      "technology": "wms",
-      "body": {
-        "url": "https://geodaten.ludwigshafen.de/wms/luftbild_2022",
-        "layers": ["4B1281A1EBD54D74897B3DDA16F00006"],
-        "attribution": [
-          {
-            "type": "map",
-            "name": "© Stadt Ludwigshafen am Rhein",
-            "url": "https://ludwigshafen.de/impressum/ludwigshafende"
           }
         ]
       }
@@ -22786,6 +22922,28 @@
       }
     },
     {
+      "type": "QBRST",
+      "layer": "base",
+      "name": "PAgis 2018 Orthophotography",
+      "countries": ["us"],
+      "bbox": [-92.7552, 34.4858, -92.0242, 35.0156],
+      "category": "photo",
+      "technology": "wms",
+      "body": {
+        "url": "https://www.pagis.org/arcgis/services/MAPS/AerialPhotos2018/MapServer/WmsServer",
+        "layers": ["0"],
+        "maxNativeZoom": 19,
+        "proxy": true,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Pulaski Area Geographic Information System",
+            "url": "https://www.pagis.org/"
+          }
+        ]
+      }
+    },
+    {
       "type": "QBZO7",
       "layer": "base",
       "name": "NSW DCS SS HAPE Imagery 1976",
@@ -22816,7 +22974,6 @@
       "body": {
         "url": "https://gismaps.kingcounty.gov/arcgis/rest/services/BaseMaps/KingCo_Aerial_2021/MapServer/WMTS/tile/1.0.0/BaseMaps_KingCo_Aerial_2021/default/default028mm/{z}/{y}/{x}",
         "maxNativeZoom": 20,
-        "cors": false,
         "scaleWithDpi": true,
         "attribution": [
           {
@@ -22837,7 +22994,6 @@
       "body": {
         "url": "https://gismaps.kingcounty.gov/arcgis/rest/services/BaseMaps/KingCo_Aerial_2019/MapServer/WMTS/tile/1.0.0/BaseMaps_KingCo_Aerial_2019/default/default028mm/{z}/{y}/{x}",
         "maxNativeZoom": 20,
-        "cors": false,
         "scaleWithDpi": true,
         "attribution": [
           {
@@ -23395,7 +23551,7 @@
       "name": "NOAA NGS West Coast Imagery (2023)",
       "countries": ["us"],
       "bbox": [-124.794, 32.5254, -117.0854, 48.4589],
-      "category": "photo",
+      "category": "historicphoto",
       "body": {
         "url": "https://stormscdn.ngs.noaa.gov/wc2301a-ob-n/{z}/{x}/{y}",
         "maxNativeZoom": 19,
@@ -23418,7 +23574,7 @@
       "category": "map",
       "body": {
         "url": "https://cache.gis.lacounty.gov/cache/rest/services/LACounty_Cache/LACounty_StreetMap/MapServer/tile/{z}/{y}/{x}",
-        "maxNativeZoom": 23,
+        "maxNativeZoom": 21,
         "attribution": [
           {
             "type": "map",
@@ -24161,6 +24317,25 @@
       }
     },
     {
+      "type": "S2JLE",
+      "layer": "base",
+      "name": "IDEIB - Ortofoto més recent de les Illes Balears",
+      "countries": ["es"],
+      "bbox": [1.048, 38.4947, 4.4252, 40.1185],
+      "category": "photo",
+      "technology": "wms",
+      "body": {
+        "url": "https://ideib.caib.es/geoserveis/services/imatges/GOIB_Orto_IB/MapServer/WmsServer",
+        "layers": ["0"],
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Infraestructura de Dades Espacials de les Illes Balears"
+          }
+        ]
+      }
+    },
+    {
       "type": "S3LYE",
       "layer": "base",
       "name": "PEMA Orthoimagery (2018-2020)",
@@ -24388,27 +24563,6 @@
             "type": "map",
             "name": "Datenquelle: Bayerisches Landesamt für Umwelt, www.lfu.bayern.de",
             "url": "https://www.lfu.bayern.de/"
-          }
-        ]
-      }
-    },
-    {
-      "type": "SDIA4",
-      "layer": "base",
-      "name": "Escambia County Orthoimagery (2022)",
-      "countries": ["us"],
-      "bbox": [-87.6506, 30.2714, -86.9177, 31.0083],
-      "category": "photo",
-      "body": {
-        "url": "https://arcgis5.roktech.net/arcgis/rest/services/escambia/orthos2022/MapServer/WMTS/tile/1.0.0/escambia_orthos2022/default/default028mm/{z}/{y}/{x}",
-        "maxNativeZoom": 20,
-        "cors": false,
-        "scaleWithDpi": true,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "Florida Department of Transportation",
-            "url": "https://www.fdot.gov/gis/aerialmain.shtm"
           }
         ]
       }
@@ -24737,6 +24891,7 @@
       "body": {
         "url": "https://vogis.cnv.at/geoserver/ows",
         "layers": ["vogis:wildfreihaltung"],
+        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -24762,6 +24917,30 @@
             "type": "map",
             "name": "ORKa.MV",
             "url": "https://www.orka-mv.de/nutzung.html"
+          }
+        ]
+      }
+    },
+    {
+      "type": "T1OKS",
+      "layer": "base",
+      "name": "Solano County Orthoimagery (2026)",
+      "countries": ["us"],
+      "bbox": [-122.361, 38.026, -121.7819, 38.4973],
+      "bboxes": [
+        [-122.361, 38.026, -121.7819, 38.4973],
+        [-121.7367, 38.12, -121.6632, 38.2071]
+      ],
+      "category": "photo",
+      "body": {
+        "url": "https://tiles.arcgis.com/tiles/SCn6czzcqKAFwdGU/arcgis/rest/services/Aerial2026_WGS84_ESRI_Aux/MapServer/tile/{z}/{y}/{x}",
+        "maxNativeZoom": 21,
+        "scaleWithDpi": true,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Solano County",
+            "url": "https://www.solanocounty.gov/"
           }
         ]
       }
@@ -24821,6 +25000,26 @@
             "type": "map",
             "name": "Mercer County, State of Ohio",
             "url": "https://www.mercercountyohio.org/"
+          }
+        ]
+      }
+    },
+    {
+      "type": "T3ZCN",
+      "layer": "base",
+      "name": "Tallahassee - Leon County Orthoimagery (2026 RGB)",
+      "countries": ["us"],
+      "bbox": [-84.7154, 30.2737, -83.978, 30.6859],
+      "category": "photo",
+      "body": {
+        "url": "https://tiles.arcgis.com/tiles/ptvDyBs1KkcwzQNJ/arcgis/rest/services/Imagery_2026_Color_Leon_County_FL/MapServer/tile/{z}/{y}/{x}",
+        "maxNativeZoom": 19,
+        "scaleWithDpi": true,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Tallahassee - Leon County GIS, Leon County Property Appraiser’s Office, Leon County Board of County Commissioners",
+            "url": "https://cms.leoncountyfl.gov/Home/Departments/MIS-GIS/Tallahassee-Leon-County-GIS"
           }
         ]
       }
@@ -24983,28 +25182,6 @@
             "type": "map",
             "name": "NOAA National Geodetic Survey",
             "url": "https://www.ngs.noaa.gov/"
-          }
-        ]
-      }
-    },
-    {
-      "type": "TDKDD",
-      "layer": "base",
-      "name": "MRCOG Orthoimagery (2020)",
-      "countries": ["us"],
-      "bbox": [-107.2109, 33.8558, -106.1231, 35.7036],
-      "category": "photo",
-      "technology": "wms",
-      "body": {
-        "url": "https://gstore.unm.edu/apps/rgis/datasets/a2f27db4-ed08-4ec9-b5b3-5b12e6f1bb89/services/ogc/wms",
-        "layers": ["MRCOG_2020_ECW"],
-        "minZoom": 3,
-        "maxNativeZoom": 19,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "Mid-Region Council of Governments, Bohannan Huston, Inc.",
-            "url": "https://www.mrcog-nm.gov/198/Orthophotography"
           }
         ]
       }
@@ -26679,6 +26856,25 @@
       }
     },
     {
+      "type": "VA7EM",
+      "layer": "base",
+      "name": "SITNA Mapa base",
+      "countries": ["es"],
+      "bbox": [-2.5024, 41.9061, -0.7165, 43.3166],
+      "category": "map",
+      "technology": "wms",
+      "body": {
+        "url": "https://idena.navarra.es/ogc/ows",
+        "layers": ["mapaBase"],
+        "attribution": [
+          {
+            "type": "map",
+            "name": "SITNA - Gobierno de Navarra / Nafarroako Gobernua"
+          }
+        ]
+      }
+    },
+    {
       "type": "VBZVJ",
       "layer": "base",
       "name": "Łódź: Orthophotomap 2017 (aerial image)",
@@ -26804,6 +27000,26 @@
             "type": "map",
             "name": "© State of New South Wales (Spatial Services, a business unit of the Department of Customer Service NSW). For current information go to spatial.nsw.gov.au.",
             "url": "https://www.spatial.nsw.gov.au/products_and_services/web_services/access_web_services"
+          }
+        ]
+      }
+    },
+    {
+      "type": "VFV29",
+      "layer": "base",
+      "name": "Union County Orthoimagery (2023)",
+      "countries": ["us"],
+      "bbox": [-80.841, 34.8082, -80.2702, 35.2172],
+      "category": "historicphoto",
+      "body": {
+        "url": "https://ucwater.unioncountync.gov/image/rest/services/orthos/orthos_2023/MapServer/tile/{z}/{y}/{x}",
+        "maxNativeZoom": 20,
+        "scaleWithDpi": true,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Union County GIS",
+            "url": "https://www.unioncountync.gov/government/departments-f-p/gis-mapping"
           }
         ]
       }
@@ -27709,7 +27925,7 @@
       "name": "ICGC - Topogràfic de Catalunya",
       "countries": ["es"],
       "bbox": [0.1563, 40.4923, 3.3368, 42.8632],
-      "category": "other",
+      "category": "map",
       "technology": "wms",
       "body": {
         "url": "https://geoserveis.icgc.cat/icc_mapesmultibase/utm/wms/service",
@@ -28514,7 +28730,7 @@
       "name": "Mapa base topogràfic de la ciutat de Barcelona",
       "countries": ["es"],
       "bbox": [1.8, 41, 2.45, 41.65],
-      "category": "other",
+      "category": "map",
       "technology": "wms",
       "body": {
         "url": "https://geo.bcn.cat/mapproxy/service",
@@ -29246,6 +29462,26 @@
       }
     },
     {
+      "type": "Y45QP",
+      "layer": "base",
+      "name": "NOAA NGS West Coast Imagery (2026 Flight A)",
+      "countries": ["us"],
+      "bbox": [-124.7636, 32.5254, -117.0854, 43.8091],
+      "category": "photo",
+      "body": {
+        "url": "https://stormscdn.ngs.noaa.gov/wc2601a-ob-n/{z}/{x}/{y}",
+        "maxNativeZoom": 19,
+        "scaleWithDpi": true,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "NOAA National Geodetic Survey",
+            "url": "https://www.ngs.noaa.gov/"
+          }
+        ]
+      }
+    },
+    {
       "type": "Y4RO0",
       "layer": "base",
       "name": "South Tyrol orthophoto 1989/90",
@@ -29378,6 +29614,7 @@
       "body": {
         "url": "https://vogis.cnv.at/geoserver/ows",
         "layers": ["vogis:wildruhezone"],
+        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -29992,6 +30229,26 @@
           {
             "type": "map",
             "name": "Urząd Miasta Łodzi"
+          }
+        ]
+      }
+    },
+    {
+      "type": "YZCDH",
+      "layer": "base",
+      "name": "Tallahassee - Leon County Orthoimagery (2024 CIR)",
+      "countries": ["us"],
+      "bbox": [-84.7154, 30.2737, -83.978, 30.6859],
+      "category": "historicphoto",
+      "body": {
+        "url": "https://tiles.arcgis.com/tiles/ptvDyBs1KkcwzQNJ/arcgis/rest/services/Imagery_2025_Color_Infrared_Leon_County_FL/MapServer/tile/{z}/{y}/{x}",
+        "maxNativeZoom": 19,
+        "scaleWithDpi": true,
+        "attribution": [
+          {
+            "type": "map",
+            "name": "Tallahassee - Leon County GIS, Leon County Property Appraiser’s Office, Leon County Board of County Commissioners",
+            "url": "https://cms.leoncountyfl.gov/Home/Departments/MIS-GIS/Tallahassee-Leon-County-GIS"
           }
         ]
       }
