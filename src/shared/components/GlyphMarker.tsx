@@ -9,6 +9,7 @@ import type {
   ReactElement,
   ReactNode,
 } from 'react';
+import { IconContext } from 'react-icons';
 
 type Props = Omit<HTMLAttributes<HTMLElement>, 'children' | 'color'> & {
   /** The glyph — one icon element. */
@@ -37,6 +38,12 @@ type Props = Omit<HTMLAttributes<HTMLElement>, 'children' | 'color'> & {
   cursor?: 'help' | 'pointer';
   /** Opens the hint on a plain click or tap too — see `LongPressTooltip`. */
   toggleOnClick?: boolean;
+};
+
+// The app's icons sit `middle` and a pixel up, which in the glyph's zero-height
+// line lifts them above the text and the flag emoji beside them.
+const GLYPH_ICON_CONTEXT: IconContext = {
+  style: { verticalAlign: '-0.125em' },
 };
 
 const sizeClass = {
@@ -77,14 +84,20 @@ export function GlyphMarker({
 
   const glyphClass = clsx(sizeClass[size], color && `text-${color}`);
 
+  const glyph = (
+    <IconContext.Provider value={GLYPH_ICON_CONTEXT}>
+      {children}
+    </IconContext.Provider>
+  );
+
   // Without a label the mark is the glyph, so it wears the glyph's classes
   // itself; with one, only the glyph inside does.
   const content =
     label == null ? (
-      children
+      glyph
     ) : (
       <>
-        {label} <span className={glyphClass}>{children}</span>
+        {label} <span className={glyphClass}>{glyph}</span>
       </>
     );
 
