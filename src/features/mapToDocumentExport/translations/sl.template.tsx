@@ -3,8 +3,6 @@ import type { DeepPartialWithRequiredObjects } from '@shared/types/deepPartial.j
 import { addError } from '@/translations/messagesInterface.js';
 import type { MapToDocumentExportMessages } from './MapToDocumentExportMessages.js';
 
-const outdoorMap = () => getMessages()?.mapLayers.letters['X'];
-
 const sl: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   exportError: ({ err }) =>
     addError(getMessages()!, 'Napaka pri izvozu zemljevida', err),
@@ -16,7 +14,7 @@ const sl: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
     'Izvožen zemljevid še ni bil shranjen. Ali ga želite zavreči?',
   area: 'Izvozi območje',
   format: 'Format',
-  layersTitle: 'Izbirni sloji',
+  layersTitle: 'Sloji zemljevida Outdoor',
   mapDataTitle: 'Podatki zemljevida',
   mapTitle: 'Zemljevid',
   layers: {
@@ -31,15 +29,12 @@ const sl: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
     smoothness: 'Stanje cestišča',
     waymarking: 'Smerokazi',
   },
-  baseMap: 'Osnovni zemljevid',
-  noBaseMapHint: 'Izrišejo se samo izbrane plasti, ostalo je prosojno.',
-  omitTitle: 'Izpusti',
-  omit: {
-    groundCover: 'Pokrovnost tal',
-    buildings: 'Stavbe',
-  },
-  omitHint:
-    'Prosojen tam, kjer je kaj izpuščeno — za prekrivanje letalskega posnetka, ki to pokaže bolje.',
+  background: 'Ozadje',
+  noBackground: 'Brez',
+  noBackgroundHint: 'Kjer ni nobenega sloja, je izvoz prosojen.',
+  groundCover: 'Pokrovnost tal zemljevida Outdoor',
+  baseMap: 'Poti, objekti in oznake',
+  buildings: 'Stavbe',
   lossless: 'Brez izgub',
   lossy: 'Z izgubami',
   quality: 'Kakovost',
@@ -52,8 +47,27 @@ const sl: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   lock: 'Zakleni',
   unlock: 'Odkleni',
   scaleFollowsZoom: 'Nezaklenjeno merilo sledi povečavi.',
-  symbolSize: ({ percent }) =>
-    `Besedila in znaki se natisnejo v ${percent} % običajne velikosti`,
+  symbolSize: ({ percent }) => (
+    <>
+      Besedila in znaki se natisnejo v <b>{percent} %</b> običajne velikosti
+    </>
+  ),
+  backgroundTiles: ({ zoom, stretch, larger }) => (
+    <>
+      Raster ozadja: raven povečave <b>{zoom}</b>,{' '}
+      {stretch === null ? (
+        <b>1:1</b>
+      ) : (
+        <>
+          {larger ? 'povečan' : 'pomanjšan'} <b>{stretch}×</b>
+        </>
+      )}
+    </>
+  ),
+  pixelPerfect: 'Preslikaj raster ozadja 1:1',
+  pixelPerfectHint:
+    'Prilagodi DPI ali merilo, da se vsaka slikovna pika rastra ozadja natanko preslika na slikovno piko izvožene slike.',
+  pixelPerfectLocked: 'Odklenite merilo ali DPI.',
   tooLarge: ({ zoom }) =>
     zoom === null
       ? 'Območje je za izvoz preveliko. Izvozite manjše območje.'
@@ -82,12 +96,6 @@ const sl: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   openInNewTab: 'Odpri v novem zavihku',
   savedCredits: ({ credits }) =>
     `Zemljevid je shranjen. Pri objavi ali deljenju navedite: ${credits}`,
-  alert: () => (
-    <>
-      Izvožen bo zemljevid <i>{outdoorMap()}</i>. To lahko traja tudi več deset
-      sekund.
-    </>
-  ),
 };
 
 export default sl;

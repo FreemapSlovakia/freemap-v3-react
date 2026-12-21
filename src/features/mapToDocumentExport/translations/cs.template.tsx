@@ -3,8 +3,6 @@ import type { DeepPartialWithRequiredObjects } from '@shared/types/deepPartial.j
 import { addError } from '@/translations/messagesInterface.js';
 import type { MapToDocumentExportMessages } from './MapToDocumentExportMessages.js';
 
-const outdoorMap = () => getMessages()?.mapLayers.letters['X'];
-
 const cs: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   exportError: ({ err }) => addError(getMessages()!, 'Chyba exportu mapy', err),
   cancelExportTitle: 'Zrušit export',
@@ -15,7 +13,7 @@ const cs: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
     'Exportovaná mapa ještě nebyla uložena. Chcete ji zahodit?',
   area: 'Exportovat oblast',
   format: 'Formát',
-  layersTitle: 'Volitelné vrstvy',
+  layersTitle: 'Vrstvy z Outdoorové mapy',
   mapDataTitle: 'Mapová data',
   mapTitle: 'Mapa',
   layers: {
@@ -30,15 +28,12 @@ const cs: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
     smoothness: 'Kvalita povrchu cest',
     waymarking: 'Rozcestníky',
   },
-  baseMap: 'Podkladová mapa',
-  noBaseMapHint: 'Vykreslí se jen vybrané vrstvy, zbytek bude průhledný.',
-  omitTitle: 'Vynechat',
-  omit: {
-    groundCover: 'Krajinný pokryv',
-    buildings: 'Budovy',
-  },
-  omitHint:
-    'Na místě vynechaného průhledná — k překrytí letecké snímky, která to ukáže lépe.',
+  background: 'Pozadí',
+  noBackground: 'Žádné',
+  noBackgroundHint: 'Kde není žádná vrstva, bude export průhledný.',
+  groundCover: 'Krajinný pokryv outdoorové mapy',
+  baseMap: 'Cesty, objekty a popisky',
+  buildings: 'Budovy',
   lossless: 'Bezztrátová',
   lossy: 'Ztrátová',
   quality: 'Kvalita',
@@ -51,8 +46,27 @@ const cs: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   lock: 'Zamknout',
   unlock: 'Odemknout',
   scaleFollowsZoom: 'Nezamčené měřítko se řídí přiblížením.',
-  symbolSize: ({ percent }) =>
-    `Texty a značky se vytisknou na ${percent} % běžné velikosti`,
+  symbolSize: ({ percent }) => (
+    <>
+      Texty a značky se vytisknou na <b>{percent} %</b> běžné velikosti
+    </>
+  ),
+  backgroundTiles: ({ zoom, stretch, larger }) => (
+    <>
+      Rastr pozadí: přiblížení <b>{zoom}</b>,{' '}
+      {stretch === null ? (
+        <b>1:1</b>
+      ) : (
+        <>
+          {larger ? 'zvětšený' : 'zmenšený'} <b>{stretch}×</b>
+        </>
+      )}
+    </>
+  ),
+  pixelPerfect: 'Namapovat rastr pozadí 1:1',
+  pixelPerfectHint:
+    'Upraví DPI nebo měřítko, aby byl pixel rastru pozadí přesně namapován na pixel exportovaného obrázku.',
+  pixelPerfectLocked: 'Odemkněte měřítko nebo DPI.',
   tooLarge: ({ zoom }) =>
     zoom === null
       ? 'Oblast je pro export příliš velká. Exportujte menší oblast.'
@@ -81,11 +95,6 @@ const cs: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   openInNewTab: 'Otevřít na nové kartě',
   savedCredits: ({ credits }) =>
     `Mapa je uložena. Při jejím publikování nebo sdílení uveďte: ${credits}`,
-  alert: () => (
-    <>
-      Exportuje se <i>{outdoorMap()}</i> mapa. Může to trvat i desítky sekund.
-    </>
-  ),
 };
 
 export default cs;

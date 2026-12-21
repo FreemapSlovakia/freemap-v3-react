@@ -178,3 +178,96 @@ export function resolvePrint(
     print,
   };
 }
+
+/** A background raster as the export may fetch it. */
+export type BackgroundZooms = {
+  /** Its highest native zoom. */
+  maxZoom: number;
+  /** The tile zoom its server gates for premium, or none. */
+  premiumFromZoom?: number;
+};
+
+export function backgroundZoomsOf(def: {
+  maxNativeZoom?: number;
+  premiumFromZoom?: number;
+}): BackgroundZooms {
+  return {
+    maxZoom: def.maxNativeZoom ?? 18,
+    premiumFromZoom: def.premiumFromZoom,
+  };
+}
+
+/** Whether the background's tiles for `print` are premium ones. */
+export function needsPremiumTiles(
+  bbox: Bbox,
+  print: Pick<ResolvedPrint, 'zoom' | 'px' | 'mapPx'>,
+  { maxZoom, premiumFromZoom }: BackgroundZooms,
+): boolean {
+  return (
+    premiumFromZoom !== undefined &&
+    rendererTileZoom(bbox, print, maxZoom) >= premiumFromZoom
+  );
+}
+
+/** The highest tile zoom the export fetches, below the premium ones without premium. */
+export function backgroundZoomCap(
+  { maxZoom, premiumFromZoom }: BackgroundZooms,
+  premium: boolean,
+): number {
+  return premium || premiumFromZoom === undefined
+    ? maxZoom
+    : Math.min(maxZoom, premiumFromZoom - 1);
+}
+
+/**
+ * The tile zoom the renderer fetches a background at for `print`, as it picks
+ * it: the zoom plus the output's density, capped at the raster's `maxZoom`,
+ * then lowered while the mosaic is past the renderer's limits.
+ */
+export function rendererTileZoom(
+  bbox: Bbox,
+  print: Pick<ResolvedPrint, 'zoom' | 'px' | 'mapPx'>,
+  maxZoom: number,
+): number {
+  const scale = print.px.width / print.mapPx.width;
+
+  let zoom = Math.max(
+    0,
+    Math.min(maxZoom, Math.round(print.zoom + Math.log2(scale))),
+  );
+
+  while (zoom > 0 && !mosaicFits(bbox, zoom)) {
+    zoom--;
+  }
+
+  return zoom;
+}
+
+/** The renderer's limits on a background mosaic (`export_background.rs`). */
+const MAX_MOSAIC_PIXELS = 100_000_000;
+
+const MAX_MOSAIC_SIDE = 32_767;
+
+/** Whether the tiles covering `bbox` at `zoom` stay within those limits. */
+export function mosaicFits(
+  [minLon, minLat, maxLon, maxLat]: Bbox,
+  zoom: number,
+) {
+  const topLeft = toWorldPixel({ lat: maxLat, lon: minLon }, zoom);
+
+  const bottomRight = toWorldPixel({ lat: minLat, lon: maxLon }, zoom);
+
+  // A box ending on a tile edge does not take the next tile.
+  const tiles = (from: number, to: number) =>
+    Math.floor((to - 1e-6) / 256) - Math.floor(from / 256) + 1;
+
+  const width = tiles(topLeft.x, bottomRight.x) * 256;
+
+  const height = tiles(topLeft.y, bottomRight.y) * 256;
+
+  return (
+    width * height <= MAX_MOSAIC_PIXELS &&
+    width <= MAX_MOSAIC_SIDE &&
+    height <= MAX_MOSAIC_SIDE
+  );
+}

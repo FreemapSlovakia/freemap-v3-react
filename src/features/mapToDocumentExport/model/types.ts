@@ -30,12 +30,13 @@ export const DEFAULT_EXTRA_LAYERS: readonly ExtraLayer[] = [
   'horseTrails',
 ];
 
-// Base-map layers an export can leave out.
-export const OMITTABLE_LAYERS = ['groundCover', 'buildings'] as const;
+// Parts of the base map with a switch of their own; `baseMap` is the rest.
+export const BASE_LAYERS = ['groundCover', 'buildings'] as const;
 
-export const OmittableLayerSchema = z.enum(OMITTABLE_LAYERS);
+export type BaseLayer = (typeof BASE_LAYERS)[number];
 
-export type OmittableLayer = z.infer<typeof OmittableLayerSchema>;
+/** The `background` choosing the outdoor map's own ground cover. */
+export const GROUND_COVER_BACKGROUND = ':groundCover';
 
 export const FormatSchema = z.enum(['jpeg', 'png', 'webp', 'pdf', 'svg']);
 

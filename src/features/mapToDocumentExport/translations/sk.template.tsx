@@ -3,8 +3,6 @@ import type { DeepPartialWithRequiredObjects } from '@shared/types/deepPartial.j
 import { addError } from '@/translations/messagesInterface.js';
 import type { MapToDocumentExportMessages } from './MapToDocumentExportMessages.js';
 
-const outdoorMap = () => getMessages()?.mapLayers.letters['X'];
-
 const sk: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   exportError: ({ err }) =>
     addError(getMessages()!, 'Chyba exportovania mapy', err),
@@ -16,7 +14,7 @@ const sk: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
     'Exportovaná mapa ešte nebola uložená. Chcete ju zahodiť?',
   area: 'Exportovať oblasť',
   format: 'Formát',
-  layersTitle: 'Voliteľné vrstvy',
+  layersTitle: 'Vrstvy z Outdoorovej mapy',
   mapDataTitle: 'Mapové dáta',
   mapTitle: 'Mapa',
   layers: {
@@ -31,15 +29,12 @@ const sk: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
     smoothness: 'Kvalita povrchu ciest',
     waymarking: 'Smerovníky',
   },
-  baseMap: 'Podkladová mapa',
-  noBaseMapHint: 'Vykreslia sa len vybrané vrstvy, zvyšok bude priehľadný.',
-  omitTitle: 'Vynechať',
-  omit: {
-    groundCover: 'Krajinná pokrývka',
-    buildings: 'Budovy',
-  },
-  omitHint:
-    'Na mieste vynechaného priehľadná — na prekrytie leteckej snímky, ktorá to ukáže lepšie.',
+  background: 'Pozadie',
+  noBackground: 'Žiadne',
+  noBackgroundHint: 'Kde nie je žiadna vrstva, bude export priehľadný.',
+  groundCover: 'Krajinná pokrývka outdoorovej mapy',
+  baseMap: 'Cesty, objekty a popisy',
+  buildings: 'Budovy',
   lossless: 'Bezstratová',
   lossy: 'Stratová',
   quality: 'Kvalita',
@@ -52,8 +47,27 @@ const sk: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   lock: 'Zamknúť',
   unlock: 'Odomknúť',
   scaleFollowsZoom: 'Nezamknutá mierka sa riadi priblížením.',
-  symbolSize: ({ percent }) =>
-    `Texty a značky sa vytlačia na ${percent} % bežnej veľkosti`,
+  symbolSize: ({ percent }) => (
+    <>
+      Texty a značky sa vytlačia na <b>{percent} %</b> bežnej veľkosti
+    </>
+  ),
+  backgroundTiles: ({ zoom, stretch, larger }) => (
+    <>
+      Raster pozadia: priblíženie <b>{zoom}</b>,{' '}
+      {stretch === null ? (
+        <b>1:1</b>
+      ) : (
+        <>
+          {larger ? 'zväčšený' : 'zmenšený'} <b>{stretch}×</b>
+        </>
+      )}
+    </>
+  ),
+  pixelPerfect: 'Namapovať raster pozadia 1:1',
+  pixelPerfectHint:
+    'Upraví DPI alebo mierku, aby bol pixel rastra pozadia presne namapovaný na pixel exportovaného obrázka.',
+  pixelPerfectLocked: 'Odomknite mierku alebo DPI.',
   tooLarge: ({ zoom }) =>
     zoom === null
       ? 'Oblasť je na export príliš veľká. Exportujte menšiu oblasť.'
@@ -82,11 +96,6 @@ const sk: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   openInNewTab: 'Otvoriť na novej karte',
   savedCredits: ({ credits }) =>
     `Mapa je uložená. Pri jej publikovaní alebo zdieľaní uveďte: ${credits}`,
-  alert: () => (
-    <>
-      Exportuje sa <i>{outdoorMap()}</i> mapa. Môže to trvať aj desiatky sekúnd.
-    </>
-  ),
 };
 
 export default sk;

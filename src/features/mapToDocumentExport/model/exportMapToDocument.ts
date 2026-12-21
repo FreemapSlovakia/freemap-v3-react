@@ -2,16 +2,18 @@ import type { RootState } from '@app/store/store.js';
 import type { Exportable } from '@features/mapFeaturesExport/model/actions.js';
 import { buildExportFeatureCollection } from '@features/mapFeaturesExport/model/buildExportFeatureCollection.js';
 import { ATTRIBUTION_HEADER } from '@shared/tileAttribution.js';
+import { loadTerrainLicenses } from '@shared/tileLicenses.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import z from 'zod';
 import { type ExportCredits, resolveExportCredits } from './exportCredits.js';
 import { legendLabels, truncatedLabel } from './legendLabels.js';
 import { type Bbox, bboxPixelSize } from './printScale.js';
-import type {
-  CustomLayerOrder,
-  ExtraLayer,
-  Format,
-  OmittableLayer,
+import {
+  BASE_LAYERS,
+  type BaseLayer,
+  type CustomLayerOrder,
+  type ExtraLayer,
+  type Format,
 } from './types.js';
 
 const fmMapserverUrl = process.env['FM_MAPSERVER_URL'];
@@ -30,12 +32,14 @@ export interface MapToDocumentExportParams {
   scale: number;
   /** Print density, which with `scale` sets the page's physical size. */
   dpi: number;
-  /** Whether to draw the map itself, or only `layers` over transparency. */
+  /** Whether to draw the base map but its `BASE_LAYERS`. */
   baseMap: boolean;
+  /** Which of `BASE_LAYERS` to draw. */
+  base: BaseLayer[];
+  /** An XYZ raster the renderer fetches and draws beneath everything. */
+  background: ExportBackground | null;
   /** Server-rendered layers added on top. */
   layers: ExtraLayer[];
-  /** Base-map layers left out; only with `baseMap`. */
-  omit: OmittableLayer[];
   /** Own map-feature sources to draw on top. */
   exportables: Exportable[];
   customLayerOrder: CustomLayerOrder;
@@ -57,6 +61,15 @@ export interface MapToDocumentExportParams {
   glow: { color: string; width: number } | null;
   label: { color: string; weight: number; size: number };
 }
+
+export interface ExportBackground {
+  url: string;
+  maxZoom: number;
+  /** Set for a terrain-service raster, whose tiles report their datasets. */
+  licensesUrl?: string;
+}
+
+const BACKGROUND_ATTRIBUTION_HEADER = 'X-Background-Attribution';
 
 /** The area holds more pixels at the chosen zoom than the renderer accepts. */
 export class ExportTooLargeError extends Error {
@@ -99,8 +112,9 @@ export async function exportMapToDocument({
   scale,
   dpi,
   baseMap,
+  base,
+  background,
   layers,
-  omit,
   exportables,
   customLayerOrder,
   decorations,
@@ -145,9 +159,19 @@ export async function exportMapToDocument({
 
   trackMatomo(['trackEvent', 'DocumentExport', 'export', wireFormat]);
 
+  const authToken = getState().auth.user?.authToken;
+
+  // The renderer takes base layers away from the base map, or adds them alone.
+  const omit = BASE_LAYERS.filter((layer) => !base.includes(layer));
+
   const res = await fetch(`${fmMapserverUrl}/export`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      // The renderer grants premium zooms by it, and passes it on to the
+      // background's tile server.
+      ...(authToken && { Authorization: `Bearer ${authToken}` }),
+    },
     signal,
     body: JSON.stringify({
       bbox,
@@ -168,7 +192,8 @@ export async function exportMapToDocument({
       },
       features: {
         baseMap,
-        layers,
+        background: background ?? undefined,
+        layers: baseMap ? layers : [...layers, ...base],
         omit: baseMap && omit.length ? omit : undefined,
         customLayer: fc.features.length
           ? {
@@ -250,9 +275,31 @@ export async function exportMapToDocument({
   // retention sweep is the backstop for a client that never gets this far.
   void fetch(url, { method: 'DELETE' }).catch(() => undefined);
 
+  const [credits, backgroundCredits] = await Promise.all([
+    resolveExportCredits(fileRes.headers.get(ATTRIBUTION_HEADER)),
+    background?.licensesUrl &&
+      resolveExportCredits(
+        fileRes.headers.get(BACKGROUND_ATTRIBUTION_HEADER),
+        loadTerrainLicenses,
+      ),
+  ]);
+
   return {
     blob,
     suggestedName: `freemap-export.${format === 'jpeg' ? 'jpg' : format}`,
-    ...(await resolveExportCredits(fileRes.headers.get(ATTRIBUTION_HEADER))),
+    ...(backgroundCredits ? mergeCredits(credits, backgroundCredits) : credits),
+  };
+}
+
+function mergeCredits(a: ExportCredits, b: ExportCredits): ExportCredits {
+  return {
+    datasets: [
+      ...a.datasets,
+      ...b.datasets.filter(
+        (def) => !a.datasets.some((held) => held.name === def.name),
+      ),
+    ],
+    unresolved: [...new Set([...a.unresolved, ...b.unresolved])],
+    reported: a.reported && b.reported,
   };
 }

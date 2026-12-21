@@ -3,8 +3,6 @@ import type { DeepPartialWithRequiredObjects } from '@shared/types/deepPartial.j
 import { addError } from '@/translations/messagesInterface.js';
 import type { MapToDocumentExportMessages } from './MapToDocumentExportMessages.js';
 
-const outdoorMap = () => getMessages()?.mapLayers.letters['X'];
-
 const pl: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   exportError: ({ err }) => addError(getMessages()!, 'Błąd eksportu mapy', err),
   cancelExportTitle: 'Anuluj eksport',
@@ -15,7 +13,7 @@ const pl: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
     'Wyeksportowana mapa nie została jeszcze zapisana. Odrzucić ją?',
   area: 'Obszar eksportu',
   format: 'Format',
-  layersTitle: 'Opcjonalne warstwy',
+  layersTitle: 'Warstwy z mapy outdoorowej',
   mapDataTitle: 'Dane mapy',
   mapTitle: 'Mapa',
   layers: {
@@ -30,16 +28,13 @@ const pl: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
     smoothness: 'Stan nawierzchni dróg',
     waymarking: 'Drogowskazy',
   },
-  baseMap: 'Mapa podkładowa',
-  noBaseMapHint:
-    'Rysowane są tylko wybrane warstwy, reszta jest przezroczysta.',
-  omitTitle: 'Pomiń',
-  omit: {
-    groundCover: 'Pokrycie terenu',
-    buildings: 'Budynki',
-  },
-  omitHint:
-    'Przezroczysta tam, gdzie coś pominięto — do nałożenia na zdjęcie lotnicze, które pokazuje to lepiej.',
+  background: 'Tło',
+  noBackground: 'Brak',
+  noBackgroundHint:
+    'Tam, gdzie nie ma żadnej warstwy, eksport będzie przezroczysty.',
+  groundCover: 'Pokrycie terenu mapy outdoorowej',
+  baseMap: 'Drogi, obiekty i etykiety',
+  buildings: 'Budynki',
   lossless: 'Bezstratna',
   lossy: 'Stratna',
   quality: 'Jakość',
@@ -52,8 +47,28 @@ const pl: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   lock: 'Zablokuj',
   unlock: 'Odblokuj',
   scaleFollowsZoom: 'Niezablokowana skala podąża za powiększeniem.',
-  symbolSize: ({ percent }) =>
-    `Teksty i symbole zostaną wydrukowane w ${percent} % zwykłego rozmiaru`,
+  symbolSize: ({ percent }) => (
+    <>
+      Teksty i symbole zostaną wydrukowane w <b>{percent} %</b> zwykłego
+      rozmiaru
+    </>
+  ),
+  backgroundTiles: ({ zoom, stretch, larger }) => (
+    <>
+      Raster tła: poziom przybliżenia <b>{zoom}</b>,{' '}
+      {stretch === null ? (
+        <b>1:1</b>
+      ) : (
+        <>
+          {larger ? 'powiększony' : 'pomniejszony'} <b>{stretch}×</b>
+        </>
+      )}
+    </>
+  ),
+  pixelPerfect: 'Dopasuj raster tła 1:1',
+  pixelPerfectHint:
+    'Dostosowuje DPI lub skalę tak, aby każdy piksel rastra tła dokładnie odpowiadał pikselowi eksportowanego obrazu.',
+  pixelPerfectLocked: 'Należy odblokować skalę lub DPI.',
   tooLarge: ({ zoom }) =>
     zoom === null
       ? 'Obszar jest za duży do eksportu. Wyeksportuj mniejszy obszar.'
@@ -82,12 +97,6 @@ const pl: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   openInNewTab: 'Otwórz w nowej karcie',
   savedCredits: ({ credits }) =>
     `Mapa zapisana. Publikując ją lub udostępniając, podaj: ${credits}`,
-  alert: () => (
-    <>
-      Eksportowana będzie <i>{outdoorMap()}</i> mapa. Może to potrwać
-      kilkadziesiąt sekund.
-    </>
-  ),
 };
 
 export default pl;

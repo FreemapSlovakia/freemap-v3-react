@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { type Bbox, type PrintInput, resolvePrint } from './printScale.js';
+import {
+  type Bbox,
+  bboxPixelSize,
+  type PrintInput,
+  rendererTileZoom,
+  resolvePrint,
+} from './printScale.js';
 
 // Around 48.7° N, a few kilometres across.
 const BBOX: Bbox = [19.0, 48.65, 19.1, 48.75];
@@ -96,5 +102,29 @@ describe('resolvePrint', () => {
 
     expect(tooFew).toMatchObject({ ok: false, invalid: 'dpi' });
     expect(tooFew.print?.dpi).toBeLessThan(60);
+  });
+});
+
+describe('rendererTileZoom', () => {
+  const at = (scale: number, maxZoom = 20) => {
+    const mapPx = bboxPixelSize(BBOX, 15);
+
+    return rendererTileZoom(
+      BBOX,
+      { zoom: 15, mapPx, px: { width: mapPx.width * scale, height: 0 } },
+      maxZoom,
+    );
+  };
+
+  it('adds the output density to the zoom, rounded and capped', () => {
+    expect(at(1)).toBe(15);
+    expect(at(2)).toBe(16);
+    expect(at(2.5)).toBe(16);
+    expect(at(2, 15)).toBe(15);
+  });
+
+  it('steps down where the mosaic would pass the renderer’s limits', () => {
+    // Zoom 17 would take about 130 M pixels.
+    expect(at(4)).toBe(16);
   });
 });

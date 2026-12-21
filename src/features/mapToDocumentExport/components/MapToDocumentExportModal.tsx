@@ -4,6 +4,10 @@ import type { RootState } from '@app/store/store.js';
 import { ManualHeaderButton } from '@features/documents/components/ManualHeaderButton.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
+import {
+  layerInstancesSelector,
+  layerKindsSelector,
+} from '@features/map/model/selectors.js';
 import { MapAreaToggle } from '@features/mapArea/components/MapAreaToggle.js';
 import { useMapAreaSelection } from '@features/mapArea/useMapAreaSelection.js';
 import {
@@ -11,6 +15,12 @@ import {
   useAvailableExportables,
 } from '@features/mapFeaturesExport/components/ExportablesSelector.js';
 import type { Exportable } from '@features/mapFeaturesExport/model/actions.js';
+import { OutsideCoverageAlert } from '@features/offlineMapExport/components/OutsideCoverageAlert.js';
+import {
+  type ExportableMap,
+  useExportableMaps,
+} from '@features/offlineMapExport/model/useExportableMaps.js';
+import { isPremium } from '@features/premium/premium.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
 import { copyToClipboard } from '@shared/clipboardUtils.js';
 import {
@@ -31,7 +41,9 @@ import {
 import { OfflineAlert } from '@shared/components/OfflineAlert.js';
 import { ShareCreditsAlert } from '@shared/components/ShareCreditsAlert.js';
 import { SplitButton } from '@shared/components/SplitButton.js';
+import { useExportPrices } from '@shared/exportPrices.js';
 import { formatSize } from '@shared/formatSize.js';
+import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useOnline } from '@shared/hooks/useOnline.js';
 import {
   type AttributionDef,
@@ -39,6 +51,9 @@ import {
   FM_ATTR,
   OSM_DATA_ATTR,
   OSRM_ROUTING_ATTR,
+  RENDERER_ROUTES,
+  SHADING_SOURCE,
+  TERRAIN_TILES_URL,
 } from '@shared/mapDefinitions.js';
 import outdoorBody from '@shared/mapLibrary/defs/outdoor.js';
 import { isInvalidInt } from '@shared/numberValidator.js';
@@ -54,7 +69,6 @@ import {
   useState,
 } from 'react';
 import {
-  Alert,
   Button,
   Form,
   InputGroup,
@@ -75,13 +89,19 @@ import {
   exportMapToDocument,
   type MapToDocumentExportResult,
 } from '../model/exportMapToDocument.js';
-import { resolvePrint } from '../model/printScale.js';
 import {
+  backgroundZoomCap,
+  backgroundZoomsOf,
+  needsPremiumTiles,
+  resolvePrint,
+} from '../model/printScale.js';
+import {
+  BASE_LAYERS,
   type CustomLayerOrder,
   type ExtraLayer,
   type Format,
   FormatSchema,
-  type OmittableLayer,
+  GROUND_COVER_BACKGROUND,
   OPAQUE_FORMATS,
 } from '../model/types.js';
 import { useExportSettings } from '../model/useExportSettings.js';
@@ -102,6 +122,8 @@ const MIN_ZOOM = outdoorBody.minZoom ?? 0;
 
 const MAX_ZOOM = outdoorBody.maxNativeZoom ?? 20;
 
+const MAP_PREMIUM_FROM_ZOOM = outdoorBody.premiumFromZoom ?? MAX_ZOOM + 1;
+
 /** libwebp's limit; the renderer fails a larger WebP. */
 const WEBP_MAX_SIDE = 16383;
 
@@ -113,6 +135,26 @@ const PRINT_LIMITS = {
   // What 960 DPI gives at the zoom's own scale.
   maxPxPerMapPx: 10,
 };
+
+/**
+ * Whether the export paints every pixel: the whole outdoor map, or a raster
+ * background beneath it. Anything else is partly transparent.
+ */
+function isOpaque(
+  selection: {
+    baseMap: boolean;
+    buildings: boolean;
+    background: string | null;
+  },
+  backgrounds: ExportableMap[],
+) {
+  return (
+    (selection.baseMap &&
+      selection.buildings &&
+      selection.background === GROUND_COVER_BACKGROUND) ||
+    backgrounds.some((def) => def.type === selection.background)
+  );
+}
 
 function mapZoom(state: RootState) {
   return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(state.map.zoom)));
@@ -215,11 +257,49 @@ export default function MapToDocumentExportModal({
     labelSize,
     webpLossy,
     baseMap,
+    buildings,
+    background,
     layers,
-    omit,
   } = settings;
 
-  const wholeMap = baseMap && omit.length === 0;
+  const exportableMaps = useExportableMaps();
+
+  // The renderer's own maps would only repeat what it draws itself, and an
+  // overlay is no ground.
+  const backgrounds = useMemo(
+    () =>
+      exportableMaps.filter(
+        (def) =>
+          def.layer !== 'overlay' &&
+          !Object.hasOwn(RENDERER_ROUTES, def.exportType),
+      ),
+    [exportableMaps],
+  );
+
+  const backgroundDef = backgrounds.find((def) => def.type === background);
+
+  const pricesLoaded = useExportPrices() !== null;
+
+  const groundCover = background === GROUND_COVER_BACKGROUND;
+
+  // A remembered raster waits for the maps to load; one gone since is none.
+  const backgroundPending =
+    !pricesLoaded && background !== null && !groundCover;
+
+  const shownBackground =
+    pricesLoaded && !backgroundDef && !groundCover ? null : background;
+
+  const premium = isPremium(useAppSelector((state) => state.auth.user));
+
+  const backgroundZooms = useMemo(
+    () => (backgroundDef ? backgroundZoomsOf(backgroundDef) : null),
+    [backgroundDef],
+  );
+
+  const opaqueAllowed = isOpaque(
+    { baseMap, buildings, background },
+    backgrounds,
+  );
 
   const webp = format === 'webp';
 
@@ -273,6 +353,15 @@ export default function MapToDocumentExportModal({
 
   const print = printResult?.ok ? printResult.print : null;
 
+  // Whether a background's tiles for this print are premium ones.
+  const backgroundPremiumAt = useCallback(
+    (def: ExportableMap) =>
+      print !== null &&
+      bbox != null &&
+      needsPremiumTiles(bbox, print, backgroundZoomsOf(def)),
+    [bbox, print],
+  );
+
   const invalidGlowWidth = glow && isInvalidInt(glowWidth, true, 1, 50);
 
   const invalidLabelWeight = isInvalidInt(labelWeight, true, 100, 900);
@@ -293,13 +382,19 @@ export default function MapToDocumentExportModal({
     [updateSettings, layers],
   );
 
-  // Anything short of the whole map is partly transparent, which the renderer
-  // refuses to encode as JPEG, so an opaque format gives way to WebP — lossy
-  // when it replaces JPEG, to keep the compression the user chose.
+  // A partly transparent export the renderer refuses to encode as JPEG, so an
+  // opaque format gives way to WebP — lossy when it replaces JPEG, to keep the
+  // compression the user chose.
   const updateSelection = useCallback(
-    (patch: { baseMap?: boolean; omit?: OmittableLayer[] }) => {
-      const partial =
-        !(patch.baseMap ?? baseMap) || (patch.omit ?? omit).length > 0;
+    (patch: {
+      baseMap?: boolean;
+      buildings?: boolean;
+      background?: string | null;
+    }) => {
+      const partial = !isOpaque(
+        { baseMap, buildings, background, ...patch },
+        backgrounds,
+      );
 
       updateSettings({
         ...patch,
@@ -311,18 +406,57 @@ export default function MapToDocumentExportModal({
           : {}),
       });
     },
-    [updateSettings, baseMap, omit, format],
+    [updateSettings, baseMap, buildings, background, backgrounds, format],
   );
 
-  const toggleOmit = useCallback(
-    (layer: OmittableLayer) => {
-      updateSelection({
-        omit: omit.includes(layer)
-          ? omit.filter((l) => l !== layer)
-          : [...omit, layer],
-      });
+  // Starts from the map on screen where the export can draw it.
+  const preselected = useRef(false);
+
+  useEffect(() => {
+    if (!show) {
+      preselected.current = false;
+
+      return;
+    }
+
+    if (preselected.current) {
+      return;
+    }
+
+    const state = store.getState();
+
+    const kinds = layerKindsSelector(state);
+
+    const baseType = layerInstancesSelector(state).find(
+      (instance) => (instance.kind ?? kinds.get(instance.type)) === 'base',
+    )?.type;
+
+    if (baseType && Object.hasOwn(RENDERER_ROUTES, baseType)) {
+      updateSelection({ background: GROUND_COVER_BACKGROUND });
+    } else if (backgrounds.some((def) => def.type === baseType)) {
+      updateSelection({ background: baseType });
+    } else if (!pricesLoaded) {
+      return;
+    }
+
+    preselected.current = true;
+  }, [show, store, backgrounds, pricesLoaded, updateSelection]);
+
+  const handleBackgroundChange = useCallback(
+    (type: string | null) => {
+      // A choice of one's own is not preselected over.
+      preselected.current = true;
+
+      updateSelection({ background: type });
     },
-    [updateSelection, omit],
+    [updateSelection],
+  );
+
+  const handleBuildingsChange = useCallback(
+    (value: boolean) => {
+      updateSelection({ buildings: value });
+    },
+    [updateSelection],
   );
 
   const handleBaseMapChange = useCallback(
@@ -410,12 +544,17 @@ export default function MapToDocumentExportModal({
 
   // What the renderer cannot arrive at itself: it is handed the route as plain
   // geometry, so nothing tells it which router drew one.
+  // Nor the credit of a background whose tiles don't report their datasets.
   const extraDefs = useMemo(
-    () =>
-      exportsRoute
+    () => [
+      ...(exportsRoute
         ? routingAttributions.filter((def) => def !== OSM_DATA_ATTR)
-        : [],
-    [exportsRoute, routingAttributions],
+        : []),
+      ...(backgroundDef && !backgroundDef.shading
+        ? (backgroundDef.attribution ?? []).filter((def) => def !== FM_ATTR)
+        : []),
+    ],
+    [exportsRoute, routingAttributions, backgroundDef],
   );
 
   // The renderer holds this map's and OpenStreetMap's credits only in its own
@@ -459,6 +598,15 @@ export default function MapToDocumentExportModal({
       ].join(' '),
     ]);
 
+    if (backgroundDef) {
+      trackMatomo([
+        'trackEvent',
+        'DocumentExport',
+        'background',
+        backgroundDef.shading ? SHADING_SOURCE : backgroundDef.exportType,
+      ]);
+    }
+
     try {
       const file = await exportMapToDocument({
         getState: store.getState,
@@ -470,8 +618,21 @@ export default function MapToDocumentExportModal({
         scale: print.px.width / print.mapPx.width,
         dpi: print.dpi,
         baseMap,
+        base: BASE_LAYERS.filter((layer) =>
+          layer === 'groundCover' ? groundCover : buildings,
+        ),
+        background:
+          backgroundDef && backgroundZooms
+            ? {
+                url: backgroundDef.url.replace(/^(?:https?:)?\/\//, 'https://'),
+                maxZoom: backgroundZoomCap(backgroundZooms, premium),
+                // Only the terrain service's tiles name their datasets.
+                licensesUrl: backgroundDef.shading
+                  ? `${TERRAIN_TILES_URL}/licenses`
+                  : undefined,
+              }
+            : null,
         layers: [...layers],
-        omit: [...omit],
         exportables: exportables.split('|').filter(Boolean) as Exportable[],
         customLayerOrder,
         decorations: {
@@ -527,8 +688,12 @@ export default function MapToDocumentExportModal({
     qualityKey,
     quality,
     baseMap,
+    buildings,
+    groundCover,
+    backgroundDef,
+    backgroundZooms,
+    premium,
     layers,
-    omit,
     customLayerOrder,
     scaleBar,
     northArrow,
@@ -778,10 +943,6 @@ export default function MapToDocumentExportModal({
             <OfflineAlert />
 
             <fieldset disabled={exporting}>
-              <Alert variant="warning">
-                <Text m={mtde}>{(mtde) => mtde.alert()}</Text>
-              </Alert>
-
               <Form.Group>
                 <Form.Label className="d-block">
                   <Text m={mtde} k="area" />
@@ -793,6 +954,85 @@ export default function MapToDocumentExportModal({
                   onSelectArea={startSelecting}
                 />
               </Form.Group>
+
+              <ExportLayersField
+                backgrounds={backgrounds}
+                background={shownBackground}
+                onBackgroundChange={handleBackgroundChange}
+                baseMap={baseMap}
+                onBaseMapChange={handleBaseMapChange}
+                buildings={buildings}
+                onBuildingsChange={handleBuildingsChange}
+                layers={layers}
+                onToggleLayer={toggleLayer}
+                premiumAt={backgroundPremiumAt}
+              />
+
+              <div className="mt-3">
+                <OutsideCoverageAlert
+                  mapDef={backgroundDef}
+                  bbox={bbox}
+                  active={show && !result}
+                />
+              </div>
+
+              <fieldset className="mt-3 border rounded p-3">
+                <legend>
+                  <Text m={mtde} k="mapDataTitle" />
+                </legend>
+
+                <ExportablesSelector
+                  value={exportables}
+                  available={availableExportables}
+                  onChange={setExportables}
+                />
+
+                <DataLayerStyleFields
+                  disabled={exportables.length < 2}
+                  glow={glow}
+                  onGlowChange={(value) => updateSettings({ glow: value })}
+                  glowColor={glowColor}
+                  onGlowColorChange={(value) =>
+                    updateSettings({ glowColor: value })
+                  }
+                  glowWidth={glowWidth}
+                  onGlowWidthChange={handleGlowWidthChange}
+                  invalidGlowWidth={invalidGlowWidth}
+                  labelColor={labelColor}
+                  onLabelColorChange={(value) =>
+                    updateSettings({ labelColor: value })
+                  }
+                  labelSize={labelSize}
+                  onLabelSizeChange={handleLabelSizeChange}
+                  invalidLabelSize={invalidLabelSize}
+                  labelWeight={labelWeight}
+                  onLabelWeightChange={handleLabelWeightChange}
+                  invalidLabelWeight={invalidLabelWeight}
+                  customLayerOrder={customLayerOrder}
+                  onCustomLayerOrderChange={handleCustomLayerOrderChange}
+                />
+              </fieldset>
+
+              <PrintSizeFields
+                draft={printDraft}
+                onDraftChange={setPrintDraft}
+                dpi={scale}
+                onDpiChange={handleDpiChange}
+                result={printResult}
+                bbox={bbox ?? null}
+                limits={PRINT_LIMITS}
+                background={backgroundZooms}
+                premium={premium}
+                mapPremiumFromZoom={MAP_PREMIUM_FROM_ZOOM}
+              />
+
+              <MapDecorationsField
+                scaleBar={scaleBar}
+                northArrow={northArrow}
+                attribution={attributionEnabled}
+                legend={legendEnabled}
+                onChange={handleDecorationsChange}
+              />
 
               <div className="d-flex flex-wrap align-items-end gap-2">
                 <Form.Group className="mt-3">
@@ -815,7 +1055,9 @@ export default function MapToDocumentExportModal({
                         id={`exportFormat-${fmt}`}
                         value={fmt}
                         variant="outline-primary"
-                        disabled={!wholeMap && OPAQUE_FORMATS.includes(fmt)}
+                        disabled={
+                          !opaqueAllowed && OPAQUE_FORMATS.includes(fmt)
+                        }
                       >
                         {fmt.toUpperCase()}
                       </ToggleButton>
@@ -888,69 +1130,6 @@ export default function MapToDocumentExportModal({
                     <Text m={mtde} k="webpTooLarge" />
                   </Form.Text>
                 )}
-
-              <PrintSizeFields
-                draft={printDraft}
-                onDraftChange={setPrintDraft}
-                dpi={scale}
-                onDpiChange={handleDpiChange}
-                result={printResult}
-                limits={PRINT_LIMITS}
-              />
-
-              <ExportLayersField
-                baseMap={baseMap}
-                onBaseMapChange={handleBaseMapChange}
-                layers={layers}
-                onToggleLayer={toggleLayer}
-                omit={omit}
-                onToggleOmit={toggleOmit}
-              />
-
-              <fieldset className="mt-3 border rounded p-3">
-                <legend>
-                  <Text m={mtde} k="mapDataTitle" />
-                </legend>
-
-                <ExportablesSelector
-                  value={exportables}
-                  available={availableExportables}
-                  onChange={setExportables}
-                />
-
-                <DataLayerStyleFields
-                  disabled={exportables.length < 2}
-                  glow={glow}
-                  onGlowChange={(value) => updateSettings({ glow: value })}
-                  glowColor={glowColor}
-                  onGlowColorChange={(value) =>
-                    updateSettings({ glowColor: value })
-                  }
-                  glowWidth={glowWidth}
-                  onGlowWidthChange={handleGlowWidthChange}
-                  invalidGlowWidth={invalidGlowWidth}
-                  labelColor={labelColor}
-                  onLabelColorChange={(value) =>
-                    updateSettings({ labelColor: value })
-                  }
-                  labelSize={labelSize}
-                  onLabelSizeChange={handleLabelSizeChange}
-                  invalidLabelSize={invalidLabelSize}
-                  labelWeight={labelWeight}
-                  onLabelWeightChange={handleLabelWeightChange}
-                  invalidLabelWeight={invalidLabelWeight}
-                  customLayerOrder={customLayerOrder}
-                  onCustomLayerOrderChange={handleCustomLayerOrderChange}
-                />
-              </fieldset>
-
-              <MapDecorationsField
-                scaleBar={scaleBar}
-                northArrow={northArrow}
-                attribution={attributionEnabled}
-                legend={legendEnabled}
-                onChange={handleDecorationsChange}
-              />
             </fieldset>
           </>
         )}
@@ -986,11 +1165,18 @@ export default function MapToDocumentExportModal({
           <FmFooterButton
             disabled={
               !online ||
+              backgroundPending ||
               exporting ||
               !print ||
+              (!premium && print.zoom >= MAP_PREMIUM_FROM_ZOOM) ||
               invalidQuality ||
-              (!wholeMap && OPAQUE_FORMATS.includes(format)) ||
-              (!baseMap && layers.length === 0 && !exportables) ||
+              (!opaqueAllowed && OPAQUE_FORMATS.includes(format)) ||
+              (!baseMap &&
+                !buildings &&
+                !groundCover &&
+                layers.length === 0 &&
+                !exportables &&
+                !backgroundDef) ||
               invalidGlowWidth ||
               invalidLabelWeight ||
               invalidLabelSize

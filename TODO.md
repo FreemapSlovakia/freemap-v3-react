@@ -675,6 +675,13 @@ weighed and set aside:
       points the neighbour kept, or the STL is not watertight. Only premium
       models with simplification on gain from it.
 
+## Map export to image/document (`src/features/mapToDocumentExport/`)
+
+- [ ] **Export stays disabled if the export prices never load.** A remembered
+      raster background keeps `backgroundPending` true while `useExportPrices()`
+      is null, with no message; a failed `/downloadableMaps` should count as
+      settled (the background as gone).
+
 ## Terrain shading (`terrain.tiles.freemap.sk`)
 
 - [ ] **Bound the unread elevation of browser shading.** `shadingStore.ts`

@@ -3,8 +3,6 @@ import type { DeepPartialWithRequiredObjects } from '@shared/types/deepPartial.j
 import { addError } from '@/translations/messagesInterface.js';
 import type { MapToDocumentExportMessages } from './MapToDocumentExportMessages.js';
 
-const outdoorMap = () => getMessages()?.mapLayers.letters['X'];
-
 const hu: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   exportError: ({ err }) =>
     addError(getMessages()!, 'Hiba történt a térkép exportálásakor', err),
@@ -16,7 +14,7 @@ const hu: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
     'Az exportált térkép még nincs elmentve. Biztosan elveti?',
   area: 'Exportálandó terület',
   format: 'Formátum',
-  layersTitle: 'Választható rétegek',
+  layersTitle: 'Az Outdoor-térkép rétegei',
   mapDataTitle: 'Térképadatok',
   mapTitle: 'Térkép',
   layers: {
@@ -31,15 +29,12 @@ const hu: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
     smoothness: 'Útburkolat minősége',
     waymarking: 'Útjelző táblák',
   },
-  baseMap: 'Alaptérkép',
-  noBaseMapHint: 'Csak a kijelölt rétegek rajzolódnak ki, a többi átlátszó.',
-  omitTitle: 'Kihagyás',
-  omit: {
-    groundCover: 'Felszínborítás',
-    buildings: 'Épületek',
-  },
-  omitHint:
-    'A kihagyott helyeken átlátszó — légifelvétel fölé helyezéshez, amely ezeket jobban mutatja.',
+  background: 'Háttér',
+  noBackground: 'Nincs',
+  noBackgroundHint: 'Ahol nincs réteg, ott az export átlátszó.',
+  groundCover: 'Az Outdoor-térkép felszínborítása',
+  baseMap: 'Utak, objektumok és feliratok',
+  buildings: 'Épületek',
   lossless: 'Veszteségmentes',
   lossy: 'Veszteséges',
   quality: 'Minőség',
@@ -52,8 +47,28 @@ const hu: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   lock: 'Zárolás',
   unlock: 'Feloldás',
   scaleFollowsZoom: 'Zárolás nélkül a méretarány a nagyítást követi.',
-  symbolSize: ({ percent }) =>
-    `A szövegek és jelek a szokásos méretük ${percent} %-ában nyomtatódnak`,
+  symbolSize: ({ percent }) => (
+    <>
+      A szövegek és jelek a szokásos méretük <b>{percent} %-ában</b>{' '}
+      nyomtatódnak
+    </>
+  ),
+  backgroundTiles: ({ zoom, stretch, larger }) => (
+    <>
+      Háttérraszter: <b>{zoom}.</b> nagyítási szint,{' '}
+      {stretch === null ? (
+        <b>1:1</b>
+      ) : (
+        <>
+          <b>{stretch}×</b> {larger ? 'nagyítva' : 'kicsinyítve'}
+        </>
+      )}
+    </>
+  ),
+  pixelPerfect: 'Háttérraszter 1:1 leképezése',
+  pixelPerfectHint:
+    'A DPI-t vagy a méretarányt igazítja, hogy a háttérraszter minden képpontja pontosan az exportált kép egy képpontjára essen.',
+  pixelPerfectLocked: 'Oldja fel a méretarányt vagy a DPI-t.',
   tooLarge: ({ zoom }) =>
     zoom === null
       ? 'A terület túl nagy az exportáláshoz. Exportáljon kisebb területet.'
@@ -83,12 +98,6 @@ const hu: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   openInNewTab: 'Megnyitás új lapon',
   savedCredits: ({ credits }) =>
     `A térkép el lett mentve. Közzétételkor vagy megosztáskor tüntesse fel: ${credits}`,
-  alert: () => (
-    <>
-      Az <i>{outdoorMap()}</i>-térkép kerül exportálásra. Ez több tucat
-      másodpercet is igénybe vehet.
-    </>
-  ),
 };
 
 export default hu;

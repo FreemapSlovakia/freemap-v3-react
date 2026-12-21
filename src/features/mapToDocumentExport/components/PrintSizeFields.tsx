@@ -1,15 +1,25 @@
 import { Text } from '@features/l10n/Text.js';
+import { PremiumGem } from '@features/premium/components/PremiumGem.js';
+import { usePremiumMessages } from '@features/premium/translations/usePremiumMessages.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { trackMatomo } from '@shared/trackMatomo.js';
 import { type CSSProperties, type ReactElement, useState } from 'react';
-import { Button, Form, InputGroup } from 'react-bootstrap';
+import { Alert, Button, Form, InputGroup } from 'react-bootstrap';
 import { FaLock, FaLockOpen } from 'react-icons/fa';
 import {
+  type BackgroundZooms,
+  type Bbox,
+  backgroundZoomCap,
+  mosaicFits,
+  needsPremiumTiles,
   PRINT_FIELDS,
   type PrintField,
   type PrintInput,
   type PrintLimits,
   type PrintResult,
+  type ResolvedPrint,
+  rendererTileZoom,
 } from '../model/printScale.js';
 import { useMapToDocumentExportMessages } from '../translations/useMapToDocumentExportMessages.js';
 
@@ -23,8 +33,78 @@ type Props = {
   onDpiChange: (dpi: string) => void;
   /** `null` while there is no area. */
   result: PrintResult | null;
+  /** The area, `null` while there is none. */
+  bbox: Bbox | null;
   limits: PrintLimits;
+  /** The XYZ background, or `null` without one. */
+  background: BackgroundZooms | null;
+  premium: boolean;
+  /** The map zoom from which the outdoor map needs premium. */
+  mapPremiumFromZoom: number;
 };
+
+/**
+ * The background's tiles as the renderer picks them for `print`: their zoom,
+ * the power of two it snaps to, and how much they are stretched.
+ */
+function backgroundTiles(
+  bbox: Bbox,
+  print: ResolvedPrint,
+  maxZoom: number,
+  limits: PrintLimits,
+  locked: readonly PrintField[],
+) {
+  const tileZoom = rendererTileZoom(bbox, print, maxZoom);
+
+  const scale = print.px.width / print.mapPx.width;
+
+  const density = Math.log2(scale);
+
+  const stretch = scale / 2 ** (tileZoom - print.zoom);
+
+  const kMax = Math.min(
+    maxZoom - print.zoom,
+    Math.floor(Math.log2(limits.maxPxPerMapPx)),
+  );
+
+  // A factor keeps tile pixels image pixels only at a zoom the renderer takes
+  // as is, and a DPI left to follow must stay in its range; it follows from
+  // the zoom's own scale unless the paper is locked.
+  const fits = (k: number) => {
+    if (!mosaicFits(bbox, print.zoom + k)) {
+      return false;
+    }
+
+    if (locked.includes('dpi')) {
+      return true;
+    }
+
+    const dpi =
+      (96 * 2 ** k) / (locked.includes('paper') ? print.enlargement : 1);
+
+    return dpi >= limits.minDpi && dpi <= limits.maxDpi;
+  };
+
+  // The factor nearest the current density, from tile zoom 0 up.
+  const k = Array.from(
+    { length: Math.max(0, kMax + print.zoom + 1) },
+    (_, i) => i - print.zoom,
+  )
+    .filter(fits)
+    .sort((a, b) => Math.abs(a - density) - Math.abs(b - density))[0];
+
+  return {
+    tileZoom,
+    stretch,
+    // Within the rounding of a width halved below 1×.
+    exact:
+      Math.abs(
+        print.px.width - print.mapPx.width * 2 ** (tileZoom - print.zoom),
+      ) < 1,
+    // `null` where no power of two keeps a tile pixel an image pixel.
+    snapPx: k === undefined ? null : Math.round(print.mapPx.width * 2 ** k),
+  };
+}
 
 export function toNumber(text: string) {
   return text.trim() === '' ? NaN : Number(text);
@@ -116,9 +196,15 @@ export function PrintSizeFields({
   dpi,
   onDpiChange,
   result,
+  bbox,
   limits,
+  background,
+  premium,
+  mapPremiumFromZoom,
 }: Props): ReactElement {
   const m = useMapToDocumentExportMessages();
+
+  const prm = usePremiumMessages();
 
   const language = useAppSelector((state) => state.l10n.language);
 
@@ -155,6 +241,11 @@ export function PrintSizeFields({
 
   const toggleLock = (field: PrintField) => {
     if (isLocked(field)) {
+      // A computed DPI becomes the stored one, which the fields left resolve from.
+      if (print && field !== 'dpi' && !isLocked('dpi')) {
+        onDpiChange(String(print.dpi));
+      }
+
       onDraftChange({
         ...draft,
         // An unlocked scale follows the zoom.
@@ -181,7 +272,7 @@ export function PrintSizeFields({
       onDpiChange(String(print.dpi));
     }
 
-    onDraftChange({ ...draft, ...patch, locked: [...locked, field] });
+    edit(field, patch);
   };
 
   const lockProps = (field: PrintField) => ({
@@ -193,6 +284,41 @@ export function PrintSizeFields({
 
   const percent = print ? Math.round(print.enlargement * 100) : null;
 
+  const tiles =
+    bbox && print && background
+      ? backgroundTiles(
+          bbox,
+          print,
+          backgroundZoomCap(background, premium),
+          limits,
+          locked,
+        )
+      : null;
+
+  // Held below the zoom it would take, for want of premium.
+  const tilesCapped =
+    !premium &&
+    bbox &&
+    print &&
+    background &&
+    needsPremiumTiles(bbox, print, background);
+
+  const zoomNeedsPremium = !premium && draft.zoom >= mapPremiumFromZoom;
+
+  const bothLocked = isLocked('paper') && isLocked('dpi');
+
+  // Locking the image size leaves the scale or the DPI, whichever is not
+  // locked, to follow.
+  const snapToTiles = () => {
+    if (!tiles?.snapPx) {
+      return;
+    }
+
+    trackMatomo(['trackEvent', 'DocumentExport', 'pixelPerfectBackground']);
+
+    edit('px', { px: tiles.snapPx });
+  };
+
   return (
     <fieldset className="mt-3 border rounded p-3">
       <legend>
@@ -203,6 +329,12 @@ export function PrintSizeFields({
         <Form.Group controlId="mapZoom">
           <Form.Label className="d-block">
             <Text m={m} k="zoom" />
+            {zoomNeedsPremium && (
+              <>
+                {' '}
+                <PremiumGem hint={prm?.higherDetail} />
+              </>
+            )}
           </Form.Label>
 
           <NumberField
@@ -212,7 +344,7 @@ export function PrintSizeFields({
             step={1}
             width="calc(2ch + 3rem)"
             fill
-            invalid={invalid === 'zoom'}
+            invalid={invalid === 'zoom' || zoomNeedsPremium}
             onEdit={(text) =>
               // An unlocked scale follows the zoom.
               onDraftChange({
@@ -348,16 +480,56 @@ export function PrintSizeFields({
       </div>
 
       {percent !== null && percent !== 100 && (
-        <Form.Text
-          as="p"
-          className={
-            percent < 50 || percent > 200
-              ? 'text-warning mt-2 mb-0'
-              : 'mt-2 mb-0'
-          }
+        <Alert
+          variant={percent < 50 || percent > 200 ? 'warning' : 'primary'}
+          className="mt-3 mb-0"
         >
           <Text m={m}>{(m) => m.symbolSize({ percent })}</Text>
-        </Form.Text>
+        </Alert>
+      )}
+
+      {tiles && (
+        <Alert
+          variant="primary"
+          className="d-flex flex-wrap align-items-center gap-2 mt-3 mb-0"
+        >
+          <span className="me-auto">
+            <Text m={m}>
+              {(m) =>
+                m.backgroundTiles({
+                  zoom: tiles.tileZoom,
+                  stretch: tiles.exact ? null : nf(2).format(tiles.stretch),
+                  larger: tiles.stretch > 1,
+                })
+              }
+            </Text>
+            {tilesCapped && (
+              <>
+                {' '}
+                <PremiumGem hint={prm?.higherDetail} />
+              </>
+            )}
+          </span>
+
+          {!tiles.exact && (
+            <LongPressTooltip
+              label={bothLocked ? m?.pixelPerfectLocked : m?.pixelPerfectHint}
+            >
+              {({ props }) => (
+                <Button
+                  variant="secondary"
+                  // its padding and border overhang, so the alert keeps a text line's height
+                  style={{ marginBlock: 'calc(-0.375rem - 1px)' }}
+                  disabled={bothLocked || tiles.snapPx === null}
+                  onClick={snapToTiles}
+                  {...props}
+                >
+                  <Text m={m} k="pixelPerfect" />
+                </Button>
+              )}
+            </LongPressTooltip>
+          )}
+        </Alert>
       )}
     </fieldset>
   );

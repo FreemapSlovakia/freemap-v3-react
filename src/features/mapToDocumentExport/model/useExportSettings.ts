@@ -7,7 +7,7 @@ import {
   DEFAULT_EXTRA_LAYERS,
   ExtraLayerSchema,
   FormatSchema,
-  OmittableLayerSchema,
+  GROUND_COVER_BACKGROUND,
 } from './types.js';
 
 const STORAGE_KEY = 'fm.exportMap.settings';
@@ -31,10 +31,36 @@ export const ExportSettingsSchema = z.object({
   webpLossy: z.boolean().catch(false),
   webpQuality: z.string().catch('80'),
   jpegQuality: z.string().catch('90'),
+  /** The base map but its ground cover and buildings. */
   baseMap: z.boolean().catch(true),
+  buildings: z.boolean().catch(true),
+  /**
+   * The map `type` of the raster beneath the export, `GROUND_COVER_BACKGROUND`
+   * or `null`.
+   */
+  background: z.string().nullable().catch(GROUND_COVER_BACKGROUND),
   layers: z.array(ExtraLayerSchema).catch(() => [...DEFAULT_EXTRA_LAYERS]),
-  omit: z.array(OmittableLayerSchema).catch([]),
 });
+
+// `omit` listed the base layers left out of the whole base map.
+export const ExportSettingsCompatSchema = z.preprocess((s) => {
+  if (!s || typeof s !== 'object' || !('omit' in s)) {
+    return s;
+  }
+
+  const { omit, ...rest } = s as { omit: unknown; baseMap?: unknown };
+
+  const omitted = Array.isArray(omit) ? omit : [];
+
+  const base = rest.baseMap !== false;
+
+  return {
+    ...rest,
+    buildings: base && !omitted.includes('buildings'),
+    background:
+      base && !omitted.includes('groundCover') ? GROUND_COVER_BACKGROUND : null,
+  };
+}, ExportSettingsSchema);
 
 export type ExportSettings = z.infer<typeof ExportSettingsSchema>;
 
@@ -42,7 +68,7 @@ function load(): ExportSettings {
   const raw = storage.getItem(STORAGE_KEY);
 
   try {
-    return ExportSettingsSchema.parse(raw ? JSON.parse(raw) : {});
+    return ExportSettingsCompatSchema.parse(raw ? JSON.parse(raw) : {});
   } catch {
     return ExportSettingsSchema.parse({});
   }

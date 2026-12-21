@@ -2,9 +2,6 @@ import { getMessages } from '@features/l10n/messagesStore.js';
 import { addError } from '@/translations/messagesInterface.js';
 import type { MapToDocumentExportMessages } from './MapToDocumentExportMessages.js';
 
-// The map's name as the layer menu shows it.
-const outdoorMap = () => getMessages()?.mapLayers.letters['X'];
-
 const en: MapToDocumentExportMessages = {
   exportError: ({ err }) =>
     addError(getMessages()!, 'Error exporting map', err),
@@ -15,7 +12,7 @@ const en: MapToDocumentExportMessages = {
     'The exported map has not been saved yet. Do you want to discard it?',
   area: 'Export area',
   format: 'Format',
-  layersTitle: 'Optional layers',
+  layersTitle: 'Outdoor map layers',
   mapDataTitle: 'Map data',
   mapTitle: 'Map',
   layers: {
@@ -30,15 +27,12 @@ const en: MapToDocumentExportMessages = {
     smoothness: 'Road smoothness',
     waymarking: 'Guideposts',
   },
-  baseMap: 'Base map',
-  noBaseMapHint: 'Only the selected layers are drawn, the rest is transparent.',
-  omitTitle: 'Leave out',
-  omit: {
-    groundCover: 'Ground cover',
-    buildings: 'Buildings',
-  },
-  omitHint:
-    'Transparent where left out — for laying over an aerial image, which shows these better.',
+  background: 'Background',
+  noBackground: 'None',
+  noBackgroundHint: 'Transparent where no layer covers it.',
+  groundCover: 'Outdoor map ground cover',
+  baseMap: 'Roads, features and labels',
+  buildings: 'Buildings',
   lossless: 'Lossless',
   lossy: 'Lossy',
   quality: 'Quality',
@@ -51,8 +45,27 @@ const en: MapToDocumentExportMessages = {
   lock: 'Lock',
   unlock: 'Unlock',
   scaleFollowsZoom: 'Unlocked, the scale follows the zoom.',
-  symbolSize: ({ percent }) =>
-    `Text and symbols print at ${percent} % of their normal size`,
+  symbolSize: ({ percent }) => (
+    <>
+      Text and symbols print at <b>{percent} %</b> of their normal size
+    </>
+  ),
+  backgroundTiles: ({ zoom, stretch, larger }) => (
+    <>
+      Background raster: zoom <b>{zoom}</b>,{' '}
+      {stretch === null ? (
+        <b>1:1</b>
+      ) : (
+        <>
+          {larger ? 'enlarged' : 'reduced'} <b>{stretch}×</b>
+        </>
+      )}
+    </>
+  ),
+  pixelPerfect: 'Map background raster 1:1',
+  pixelPerfectHint:
+    'Adjusts the DPI or the scale so that each pixel of the background raster maps exactly onto a pixel of the exported image.',
+  pixelPerfectLocked: 'Unlock the scale or the DPI.',
   tooLarge: ({ zoom }) =>
     zoom === null
       ? 'The area is too large to export. Export a smaller area.'
@@ -83,12 +96,6 @@ const en: MapToDocumentExportMessages = {
   openInNewTab: 'Open in a new tab',
   savedCredits: ({ credits }) =>
     `Map saved. When you publish or share it, accompany it with: ${credits}`,
-  alert: () => (
-    <>
-      The <i>{outdoorMap()}</i> map will be exported. This may take tens of
-      seconds.
-    </>
-  ),
 };
 
 export default en;

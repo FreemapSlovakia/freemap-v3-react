@@ -3,8 +3,6 @@ import type { DeepPartialWithRequiredObjects } from '@shared/types/deepPartial.j
 import { addError } from '@/translations/messagesInterface.js';
 import type { MapToDocumentExportMessages } from './MapToDocumentExportMessages.js';
 
-const outdoorMap = () => getMessages()?.mapLayers.letters['X'];
-
 const de: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   exportError: ({ err }) =>
     addError(getMessages()!, 'Fehler beim Kartenexport', err),
@@ -16,7 +14,7 @@ const de: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
     'Die exportierte Karte wurde noch nicht gespeichert. Möchten Sie sie verwerfen?',
   area: 'Exportbereich',
   format: 'Format',
-  layersTitle: 'Optionale Ebenen',
+  layersTitle: 'Ebenen der Outdoor-Karte',
   mapDataTitle: 'Kartendaten',
   mapTitle: 'Karte',
   layers: {
@@ -31,16 +29,12 @@ const de: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
     smoothness: 'Straßenzustand',
     waymarking: 'Wegweiser',
   },
-  baseMap: 'Grundkarte',
-  noBaseMapHint:
-    'Nur die ausgewählten Ebenen werden gezeichnet, der Rest ist transparent.',
-  omitTitle: 'Weglassen',
-  omit: {
-    groundCover: 'Bodenbedeckung',
-    buildings: 'Gebäude',
-  },
-  omitHint:
-    'Wo etwas weggelassen ist, transparent — zum Überlagern eines Luftbilds, das es besser zeigt.',
+  background: 'Hintergrund',
+  noBackground: 'Keiner',
+  noBackgroundHint: 'Wo keine Ebene liegt, ist der Export transparent.',
+  groundCover: 'Bodenbedeckung der Outdoor-Karte',
+  baseMap: 'Wege, Objekte und Beschriftungen',
+  buildings: 'Gebäude',
   lossless: 'Verlustfrei',
   lossy: 'Verlustbehaftet',
   quality: 'Qualität',
@@ -53,8 +47,28 @@ const de: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   lock: 'Sperren',
   unlock: 'Entsperren',
   scaleFollowsZoom: 'Nicht gesperrt folgt der Maßstab dem Zoom.',
-  symbolSize: ({ percent }) =>
-    `Text und Symbole werden mit ${percent} % ihrer normalen Größe gedruckt`,
+  symbolSize: ({ percent }) => (
+    <>
+      Text und Symbole werden mit <b>{percent} %</b> ihrer normalen Größe
+      gedruckt
+    </>
+  ),
+  backgroundTiles: ({ zoom, stretch, larger }) => (
+    <>
+      Hintergrundraster: Zoomstufe <b>{zoom}</b>,{' '}
+      {stretch === null ? (
+        <b>1:1</b>
+      ) : (
+        <>
+          {larger ? 'vergrößert' : 'verkleinert'} <b>{stretch}×</b>
+        </>
+      )}
+    </>
+  ),
+  pixelPerfect: 'Hintergrundraster 1:1 abbilden',
+  pixelPerfectHint:
+    'Passt DPI oder Maßstab an, sodass jedes Pixel des Hintergrundrasters genau auf ein Pixel des exportierten Bildes fällt.',
+  pixelPerfectLocked: 'Entsperren Sie den Maßstab oder die DPI.',
   tooLarge: ({ zoom }) =>
     zoom === null
       ? 'Der Bereich ist für den Export zu groß. Exportieren Sie einen kleineren Bereich.'
@@ -85,12 +99,6 @@ const de: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   openInNewTab: 'In neuem Tab öffnen',
   savedCredits: ({ credits }) =>
     `Karte gespeichert. Geben Sie beim Veröffentlichen oder Teilen an: ${credits}`,
-  alert: () => (
-    <>
-      Exportiert wird die <i>{outdoorMap()}</i>-Karte. Das kann mehrere zehn
-      Sekunden dauern.
-    </>
-  ),
 };
 
 export default de;

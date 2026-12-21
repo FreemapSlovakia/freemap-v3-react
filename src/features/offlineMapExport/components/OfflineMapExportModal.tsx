@@ -5,22 +5,9 @@ import { CreditsAlert } from '@features/credits/components/CredistAlert.js';
 import { ManualHeaderButton } from '@features/documents/components/ManualHeaderButton.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
-import {
-  DEFAULT_SHADING,
-  elevationModelPrefix,
-} from '@features/map/model/layerSetup.js';
-import { drawnSetupsSelector } from '@features/map/model/selectors.js';
 import { MapAreaToggle } from '@features/mapArea/components/MapAreaToggle.js';
 import { useMapAreaSelection } from '@features/mapArea/useMapAreaSelection.js';
-import {
-  drawnTypesSelector,
-  integratedLayerDefsSelector,
-  resolvedCustomLayersSelector,
-} from '@features/mapLibrary/model/selectors.js';
-import {
-  isOpaqueShading,
-  serializeShading,
-} from '@features/parameterizedShading/model/Shading.js';
+import { drawnTypesSelector } from '@features/mapLibrary/model/selectors.js';
 import { premiumTileAuth } from '@features/premium/premium.js';
 import { ExperimentalFunction } from '@shared/components/ExperimentalFunction.js';
 import {
@@ -34,14 +21,10 @@ import {
   FmModalFooter,
 } from '@shared/components/FmModalFooter.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
-import {
-  MapLayerItem,
-  type MapLayerItemDef,
-} from '@shared/components/MapLayerItem.js';
+import { MapLayerItem } from '@shared/components/MapLayerItem.js';
 import { Modal } from '@shared/components/Modal.js';
 import { OfflineAlert } from '@shared/components/OfflineAlert.js';
 import { SelectToggle } from '@shared/components/SelectToggle.js';
-import { useExportPrices } from '@shared/exportPrices.js';
 import { sameMinWidthPopperConfig } from '@shared/fixedPopperConfig.js';
 import { formatSize } from '@shared/formatSize.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
@@ -49,8 +32,6 @@ import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
 import { useOnline } from '@shared/hooks/useOnline.js';
 import { useTilesSizeEstimate } from '@shared/hooks/useTilesSizeEstimate.js';
 import { layerName } from '@shared/layerName.js';
-import { SHADING_SOURCE, serverShadingUrl } from '@shared/mapDefinitions.js';
-import { exportedLayer } from '@shared/mapLibrary/exportedLayer.js';
 import { isInvalidInt } from '@shared/numberValidator.js';
 import { countTilesInBbox } from '@shared/tileEnumeration.js';
 import { upgradeToHttps } from '@shared/tileUrl.js';
@@ -75,22 +56,12 @@ import {
 import { FaDatabase, FaDownload } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 import { downloadMap } from '../model/actions.js';
+import { useExportableMaps } from '../model/useExportableMaps.js';
 import { useOfflineMapExportMessages } from '../translations/useOfflineMapExportMessages.js';
 import { OutsideCoverageAlert } from './OutsideCoverageAlert.js';
 
 // pre-filled upper bound; the layer's own `maxNativeZoom` still caps it
 const DEFAULT_MAX_ZOOM = 16;
-
-type ExportableMap = MapLayerItemDef & {
-  /** The API's map `type`. */
-  exportType: string;
-  url: string;
-  minZoom?: number;
-  maxNativeZoom?: number;
-  extraScales?: number[];
-  creditsPerMTile: number;
-  shading?: { spec: string; opaque: boolean };
-};
 
 type Props = { show: boolean };
 
@@ -132,81 +103,7 @@ export default function OfflineMapExportModal({
 
   const layers = useAppSelector(drawnTypesSelector);
 
-  const integratedLayerDefs = useAppSelector(integratedLayerDefsSelector);
-
-  const customLayers = useAppSelector(resolvedCustomLayersSelector);
-
-  const layerSetups = useAppSelector((state) => state.map.layerSetups);
-
-  const drawnSetups = useAppSelector(drawnSetupsSelector);
-
-  const prices = useExportPrices();
-
-  const mapDefs = useMemo((): ExportableMap[] => {
-    const tileMaps = integratedLayerDefs.flatMap((layer) => {
-      // A layer exported as something else takes that one's tiles, price and
-      // countries, whose flags then say what the export covers.
-      const exported = exportedLayer(layer, prices);
-
-      return exported
-        ? [
-            {
-              ...exported,
-              overlay: layer.layer === 'overlay', // TODO make server understand `layer` property
-              url: exported.url.startsWith('//')
-                ? `http:${exported.url}`
-                : exported.url,
-            },
-          ]
-        : [];
-    });
-
-    // The library's and the user's own, each rendered by the terrain service
-    // with its own shading.
-    const shadingPrice = prices?.[SHADING_SOURCE];
-
-    const shadingMaps = [...integratedLayerDefs, ...customLayers].flatMap(
-      (def) => {
-        if (
-          def.technology !== 'parametricShading' ||
-          shadingPrice === undefined
-        ) {
-          return [];
-        }
-
-        // as drawn, a preset's copy included
-        const shading =
-          drawnSetups[def.type]?.shading ??
-          layerSetups[def.type]?.shading ??
-          DEFAULT_SHADING;
-
-        const model = (drawnSetups[def.type] ?? layerSetups[def.type])
-          ?.elevationModel;
-
-        const opaque = isOpaqueShading(shading);
-
-        return [
-          {
-            ...def,
-            creditsPerMTile: shadingPrice,
-            exportType: SHADING_SOURCE,
-            url: serverShadingUrl(
-              shading,
-              opaque ? 'jpeg' : 'png',
-              elevationModelPrefix(model),
-            ),
-            shading: {
-              spec: serializeShading(shading),
-              opaque,
-              ...(model && { model }),
-            },
-          },
-        ];
-      },
-    );
-
-    return [...tileMaps, ...shadingMaps];
-  }, [integratedLayerDefs, customLayers, layerSetups, drawnSetups, prices]);
+  const mapDefs = useExportableMaps();
 
   const [pickedType, setMapType] = useState<string>();
 

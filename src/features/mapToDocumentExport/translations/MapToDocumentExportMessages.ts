@@ -1,9 +1,5 @@
 import type { JSX } from 'react';
-import type {
-  CustomLayerOrder,
-  ExtraLayer,
-  OmittableLayer,
-} from '../model/types.js';
+import type { CustomLayerOrder, ExtraLayer } from '../model/types.js';
 
 export type MapToDocumentExportMessages = {
   exportError: (props: { err: unknown }) => string;
@@ -17,11 +13,12 @@ export type MapToDocumentExportMessages = {
   mapDataTitle: string;
   mapTitle: string;
   layers: Record<ExtraLayer, string>;
+  background: string;
+  noBackground: string;
+  noBackgroundHint: string;
+  groundCover: string;
   baseMap: string;
-  noBaseMapHint: string;
-  omitTitle: string;
-  omit: Record<OmittableLayer, string>;
-  omitHint: string;
+  buildings: string;
   lossless: string;
   lossy: string;
   quality: string;
@@ -34,7 +31,17 @@ export type MapToDocumentExportMessages = {
   lock: string;
   unlock: string;
   scaleFollowsZoom: string;
-  symbolSize: (props: { percent: number }) => string;
+  /** Computed values in bold. */
+  symbolSize: (props: { percent: number }) => JSX.Element;
+  /** `stretch` is formatted, `null` when a tile pixel is an image pixel. */
+  backgroundTiles: (props: {
+    zoom: number;
+    stretch: string | null;
+    larger: boolean;
+  }) => JSX.Element;
+  pixelPerfect: string;
+  pixelPerfectHint: string;
+  pixelPerfectLocked: string;
   /** `zoom` is the highest that fits, or `null` when none does. */
   tooLarge: (props: { zoom: number | null }) => string;
   customLayerOrder: string;
@@ -49,7 +56,6 @@ export type MapToDocumentExportMessages = {
   northArrowLetter: string;
   glow: string;
   labelTitle: string;
-  alert: () => JSX.Element;
   ready: string;
   readyCredits: string;
   readyCreditsNone: string;
