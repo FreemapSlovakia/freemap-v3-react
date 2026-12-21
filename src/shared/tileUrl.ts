@@ -122,10 +122,11 @@ export function stripTileScale(url: string): string {
 
 /**
  * An http URL as https on an https page, where the browser blocks a fetch of
- * http as mixed content.
+ * http as mixed content. Loopback is exempt: browsers treat it as secure.
  */
 export function upgradeToHttps(url: string): string {
-  return globalThis.location?.protocol === 'https:'
+  return globalThis.location?.protocol === 'https:' &&
+    !/^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?:[:/]|$)/.test(url)
     ? url.replace(/^http:\/\//, 'https://')
     : url;
 }
