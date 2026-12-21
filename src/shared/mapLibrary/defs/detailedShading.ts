@@ -8,7 +8,7 @@ const def: MapBody<'tile'> = {
     FM_ATTR,
     {
       type: 'data',
-      name: 'LLS DMR: ©\xa0ÚGKK SR',
+      name: 'LLS DMR: ÚGKK SR',
       url: LLS_URL,
     },
   ],

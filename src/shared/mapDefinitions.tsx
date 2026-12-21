@@ -816,7 +816,7 @@ export const RETIRED_SOURCE_LAYERS: Readonly<
     scaleWithDpi: true,
     attribution: [
       FM_ATTR,
-      { type: 'data', name: 'DMP 1.0: ©\xa0ÚGKK SR', url: LLS_URL },
+      { type: 'data', name: 'DMP 1.0: ÚGKK SR', url: LLS_URL },
     ],
   },
 };
