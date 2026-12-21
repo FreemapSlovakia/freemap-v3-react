@@ -76,6 +76,7 @@ const sl: DeepPartialWithRequiredObjects<AuthMessages> = {
     eventManager: 'Upravitelj dogodkov',
     trackingManager: 'Upravitelj sledenja',
     layerPreview: 'Preizkuševalec prihajajočih slojev zemljevida',
+    feedbackManager: 'Upravitelj povratnih informacij',
   },
   appTokens: {
     scopeNames: {

@@ -24,6 +24,7 @@ import {
   FaMoneyBillWave,
   FaRegCopyright,
 } from 'react-icons/fa';
+import { MdFeedback } from 'react-icons/md';
 import { TbMapQuestion } from 'react-icons/tb';
 import { mapModeSelector } from '../store/selectors.js';
 import { useAttributionInfo } from './useAttributionInfo.js';
@@ -89,6 +90,8 @@ export function CopyrightButton(): ReactElement {
 
           {!inMode && (
             <>
+              <Dropdown.Divider />
+
               <Dropdown.Item
                 key="privacyPolicy"
                 {...modalLink({ type: 'document', key: 'privacyPolicy' })}
@@ -125,6 +128,19 @@ export function CopyrightButton(): ReactElement {
                 <Text k="general.refundPolicy" />
               </MenuLabel>
             </Dropdown.Item>
+          )}
+
+          {!window.fmEmbedded && !inMode && (
+            <>
+              <Dropdown.Divider />
+
+              <OnlineOnlyItem {...modalLink({ type: 'feedback' })}>
+                <MdFeedback />
+                <MenuLabel>
+                  <Text k="mainMenu.feedback" />
+                </MenuLabel>
+              </OnlineOnlyItem>
+            </>
           )}
         </FmDropdownMenu>
       </Dropdown>

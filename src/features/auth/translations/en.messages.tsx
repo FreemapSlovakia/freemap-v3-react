@@ -72,6 +72,7 @@ const en: AuthMessages = {
     eventManager: 'Event manager',
     trackingManager: 'Tracking manager',
     layerPreview: 'Upcoming map layer tester',
+    feedbackManager: 'Feedback manager',
   },
   appTokens: {
     title: 'App tokens',

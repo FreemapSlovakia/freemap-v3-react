@@ -78,6 +78,7 @@ const es: DeepPartialWithRequiredObjects<AuthMessages> = {
     eventManager: 'Gestor de eventos',
     trackingManager: 'Gestor de seguimiento',
     layerPreview: 'Probador de próximas capas de mapa',
+    feedbackManager: 'Gestor de comentarios',
   },
   appTokens: {
     title: 'Tokens de aplicación',

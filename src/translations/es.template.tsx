@@ -314,6 +314,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     back: 'Atrás',
     mapLegend: 'Leyenda del mapa',
     contacts: 'Contactos',
+    feedback: 'Comentarios y sugerencias',
+    translationFeedback: 'Comentarios sobre la traducción',
     facebook: 'Freemap en Facebook',
     twitter: 'Freemap en Twitter',
     youtube: 'Freemap en YouTube',
@@ -526,8 +528,9 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'ayuda, suscripción, precio, pago, créditos, comprar, anuncios, publicidad, cancelar, reembolso, premium',
         'manual-about':
           'openstreetmap, osm, asociación, comunidad, contribuir, mapeo, cartografía, licencia, atribución, créditos, copyright, derechos de autor, uso comercial',
-        'modal-about':
-          'contacto, correo, e-mail, email, opinión, comentarios, informar, error, fallo, problema, aplicación móvil, app',
+        'modal-about': 'contacto, correo, e-mail, email, aplicación móvil, app',
+        'modal-feedback':
+          'informar, notificar, reportar, error, fallo, problema, bug, opinión, captura de pantalla, captura, error en el mapa, falta, idea, propuesta, mejora, deseo, traducción, feedback',
         'modal-map-manager':
           'mapas instalados, mapas disponibles, biblioteca de mapas, catálogo, instalar, desinstalar, añadir mapas, más mapas, configuración de capas, capas, gestionar mapas, barra de herramientas, menú, opacidad, atajo, mapas personalizados, mapa propio, wms, tms, añadir fuente',
         'modal-offline-maps':

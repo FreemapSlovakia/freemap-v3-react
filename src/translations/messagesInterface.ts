@@ -278,6 +278,9 @@ export type Messages = {
     back: string;
     mapLegend: string;
     contacts: string;
+    feedback: string;
+    /** In the language menu: opens the feedback form on the translation. */
+    translationFeedback: string;
     facebook: string;
     twitter: string;
     youtube: string;

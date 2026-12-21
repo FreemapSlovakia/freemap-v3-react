@@ -75,6 +75,7 @@ const pl: DeepPartialWithRequiredObjects<AuthMessages> = {
     eventManager: 'Administrator wydarzeń',
     trackingManager: 'Administrator śledzenia',
     layerPreview: 'Tester przygotowywanych warstw mapy',
+    feedbackManager: 'Administrator opinii',
   },
   appTokens: {
     scopeNames: {

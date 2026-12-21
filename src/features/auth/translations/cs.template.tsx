@@ -76,6 +76,7 @@ const cs: DeepPartialWithRequiredObjects<AuthMessages> = {
     eventManager: 'Správce akcí',
     trackingManager: 'Správce sledování',
     layerPreview: 'Tester připravovaných mapových vrstev',
+    feedbackManager: 'Správce zpětné vazby',
   },
   appTokens: {
     scopeNames: {

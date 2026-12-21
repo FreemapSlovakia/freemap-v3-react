@@ -77,6 +77,7 @@ const de: DeepPartialWithRequiredObjects<AuthMessages> = {
     eventManager: 'Veranstaltungsverwalter',
     trackingManager: 'Tracking-Verwalter',
     layerPreview: 'Tester kommender Kartenebenen',
+    feedbackManager: 'Feedback-Verwalter',
   },
   appTokens: {
     scopeNames: {

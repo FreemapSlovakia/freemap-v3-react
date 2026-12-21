@@ -1,0 +1,25 @@
+.images {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.image {
+  position: relative;
+
+  img {
+    height: 6rem;
+    max-width: 10rem;
+    object-fit: cover;
+    border-radius: var(--bs-border-radius);
+    border: 1px solid var(--bs-border-color);
+  }
+}
+
+.remove {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  background-color: var(--bs-body-bg);
+}

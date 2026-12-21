@@ -306,6 +306,8 @@ const messages: Messages = {
     back: 'Back',
     mapLegend: 'Map legend',
     contacts: 'Contacts',
+    feedback: 'Feedback',
+    translationFeedback: 'Translation feedback',
     facebook: 'Freemap on Facebook',
     twitter: 'Freemap on Twitter',
     youtube: 'Freemap on YouTube',
@@ -495,8 +497,9 @@ const messages: Messages = {
           'help, subscription, price, payment, credits, buy, ads, cancel, refund',
         'manual-about':
           'openstreetmap, osm, association, community, contribute, mapping, license, licence, attribution, copyright, commercial use',
-        'modal-about':
-          'contact, e-mail, feedback, report, bug, problem, mobile app',
+        'modal-about': 'contact, e-mail, mobile app',
+        'modal-feedback':
+          'report, bug, error, problem, issue, screenshot, wrong map, missing, idea, suggestion, improvement, feature request, wish, translation, contact',
         'modal-map-manager':
           'installed maps, available maps, map library, catalog, catalogue, install, uninstall, add maps, more maps, layers configuration, layers, manage maps, toolbar, menu, opacity, shortcut, custom maps, own map, wms, tms, add map source',
         'modal-offline-maps': 'downloaded maps, storage',

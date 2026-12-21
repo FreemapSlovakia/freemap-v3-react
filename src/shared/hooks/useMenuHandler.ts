@@ -40,6 +40,7 @@ export type EventKey =
   | 'weather-forecast'
   | 'fullscreen'
   | 'reset-app'
+  | 'translation-feedback'
   | 'close'
   | 'galEmails'
   | `submenu-${NonNullable<Submenu> | ''}`
@@ -284,6 +285,14 @@ export function useMenuHandler({
             dispatch(resetApp());
           }
         });
+
+        return;
+      }
+
+      if (key === 'translation-feedback') {
+        dispatch(setActiveModal({ type: 'feedback', kind: 'translation' }));
+
+        setShow(false);
 
         return;
       }

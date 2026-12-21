@@ -75,6 +75,7 @@ const sk: DeepPartialWithRequiredObjects<AuthMessages> = {
     eventManager: 'Správca akcií',
     trackingManager: 'Správca sledovania',
     layerPreview: 'Tester pripravovaných mapových vrstiev',
+    feedbackManager: 'Správca spätnej väzby',
   },
   appTokens: {
     title: 'Aplikačné tokeny',

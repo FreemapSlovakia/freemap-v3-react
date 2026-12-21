@@ -76,6 +76,7 @@ const it: DeepPartialWithRequiredObjects<AuthMessages> = {
     eventManager: 'Gestore eventi',
     trackingManager: 'Gestore tracciamento',
     layerPreview: 'Tester dei livelli di mappa in arrivo',
+    feedbackManager: 'Gestore segnalazioni',
   },
   appTokens: {
     scopeNames: {

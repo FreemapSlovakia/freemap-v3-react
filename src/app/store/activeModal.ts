@@ -3,6 +3,10 @@ import {
   type Document,
   DocumentSchema,
 } from '@features/documents/model/actions.js';
+import {
+  type FeedbackKind,
+  FeedbackKindSchema,
+} from '@features/feedback/model/actions.js';
 import type { BatchKind } from '@shared/batchProperties.js';
 import z from 'zod';
 import { DOCUMENTS_IN_MANUAL } from '@/manual/moved.js';
@@ -15,6 +19,7 @@ const URL_MODAL_IDS = [
   'drawing-properties',
   'elevation-settings',
   'embed',
+  'feedback',
   'file-import',
   'events-calendar',
   'events-filter',
@@ -86,6 +91,7 @@ const EMBED_FORBIDDEN_MODAL_IDS = new Set<string>([
   'map-manager',
   'map-preferences',
   'offline-maps',
+  'feedback',
   'premium',
   'track-viewer-osm-upload',
 ]);
@@ -158,8 +164,11 @@ export type ActiveModal =
         | 'manual'
         | 'event-form'
         | 'account'
+        | 'feedback'
       >;
     }
+  /** `kind` preselects what the feedback is about. */
+  | { type: 'feedback'; kind?: FeedbackKind }
   /** `section` is the part opened; without it, all are closed. */
   | { type: 'account'; section?: AccountSection }
   /** Without `chapter`, the first one. */
@@ -211,6 +220,8 @@ export function encodeActiveModal(modal: ActiveModal | null): string | null {
       return modal.chapter ? `manual/${modal.chapter}` : 'manual';
     case 'account':
       return modal.section ? `account/${modal.section}` : 'account';
+    case 'feedback':
+      return modal.kind ? `feedback/${modal.kind}` : 'feedback';
     case 'event-form':
       return modal.id
         ? `event-form/${modal.id}`
@@ -277,6 +288,8 @@ export function decodeActiveModal(raw: string): ActiveModal | null {
         ? { type: 'account', section: section.data }
         : { type: 'account' };
     }
+    case 'feedback':
+      return { type: 'feedback', kind: FeedbackKindSchema.safeParse(arg).data };
     case 'event-form':
       return !arg
         ? { type: 'event-form' }
@@ -333,6 +346,7 @@ export function modalOf(modalId: ModalId): ActiveModal {
     case 'tracking-watched':
     case 'manual':
     case 'account':
+    case 'feedback':
       return { type: modalId };
     default:
       return { type: modalId };

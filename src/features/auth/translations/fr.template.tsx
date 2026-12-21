@@ -83,6 +83,7 @@ const fr: DeepPartialWithRequiredObjects<AuthMessages> = {
     eventManager: 'Gestionnaire des événements',
     trackingManager: 'Gestionnaire du suivi',
     layerPreview: 'Testeur des futures couches de carte',
+    feedbackManager: 'Gestionnaire des remarques',
   },
   appTokens: {
     scopeNames: {

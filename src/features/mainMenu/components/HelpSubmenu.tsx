@@ -23,6 +23,7 @@ import {
   FaRegQuestionCircle,
   FaUsers,
 } from 'react-icons/fa';
+import { MdFeedback } from 'react-icons/md';
 import { SiOpenstreetmap } from 'react-icons/si';
 import { TbMapQuestion } from 'react-icons/tb';
 import { getDocuments } from '@/documents/index.js';
@@ -66,6 +67,13 @@ export function HelpSubmenu(): JSX.Element {
           <Text k="mainMenu.contacts" />
         </MenuLabel>
       </Dropdown.Item>
+
+      <OnlineOnlyItem {...modalMenuItemProps('feedback')}>
+        <MdFeedback />
+        <MenuLabel>
+          <Text k="mainMenu.feedback" />
+        </MenuLabel>
+      </OnlineOnlyItem>
 
       <OnlineOnlyItem
         href={m?.mainMenu.wikiLink}

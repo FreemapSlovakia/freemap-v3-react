@@ -85,6 +85,7 @@ import {
   eventsSavedFiltersLoadProcessor,
   eventsSavedFilterUpdateProcessor,
 } from '@features/events/model/processors/savedFiltersProcessors.js';
+import { feedbackSendProcessor } from '@features/feedback/model/processors.js';
 import { galleryAllOfLicenseProcessor } from '@features/gallery/model/processors/galleryAllOfLicenseProcessor.js';
 import { galleryCommentChangeProcessor } from '@features/gallery/model/processors/galleryCommentChangeProcessor.js';
 import { galleryDeletePictureProcessor } from '@features/gallery/model/processors/galleryDeletePictureProcessor.js';
@@ -398,6 +399,7 @@ export const processors = [
   mailWatchLoadProcessor,
   mailWatchToggleProcessor,
   contentReportSendProcessor,
+  feedbackSendProcessor,
   eventsCommentsLoadProcessor,
   eventsCommentPostProcessor,
   eventsCommentChangeProcessor,

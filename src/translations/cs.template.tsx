@@ -312,6 +312,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     back: 'Zpět',
     mapLegend: 'Legenda mapy',
     contacts: 'Kontakty',
+    feedback: 'Zpětná vazba',
+    translationFeedback: 'Připomínky k překladu',
     facebook: 'Freemap na Facebooku',
     twitter: 'Freemap na Twitteru',
     youtube: 'Freemap na YouTube',
@@ -449,8 +451,9 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'modal-support-us': 'darovat, přispět, podpora, peníze',
         'modal-legend': 'značky, symboly, vysvětlivky',
         'modal-manual': 'nápověda, návod, dokumentace, manuál, help',
-        'modal-about':
-          'kontakt, e-mail, zpětná vazba, nahlásit, chyba, problém, bug, mobilní aplikace',
+        'modal-about': 'kontakt, e-mail, mobilní aplikace',
+        'modal-feedback':
+          'nahlásit, hlášení, chyba, problém, bug, snímek obrazovky, screenshot, chyba v mapě, chybí, nápad, návrh, zlepšení, vylepšení, přání, překlad, feedback',
         'modal-map-manager':
           'nainstalované mapy, dostupné mapy, knihovna map, katalog, instalovat, odinstalovat, přidat mapy, další mapy, nastavení vrstev, vrstvy, správa map, panel nástrojů, nabídka, průhlednost, zkratka, vlastní mapy, vlastní mapa, wms, tms, přidat mapu',
         'modal-offline-maps': 'stažené mapy, úložiště',

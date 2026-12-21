@@ -14,6 +14,7 @@
     "src/features/myMaps/translations/{LANG}.tsx",
     "src/features/events/translations/{LANG}.tsx",
     "src/features/contentReport/translations/{LANG}.tsx",
+    "src/features/feedback/translations/{LANG}.tsx",
     "src/features/tracking/translations/{LANG}.tsx",
     "src/features/mapFeaturesExport/translations/{LANG}.tsx",
     "src/features/objects/translations/{LANG}.tsx",

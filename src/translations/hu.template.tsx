@@ -314,6 +314,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     back: 'Vissza',
     mapLegend: 'Jelmagyarázat',
     contacts: 'Kapcsolat',
+    feedback: 'Visszajelzés',
+    translationFeedback: 'Visszajelzés a fordításról',
     facebook: 'Freemap a Facebookon',
     twitter: 'Freemap a Twitteren',
     youtube: 'Freemap a YouTubeon',
@@ -452,8 +454,9 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'modal-support-us': 'adományozás, támogatás, pénz',
         'modal-legend': 'jelmagyarázat, jelek, szimbólumok',
         'modal-manual': 'súgó, segítség, útmutató, dokumentáció, help',
-        'modal-about':
-          'kapcsolat, e-mail, visszajelzés, bejelentés, hiba, probléma, bug, mobilalkalmazás',
+        'modal-about': 'kapcsolat, e-mail, mobilalkalmazás',
+        'modal-feedback':
+          'bejelentés, hibabejelentés, hiba, probléma, bug, képernyőkép, screenshot, térképhiba, hiányzik, ötlet, javaslat, fejlesztés, kívánság, fordítás, feedback',
         'modal-map-manager':
           'telepített térképek, elérhető térképek, térképtár, katalógus, telepítés, eltávolítás, térképek hozzáadása, további térképek, rétegek beállítása, rétegek, térképek kezelése, eszköztár, menü, átlátszóság, gyorsbillentyű, egyéni térképek, saját térkép, wms, tms, térképforrás hozzáadása',
         'modal-offline-maps': 'letöltött térképek, tárhely',

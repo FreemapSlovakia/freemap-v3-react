@@ -55,6 +55,7 @@ import {
   FaSlidersH,
   FaUser,
 } from 'react-icons/fa';
+import { MdFeedback } from 'react-icons/md';
 import { TbMapQuestion } from 'react-icons/tb';
 import { getDocuments } from '@/documents/index.js';
 import { getManualChapters } from '@/manual/index.js';
@@ -199,6 +200,12 @@ const modalCommands: ModalCommand[] = [
     id: 'about',
     icon: <FaRegAddressCard />,
     label: (m) => m.mainMenu.contacts,
+  },
+  {
+    id: 'feedback',
+    icon: <MdFeedback />,
+    label: (m) => m.mainMenu.feedback,
+    requiresOnline: true,
   },
   // These write the settings, which a signed-in account keeps on the server.
   {

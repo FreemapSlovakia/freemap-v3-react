@@ -312,6 +312,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     back: 'Naspäť',
     mapLegend: 'Legenda mapy',
     contacts: 'Kontakty',
+    feedback: 'Spätná väzba',
+    translationFeedback: 'Pripomienky k prekladu',
     facebook: 'Freemap na Facebooku',
     twitter: 'Freemap na Twitteri',
     youtube: 'Freemap na YouTube',
@@ -534,8 +536,9 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'pomoc, predplatné, cena, platba, kredity, kúpiť, reklama, zrušiť, vrátenie peňazí, premium',
         'manual-about':
           'openstreetmap, osm, združenie, komunita, mapovanie, prispievanie, licencia, atribúcia, uvedenie zdroja, copyright, komerčné použitie',
-        'modal-about':
-          'kontakt, e-mail, spätná väzba, nahlásiť, chyba, problém, bug, mobilná aplikácia',
+        'modal-about': 'kontakt, e-mail, mobilná aplikácia',
+        'modal-feedback':
+          'nahlásiť, hlásenie, chyba, problém, bug, snímka obrazovky, screenshot, chyba v mape, chýba, nápad, návrh, zlepšenie, vylepšenie, želanie, preklad, feedback',
         'modal-map-manager':
           'nainštalované mapy, dostupné mapy, knižnica máp, katalóg, inštalovať, odinštalovať, pridať mapy, ďalšie mapy, nastavenie vrstiev, vrstvy, správa máp, panel nástrojov, menu, priehľadnosť, skratka, vlastné mapy, vlastná mapa, wms, tms, pridať mapu',
         'modal-offline-maps': 'stiahnuté mapy, úložisko',

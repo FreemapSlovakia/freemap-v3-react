@@ -50,6 +50,7 @@ export const RoleSchema = z.enum([
   'eventManager',
   'trackingManager',
   'layerPreview',
+  'feedbackManager',
 ]);
 
 export type Role = z.infer<typeof RoleSchema>;

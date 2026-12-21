@@ -74,6 +74,7 @@ const hu: DeepPartialWithRequiredObjects<AuthMessages> = {
     eventManager: 'Eseménykezelő',
     trackingManager: 'Követéskezelő',
     layerPreview: 'Készülő térképrétegek tesztelője',
+    feedbackManager: 'Visszajelzéskezelő',
   },
   appTokens: {
     scopeNames: {

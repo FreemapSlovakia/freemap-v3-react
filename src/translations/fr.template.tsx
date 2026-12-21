@@ -311,6 +311,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     back: 'Retour',
     mapLegend: 'Légende de la carte',
     contacts: 'Contacts',
+    feedback: 'Remarques et suggestions',
+    translationFeedback: 'Remarques sur la traduction',
     facebook: 'Freemap sur Facebook',
     twitter: 'Freemap sur Twitter',
     youtube: 'Freemap sur YouTube',
@@ -437,8 +439,9 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'modal-support-us': 'faire un don, soutenir, contribuer, argent',
         'modal-legend': 'symboles, légende de la carte',
         'modal-manual': "aide, guide, mode d'emploi, documentation, help",
-        'modal-about':
-          'contact, e-mail, avis, signaler, erreur, problème, bug, application mobile',
+        'modal-about': 'contact, e-mail, application mobile',
+        'modal-feedback':
+          "signaler, signalement, erreur, problème, bug, avis, capture d'écran, capture, erreur de carte, manque, idée, proposition, amélioration, souhait, traduction, feedback",
         'modal-map-manager':
           'cartes installées, cartes disponibles, bibliothèque de cartes, catalogue, installer, désinstaller, ajouter des cartes, plus de cartes, configuration des couches, couches, gérer les cartes, barre d’outils, menu, opacité, raccourci, cartes personnalisées, carte personnalisée, wms, tms, ajouter une source',
         'modal-offline-maps': 'cartes téléchargées, stockage',

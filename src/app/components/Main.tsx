@@ -462,6 +462,12 @@ const aboutModalFactory = () =>
     './AboutModal.js'
   );
 
+const feedbackModalFactory = () =>
+  import(
+    /* webpackChunkName: "feedback-modal" */
+    '@features/feedback/FeedbackModal.js'
+  );
+
 const buyCreditModalFactory = () =>
   import(
     /* webpackChunkName: "buy-credits-modal" */
@@ -1400,6 +1406,11 @@ export function Main(): ReactElement {
       <AsyncModal
         show={activeModal?.type === 'about'}
         factory={aboutModalFactory}
+      />
+
+      <AsyncModal
+        show={activeModal?.type === 'feedback'}
+        factory={feedbackModalFactory}
       />
 
       <AsyncModal

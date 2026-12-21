@@ -317,6 +317,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     back: 'Nazaj',
     mapLegend: 'Legenda zemljevida',
     contacts: 'Kontakti',
+    feedback: 'Povratne informacije',
+    translationFeedback: 'Pripombe k prevodu',
     facebook: 'Freemap na Facebooku',
     twitter: 'Freemap na Twitterju',
     youtube: 'Freemap na YouTube',
@@ -448,8 +450,9 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'modal-support-us': 'donacija, podpri, prispevaj, denar',
         'modal-legend': 'simboli, legenda karte',
         'modal-manual': 'pomoč, navodila, dokumentacija, vodič, help',
-        'modal-about':
-          'kontakt, e-pošta, povratne informacije, prijava, napaka, težava, bug, mobilna aplikacija',
+        'modal-about': 'kontakt, e-pošta, mobilna aplikacija',
+        'modal-feedback':
+          'prijava, prijaviti, napaka, težava, bug, posnetek zaslona, screenshot, napaka na zemljevidu, manjka, zamisel, predlog, izboljšava, želja, prevod, feedback',
         'modal-map-manager':
           'nameščene karte, razpoložljive karte, knjižnica kart, katalog, namesti, odstrani, zemljevid, dodaj karte, več kart, nastavitev slojev, sloji, upravljanje kart, orodna vrstica, meni, prosojnost, bližnjica, karte po meri, lastna karta, wms, tms, dodaj vir karte',
         'modal-offline-maps': 'prenesene karte, shramba',
