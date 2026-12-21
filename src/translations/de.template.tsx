@@ -816,16 +816,10 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
   },
 
   errorCatcher: {
-    html: (ticketId) => `${getErrorMarkup(ticketId)}
-    <p>
-      Sie können Folgendes versuchen:
-    </p>
-    <ul>
-      <li><a href="">Letzte Seite neu laden</a></li>
-      <li><a href="/">Startseite laden</a></li>
-      <li><a href="/#reset-local-storage">Lokale Daten löschen und Startseite laden</a></li>
-    </ul>
-  `,
+    html: getErrorMarkup,
+    reload: 'Seite neu laden',
+    loadInitialPage: 'Startseite laden',
+    resetLocalData: 'Lokale Daten löschen und Startseite laden',
   },
 
   mapCtxMenu: {

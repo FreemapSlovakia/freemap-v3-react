@@ -795,16 +795,10 @@ const messages: Messages = {
   },
 
   errorCatcher: {
-    html: (ticketId) => `${getErrorMarkup(ticketId)}
-      <p>
-        You can try:
-      </p>
-      <ul>
-        <li><a href="">reload last page</a></li>
-        <li><a href="/">load initial page</a></li>
-        <li><a href="/#reset-local-storage">clear local data and load initial page</a></li>
-      </ul>
-    `,
+    html: getErrorMarkup,
+    reload: 'Reload page',
+    loadInitialPage: 'Load initial page',
+    resetLocalData: 'Clear local data and load initial page',
   },
 
   mapCtxMenu: {

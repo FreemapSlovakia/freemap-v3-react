@@ -804,16 +804,10 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
   },
 
   errorCatcher: {
-    html: (ticketId) => `${getErrorMarkup(ticketId)}
-      <p>
-        Akce:
-      </p>
-      <ul>
-        <li><a href="">znovu načíst poslední stránku</a></li>
-        <li><a href="/">znovu načíst úvodní stránku</a></li>
-        <li><a href="/#reset-local-storage">smazat lokální data a znovunačíst úvodní stránku</a></li>
-      </ul>
-    `,
+    html: getErrorMarkup,
+    reload: 'Znovu načíst stránku',
+    loadInitialPage: 'Načíst úvodní stránku',
+    resetLocalData: 'Smazat lokální data a načíst úvodní stránku',
   },
 
   // check/improve translation

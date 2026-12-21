@@ -830,16 +830,10 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
   },
 
   errorCatcher: {
-    html: (ticketId) => `${getErrorMarkup(ticketId)}
-      <p>
-        Akcie:
-      </p>
-      <ul>
-        <li><a href="">znovu načítať poslednú stránku</a></li>
-        <li><a href="/">znovu načítať úvodnú stránku</a></li>
-        <li><a href="/#reset-local-storage">zmazať lokálne dáta a znovunačítať úvodnú stránku</a></li>
-      </ul>
-    `,
+    html: getErrorMarkup,
+    reload: 'Znovu načítať stránku',
+    loadInitialPage: 'Načítať úvodnú stránku',
+    resetLocalData: 'Zmazať lokálne dáta a načítať úvodnú stránku',
   },
 
   mapCtxMenu: {

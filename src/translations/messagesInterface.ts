@@ -497,6 +497,9 @@ export type Messages = {
   };
   errorCatcher: {
     html: (ticketId?: string) => string;
+    reload: string;
+    loadInitialPage: string;
+    resetLocalData: string;
   };
   mapCtxMenu: {
     centerMap: string;

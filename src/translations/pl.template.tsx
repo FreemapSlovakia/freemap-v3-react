@@ -799,16 +799,10 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
   },
 
   errorCatcher: {
-    html: (ticketId) => `${getErrorMarkup(ticketId)}
-      <p>
-        Można spróbować:
-      </p>
-      <ul>
-        <li><a href="">ponownie załadować ostatnią stronę</a></li>
-        <li><a href="/">załadować stronę startową</a></li>
-        <li><a href="/#reset-local-storage">wyczyścić dane lokalne i załadować stronę startową</a></li>
-      </ul>
-    `,
+    html: getErrorMarkup,
+    reload: 'Załaduj stronę ponownie',
+    loadInitialPage: 'Załaduj stronę startową',
+    resetLocalData: 'Wyczyść dane lokalne i załaduj stronę startową',
   },
 
   mapCtxMenu: {

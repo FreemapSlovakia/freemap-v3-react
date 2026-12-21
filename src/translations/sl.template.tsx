@@ -807,16 +807,10 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
   },
 
   errorCatcher: {
-    html: (ticketId) => `${getErrorMarkup(ticketId)}
-      <p>
-        Poskusite lahko:
-      </p>
-      <ul>
-        <li><a href="">znova naložite zadnjo stran</a></li>
-        <li><a href="/">naložite začetno stran</a></li>
-        <li><a href="/#reset-local-storage">počistite lokalne podatke in naložite začetno stran</a></li>
-      </ul>
-    `,
+    html: getErrorMarkup,
+    reload: 'Znova naloži stran',
+    loadInitialPage: 'Naloži začetno stran',
+    resetLocalData: 'Počisti lokalne podatke in naloži začetno stran',
   },
 
   mapCtxMenu: {

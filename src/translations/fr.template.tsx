@@ -809,16 +809,10 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Lorsque vous pointez le profil altimétrique, l’endroit est marqué sur la carte avec la pente qui y règne. La pente est moyennée sur un tronçon de cette longueur autour du point, afin que quelques mètres de bruit GPS ne passent pas pour un mur. Zéro la mesure entre deux points voisins du profil.',
   },
   errorCatcher: {
-    html: (ticketId) => `${getErrorMarkup(ticketId)}
-      <p>
-        Vous pouvez essayer :
-      </p>
-      <ul>
-        <li><a href="">recharger la dernière page</a></li>
-        <li><a href="/">charger la page initiale</a></li>
-        <li><a href="/#reset-local-storage">effacer les données locales et charger la page initiale</a></li>
-      </ul>
-    `,
+    html: getErrorMarkup,
+    reload: 'Recharger la page',
+    loadInitialPage: 'Charger la page initiale',
+    resetLocalData: 'Effacer les données locales et charger la page initiale',
   },
   mapCtxMenu: {
     centerMap: 'Centrer la carte ici',
