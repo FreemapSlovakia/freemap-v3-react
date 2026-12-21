@@ -4,6 +4,8 @@ import {
   setActiveModal,
 } from '@app/store/actions.js';
 import { hasRole } from '@features/auth/model/types.js';
+import { useContentReportMessages } from '@features/contentReport/translations/useContentReportMessages.js';
+import { useReportContent } from '@features/contentReport/useReportContent.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
 import { MailWatchBell } from '@features/mailWatch/MailWatchBell.js';
@@ -40,6 +42,7 @@ import {
   FaDownload,
   FaEdit,
   FaExternalLinkAlt,
+  FaFlag,
   FaGoogle,
   FaStar,
   FaTrash,
@@ -127,6 +130,8 @@ function EventComments({ event }: { event: EventItem }): ReactElement {
 
   const online = useOnline();
 
+  const report = useReportContent();
+
   const items = comments?.eventId === event.id ? comments.items : undefined;
 
   return (
@@ -148,6 +153,7 @@ function EventComments({ event }: { event: EventItem }): ReactElement {
         disabled={!online}
         onEdit={(id, comment) => dispatch(eventsEditComment({ id, comment }))}
         onDelete={(id) => dispatch(eventsDeleteComment(id))}
+        onReport={(id) => report({ target: 'eventComment', targetId: id })}
       />
 
       <CommentComposer
@@ -305,11 +311,17 @@ function EventActions({ event }: { event: EventItem }): ReactElement {
 
   const activeMapId = useAppSelector((state) => state.myMaps.activeMap?.id);
 
-  const loggedIn = useAppSelector((state) => Boolean(state.auth.user));
+  const userId = useAppSelector((state) => state.auth.user?.id);
+
+  const loggedIn = userId !== undefined;
 
   const online = useOnline();
 
   const deleteEvent = useDeleteEvent();
+
+  const report = useReportContent();
+
+  const crm = useContentReportMessages();
 
   const loaded = event.mapId !== null && activeMapId === event.mapId;
 
@@ -427,6 +439,21 @@ function EventActions({ event }: { event: EventItem }): ReactElement {
               )}
             </LongPressTooltip>
           </>
+        )}
+
+        {event.user.id !== userId && (
+          <LongPressTooltip label={crm?.report}>
+            {({ props }) => (
+              <Button
+                variant="secondary"
+                disabled={!online}
+                onClick={() => report({ target: 'event', targetId: event.id })}
+                {...props}
+              >
+                <FaFlag />
+              </Button>
+            )}
+          </LongPressTooltip>
         )}
       </ButtonToolbar>
 

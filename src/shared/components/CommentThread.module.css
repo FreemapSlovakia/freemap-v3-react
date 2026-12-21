@@ -1,0 +1,13 @@
+/* Shown on hover where there is one; a touch screen keeps it visible.
+   `:disabled` too, or Bootstrap's disabled opacity shows it. */
+@media (hover: hover) {
+  .comment .report,
+  .comment .report:disabled {
+    opacity: 0;
+  }
+
+  .comment:hover .report,
+  .comment:focus-within .report {
+    opacity: 1;
+  }
+}

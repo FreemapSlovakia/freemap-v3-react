@@ -36,6 +36,12 @@ import 'pannellum';
 import 'pannellum/build/pannellum.css';
 import { AccountEmailLink } from '@features/auth/components/AccountEmailLink.js';
 import { hasRole } from '@features/auth/model/types.js';
+import {
+  pictureCommentReport,
+  pictureReport,
+} from '@features/contentReport/model/actions.js';
+import { useContentReportMessages } from '@features/contentReport/translations/useContentReportMessages.js';
+import { useReportContent } from '@features/contentReport/useReportContent.js';
 import { Modal } from '@shared/components/Modal.js';
 import {
   type ChangeEvent,
@@ -55,6 +61,7 @@ import {
   FaCamera,
   FaEllipsisV,
   FaEye,
+  FaFlag,
   FaGem,
   FaImage,
   FaMapMarkerAlt,
@@ -276,6 +283,10 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
   const store = useStore<RootState>();
 
   const confirm = useConfirm();
+
+  const report = useReportContent();
+
+  const crm = useContentReportMessages();
 
   const imageIds = useAppSelector((state) => state.gallery.imageIds);
 
@@ -1435,6 +1446,10 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
                       dispatch(galleryEditComment({ id, comment }))
                     }
                     onDelete={(id) => dispatch(galleryDeleteComment(id))}
+                    onReport={(id) =>
+                      activeImageId !== null &&
+                      report(pictureCommentReport(activeImageId, id))
+                    }
                   />
 
                   {
@@ -1617,40 +1632,56 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
                     // The viewer gets out of the way of the map that answers.
                     onAct={close}
                     menuItems={
-                      <Dropdown.Item
-                        as="button"
-                        onClick={() => {
-                          const { color, markerType } =
-                            store.getState().drawingSettings.style;
+                      <>
+                        <Dropdown.Item
+                          as="button"
+                          onClick={() => {
+                            const { color, markerType } =
+                              store.getState().drawingSettings.style;
 
-                          dispatch(
-                            dataViewerAddFeatures({
-                              features: [
-                                pointToFeature({
-                                  coords: { lat, lon },
-                                  color,
-                                  markerType,
-                                  icon: 'fa:camera',
-                                  // The title, where there is one; a photo
-                                  // without one leaves the point unlabelled
-                                  // rather than showing the placeholder.
-                                  label: '{p:name}',
-                                  props: photoProps,
-                                }),
-                              ],
-                            }),
-                          );
+                            dispatch(
+                              dataViewerAddFeatures({
+                                features: [
+                                  pointToFeature({
+                                    coords: { lat, lon },
+                                    color,
+                                    markerType,
+                                    icon: 'fa:camera',
+                                    // The title, where there is one; a photo
+                                    // without one leaves the point unlabelled
+                                    // rather than showing the placeholder.
+                                    label: '{p:name}',
+                                    props: photoProps,
+                                  }),
+                                ],
+                              }),
+                            );
 
-                          dispatch(mapRefocus({ lat, lon }));
+                            dispatch(mapRefocus({ lat, lon }));
 
-                          close();
-                        }}
-                      >
-                        <FaPencilAlt />
-                        <MenuLabel>
-                          <Text k="general.copyToDrawing" />
-                        </MenuLabel>
-                      </Dropdown.Item>
+                            close();
+                          }}
+                        >
+                          <FaPencilAlt />
+                          <MenuLabel>
+                            <Text k="general.copyToDrawing" />
+                          </MenuLabel>
+                        </Dropdown.Item>
+
+                        {activeImageId !== null &&
+                          (isWikimedia || image?.user?.id !== user?.id) && (
+                            <Dropdown.Item
+                              as="button"
+                              disabled={!online}
+                              onClick={() =>
+                                report(pictureReport(activeImageId))
+                              }
+                            >
+                              <FaFlag />
+                              <MenuLabel>{crm?.report}</MenuLabel>
+                            </Dropdown.Item>
+                          )}
+                      </>
                     }
                   >
                     <FaEllipsisV />

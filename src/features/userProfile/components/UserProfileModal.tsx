@@ -8,6 +8,8 @@ import {
 } from '@features/auth/model/types.js';
 import { namedRoles } from '@features/auth/translations/namedRoles.js';
 import { useAuthMessages } from '@features/auth/translations/useAuthMessages.js';
+import { useContentReportMessages } from '@features/contentReport/translations/useContentReportMessages.js';
+import { useReportContent } from '@features/contentReport/useReportContent.js';
 import { ManualHeaderButton } from '@features/documents/components/ManualHeaderButton.js';
 import { MEDALS } from '@features/gallery/medals.js';
 import {
@@ -49,6 +51,7 @@ import {
 } from 'react-bootstrap';
 import {
   FaCamera,
+  FaFlag,
   FaGem,
   FaUser,
   FaUserEdit,
@@ -144,6 +147,10 @@ export default function UserProfileModal({ show }: Props): ReactElement {
   const userId = modal?.id ?? null;
 
   const myId = useAppSelector((state) => state.auth.user?.id);
+
+  const report = useReportContent();
+
+  const crm = useContentReportMessages();
 
   const language = useAppSelector((state) => state.l10n.language);
 
@@ -516,6 +523,15 @@ export default function UserProfileModal({ show }: Props): ReactElement {
               // To the map, not back to what the profile was opened from.
               dispatch(setActiveModal(null));
             }}
+          />
+        )}
+
+        {profile && profile.id !== myId && (
+          <FmFooterButton
+            variant="secondary"
+            icon={<FaFlag />}
+            label={crm?.report}
+            onClick={() => report({ target: 'user', targetId: profile.id })}
           />
         )}
 

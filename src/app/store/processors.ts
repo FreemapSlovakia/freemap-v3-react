@@ -34,6 +34,7 @@ import {
   changesetsProcessor,
   changesetsTrackProcessor,
 } from '@features/changesets/model/processor.js';
+import { contentReportSendProcessor } from '@features/contentReport/model/processors.js';
 import { cookieConsentProcessor } from '@features/cookieConsent/model/processor.js';
 import { dataViewerDeleteFeatureProcessor } from '@features/dataViewer/model/processors/dataViewerDeleteFeatureProcessor.js';
 import { dataViewerDrawSelectProcessor } from '@features/dataViewer/model/processors/dataViewerDrawSelectProcessor.js';
@@ -396,6 +397,7 @@ export const processors = [
   eventsParticipantsProcessor,
   mailWatchLoadProcessor,
   mailWatchToggleProcessor,
+  contentReportSendProcessor,
   eventsCommentsLoadProcessor,
   eventsCommentPostProcessor,
   eventsCommentChangeProcessor,

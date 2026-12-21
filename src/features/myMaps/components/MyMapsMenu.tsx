@@ -1,4 +1,6 @@
 import { clearMapFeatures, setActiveModal } from '@app/store/actions.js';
+import { useContentReportMessages } from '@features/contentReport/translations/useContentReportMessages.js';
+import { useReportContent } from '@features/contentReport/useReportContent.js';
 import { useManualAction } from '@features/documents/hooks/useManualAction.js';
 import { MapEventsButton } from '@features/events/components/MapEventsButton.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
@@ -25,6 +27,7 @@ import {
   FaAngleLeft,
   FaAngleRight,
   FaEraser,
+  FaFlag,
   FaRegMap,
   FaSave,
   FaSync,
@@ -57,7 +60,13 @@ export function MyMapsMenu(): ReactElement {
 
   const blocked = useAppSelector(activeMapBlockedSelector);
 
-  const loggedIn = useAppSelector((state) => Boolean(state.auth.user));
+  const myId = useAppSelector((state) => state.auth.user?.id);
+
+  const loggedIn = myId !== undefined;
+
+  const report = useReportContent();
+
+  const crm = useContentReportMessages();
 
   const dispatch = useDispatch();
 
@@ -236,6 +245,18 @@ export function MyMapsMenu(): ReactElement {
           {!hidden && (
             <ResponsiveActions toggleLabel={m?.general.actions}>
               <Action {...manualAction('my-maps')} />
+
+              {activeMap && activeMap.userId !== myId && (
+                <Action
+                  icon={<FaFlag />}
+                  label={crm?.report}
+                  showFrom="never"
+                  requiresOnline
+                  onClick={() =>
+                    report({ target: 'map', targetId: activeMap.id })
+                  }
+                />
+              )}
             </ResponsiveActions>
           )}
 

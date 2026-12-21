@@ -1,4 +1,5 @@
 import { setActiveModal } from '@app/store/actions.js';
+import { useContentReportMessages } from '@features/contentReport/translations/useContentReportMessages.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
 import { COMMENT_EDIT_WINDOW_MS, type Comment } from '@shared/comments.js';
@@ -16,7 +17,8 @@ import {
   useState,
 } from 'react';
 import { Button, Form } from 'react-bootstrap';
-import { FaEdit, FaTrash } from 'react-icons/fa';
+import { FaEdit, FaFlag, FaTrash } from 'react-icons/fa';
+import classes from './CommentThread.module.css';
 
 type ThreadProps = {
   comments: Comment[] | undefined;
@@ -29,9 +31,10 @@ type ThreadProps = {
   disabled?: boolean;
   onEdit: (id: number, comment: string) => void;
   onDelete: (id: number) => void;
+  onReport: (id: number) => void;
 };
 
-/** A thread, oldest first, with its author's edit and the delete. */
+/** A thread, oldest first, with its author's edit, the delete and the report. */
 export function CommentThread({
   comments,
   ownerKind,
@@ -40,8 +43,11 @@ export function CommentThread({
   disabled,
   onEdit,
   onDelete,
+  onReport,
 }: ThreadProps): ReactElement | null {
   const m = useMessages();
+
+  const crm = useContentReportMessages();
 
   const userId = useAppSelector((state) => state.auth.user?.id);
 
@@ -104,7 +110,7 @@ export function CommentThread({
           userId !== undefined && (own || ownerId === userId || moderator);
 
         return (
-          <div key={c.id} className="mb-3">
+          <div key={c.id} className={`mb-3 ${classes['comment']}`}>
             <div className="d-flex flex-wrap align-items-center column-gap-2 small">
               {/* One flex item: the chip is an avatar and a name side by side. */}
               <span className="d-inline-flex align-items-center">
@@ -123,15 +129,16 @@ export function CommentThread({
                 </span>
               )}
 
-              {/* The actions wrap together, never one apart. */}
-              <span className="d-inline-flex column-gap-2">
+              {/* The actions wrap together, never one apart; their padding is
+                the touch target of `doc/ui-conventions.md`, tiling with no gap. */}
+              <span className="d-inline-flex">
                 {canEdit && editing?.id !== c.id && (
                   <LongPressTooltip label={m?.general.modify}>
                     {({ props }) => (
                       <Button
                         variant="link"
                         size="sm"
-                        className="p-0"
+                        className="px-1 py-2 my-n2"
                         disabled={disabled}
                         onClick={() =>
                           setEditing({ id: c.id, text: c.comment ?? '' })
@@ -150,7 +157,7 @@ export function CommentThread({
                       <Button
                         variant="link"
                         size="sm"
-                        className="p-0 link-danger"
+                        className="px-1 py-2 my-n2 link-danger"
                         disabled={disabled}
                         onClick={async () => {
                           if (
@@ -167,6 +174,23 @@ export function CommentThread({
                         {...props}
                       >
                         <FaTrash />
+                      </Button>
+                    )}
+                  </LongPressTooltip>
+                )}
+
+                {!own && (
+                  <LongPressTooltip label={crm?.report}>
+                    {({ props }) => (
+                      <Button
+                        variant="link"
+                        size="sm"
+                        className={`px-1 py-2 my-n2 link-secondary ${classes['report']}`}
+                        disabled={disabled}
+                        onClick={() => onReport(c.id)}
+                        {...props}
+                      >
+                        <FaFlag />
                       </Button>
                     )}
                   </LongPressTooltip>
