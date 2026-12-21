@@ -81,6 +81,7 @@ const fr: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   scaleBar: 'Échelle',
   northArrow: 'Flèche du nord',
   attribution: 'Attribution',
+  logo: 'Logo',
   legend: 'Légende',
   legendWidens:
     'La légende se place à côté de la carte : le document sera plus large que le papier choisi.',

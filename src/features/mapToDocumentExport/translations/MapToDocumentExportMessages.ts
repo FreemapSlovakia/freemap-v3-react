@@ -50,6 +50,7 @@ export type MapToDocumentExportMessages = {
   scaleBar: string;
   northArrow: string;
   attribution: string;
+  logo: string;
   legend: string;
   legendWidens: string;
   webpTooLarge: string;

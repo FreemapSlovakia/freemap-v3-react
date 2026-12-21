@@ -79,6 +79,7 @@ const en: MapToDocumentExportMessages = {
   scaleBar: 'Scale bar',
   northArrow: 'North arrow',
   attribution: 'Attribution',
+  logo: 'Logo',
   legend: 'Legend',
   legendWidens:
     'The legend goes beside the map, so the document comes out wider than the chosen paper.',

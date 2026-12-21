@@ -1,6 +1,7 @@
 import type { RootState } from '@app/store/store.js';
 import type { Exportable } from '@features/mapFeaturesExport/model/actions.js';
 import { buildExportFeatureCollection } from '@features/mapFeaturesExport/model/buildExportFeatureCollection.js';
+import type { Site } from '@shared/sites.js';
 import { ATTRIBUTION_HEADER } from '@shared/tileAttribution.js';
 import { loadTerrainLicenses } from '@shared/tileLicenses.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
@@ -54,6 +55,8 @@ export interface MapToDocumentExportParams {
      * features earn, and `titles`, the credits the app words itself.
      */
     attribution: { extra: string[]; titles: Record<string, string> } | false;
+    /** Which portal's logo to draw, or `false` to omit it. */
+    logo: Site | false;
     /** The legend panel's title, or `false` to omit the panel. */
     legend: { title: string } | false;
   };
@@ -187,6 +190,8 @@ export async function exportMapToDocument({
         northArrow: decorations.northArrow || undefined,
         // bottom-right, right-aligned; the renderer appends its own datasets
         attribution: decorations.attribution || undefined,
+        // top-left
+        logo: decorations.logo || undefined,
         // beside the map, widening the image; lists only what was drawn
         legend: legend || undefined,
       },

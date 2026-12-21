@@ -73,7 +73,7 @@ Opens a modal to export the map as an image or document. Options:
 - Glow: optional glow/shadow drawn around all own map-feature markers and lines, with configurable color (incl. opacity) and width
 - Labels: configurable color (no opacity), size, and weight of own map-feature labels
 - Drawing order: Topmost or Natural
-- Map decorations, each a toggle: scale bar (bottom left), north arrow (top right), attribution line (bottom right, composed by the renderer from the datasets it drew), and **Legend** — a panel beside the map, widening the image past the chosen paper size at the same DPI, listing in the user's language the outdoor-map symbols the exported area shows, by section; with it the area's pixel limit counts double
+- Map decorations, each a toggle: **Logo** (the freemap.sk or freemap.eu logo, by the domain the app is served from, top left), north arrow (top right), scale bar (bottom left), attribution line (bottom right, composed by the renderer from the datasets it drew), and **Legend** — a panel beside the map, widening the image past the chosen paper size at the same DPI, listing in the user's language the outdoor-map symbols the exported area shows, by section; with it the area's pixel limit counts double
 - Format: JPEG, PNG, WebP, PDF, or SVG. JPEG and WebP take a quality (0–100), each remembering its own (JPEG 90, WebP 80); WebP's quality field is preceded by a joined **Lossless** / **Lossy** pair, defaulting to Lossless, which is a different codec and takes the number away — on a map render it is both exact and usually smaller than lossy at any quality
 
 The groups appear in the order: area, **Map** (background and layers), **Map data** (own features, glow, labels, drawing order), **Size and detail**, decorations, format.

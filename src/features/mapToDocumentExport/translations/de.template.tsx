@@ -82,6 +82,7 @@ const de: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   scaleBar: 'Maßstabsleiste',
   northArrow: 'Nordpfeil',
   attribution: 'Quellenangabe',
+  logo: 'Logo',
   legend: 'Legende',
   legendWidens:
     'Die Legende steht neben der Karte, daher wird das Dokument breiter als das gewählte Papier.',

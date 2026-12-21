@@ -80,6 +80,7 @@ const cs: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   scaleBar: 'Měřítko',
   northArrow: 'Směrová šipka',
   attribution: 'Uvedení zdroje',
+  logo: 'Logo',
   legend: 'Legenda',
   legendWidens:
     'Legenda je vedle mapy, takže dokument bude širší než zvolený papír.',

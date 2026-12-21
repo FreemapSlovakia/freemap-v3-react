@@ -83,6 +83,7 @@ const it: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   scaleBar: 'Barra della scala',
   northArrow: 'Freccia del nord',
   attribution: 'Attribuzione',
+  logo: 'Logo',
   legend: 'Legenda',
   legendWidens:
     'La legenda va accanto alla mappa, quindi il documento risulta più largo della carta scelta.',

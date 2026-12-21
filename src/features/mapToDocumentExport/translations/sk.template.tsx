@@ -81,6 +81,7 @@ const sk: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   scaleBar: 'Mierka',
   northArrow: 'Smerová šípka',
   attribution: 'Uvedenie zdroja',
+  logo: 'Logo',
   legend: 'Legenda',
   legendWidens:
     'Legenda je vedľa mapy, takže dokument bude širší ako zvolený papier.',

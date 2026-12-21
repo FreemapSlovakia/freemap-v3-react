@@ -81,6 +81,7 @@ const sl: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   scaleBar: 'Merilo',
   northArrow: 'Smerna puščica',
   attribution: 'Navedba vira',
+  logo: 'Logotip',
   legend: 'Legenda',
   legendWidens:
     'Legenda je ob zemljevidu, zato bo dokument širši od izbranega papirja.',

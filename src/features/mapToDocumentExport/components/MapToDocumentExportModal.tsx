@@ -58,6 +58,7 @@ import {
 import outdoorBody from '@shared/mapLibrary/defs/outdoor.js';
 import { isInvalidInt } from '@shared/numberValidator.js';
 import { saveBlob } from '@shared/saveBlob.js';
+import { currentSite } from '@shared/sites.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import {
   type ChangeEvent,
@@ -248,6 +249,7 @@ export default function MapToDocumentExportModal({
     scaleBar,
     northArrow,
     attribution: attributionEnabled,
+    logo: logoEnabled,
     legend: legendEnabled,
     glow,
     glowColor,
@@ -526,14 +528,21 @@ export default function MapToDocumentExportModal({
         trackMatomo(['trackEvent', 'DocumentExport', 'legend']);
       }
 
+      const logo = values.includes('logo');
+
+      if (logo && !logoEnabled) {
+        trackMatomo(['trackEvent', 'DocumentExport', 'logo']);
+      }
+
       updateSettings({
         scaleBar: values.includes('scaleBar'),
         northArrow: values.includes('northArrow'),
         attribution: values.includes('attribution'),
+        logo,
         legend,
       });
     },
-    [updateSettings, legendEnabled],
+    [updateSettings, legendEnabled, logoEnabled],
   );
 
   // The routers' credit belongs to the drawn route, so it rides on that
@@ -639,6 +648,7 @@ export default function MapToDocumentExportModal({
           scaleBar,
           northArrow: northArrow ? (mtde?.northArrowLetter ?? 'N') : false,
           attribution: attributionEnabled && attributionParts,
+          logo: logoEnabled && currentSite,
           legend: legendEnabled && { title: mtde?.legend ?? 'Legend' },
         },
         glow: glow
@@ -699,6 +709,7 @@ export default function MapToDocumentExportModal({
     northArrow,
     attributionEnabled,
     attributionParts,
+    logoEnabled,
     legendEnabled,
     extraDefs,
     glow,
@@ -1030,6 +1041,7 @@ export default function MapToDocumentExportModal({
                 scaleBar={scaleBar}
                 northArrow={northArrow}
                 attribution={attributionEnabled}
+                logo={logoEnabled}
                 legend={legendEnabled}
                 onChange={handleDecorationsChange}
               />

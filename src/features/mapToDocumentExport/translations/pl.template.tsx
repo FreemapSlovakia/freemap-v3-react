@@ -82,6 +82,7 @@ const pl: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   scaleBar: 'Podziałka',
   northArrow: 'Strzałka północy',
   attribution: 'Atrybucja',
+  logo: 'Logo',
   legend: 'Legenda',
   legendWidens:
     'Legenda jest obok mapy, więc dokument będzie szerszy niż wybrany papier.',

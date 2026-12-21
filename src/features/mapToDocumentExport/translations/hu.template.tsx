@@ -82,6 +82,7 @@ const hu: DeepPartialWithRequiredObjects<MapToDocumentExportMessages> = {
   scaleBar: 'Aránymérték',
   northArrow: 'Iránytű',
   attribution: 'Forrásmegjelölés',
+  logo: 'Logó',
   legend: 'Jelmagyarázat',
   legendWidens:
     'A jelmagyarázat a térkép mellé kerül, ezért a dokumentum szélesebb lesz a választott papírnál.',
