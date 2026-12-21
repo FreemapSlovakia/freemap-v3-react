@@ -592,6 +592,16 @@ Bugs and feature requests are issues under `area: maps-layers`.
       value back: the preferences modal sends `maxZoom` only when the field
       changes. Harmless for this client; validate or migrate it in the API if
       another consumer ever reads the settings.
+- [ ] **Offline maps of vector maps.** `cacheTilesProcessor` caches XYZ tiles
+      only. Extend it rather than adopt
+      [map-gl-offline](https://github.com/muimsd/map-gl-offline): that library
+      owns one style in its own IndexedDB, which clashes with our merged style,
+      `fmglyphs://` and the Cache API offline maps. Needed: tiles per source
+      (TileJSON resolved, MapLibre's zoom, up to the source's `maxzoom`), style,
+      sprites @1x/@2x, glyph ranges of every font in `text-font` expressions;
+      `glyphProtocol`, the style and sprite loads read the map's cache. Answer a
+      missing glyph range empty, not 404, or MapLibre drops the tile's labels.
+      Decide which vector maps may be downloaded (third-party terms).
 
 ## Search / Photon geocoder (see [`doc/photon-geocoder.md`](./doc/photon-geocoder.md))
 
