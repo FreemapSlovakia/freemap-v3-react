@@ -175,7 +175,8 @@ export default function WeatherRadarMenu() {
                 <LongPressTooltip label={wm?.settings} priority={1}>
                   {({ props, label, labelClassName }) => (
                     <Dropdown.Toggle variant="secondary" {...props}>
-                      <FaCog /> <span className={labelClassName}>{label}</span>
+                      <FaCog />
+                      <span className={labelClassName}>{label}</span>
                     </Dropdown.Toggle>
                   )}
                 </LongPressTooltip>

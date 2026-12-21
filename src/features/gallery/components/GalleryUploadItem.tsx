@@ -158,7 +158,7 @@ export const GalleryUploadItem = memo(function GalleryUploadItem({
       onPointerDownCapture={handleUse}
     >
       {!previewSupported ? (
-        <Button className="mb-3 d-block mx-auto" disabled>
+        <Button className="mb-3 d-flex mx-auto" disabled>
           <Text m={gm} k="uploadModal.loadPreview" />
         </Button>
       ) : showPreview2 && !previewKey ? (
@@ -169,7 +169,7 @@ export const GalleryUploadItem = memo(function GalleryUploadItem({
         <div ref={canvasContainer} className="mb-3" />
       ) : (
         <Button
-          className="mb-3 d-block mx-auto"
+          className="mb-3 d-flex mx-auto"
           onClick={handleLoadPreviewClick}
         >
           <Text m={gm} k="uploadModal.loadPreview" />
@@ -198,7 +198,8 @@ export const GalleryUploadItem = memo(function GalleryUploadItem({
 
         <div className="d-flex justify-content-between align-items-end">
           <Button onClick={handleRemove} variant="danger">
-            <FaTimes /> <Text m={m} k="general.remove" />
+            <FaTimes />
+            <Text m={m} k="general.remove" />
           </Button>
 
           <small className="text-muted lh-1">{file.name}</small>

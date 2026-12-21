@@ -124,7 +124,8 @@ export default function CurrentDrawingPropertiesModal({
               disabled={invalidCredits || !online}
               onClick={buyPolar}
             >
-              <FaCheck /> <Text m={cm} k="buy" />
+              <FaCheck />
+              <Text m={cm} k="buy" />
             </Button>
 
             <Dropdown.Toggle

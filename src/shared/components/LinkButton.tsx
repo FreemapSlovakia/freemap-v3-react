@@ -15,7 +15,7 @@ export function LinkButton({ onClick, style, children }: Props): ReactElement {
   return (
     <Button
       variant="link"
-      className="p-0 border-0 align-baseline"
+      className="d-inline p-0 border-0 align-baseline"
       style={{ fontSize: 'inherit', lineHeight: 'inherit', ...style }}
       onClick={onClick}
     >

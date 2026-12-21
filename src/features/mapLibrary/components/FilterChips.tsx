@@ -113,7 +113,8 @@ export function FilterChips<T extends string>({
             onChange(next);
           }}
         >
-          {icon} {optionLabel}
+          {icon}
+          {optionLabel}
         </ToggleButton>
       ))}
     </FilterRow>
@@ -145,7 +146,8 @@ export function FilterToggle({
         checked={checked}
         onChange={() => onChange(!checked)}
       >
-        {icon} {label}
+        {icon}
+        {label}
       </ToggleButton>
     </FilterRow>
   );

@@ -61,7 +61,8 @@ export function MapDecorationsField({
               )
             }
           >
-            {icon} <Text m={m} k={d} />
+            {icon}
+            <Text m={m} k={d} />
           </ToggleButton>
         ))}
       </div>

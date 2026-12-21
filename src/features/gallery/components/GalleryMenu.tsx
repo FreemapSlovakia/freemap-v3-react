@@ -269,7 +269,7 @@ export default function GalleryMenu() {
                       }
                       {...props}
                     >
-                      <FaUpload />{' '}
+                      <FaUpload />
                       <span className={labelClassName}>{label}</span>
                     </Button>
                   )}
@@ -285,7 +285,7 @@ export default function GalleryMenu() {
                       active={filterIsActive}
                       {...props}
                     >
-                      <FaFilter />{' '}
+                      <FaFilter />
                       <span className={labelClassName}>{label}</span>
                     </Button>
                   )}
@@ -322,7 +322,7 @@ export default function GalleryMenu() {
                   >
                     {({ props, label, labelClassName }) => (
                       <Dropdown.Toggle variant="secondary" {...props}>
-                        <FaPalette />{' '}
+                        <FaPalette />
                         <span className={labelClassName}>{label}</span>
                       </Dropdown.Toggle>
                     )}
@@ -390,7 +390,7 @@ export default function GalleryMenu() {
                         disabled={!online}
                         {...props}
                       >
-                        <FaRegImages />{' '}
+                        <FaRegImages />
                         <span className={labelClassName}>{label}</span>
                       </Dropdown.Toggle>
                     )}
@@ -433,7 +433,7 @@ export default function GalleryMenu() {
                       }
                       {...props}
                     >
-                      <FaTrophy />{' '}
+                      <FaTrophy />
                       <span className={labelClassName}>{label}</span>
                     </Button>
                   )}

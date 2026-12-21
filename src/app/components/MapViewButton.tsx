@@ -282,8 +282,8 @@ export function MapViewButton(): ReactElement {
                         <>
                           {value === 'dsm-dtm' && (
                             <>
-                              <Text k="mapLayers.terrain3dModelSurface" />{' '}
-                              <GoArrowDownRight />{' '}
+                              <Text k="mapLayers.terrain3dModelSurface" />
+                              <GoArrowDownRight />
                             </>
                           )}
                           <Text k="mapLayers.terrain3dModelTerrain" />

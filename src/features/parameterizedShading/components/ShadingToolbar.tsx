@@ -151,7 +151,8 @@ export function ShadingToolbar({
     >
       <Dropdown onSelect={onAdd}>
         <Dropdown.Toggle id="add-shading-button" variant="success">
-          <FaPlus /> <Text m={sm} k="add" />
+          <FaPlus />
+          <Text m={sm} k="add" />
         </Dropdown.Toggle>
 
         {/* Fixed, so the panel's own scroller doesn't clip it. */}

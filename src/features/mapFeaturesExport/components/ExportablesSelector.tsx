@@ -206,7 +206,8 @@ export function ExportablesSelector({
             disabled={!available.includes(`|${type}|`)}
             onChange={() => toggle(type)}
           >
-            <Icon /> <Text m={em} k={`what.${type}`} />
+            <Icon />
+            <Text m={em} k={`what.${type}`} />
             {type === 'pictures' && <OfflineBadge />}
           </ToggleButton>
         ))}

@@ -273,7 +273,7 @@ and differ only in blur.
 
 Restyle a Bootstrap component through **its own** custom properties, not by
 overriding the property it computes — the coarse-pointer menu row sets
-`--bs-dropdown-item-padding-*` rather than a `padding`. Derive rather than
+`--bs-dropdown-item-padding-y` rather than a `padding`. Derive rather than
 measure where the value is implied by another: a toolbar's hit area is its own
 height less its own padding.
 
@@ -368,9 +368,15 @@ containers wrap. At a line break the margin then lands at a line end, where it
 only frees up slack; on the second mark it would push it out past the content
 edge, on a line where there is no gap to cancel in the first place.
 
-The containers that qualify are the ones whose gap is exactly one step — the
-toolbars and a menu row, which set it in CSS, and anything carrying `gap-1`. A
-container with no gap at all needs nothing: two marks already tile there.
+The containers that qualify are the toolbars, a menu row and a button, which set
+their gap in CSS, and anything carrying `gap-1` or `gap-2`. A two-step gap — a
+menu row's and a button's, Bootstrap's icon-to-text `me-2` — has room for a step
+of the mark's own, so where the row doesn't wrap a mark that follows something
+reaches one step back into the gap, and what is left to cancel between two marks
+is one step, as in a one-step container. A wrapping `gap-2` row can't reach (a
+mark starting a line would hang past the edge), so the first of two marks
+cancels two steps there. A container with no gap at all needs nothing: two marks
+already tile there.
 
 **The two axes cost differently.** Block padding is free — that direction is the
 line's own leading, dead space, and it is given straight back as margin so

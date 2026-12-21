@@ -166,7 +166,8 @@ export function ExportLayersField({
           checked={baseMap}
           onChange={(e) => onBaseMapChange(e.currentTarget.checked)}
         >
-          <GiTreasureMap /> <Text m={m} k="baseMap" />
+          <GiTreasureMap />
+          <Text m={m} k="baseMap" />
         </ToggleButton>
 
         <ToggleButton
@@ -178,7 +179,8 @@ export function ExportLayersField({
           checked={buildings}
           onChange={(e) => onBuildingsChange(e.currentTarget.checked)}
         >
-          <FaBuilding /> <Text m={m} k="buildings" />
+          <FaBuilding />
+          <Text m={m} k="buildings" />
         </ToggleButton>
 
         {EXTRA_LAYERS.map((layer) => (
@@ -192,7 +194,8 @@ export function ExportLayersField({
             checked={layers.includes(layer)}
             onChange={() => onToggleLayer(layer)}
           >
-            {LAYER_ICONS[layer]} <Text m={m} k={`layers.${layer}`} />
+            {LAYER_ICONS[layer]}
+            <Text m={m} k={`layers.${layer}`} />
           </ToggleButton>
         ))}
       </div>

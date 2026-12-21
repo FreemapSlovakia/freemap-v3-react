@@ -4,13 +4,14 @@ import { addError } from '@/translations/messagesInterface.js';
 import type { MapFeaturesExportMessages } from './MapFeaturesExportMessages.js';
 
 const de: DeepPartialWithRequiredObjects<MapFeaturesExportMessages> = {
+  whatTitle: 'Kartendaten',
   what: {
     plannedRoute: 'gefundene Route',
     objects: 'Objekte (POIs)',
     pictures: 'Fotos (im sichtbaren Kartenbereich)',
-    drawingLines: 'Zeichnung – Linien',
-    drawingAreas: 'Zeichnung – Polygone',
-    drawingPoints: 'Zeichnung – Punkte',
+    drawingLines: 'Tracks und Daten – Linien',
+    drawingAreas: 'Tracks und Daten – Polygone',
+    drawingPoints: 'Tracks und Daten – Punkte',
     tracking: 'Live-Tracking',
     search: 'Fund',
   },

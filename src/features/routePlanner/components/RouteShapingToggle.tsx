@@ -39,7 +39,7 @@ export function RouteShapingToggle({
           }}
         >
           <FaRegDotCircle />
-          <span className={labelClassName}>&ensp;{label}</span>
+          <span className={labelClassName}>{label}</span>
         </Button>
       )}
     </LongPressTooltip>

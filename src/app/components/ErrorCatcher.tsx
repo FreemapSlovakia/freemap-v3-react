@@ -32,7 +32,8 @@ function TheError() {
 
       <div className="d-flex flex-column flex-sm-row flex-wrap gap-2 mt-4">
         <Button variant="primary" onClick={() => window.location.reload()}>
-          <FaRedo /> {m?.errorCatcher.reload ?? 'Reload'}
+          <FaRedo />
+          {m?.errorCatcher.reload ?? 'Reload'}
         </Button>
 
         {m && (
@@ -41,7 +42,8 @@ function TheError() {
               variant="secondary"
               onClick={() => window.location.assign('/')}
             >
-              <FaHome /> {m.errorCatcher.loadInitialPage}
+              <FaHome />
+              {m.errorCatcher.loadInitialPage}
             </Button>
 
             <Button
@@ -50,7 +52,8 @@ function TheError() {
               // A query, unlike a hash, forces a real navigation.
               onClick={() => window.location.assign('/?reset-local-storage')}
             >
-              <FaTrash /> {m.errorCatcher.resetLocalData}
+              <FaTrash />
+              {m.errorCatcher.resetLocalData}
             </Button>
           </>
         )}

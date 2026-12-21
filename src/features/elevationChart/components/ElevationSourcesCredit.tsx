@@ -43,7 +43,7 @@ export function ElevationSourcesCredit({
           variant="link"
           // `.btn` sets an absolute font size; inherit the surrounding text's.
           style={{ fontSize: 'inherit' }}
-          className="p-0 align-baseline"
+          className="d-inline p-0 align-baseline"
           onClick={showSources}
         >
           <Text m={m} k="showAllSources" /> ({sources.length})

@@ -20,13 +20,14 @@ const fr: DeepPartialWithRequiredObjects<MapFeaturesExportMessages> = {
   },
   exportError: ({ err }) =>
     addError(getMessages()!, 'Erreur lors de l’exportation', err),
+  whatTitle: 'Données cartographiques',
   what: {
     plannedRoute: 'itinéraire trouvé',
     objects: 'objets (POI)',
     pictures: 'photos (dans la zone visible de la carte)',
-    drawingLines: 'dessin - lignes',
-    drawingAreas: 'dessin - polygones',
-    drawingPoints: 'dessin - points',
+    drawingLines: 'traces et données – lignes',
+    drawingAreas: 'traces et données – polygones',
+    drawingPoints: 'traces et données – points',
     tracking: 'suivi en direct',
     search: 'résultat',
   },

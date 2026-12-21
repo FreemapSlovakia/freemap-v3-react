@@ -142,7 +142,7 @@ export function MapEventsButton({
       <LongPressTooltip label={em?.mapEvents}>
         {({ props }) => (
           <Dropdown.Toggle variant="secondary" {...props}>
-            <FaCalendarAlt />{' '}
+            <FaCalendarAlt />
             <Badge pill bg="dark">
               {events.length}
             </Badge>

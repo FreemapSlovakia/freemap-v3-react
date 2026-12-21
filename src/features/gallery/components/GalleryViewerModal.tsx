@@ -1005,7 +1005,8 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
                       <>
                         <br />
                         <Button onClick={becomePremium} className="mt-3">
-                          <FaGem /> <Text m={prm} k="becomePremium" />
+                          <FaGem />
+                          <Text m={prm} k="becomePremium" />
                         </Button>
                       </>
                     )}
@@ -1513,7 +1514,8 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
               form="gallery-edit-form"
               disabled={!online}
             >
-              <FaSave /> <Text k="general.save" />
+              <FaSave />
+              <Text k="general.save" />
             </Button>
           ) : (
             <LongPressTooltip breakpoint="sm" label={m?.general.modify} kbd="m">
@@ -1668,7 +1670,9 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
               }
             }}
           >
-            <FaTimes /> <Text k="general.cancel" /> <kbd>Esc</kbd>
+            <FaTimes />
+            <Text k="general.cancel" />
+            <kbd>Esc</kbd>
           </Button>
         ) : (
           <LongPressTooltip label={m?.general.close} breakpoint="md" kbd="Esc">

@@ -484,7 +484,7 @@ export function AppTokensSection(): ReactElement | null {
 
         <div className="d-flex gap-2">
           <Button type="submit" variant="primary" disabled={!canSubmit}>
-            <FaCheck />{' '}
+            <FaCheck />
             {form === 'new' ? am?.appTokens.create : m?.general.save}
           </Button>
 
@@ -494,12 +494,14 @@ export function AppTokensSection(): ReactElement | null {
               disabled={!online || busy}
               onClick={() => handleRevoke(form)}
             >
-              <FaTrash /> {am?.appTokens.revoke}
+              <FaTrash />
+              {am?.appTokens.revoke}
             </Button>
           )}
 
           <Button variant="dark" onClick={() => setForm(null)}>
-            <FaTimes /> {m?.general.cancel}
+            <FaTimes />
+            {m?.general.cancel}
           </Button>
         </div>
       </fieldset>
@@ -729,7 +731,8 @@ export function AppTokensSection(): ReactElement | null {
           disabled={!online || list.type !== 'success' || form !== null}
           onClick={() => openForm('new')}
         >
-          <FaPlus /> {am?.appTokens.create}
+          <FaPlus />
+          {am?.appTokens.create}
         </Button>
       )}
     </>

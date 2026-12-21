@@ -344,7 +344,8 @@ export function ObjectDetails({ result, details }: Props): ReactElement {
         trackMatomo(['trackEvent', 'Objects', 'history']);
       }}
     >
-      <FaHistory /> <Text m={om} k="history" />
+      <FaHistory />
+      <Text m={om} k="history" />
     </Button>
   );
 

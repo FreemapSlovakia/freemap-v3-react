@@ -12,13 +12,14 @@ const hu: DeepPartialWithRequiredObjects<MapFeaturesExportMessages> = {
     'A megosztási ablakot nem sikerült megnyitni, ezért a fájl letöltésre került.',
   exportError: ({ err }) =>
     addError(getMessages()!, 'Hiba a exportálásakor', err),
+  whatTitle: 'Térképadatok',
   what: {
     plannedRoute: 'útvonal',
     objects: 'érdekes pontok (POI-k)',
     pictures: 'fényképek (a látható térképterületen)',
-    drawingLines: 'rajzolás - vonalak',
-    drawingAreas: 'rajzolás - sokszögek',
-    drawingPoints: 'rajzolás - pontok',
+    drawingLines: 'nyomvonalak és adatok – vonalak',
+    drawingAreas: 'nyomvonalak és adatok – sokszögek',
+    drawingPoints: 'nyomvonalak és adatok – pontok',
     tracking: 'élő nyomkövetés',
     search: 'találat',
   },

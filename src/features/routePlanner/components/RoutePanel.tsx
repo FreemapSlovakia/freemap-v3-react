@@ -122,7 +122,8 @@ export default function RoutePanel(): ReactElement {
                 value="itinerary"
                 variant="outline-primary"
               >
-                <FaListOl /> {rpm?.itinerary.title}
+                <FaListOl />
+                {rpm?.itinerary.title}
               </ToggleButton>
 
               <ToggleButton
@@ -130,7 +131,8 @@ export default function RoutePanel(): ReactElement {
                 value="weather"
                 variant="outline-primary"
               >
-                <FaCloudSun /> {rpm?.itinerary.weather}
+                <FaCloudSun />
+                {rpm?.itinerary.weather}
               </ToggleButton>
             </FitToggleButtonGroup>
           )}

@@ -69,7 +69,8 @@ export function ActivityToggles({
     toggle(
       kind,
       <>
-        {icon} {em?.activity[kind] ?? kind}
+        {icon}
+        {em?.activity[kind] ?? kind}
       </>,
     );
 
@@ -97,11 +98,13 @@ export function ActivityToggles({
       >
         {open ? (
           <>
-            <FaChevronLeft /> {em?.form.fewerActivities}
+            <FaChevronLeft />
+            {em?.form.fewerActivities}
           </>
         ) : (
           <>
-            {em?.form.moreActivities} <FaChevronRight />
+            {em?.form.moreActivities}
+            <FaChevronRight />
           </>
         )}
       </Button>

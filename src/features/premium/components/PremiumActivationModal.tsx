@@ -127,7 +127,8 @@ export default function PremiumActivationModal({ show }: Props): ReactElement {
               disabled={!online}
               onClick={() => buy({ recurring: true })}
             >
-              <FaGem /> <Text m={prm} k="paySubscription" />
+              <FaGem />
+              <Text m={prm} k="paySubscription" />
             </Button>
 
             <Dropdown.Toggle

@@ -1627,7 +1627,8 @@ export default function TerrainModelModal({ show }: Props): ReactElement {
                       set({ landcover: !landcover });
                     }}
                   >
-                    <FaTree /> <Text m={tm} k="landcover" />
+                    <FaTree />
+                    <Text m={tm} k="landcover" />
                   </ToggleButton>
 
                   {landcoverFailed && (

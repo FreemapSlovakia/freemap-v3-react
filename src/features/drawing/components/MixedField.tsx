@@ -38,7 +38,8 @@ export function MixedField({
       </span>
 
       <Button variant="secondary" onClick={() => mixed.setKept(field, false)}>
-        <FaPen /> <Text m={dm} k="edit.change" />
+        <FaPen />
+        <Text m={dm} k="edit.change" />
       </Button>
     </div>
   ) : (
@@ -46,7 +47,8 @@ export function MixedField({
       <div className="flex-grow-1">{children}</div>
 
       <Button variant="secondary" onClick={() => mixed.setKept(field, true)}>
-        <FaUndo /> <Text m={dm} k="edit.keep" />
+        <FaUndo />
+        <Text m={dm} k="edit.keep" />
       </Button>
     </div>
   );

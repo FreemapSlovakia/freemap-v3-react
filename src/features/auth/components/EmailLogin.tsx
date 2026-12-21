@@ -94,7 +94,8 @@ export function EmailLogin(): ReactElement {
           </Form.Group>
 
           <Button type="submit" variant="secondary" disabled={!canSend}>
-            <FaEnvelope /> <Text m={am} k="emailCode.send" />
+            <FaEnvelope />
+            <Text m={am} k="emailCode.send" />
           </Button>
         </Form>
       ) : (

@@ -216,7 +216,8 @@ export default function EventsCalendarModal({ show }: Props): ReactElement {
                   copyToClipboard(dispatch, url);
                 }}
               >
-                <FaClipboard /> {em?.calendar.copy}
+                <FaClipboard />
+                {em?.calendar.copy}
               </Button>
             </InputGroup>
 
@@ -235,7 +236,8 @@ export default function EventsCalendarModal({ show }: Props): ReactElement {
                   ])
                 }
               >
-                <FaGoogle /> {em?.calendar.google}
+                <FaGoogle />
+                {em?.calendar.google}
               </Button>
 
               <Button
@@ -250,7 +252,8 @@ export default function EventsCalendarModal({ show }: Props): ReactElement {
                   ])
                 }
               >
-                <FaLink /> {em?.calendar.app}
+                <FaLink />
+                {em?.calendar.app}
               </Button>
             </div>
 
@@ -264,7 +267,8 @@ export default function EventsCalendarModal({ show }: Props): ReactElement {
             disabled={!online || busy}
             onClick={createToken}
           >
-            <FaKey /> {em?.calendar.create}
+            <FaKey />
+            {em?.calendar.create}
           </Button>
         ) : (
           <>
@@ -274,7 +278,8 @@ export default function EventsCalendarModal({ show }: Props): ReactElement {
               variant="primary"
               onClick={() => dispatch(setActiveModal({ type: 'login' }))}
             >
-              <FaSignInAlt /> {m?.mainMenu.logIn}
+              <FaSignInAlt />
+              {m?.mainMenu.logIn}
             </Button>
           </>
         )}

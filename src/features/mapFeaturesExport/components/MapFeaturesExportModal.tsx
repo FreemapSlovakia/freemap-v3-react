@@ -417,23 +417,27 @@ export default function MapFeaturesExportModal({ show }: Props): ReactElement {
                           {
                             download: (
                               <>
-                                <FaDownload /> <Text m={em} k="download" />
+                                <FaDownload />
+                                <Text m={em} k="download" />
                               </>
                             ),
                             share: (
                               <>
-                                <FaShareAlt /> <Text m={em} k="share" />
+                                <FaShareAlt />
+                                <Text m={em} k="share" />
                               </>
                             ),
                             gdrive: (
                               <>
-                                <FaGoogle /> Google Drive
+                                <FaGoogle />
+                                Google Drive
                                 <OfflineBadge />
                               </>
                             ),
                             dropbox: (
                               <>
-                                <FaDropbox /> Dropbox
+                                <FaDropbox />
+                                Dropbox
                                 <OfflineBadge />
                               </>
                             ),
@@ -443,7 +447,6 @@ export default function MapFeaturesExportModal({ show }: Props): ReactElement {
                                   title="Garmin"
                                   className="fm-icon-wordmark"
                                 />
-                                &ensp;
                                 <ExperimentalFunction />
                                 <OfflineBadge />
                               </>
@@ -539,7 +542,7 @@ export default function MapFeaturesExportModal({ show }: Props): ReactElement {
 
             <Form.Group controlId="download" className="mb-3">
               <Form.Label>
-                <Text k="general.export" />
+                <Text m={em} k="whatTitle" />
               </Form.Label>
 
               {target === 'garmin' ? (
@@ -574,7 +577,8 @@ export default function MapFeaturesExportModal({ show }: Props): ReactElement {
                             disabled={!value}
                             onChange={() => handleCheckboxChange(type)}
                           >
-                            <Icon /> <Text m={em} k={`what.${type}`} />
+                            <Icon />
+                            <Text m={em} k={`what.${type}`} />
                           </ToggleButton>
                         );
                       })}

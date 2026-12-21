@@ -675,7 +675,8 @@ export function PanoramaControls({
               onClick={() => dispatch(panoramaRender())}
               {...props}
             >
-              <FaSync /> <Text m={m} k="update" />
+              <FaSync />
+              <Text m={m} k="update" />
             </Button>
           )}
         </LongPressTooltip>

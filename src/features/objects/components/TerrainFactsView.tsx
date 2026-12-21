@@ -242,7 +242,7 @@ export function TerrainFactsView({
             }}
           >
             {route && !route.coordinates && (
-              <Spinner animation="border" size="sm" className="me-1" />
+              <Spinner animation="border" size="sm" />
             )}
             {route ? om?.terrain.hideRoute : om?.terrain.showRoute}
           </Button>

@@ -35,7 +35,10 @@ export function MapAreaToggle({
         value="visible"
         onClick={onSelectVisible}
       >
-        <FaEye /> <Text m={m} k="visible" />
+        <FaEye />
+        <span className="text-truncate">
+          <Text m={m} k="visible" />
+        </span>
       </ToggleButton>
 
       <ToggleButton
@@ -45,7 +48,10 @@ export function MapAreaToggle({
         value="area"
         onClick={onSelectArea}
       >
-        <FaDrawPolygon /> <Text m={m} k="byArea" />
+        <FaDrawPolygon />
+        <span className="text-truncate">
+          <Text m={m} k="byArea" />
+        </span>
       </ToggleButton>
     </ToggleButtonGroup>
   );

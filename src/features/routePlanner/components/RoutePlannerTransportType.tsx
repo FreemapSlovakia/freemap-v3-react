@@ -90,12 +90,11 @@ export function RoutePlannerTransportType<S extends string>({
       >
         {({ label, labelClassName, props }) => (
           <Dropdown.Toggle variant="secondary" {...props}>
-            {activeTTDef.icon}{' '}
+            {activeTTDef.icon}
             {['car', 'car-toll', 'bikesharing'].includes(value) && (
               <FaMoneyBill />
             )}
             <span className={labelClassName}>
-              {' '}
               {label}
               {activeTTDef.api === 'osrm' && (
                 <>

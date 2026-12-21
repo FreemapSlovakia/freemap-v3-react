@@ -208,7 +208,7 @@ export function AuthProviders({ mode }: Props): ReactElement {
           disabled={disabled(def.provider)}
         >
           {def.icon}
-          &ensp;{AUTH_PROVIDER_LABELS[def.provider]}
+          {AUTH_PROVIDER_LABELS[def.provider]}
         </Button>
       ))}
     </div>

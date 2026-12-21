@@ -439,11 +439,44 @@ button#freemap-logo {
   margin-block: calc(-1 * var(--fm-space-2));
 }
 
+/* A two-step gap has room for the mark's own step: it reaches into the gap
+   rather than pushing the mark a step further from what precedes it. Not where
+   the row wraps, or a mark starting a line would hang past the edge, nor in a
+   column or grid. */
+:is(
+    .dropdown-item,
+    .btn,
+    :is(.d-flex, .d-inline-flex).gap-2:not(
+      [class*="flex-wrap"],
+      [class*="flex-column"]
+    )
+  )
+  > *
+  + .fm-marker-target {
+  margin-inline-start: calc(-1 * var(--fm-space-1));
+}
+
+/* A wrapping two-step row can't reach, so the first of two marks takes back
+   both steps. */
+.gap-2[class*="flex-wrap"] > .fm-marker-target:has(+ .fm-marker-target) {
+  margin-inline-end: calc(-1 * var(--fm-space-2));
+}
+
 /* A container that puts a step between its children would otherwise leave two
    marks a step *plus a gap plus a step* apart. It hangs off the first of the
    pair, not the second — these containers wrap, and see `doc/ui-conventions.md`
    for why that matters. */
-:is(.fm-toolbar, .btn-toolbar, .dropdown-item, .gap-1)
+:is(
+    .fm-toolbar,
+    .btn-toolbar,
+    .dropdown-item,
+    .btn,
+    .gap-1,
+    :is(.d-flex, .d-inline-flex).gap-2:not(
+      [class*="flex-wrap"],
+      [class*="flex-column"]
+    )
+  )
   > .fm-marker-target:has(+ .fm-marker-target) {
   margin-inline-end: calc(-1 * var(--fm-space-1));
 }
@@ -515,9 +548,9 @@ a[target]:not(
     0 0 / 100% 100%;
 }
 
-/* In a menu row the mark sits after the label, outside its ellipsis, and ahead
-   of the gutter, which `order` moves behind it. */
-.dropdown-item[target]:not([target="_self"]) {
+/* In a menu row or a button the mark sits after the label, outside its
+   ellipsis, and ahead of the gutter, which `order` moves behind it. */
+:is(.dropdown-item, .btn)[target]:not([target="_self"]) {
   /* A flex item there, so it needs a height, or the glyph draws in an empty box */
   &::after {
     margin-left: 0;

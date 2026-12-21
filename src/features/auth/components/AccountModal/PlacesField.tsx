@@ -61,7 +61,8 @@ export function PlacesField(): ReactElement {
             disabled={!online}
             onClick={() => dispatch(startPickingPlace({ id: place.id }))}
           >
-            <FaPencilAlt /> <Text k="general.modify" />
+            <FaPencilAlt />
+            <Text k="general.modify" />
           </Button>
 
           <Button
@@ -70,7 +71,8 @@ export function PlacesField(): ReactElement {
             disabled={!online}
             onClick={() => dispatch(deletePlace(place.id))}
           >
-            <FaTimes /> <Text k="general.remove" />
+            <FaTimes />
+            <Text k="general.remove" />
           </Button>
         </div>
       ))}
@@ -82,7 +84,8 @@ export function PlacesField(): ReactElement {
           disabled={!online || full}
           onClick={() => dispatch(startPickingPlace({}))}
         >
-          <FaPlus /> <Text k="main.addPlace" />
+          <FaPlus />
+          <Text k="main.addPlace" />
         </Button>
 
         {!isPremium(user) && places.length >= FREE_PLACES && (

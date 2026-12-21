@@ -766,7 +766,8 @@ export default function GalleryFilterModal({ show }: Props): ReactElement {
                 value="gallery"
                 variant="outline-primary"
               >
-                <IoFlower /> Freemap
+                <IoFlower />
+                Freemap
               </ToggleButton>
 
               <ToggleButton
@@ -774,7 +775,8 @@ export default function GalleryFilterModal({ show }: Props): ReactElement {
                 value="wikimedia"
                 variant="outline-primary"
               >
-                <SiWikimediacommons /> Wikimedia Commons
+                <SiWikimediacommons />
+                Wikimedia Commons
               </ToggleButton>
             </FitToggleButtonGroup>
           </Form.Group>

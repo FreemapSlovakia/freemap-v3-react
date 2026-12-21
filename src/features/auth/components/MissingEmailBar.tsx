@@ -67,7 +67,7 @@ export function MissingEmailBar({ onClose }: Props): ReactElement {
       ｜{' '}
       <Button
         variant="link"
-        className="p-0 align-baseline"
+        className="d-inline p-0 align-baseline"
         onClick={() => {
           dontRemind();
         }}

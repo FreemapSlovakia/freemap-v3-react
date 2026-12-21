@@ -36,7 +36,7 @@ export function ForecastFailed({
         <Button
           variant="link"
           size="sm"
-          className="p-0 align-baseline"
+          className="d-inline p-0 align-baseline"
           onClick={handleClick}
         >
           {m?.retry}
@@ -58,7 +58,8 @@ export function ForecastFailed({
         className="flex-shrink-0"
         onClick={handleClick}
       >
-        <FaRedo /> {m?.retry}
+        <FaRedo />
+        {m?.retry}
       </Button>
     </Alert>
   );

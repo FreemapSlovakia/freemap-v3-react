@@ -25,9 +25,7 @@ export function keepFeature(
 }
 
 export type FeatureExportable =
-  | 'drawingLines'
-  | 'drawingAreas'
-  | 'drawingPoints';
+  'drawingLines' | 'drawingAreas' | 'drawingPoints';
 
 /** The export toggle a map feature falls under, by its geometry. */
 export function featureExportable(geometry: Geometry): FeatureExportable {

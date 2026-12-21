@@ -51,7 +51,9 @@ export function RouteStopControl({
     return (
       <>
         <Button variant="secondary" onClick={becomePremium}>
-          <FaMugHot /> {rpm?.waypointStop.label} <PremiumGem nested />
+          <FaMugHot />
+          {rpm?.waypointStop.label}
+          <PremiumGem nested />
         </Button>
 
         {stop && (
@@ -59,7 +61,8 @@ export function RouteStopControl({
             variant="secondary"
             onClick={() => dispatch(routePlannerSetStop({ index, stop: null }))}
           >
-            <FaBan /> {rpm?.waypointStop.none}
+            <FaBan />
+            {rpm?.waypointStop.none}
           </Button>
         )}
       </>

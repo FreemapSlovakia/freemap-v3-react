@@ -26,9 +26,10 @@
 }
 
 /* Room for a final ť or ď: its caron overhangs the letter's box, and the
-   clipping would cut it off. */
+   clipping would cut it off. Given back as margin, so it adds no space. */
 .text-truncate {
   padding-inline-end: 0.15em;
+  margin-inline-end: -0.15em;
 }
 
 /* a <form> that wraps Modal.Header/Body/Footer must be transparent to the
@@ -169,8 +170,32 @@ kbd {
   line-height: 1;
 }
 
-/* A button's key stands further from its label than the space before it. */
-.btn kbd:first-of-type {
+/* The icon-to-label distance of a menu row, so no button spells it with a
+   space. Flex leaves `text-align` without effect: align the row by
+   `justify-content` instead. A link in running text takes `d-inline` and
+   flows with it. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fm-space-2);
+}
+
+/* A line's height even with no text — an icon alone is only 1em tall — from
+   a zero-width strut whose gap is given back. */
+.btn:not(.d-inline)::before {
+  content: "\200b";
+  margin-inline-end: calc(-1 * var(--fm-space-2));
+}
+
+/* The caret is a flex item too, spaced by the gap. */
+.btn.dropdown-toggle::after {
+  margin-left: 0;
+}
+
+/* A key in a label stands further from it than the space before it; one
+   directly in the button is spaced by the gap. */
+.btn * > kbd:first-of-type {
   margin-left: var(--fm-space-1);
 }
 
@@ -193,7 +218,9 @@ kbd {
 .dropdown-item {
   display: flex;
   align-items: center;
-  gap: var(--fm-space-1);
+  /* Bootstrap's own icon-to-text distance: `me-2` in its examples, and what
+     `.form-check` leaves between box and label. */
+  gap: var(--fm-space-2);
 
   /* A glyph in the row never gives up width to the label — a squashed icon
      reads as a different icon. At any depth: a row may group a glyph with its
@@ -202,10 +229,9 @@ kbd {
     flex-shrink: 0;
   }
 
-  /* A finger needs a taller row and more room to miss the edge by. */
+  /* A finger needs a taller row. */
   @media (pointer: coarse) {
     --bs-dropdown-item-padding-y: var(--fm-space-2);
-    --bs-dropdown-item-padding-x: var(--fm-space-4);
   }
 }
 

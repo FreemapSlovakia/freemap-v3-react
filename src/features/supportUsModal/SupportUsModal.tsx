@@ -64,9 +64,10 @@ export default function SupportUsModal({ show }: Props): ReactElement {
             <Button
               onClick={becomePremium}
               disabled={!online}
-              className="my-3 mx-auto d-block"
+              className="my-3 mx-auto d-flex"
             >
-              <FaGem /> <Text m={prm} k="becomePremium" />
+              <FaGem />
+              <Text m={prm} k="becomePremium" />
             </Button>
             <Text m={lm} k="alert.line2" />
           </Alert>
@@ -102,7 +103,8 @@ export default function SupportUsModal({ show }: Props): ReactElement {
               />
 
               <Button type="submit" disabled={!online}>
-                <FaPaypal /> <Text m={lm} k="paypal" />
+                <FaPaypal />
+                <Text m={lm} k="paypal" />
               </Button>
             </Form>
           </div>

@@ -33,7 +33,7 @@ export function RouteDepartureControl({
             onClick={input.toggle}
           >
             <FaClock />
-            <span className={labelClassName}>&ensp;{label}</span>
+            <span className={labelClassName}>{label}</span>
           </Button>
         )}
       </LongPressTooltip>

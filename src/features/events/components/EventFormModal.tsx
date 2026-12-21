@@ -860,7 +860,8 @@ export default function EventFormModal({ show }: Props): ReactElement {
                       }
                     }}
                   >
-                    <FaTimes /> {m?.general.remove}
+                    <FaTimes />
+                    {m?.general.remove}
                   </Button>
                 </InputGroup>
               ) : (
@@ -936,7 +937,8 @@ export default function EventFormModal({ show }: Props): ReactElement {
                     }
                   }}
                 >
-                  <FaTimes /> {m?.general.remove}
+                  <FaTimes />
+                  {m?.general.remove}
                 </Button>
               )}
 
@@ -1114,7 +1116,8 @@ export default function EventFormModal({ show }: Props): ReactElement {
                   dispatch(eventsSetPickingStart(true));
                 }}
               >
-                <FaMapMarkerAlt /> {em?.form.setLocation}
+                <FaMapMarkerAlt />
+                {em?.form.setLocation}
               </Button>
             </InputGroup>
 
@@ -1164,13 +1167,15 @@ export default function EventFormModal({ show }: Props): ReactElement {
               [
                 'yes',
                 <>
-                  <FaCheck /> {em?.form.dogsWelcome}
+                  <FaCheck />
+                  {em?.form.dogsWelcome}
                 </>,
               ],
               [
                 'no',
                 <>
-                  <FaBan /> {em?.form.dogsNotAllowed}
+                  <FaBan />
+                  {em?.form.dogsNotAllowed}
                 </>,
               ],
             ]}
@@ -1190,13 +1195,15 @@ export default function EventFormModal({ show }: Props): ReactElement {
               [
                 'yes',
                 <>
-                  <FaCheck /> {em?.form.childrenSuitable}
+                  <FaCheck />
+                  {em?.form.childrenSuitable}
                 </>,
               ],
               [
                 'no',
                 <>
-                  <FaBan /> {em?.form.childrenNotSuitable}
+                  <FaBan />
+                  {em?.form.childrenNotSuitable}
                 </>,
               ],
             ]}

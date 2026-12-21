@@ -46,7 +46,8 @@ export function CreditsAlert({
               dispatch(setActiveModal({ type: 'credits-purchase' }))
             }
           >
-            <FaCoins /> <Text m={cm} k="buyCredits" />
+            <FaCoins />
+            <Text m={cm} k="buyCredits" />
           </Button>
         )}
       </div>

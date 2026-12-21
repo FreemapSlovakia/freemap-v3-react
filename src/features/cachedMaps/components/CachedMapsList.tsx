@@ -323,7 +323,8 @@ export function CachedMapsList(): ReactElement {
         {/* a real link, so it can be opened or copied like the menu entries
             that address a modal; the click itself is handled here */}
         <Button variant="link" {...modalLink({ type: 'browse-cache' })}>
-          <FaDatabase /> <Text k="mapLayers.browseCache" />
+          <FaDatabase />
+          <Text k="mapLayers.browseCache" />
         </Button>
 
         {/* Gated as the menu's item is: offline its settings can't be saved. */}
@@ -332,7 +333,8 @@ export function CachedMapsList(): ReactElement {
           disabled={!canSaveSettings}
           {...modalLink({ type: 'map-manager' })}
         >
-          <FaLayerGroup /> <Text k="mapLayers.mapManager" />
+          <FaLayerGroup />
+          <Text k="mapLayers.mapManager" />
         </Button>
 
         <FmFooterButton

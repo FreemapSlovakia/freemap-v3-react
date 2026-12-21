@@ -317,9 +317,10 @@ export function MapManager({
               onClick={() => onFiltersOpenChange(!filtersOpen)}
               {...props}
             >
-              <FaFilter /> <span className={labelClassName}>{label}</span>
+              <FaFilter />
+              <span className={labelClassName}>{label}</span>
               {activeCount > 0 && (
-                <Badge pill bg="danger" className="ms-1">
+                <Badge pill bg="danger">
                   {activeCount}
                 </Badge>
               )}
@@ -332,7 +333,9 @@ export function MapManager({
         <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
           {activeChips.map(({ key, icon, label, off }) => (
             <Button key={key} size="sm" variant="primary" onClick={off}>
-              {icon} {label} <FaTimes />
+              {icon}
+              {label}
+              <FaTimes />
             </Button>
           ))}
 

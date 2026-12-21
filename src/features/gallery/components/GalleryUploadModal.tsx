@@ -302,7 +302,8 @@ export default function GalleryUploadModal({ show }: Props): ReactElement {
                 dispatch(galleryRemoveDuplicates());
               }}
             >
-              <FaTimes /> <Text m={gm} k="uploadModal.duplicate.removeAll" />
+              <FaTimes />
+              <Text m={gm} k="uploadModal.duplicate.removeAll" />
             </Button>
           </Alert>
         )}

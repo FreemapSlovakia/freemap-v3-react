@@ -12,6 +12,7 @@ export type MapFeaturesExportMessages = {
     all: string;
   };
   exportError: (props: { err: unknown }) => string;
+  whatTitle: string;
   what: {
     plannedRoute: string;
     objects: string;

@@ -77,7 +77,8 @@ export function DataLayerStyleFields({
               variant="outline-primary"
               className="rounded flex-grow-0"
             >
-              <FaRegSun /> <Text m={mtde} k="glow" />
+              <FaRegSun />
+              <Text m={mtde} k="glow" />
             </ToggleButton>
           </ToggleButtonGroup>
 

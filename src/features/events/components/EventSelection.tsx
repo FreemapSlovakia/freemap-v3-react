@@ -271,7 +271,8 @@ function EventMapActions({ event }: { event: EventItem }): ReactElement | null {
         className="fm-no-ext"
         disabled={!online}
       >
-        <FaExternalLinkAlt /> {em?.selection.openInNewTab}
+        <FaExternalLinkAlt />
+        {em?.selection.openInNewTab}
       </Button>
 
       <Dropdown.Toggle split variant="primary" disabled={!online} />
@@ -341,7 +342,8 @@ function EventActions({ event }: { event: EventItem }): ReactElement {
               dispatch(clearMapFeatures());
             }}
           >
-            <FaArrowLeft /> {em?.selection.backToEvents}
+            <FaArrowLeft />
+            {em?.selection.backToEvents}
           </Button>
         )}
 
@@ -351,7 +353,8 @@ function EventActions({ event }: { event: EventItem }): ReactElement {
           disabled={!online}
           onClick={() => participate('interested')}
         >
-          <FaStar /> {em?.selection.interested} · {event.interestedCount}
+          <FaStar />
+          {em?.selection.interested} · {event.interestedCount}
         </Button>
 
         <Button
@@ -360,7 +363,8 @@ function EventActions({ event }: { event: EventItem }): ReactElement {
           disabled={!online}
           onClick={() => participate('going')}
         >
-          <FaCheck /> {em?.selection.going} · {event.goingCount}
+          <FaCheck />
+          {em?.selection.going} · {event.goingCount}
         </Button>
 
         <Dropdown>
@@ -406,7 +410,8 @@ function EventActions({ event }: { event: EventItem }): ReactElement {
                 dispatch(setActiveModal({ type: 'event-form', id: event.id }))
               }
             >
-              <FaEdit /> {m?.general.modify}
+              <FaEdit />
+              {m?.general.modify}
             </Button>
 
             <LongPressTooltip label={m?.general.delete}>

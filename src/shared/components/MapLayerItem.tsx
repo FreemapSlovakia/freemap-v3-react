@@ -81,7 +81,7 @@ export function MapLayerItem({
   return (
     <span
       className={clsx(
-        'd-inline-flex align-items-center gap-1',
+        'd-inline-flex align-items-center gap-2',
         truncate ? 'mw-100 flex-nowrap' : 'flex-wrap',
       )}
     >

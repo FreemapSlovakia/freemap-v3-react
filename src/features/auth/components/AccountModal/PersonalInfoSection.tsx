@@ -355,7 +355,8 @@ export function PersonalInfoSection(): ReactElement | null {
               disabled={!online}
               onClick={() => fileInputRef.current?.click()}
             >
-              <FaUpload /> <Text m={am} k="account.choosePicture" />
+              <FaUpload />
+              <Text m={am} k="account.choosePicture" />
             </Button>
 
             {canRemovePicture && (
@@ -365,7 +366,8 @@ export function PersonalInfoSection(): ReactElement | null {
                 disabled={!online}
                 onClick={handleRemovePicture}
               >
-                <FaTimes /> <Text k="general.remove" />
+                <FaTimes />
+                <Text k="general.remove" />
               </Button>
             )}
           </div>
@@ -463,7 +465,8 @@ export function PersonalInfoSection(): ReactElement | null {
                 disabled={!canSendCode}
                 onClick={() => emailCode.send(codeTarget)}
               >
-                <FaEnvelope /> <Text m={am} k="emailCode.send" />
+                <FaEnvelope />
+                <Text m={am} k="emailCode.send" />
               </Button>
             )}
           </div>
@@ -526,12 +529,13 @@ export function PersonalInfoSection(): ReactElement | null {
       </Form.Group>
 
       <Button
-        className="ms-auto d-block"
+        className="ms-auto d-flex"
         variant="primary"
         type="submit"
         disabled={!canSave}
       >
-        <FaCheck /> <Text k="general.save" />
+        <FaCheck />
+        <Text k="general.save" />
       </Button>
     </Form>
   );

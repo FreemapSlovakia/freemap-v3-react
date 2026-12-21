@@ -290,7 +290,8 @@ export function PurchasesSection(): ReactElement | null {
             disabled={!online}
             onClick={becomePremium}
           >
-            <FaGem /> <Text m={prm} k="becomePremium" />
+            <FaGem />
+            <Text m={prm} k="becomePremium" />
           </Button>
         </Alert>
       ) : (
@@ -385,7 +386,7 @@ export function PurchasesSection(): ReactElement | null {
                         <Spinner animation="border" size="sm" />
                       ) : (
                         <FaExternalLinkAlt />
-                      )}{' '}
+                      )}
                       <Text m={pm} k="managePayments" />
                     </Button>
 

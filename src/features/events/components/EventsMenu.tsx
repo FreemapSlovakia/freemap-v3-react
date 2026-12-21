@@ -179,7 +179,7 @@ export default function EventsMenu(): ReactElement {
                       }
                       {...props}
                     >
-                      <FaFilter />{' '}
+                      <FaFilter />
                       <span className={labelClassName}>{label}</span>
                     </Button>
                   )}
@@ -256,7 +256,7 @@ export default function EventsMenu(): ReactElement {
                 >
                   {({ props, label, labelClassName }) => (
                     <Dropdown.Toggle variant="secondary" {...props}>
-                      <FaPalette />{' '}
+                      <FaPalette />
                       <span className={labelClassName}>{label}</span>
                     </Dropdown.Toggle>
                   )}
@@ -312,7 +312,8 @@ export default function EventsMenu(): ReactElement {
                     }
                     {...props}
                   >
-                    <FaPlus /> <span className={labelClassName}>{label}</span>
+                    <FaPlus />
+                    <span className={labelClassName}>{label}</span>
                   </Button>
                 )}
               </LongPressTooltip>

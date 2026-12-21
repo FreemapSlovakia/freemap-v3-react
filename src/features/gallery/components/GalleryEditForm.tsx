@@ -183,11 +183,13 @@ export function GalleryEditForm({
       {rotatable && (
         <div className="mb-3 d-flex gap-2 justify-content-center">
           <Button variant="secondary" onClick={() => handleRotate(-90)}>
-            <FaUndo /> <Text m={gm} k="editForm.rotateLeft" />
+            <FaUndo />
+            <Text m={gm} k="editForm.rotateLeft" />
           </Button>
 
           <Button variant="secondary" onClick={() => handleRotate(90)}>
-            <FaRedo /> <Text m={gm} k="editForm.rotateRight" />
+            <FaRedo />
+            <Text m={gm} k="editForm.rotateRight" />
           </Button>
         </div>
       )}
@@ -240,7 +242,8 @@ export function GalleryEditForm({
           />
 
           <Button variant="secondary" onClick={onPositionPick}>
-            <FaMapMarkerAlt /> <Text m={gm} k="editForm.setLocation" />
+            <FaMapMarkerAlt />
+            <Text m={gm} k="editForm.setLocation" />
           </Button>
         </InputGroup>
 

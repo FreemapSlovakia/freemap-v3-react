@@ -95,7 +95,8 @@ export function EmailCodeEntry({
           disabled={blocked || !complete}
           onClick={() => confirm()}
         >
-          {confirmIcon} {confirmLabel}
+          {confirmIcon}
+          {confirmLabel}
         </Button>
 
         <Button
@@ -103,7 +104,7 @@ export function EmailCodeEntry({
           disabled={blocked || resendIn > 0}
           onClick={() => send(sentTo)}
         >
-          <FaEnvelope />{' '}
+          <FaEnvelope />
           {resendIn > 0
             ? am?.emailCode.resendIn({ seconds: resendIn })
             : am?.emailCode.resend}

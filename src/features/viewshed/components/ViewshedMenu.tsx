@@ -307,7 +307,8 @@ export default function ViewshedMenu(): ReactElement {
                         onClick={() => dispatch(viewshedRender())}
                         {...props}
                       >
-                        <FaSync /> <Text m={m} k="update" />
+                        <FaSync />
+                        <Text m={m} k="update" />
                       </Button>
                     )}
                   </LongPressTooltip>

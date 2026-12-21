@@ -254,7 +254,7 @@ export default function MapLayersPanel(): ReactElement {
         <div
           className={clsx(
             classes.header,
-            'd-flex align-items-center gap-1 py-1 pe-1',
+            'd-flex align-items-center gap-2 py-1 pe-1',
             top ? 'ps-3' : 'ps-2',
           )}
         >
@@ -265,7 +265,7 @@ export default function MapLayersPanel(): ReactElement {
               {({ props }) => (
                 <Button
                   variant="secondary"
-                  className="flex-shrink-0 me-1"
+                  className="flex-shrink-0"
                   onClick={() => setPlace(up)}
                   {...props}
                 >
@@ -363,7 +363,7 @@ function PresetName({
   }
 
   return (
-    <span className="d-inline-flex align-items-center gap-1 mw-100">
+    <span className="d-inline-flex align-items-center gap-2 mw-100">
       {kind && !noKindMark && <LayerKindMark kind={kind} />}
 
       <span className="d-inline-flex flex-shrink-0">
@@ -383,7 +383,7 @@ function FeatureRowLabel({ row }: { row: MapFeatureRow }): ReactElement {
   return (
     <span
       className={clsx(
-        'd-inline-flex align-items-center gap-1 mw-100',
+        'd-inline-flex align-items-center gap-2 mw-100',
         hidden && 'text-muted',
       )}
     >
@@ -466,7 +466,9 @@ function Row({
           {label}
         </button>
 
-        {kind && <span className="flex-shrink-0 d-inline-flex">{kind}</span>}
+        {kind && (
+          <span className="flex-shrink-0 d-inline-flex me-1">{kind}</span>
+        )}
 
         {opacity !== undefined && onOpacity && (
           <span className="flex-shrink-0 d-inline-flex">
@@ -537,7 +539,7 @@ function MapRow({
       drag={drag}
       label={
         // The name gives way so the triangle stays in view.
-        <span className="d-inline-flex align-items-center gap-1 mw-100">
+        <span className="d-inline-flex align-items-center gap-2 mw-100">
           <span className="d-inline-flex min-w-0">
             <MapLayerItem def={def} truncate noKindMark />
           </span>
@@ -773,7 +775,7 @@ function Stack({
             {({ props }) => (
               <Button
                 variant="secondary"
-                className="ms-auto text-truncate"
+                className="ms-auto min-w-0"
                 disabled={!canSave}
                 onClick={() =>
                   dispatch(
@@ -785,7 +787,10 @@ function Stack({
                 }
                 {...props}
               >
-                <MdDashboardCustomize /> <Text m={msm} k="saveLayersAsPreset" />
+                <MdDashboardCustomize />
+                <span className="text-truncate">
+                  <Text m={msm} k="saveLayersAsPreset" />
+                </span>
               </Button>
             )}
           </LongPressTooltip>
@@ -838,7 +843,7 @@ function PresetLayers({
         <div className="d-flex mb-2">
           <Button
             variant="secondary"
-            className="ms-auto text-truncate"
+            className="ms-auto min-w-0"
             disabled={!canSave}
             onClick={() =>
               dispatch(
@@ -851,11 +856,17 @@ function PresetLayers({
           >
             {isLinkPreset(id) ? (
               <>
-                <MdDashboardCustomize /> <Text m={msm} k="saveAsPreset" />
+                <MdDashboardCustomize />
+                <span className="text-truncate">
+                  <Text m={msm} k="saveAsPreset" />
+                </span>
               </>
             ) : (
               <>
-                <FaCopy /> <Text m={msm} k="duplicatePreset" />
+                <FaCopy />
+                <span className="text-truncate">
+                  <Text m={msm} k="duplicatePreset" />
+                </span>
               </>
             )}
           </Button>
@@ -916,7 +927,8 @@ function AddMap({ id }: { id: string }): ReactElement {
         className="ms-auto"
         disabled={candidates.length === 0}
       >
-        <FaPlus /> <Text m={msm} k="addMap" />
+        <FaPlus />
+        <Text m={msm} k="addMap" />
       </Dropdown.Toggle>
 
       <FmDropdownMenu>

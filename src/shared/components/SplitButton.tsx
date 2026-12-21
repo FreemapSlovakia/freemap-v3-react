@@ -46,7 +46,8 @@ export function SplitButton({
     >
       {showLabel ? (
         <Button variant={variant} onClick={onClick} disabled={disabled}>
-          {icon} {label}
+          {icon}
+          {label}
         </Button>
       ) : (
         <LongPressTooltip label={label}>

@@ -673,7 +673,7 @@ export default function EventsFilterModal({ show }: Props): ReactElement {
                     }}
                     {...props}
                   >
-                    <FaMapMarkerAlt />{' '}
+                    <FaMapMarkerAlt />
                     <span className={labelClassName}>{label}</span>
                   </Button>
                 )}

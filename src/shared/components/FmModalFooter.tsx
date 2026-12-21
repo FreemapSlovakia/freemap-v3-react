@@ -69,9 +69,15 @@ export function FmModalFooter({
     for (const label of el.querySelectorAll<HTMLElement>(`.${classes.label}`)) {
       const priority = Number(label.dataset['priority']);
 
+      // Hiding a label frees the button's gap before it too.
+      const gap = label.previousElementSibling
+        ? Number.parseFloat(getComputedStyle(label.parentElement!).columnGap) ||
+          0
+        : 0;
+
       widths.set(
         priority,
-        (widths.get(priority) ?? 0) + label.getBoundingClientRect().width,
+        (widths.get(priority) ?? 0) + label.getBoundingClientRect().width + gap,
       );
     }
 
@@ -142,7 +148,6 @@ type LabelProps = {
 function CollapsibleLabel({ priority, className, children }: LabelProps) {
   return (
     <span className={clsx(className, classes.label)} data-priority={priority}>
-      {' '}
       {children}
     </span>
   );

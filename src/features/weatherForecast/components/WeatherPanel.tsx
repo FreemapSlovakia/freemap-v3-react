@@ -102,7 +102,8 @@ export default function WeatherPanel(): ReactElement {
                 dispatch(weatherForecastSetPicking(true));
               }}
             >
-              <FaMapMarkerAlt /> {m?.otherPlace}
+              <FaMapMarkerAlt />
+              {m?.otherPlace}
             </Button>
 
             {point && (
@@ -163,7 +164,8 @@ function PanelForecast({
                 value="days"
                 variant="outline-primary"
               >
-                <FaListUl /> {m?.views.days}
+                <FaListUl />
+                {m?.views.days}
               </ToggleButton>
 
               <ToggleButton
@@ -171,7 +173,8 @@ function PanelForecast({
                 value="charts"
                 variant="outline-primary"
               >
-                <FaChartLine /> {m?.views.charts}
+                <FaChartLine />
+                {m?.views.charts}
               </ToggleButton>
             </FitToggleButtonGroup>
           )}

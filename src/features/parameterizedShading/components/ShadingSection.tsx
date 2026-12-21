@@ -260,7 +260,8 @@ export default function ShadingSection({ target }: Props): ReactElement {
                 }
                 {...props}
               >
-                {icon} <Text m={sm} k={label} />
+                {icon}
+                <Text m={sm} k={label} />
               </ToggleButton>
             )}
           </LongPressTooltip>
@@ -301,8 +302,8 @@ export default function ShadingSection({ target }: Props): ReactElement {
                     )}
                     {value === 'dsm-dtm' && (
                       <>
-                        {' '}
-                        <GoArrowDownRight /> <Text m={sm} k="modelTerrain" />
+                        <GoArrowDownRight />
+                        <Text m={sm} k="modelTerrain" />
                       </>
                     )}
                   </ToggleButton>
