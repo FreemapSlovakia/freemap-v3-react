@@ -7,6 +7,7 @@ export const errorProcessor: Processor<typeof setErrorTicketId> = {
   async handle({ dispatch, action }) {
     dispatch(
       toastsAdd({
+        id: 'internalError',
         messageKey: 'general.internalError',
         messageParams: { ticketId: action.payload },
         style: 'danger',
