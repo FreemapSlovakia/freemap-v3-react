@@ -227,12 +227,23 @@ export const galleryRequestImages = createAction<LatLon>(
   'GALLERY_REQUEST_IMAGES',
 );
 
-export const galleryRequestImage = createAction<number | 'next' | 'prev'>(
-  'GALLERY_REQUEST_IMAGE',
-);
+/** `nextBatch`/`prevBatch` skip the current author's batch of photos. */
+export const galleryRequestImage = createAction<
+  number | 'next' | 'prev' | 'nextBatch' | 'prevBatch'
+>('GALLERY_REQUEST_IMAGE');
 
-export const gallerySetImageIds = createAction<number[]>(
+/** Who took a listed photo and when, to tell its batch. */
+export interface ImageAuthorship {
+  author: string | null;
+  takenAt: number | null;
+}
+
+/** Without `authorship` the list has no batches to skip. */
+export const gallerySetImageIds = createAction(
   'GALLERY_SET_IMAGE_IDS',
+  (ids: number[], authorship: Record<number, ImageAuthorship> = {}) => ({
+    payload: { ids, authorship },
+  }),
 );
 
 export const gallerySetImage = createAction<Picture>('GALLERY_SET_IMAGE');

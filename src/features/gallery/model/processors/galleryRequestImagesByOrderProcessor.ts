@@ -42,12 +42,39 @@ export const galleryRequestImagesByOrderProcessor: Processor<
       return;
     }
 
-    const ids = z
-      .array(z.object({ id: z.number() }))
-      .parse(await res.json())
-      .map((item) => item.id);
+    const items = z
+      .array(
+        z.object({
+          id: z.number(),
+          userId: z.number().nullish(),
+          authorId: z.number().nullish(),
+          takenAt: z.coerce.date().nullish(),
+        }),
+      )
+      .parse(await res.json());
 
-    dispatch(gallerySetImageIds(ids));
+    const ids = items.map((item) => item.id);
+
+    // Batches follow one another only in time order.
+    const authorship = /^.(createdAt|takenAt)$/.test(action.payload)
+      ? Object.fromEntries(
+          items.map(({ id, userId, authorId, takenAt }) => {
+            // Wikimedia ids are negative; Commons actor ids and our user ids
+            // overlap, so they are kept apart.
+            const [prefix, n] = id < 0 ? ['w', authorId] : ['u', userId];
+
+            return [
+              id,
+              {
+                author: n == null ? null : prefix + n,
+                takenAt: takenAt?.getTime() ?? null,
+              },
+            ];
+          }),
+        )
+      : undefined;
+
+    dispatch(gallerySetImageIds(ids, authorship));
 
     if (ids[0] !== undefined) {
       dispatch(galleryRequestImage(ids[0]));

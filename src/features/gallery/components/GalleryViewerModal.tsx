@@ -1107,9 +1107,11 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
                   (editModel || index < 1) && 'carousel-control-disabled',
                   pano && 'carousel-control-short',
                 )}
-                onClick={() =>
-                  askBeforeClosing(() => dispatch(galleryRequestImage('prev')))
-                }
+                onClick={(e) => {
+                  const step = e.shiftKey ? 'prevBatch' : 'prev';
+
+                  askBeforeClosing(() => dispatch(galleryRequestImage(step)));
+                }}
               >
                 <span className="carousel-control-prev-icon" />
               </button>
@@ -1125,9 +1127,11 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
                     'carousel-control-disabled',
                   pano && 'carousel-control-short',
                 )}
-                onClick={() =>
-                  askBeforeClosing(() => dispatch(galleryRequestImage('next')))
-                }
+                onClick={(e) => {
+                  const step = e.shiftKey ? 'nextBatch' : 'next';
+
+                  askBeforeClosing(() => dispatch(galleryRequestImage(step)));
+                }}
               >
                 <span className="carousel-control-next-icon" />
               </button>

@@ -407,11 +407,11 @@ export function handleEvent(event: KeyboardEvent, state: RootState) {
     state.gallery.imageIds.length > 1
   ) {
     if (event.code === 'ArrowLeft') {
-      return galleryRequestImage('prev');
+      return galleryRequestImage(event.shiftKey ? 'prevBatch' : 'prev');
     }
 
     if (event.code === 'ArrowRight') {
-      return galleryRequestImage('next');
+      return galleryRequestImage(event.shiftKey ? 'nextBatch' : 'next');
     }
   }
 

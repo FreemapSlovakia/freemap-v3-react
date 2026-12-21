@@ -46,12 +46,15 @@ import {
   galleryTogglePremium,
   galleryToggleShowPreview,
   galleryUpload,
+  type ImageAuthorship,
   type Picture,
   type SavedRotation,
 } from './actions.js';
 
 export interface GalleryState {
   imageIds: number[] | null;
+  /** The listed photos' authors and shooting times, by id. */
+  imageAuthorship: Record<number, ImageAuthorship>;
   activeImageId: number | null;
   image: Picture | null;
   // The active photo's record failed to load, rather than being on its way.
@@ -80,6 +83,7 @@ export interface GalleryState {
 
 export const galleryInitialState: GalleryState = {
   imageIds: null,
+  imageAuthorship: {},
   activeImageId: null,
   image: null,
   imageFetchFailed: false,
@@ -110,6 +114,7 @@ export const galleryInitialState: GalleryState = {
 /** The viewer's own fields, as when no photo is open. */
 const closedViewer = {
   imageIds: null,
+  imageAuthorship: {},
   image: null,
   imageFetchFailed: false,
   activeImageId: null,
@@ -117,6 +122,42 @@ const closedViewer = {
   // Closing asks first when one is typed (`galleryInputPendingSelector`).
   comment: '',
 } satisfies Partial<GalleryState>;
+
+const BATCH_GAP_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The index past the batch at `index`, stepping by `dir`: neighbouring photos
+ * by one author, each shot at most a day from the batch's last dated one.
+ */
+function batchEnd(
+  ids: number[],
+  authorship: Record<number, ImageAuthorship>,
+  index: number,
+  dir: 1 | -1,
+) {
+  const author = authorship[ids[index]]?.author;
+
+  let takenAt = authorship[ids[index]]?.takenAt ?? null;
+
+  let i = index + dir;
+
+  for (; author && ids[i] !== undefined; i += dir) {
+    const a = authorship[ids[i]];
+
+    if (
+      a?.author !== author ||
+      (a.takenAt !== null &&
+        takenAt !== null &&
+        Math.abs(a.takenAt - takenAt) > BATCH_GAP_MS)
+    ) {
+      break;
+    }
+
+    takenAt = a.takenAt ?? takenAt;
+  }
+
+  return i;
+}
 
 export const galleryReducer = createReducer(galleryInitialState, (builder) =>
   builder
@@ -128,7 +169,8 @@ export const galleryReducer = createReducer(galleryInitialState, (builder) =>
     }))
     .addCase(gallerySetImageIds, (state, action) => ({
       ...state,
-      imageIds: action.payload,
+      imageIds: action.payload.ids,
+      imageAuthorship: action.payload.authorship,
     }))
     .addCase(galleryClear, (state) => ({ ...state, ...closedViewer }))
     .addCase(gallerySetImage, (state, action) => ({
@@ -156,28 +198,32 @@ export const galleryReducer = createReducer(galleryInitialState, (builder) =>
         });
       };
 
-      if (action.payload === 'next') {
-        const { imageIds, activeImageId } = state;
-
-        if (imageIds && activeImageId !== null) {
-          const index = imageIds.indexOf(activeImageId);
-
-          if (index + 1 < imageIds.length) {
-            set(imageIds[index + 1]);
-          }
-        }
-      } else if (action.payload === 'prev') {
-        const { imageIds, activeImageId } = state;
-
-        if (imageIds && activeImageId !== null) {
-          const index = imageIds.indexOf(activeImageId);
-
-          if (index > 0) {
-            set(imageIds[index - 1]);
-          }
-        }
-      } else {
+      if (typeof action.payload === 'number') {
         set(action.payload);
+
+        return;
+      }
+
+      const { imageIds, activeImageId, imageAuthorship } = state;
+
+      if (!imageIds || activeImageId === null) {
+        return;
+      }
+
+      const index = imageIds.indexOf(activeImageId);
+
+      const dir =
+        action.payload === 'next' || action.payload === 'nextBatch' ? 1 : -1;
+
+      const target =
+        action.payload === 'next' || action.payload === 'prev'
+          ? index + dir
+          : batchEnd(imageIds, imageAuthorship, index, dir);
+
+      const id = target >= 0 ? imageIds[target] : undefined;
+
+      if (id !== undefined) {
+        set(id);
       }
     })
     .addCase(galleryAddItem, (state, action) => {

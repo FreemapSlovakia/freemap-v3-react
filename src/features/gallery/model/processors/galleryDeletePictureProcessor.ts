@@ -39,7 +39,7 @@ export const galleryDeletePictureProcessor: Processor = {
 
     dispatch(gallerySetLayerDirty());
 
-    const { imageIds, activeImageId } = getState().gallery;
+    const { imageIds, imageAuthorship, activeImageId } = getState().gallery;
 
     if (imageIds && activeImageId) {
       const idx = imageIds.indexOf(id);
@@ -47,7 +47,7 @@ export const galleryDeletePictureProcessor: Processor = {
       if (idx !== -1) {
         const newImageIds = imageIds.filter((imgId) => imgId !== id);
 
-        dispatch(gallerySetImageIds(newImageIds));
+        dispatch(gallerySetImageIds(newImageIds, imageAuthorship));
 
         if (!newImageIds.length) {
           dispatch(galleryClear());

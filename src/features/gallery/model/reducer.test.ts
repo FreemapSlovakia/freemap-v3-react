@@ -69,6 +69,40 @@ describe('galleryReducer — galleryRequestImage navigation', () => {
     ).toBe(10);
   });
 
+  describe('batch skipping', () => {
+    const DAY = 24 * 60 * 60 * 1000;
+
+    const batches = {
+      ...galleryInitialState,
+      imageIds: [1, 2, 3, 4, 5, 6],
+      imageAuthorship: {
+        1: { author: 'u1', takenAt: 0 },
+        2: { author: 'u7', takenAt: 10 * DAY },
+        3: { author: 'u7', takenAt: 10.5 * DAY },
+        4: { author: 'u7', takenAt: null },
+        5: { author: 'u7', takenAt: 20 * DAY },
+        6: { author: null, takenAt: null },
+      },
+    };
+
+    const step = (activeImageId: number, dir: 'nextBatch' | 'prevBatch') =>
+      galleryReducer({ ...batches, activeImageId }, galleryRequestImage(dir))
+        .activeImageId;
+
+    it("nextBatch skips the author's photos shot within a day", () => {
+      expect(step(2, 'nextBatch')).toBe(5);
+    });
+
+    it("prevBatch lands on the previous batch's last photo", () => {
+      expect(step(4, 'prevBatch')).toBe(1);
+    });
+
+    it('an unknown author is a batch of one', () => {
+      expect(step(5, 'nextBatch')).toBe(6);
+      expect(step(6, 'nextBatch')).toBe(6);
+    });
+  });
+
   it('a numeric payload selects that id directly and clears comment/editModel', () => {
     const state = { ...base, comment: 'hi' };
 
