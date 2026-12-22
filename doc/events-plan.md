@@ -295,13 +295,8 @@ from the selection toolbar (**Edit**).
         Austria, so the nearest to the group's home is taken, its state known
         from the site's own tree of groups. Placed at the town or the summit
         only, the description says so.
-  - [ ] Schweizer Wanderwege, Switzerland's guided hikes, the cantonal
-        associations' included (`sww.mjs`): a paged list and a page each, 10 s
-        apart, no LLM; placed at the start's pin, else the meeting point's,
-        else the GPX's first point. The list orders hikes of one day anew for
-        each page, so it is read until its whole count is found. **Off
-        (`enabled: false`) until they agree** (asked 2026-12-19): the terms are silent about this site
-        but forbid reuse of their wandernacht.ch.
+  - Declined (2026-12-21): Schweizer Wanderwege, the cantonal associations'
+        hikes on its site included.
   - [ ] Asked for permission on 2026-12-19, no parser yet: ADEPS's _points
         verts_, Wallonia (999 walks; CC BY 4.0 on odwb.be, whose robots.txt
         disallows `/api/`), wandel.be, Flanders (1,219, HTML, coordinates on
@@ -338,12 +333,16 @@ from the selection toolbar (**Edit**).
   - [ ] More for Poland: look again in late January, as branches publish then
         (Świdnica had 83 rows in 2026; also Racibórz, Katowice, Rybnik, Tarnów),
         and in March (16 national parks share one events page,
-        `<park>.gov.pl/wydarzenia`). To ask: Zabrze's branch (refuses the
-        harvester, has GPX tracks), Wrocław's city calendar (116 guided walks
-        in summer 2026), Kraków's _Nie siedź w domu_ (`kologrodzkie.pl`,
-        robots.txt) and _Kraków na okrągło_ (over 250), EDK's Lenten night
+        `<park>.gov.pl/wydarzenia`). Asked 2026-12-20, no answer: Zabrze's
+        branch (refuses the harvester, has GPX tracks). To ask: Kraków's
+        _Nie siedź w domu_ (`kologrodzkie.pl`, robots.txt) and _Kraków na okrągło_ (over 250), EDK's Lenten night
         walks (`trasy.edk.org.pl`, 662 areas, its terms require consent) and
         orienteering.waw.pl. Single events are entered by hand.
+  - [ ] Wrocław's city calendar (`wroclaw.pl/go/wydarzenia/sport-i-rekreacja/
+        spacery-i-wycieczki`, 116 guided walks in summer 2026): ARAW allows
+        copying by hand the name, time, meeting place, organizer and link,
+        crediting "wroclaw.pl"; the description in our own words. No API, no
+        harvester. Re-entered every few weeks.
 - [x] **Colorize by** (`model/colorize.ts`): when (default — ended, happening,
       upcoming graded by how soon), mine and others, transport, length,
       duration, ascent, difficulty, dogs, children; a legend, the
