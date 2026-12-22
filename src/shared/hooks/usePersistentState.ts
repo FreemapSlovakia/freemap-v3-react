@@ -17,7 +17,11 @@ export function usePersistentState<
 ) {
   // Lazy: the stored value is only ever read as the component mounts, so a
   // costly `deserialize` mustn't run again on every render.
-  const [value, setValue] = useState(() => deserialize(storage.getItem(key)));
+  // An embed shares the storage of the app on the same origin; it writes
+  // nothing either, having no cookie consent.
+  const [value, setValue] = useState(() =>
+    deserialize(window.fmEmbedded ? null : storage.getItem(key)),
+  );
 
   const cookiesEnabled = useAppSelector(
     (state) => state.cookieConsent.cookieConsentResult !== null,

@@ -1,4 +1,5 @@
 import { setActiveModal } from '@app/store/actions.js';
+import { embedShowsSelector } from '@app/store/embedPolicy.js';
 import {
   trackingActiveTrackIdSelector,
   trackingTrackSelector,
@@ -53,6 +54,8 @@ export function TrackingSelection(): ReactElement {
     return target?.type === 'tracking' && target.token === selectedToken;
   });
 
+  const chartShown = useAppSelector(embedShowsSelector('elevationChart'));
+
   const tm = useTrackingMessages();
 
   const dispatch = useDispatch();
@@ -100,6 +103,7 @@ export function TrackingSelection(): ReactElement {
       </LongPressTooltip>
 
       {selectedToken !== undefined &&
+        chartShown &&
         track &&
         hasElevation(track.trackPoints) && (
           <LongPressTooltip label={m?.general.elevationProfile}>

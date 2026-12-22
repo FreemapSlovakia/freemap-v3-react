@@ -8,9 +8,11 @@ const cs: DeepPartialWithRequiredObjects<EmbedMessages> = {
   height: 'Výška',
   width: 'Šířka',
   enableFeatures: 'Povolit funkce',
-  enableSearch: 'vyhledávání',
-  enableMapSwitch: 'přepínání vrstev mapy',
-  enableLocateMe: 'nalezení vlastní pozice',
+  enableSearch: 'Vyhledávání',
+  enableMapSwitch: 'Přepínání vrstev mapy',
+  enableLocateMe: 'Nalezení vlastní pozice',
+  enableLegend: 'Legenda obarvení',
+  content: 'Zobrazit na mapě',
 };
 
 export default cs;

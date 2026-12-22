@@ -52,7 +52,8 @@ const listeners = new Set<() => void>();
 
 function getState(): PanelState {
   state ??= {
-    open: storage.getItem(OPEN_KEY) === 'true',
+    // An embed shares the storage of the app on the same origin.
+    open: !window.fmEmbedded && storage.getItem(OPEN_KEY) === 'true',
     place: TOP,
     attention: false,
     auto: false,
@@ -86,9 +87,9 @@ export function toggleMapLayersPanel(persist: boolean): void {
   setPanelOpen(!getState().open, persist);
 }
 
-/** Whether the panel's open state may be remembered: cookies answered. */
+/** Whether the panel's open state may be remembered: cookies answered, not embedded. */
 export const panelStatePersists = (state: RootState) =>
-  state.cookieConsent.cookieConsentResult !== null;
+  !window.fmEmbedded && state.cookieConsent.cookieConsentResult !== null;
 
 // The user's opening or closing: no longer the auto-opened one, nor flagged.
 function setPanelOpen(open: boolean, persist: boolean) {

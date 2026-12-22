@@ -1,4 +1,3 @@
-import { embedShowsSelector } from '@app/store/embedPolicy.js';
 import type { Processor } from '@app/store/middleware/processorMiddleware.js';
 import {
   panelStatePersists,
@@ -12,13 +11,11 @@ export const mapLayersPanelToggleProcessor: Processor<
 > = {
   actionCreator: mapLayersPanelToggle,
   handle: ({ getState }) => {
-    const state = getState();
-
-    // Where the embedder hides the map switcher, its panel goes too.
-    if (!embedShowsSelector('mapSwitch')(state)) {
+    // An embed has no panel.
+    if (window.fmEmbedded) {
       return;
     }
 
-    toggleMapLayersPanel(panelStatePersists(state));
+    toggleMapLayersPanel(panelStatePersists(getState()));
   },
 };

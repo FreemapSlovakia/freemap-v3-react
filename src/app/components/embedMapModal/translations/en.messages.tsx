@@ -7,9 +7,11 @@ const en: EmbedMessages = {
   height: 'Height',
   width: 'Width',
   enableFeatures: 'Enable features',
-  enableSearch: 'search',
-  enableMapSwitch: 'map layer switch',
-  enableLocateMe: 'find me',
+  enableSearch: 'Search',
+  enableMapSwitch: 'Map layer switch',
+  enableLocateMe: 'Find me',
+  enableLegend: 'Colorize legend',
+  content: 'Show on the map',
 };
 
 export default en;

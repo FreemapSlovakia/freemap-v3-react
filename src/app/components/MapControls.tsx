@@ -43,6 +43,8 @@ export function MapControls(): ReactElement | null {
 
   const locateMeShown = useAppSelector(embedShowsSelector('locateMe'));
 
+  const fullscreenShown = useAppSelector(embedShowsSelector('fullscreen'));
+
   const locate = useAppSelector((state) => state.location.locate);
 
   const locating = useAppSelector((state) => state.location.locating);
@@ -120,7 +122,8 @@ export function MapControls(): ReactElement | null {
         <>
           <MapSwitchButton />
 
-          {!inMode && (
+          {/* An embed's switcher only swaps maps; the panel manages the visitor's. */}
+          {!inMode && !window.fmEmbedded && (
             <LongPressTooltip label={m?.mapLayers.layersPanel} kbd=".">
               {({ props }) => (
                 <Button
@@ -192,7 +195,7 @@ export function MapControls(): ReactElement | null {
       )}
 
       {/* Elsewhere it is in the main menu, which an embed lacks. */}
-      {window.fmEmbedded && fullscreen.available && (
+      {window.fmEmbedded && fullscreenShown && fullscreen.available && (
         <LongPressTooltip
           label={
             fullscreen.active

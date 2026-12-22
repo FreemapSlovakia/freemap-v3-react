@@ -84,6 +84,11 @@ let written: Record<string, BrowseTileTemplate> | undefined;
  * are queued and each reads the state at its turn, so the last write is the latest.
  */
 export function syncBrowseCache(getState: () => RootState): Promise<void> {
+  // An embed's defaults would overwrite the app's settings in the shared IndexedDB.
+  if (window.fmEmbedded) {
+    return Promise.resolve();
+  }
+
   syncing = syncing
     .catch(() => undefined)
     .then(async () => {

@@ -11,6 +11,8 @@ const de: DeepPartialWithRequiredObjects<EmbedMessages> = {
   enableSearch: 'Suche',
   enableMapSwitch: 'Kartenebenen wechseln',
   enableLocateMe: 'Standort ermitteln',
+  enableLegend: 'Legende der Einfärbung',
+  content: 'Auf der Karte anzeigen',
 };
 
 export default de;

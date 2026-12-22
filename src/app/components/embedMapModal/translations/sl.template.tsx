@@ -8,9 +8,11 @@ const sl: DeepPartialWithRequiredObjects<EmbedMessages> = {
   height: 'Višina',
   width: 'Širina',
   enableFeatures: 'Omogoči funkcije',
-  enableSearch: 'iskanje',
-  enableMapSwitch: 'preklapljanje slojev zemljevida',
-  enableLocateMe: 'poišči me',
+  enableSearch: 'Iskanje',
+  enableMapSwitch: 'Preklapljanje slojev zemljevida',
+  enableLocateMe: 'Poišči me',
+  enableLegend: 'Legenda obarvanja',
+  content: 'Prikaži na zemljevidu',
 };
 
 export default sl;

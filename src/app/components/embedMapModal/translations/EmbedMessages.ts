@@ -8,4 +8,6 @@ export type EmbedMessages = {
   enableSearch: string;
   enableMapSwitch: string;
   enableLocateMe: string;
+  enableLegend: string;
+  content: string;
 };

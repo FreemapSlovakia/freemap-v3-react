@@ -64,6 +64,18 @@ describe('getInitialState — top-level blob handling', () => {
     storage.setItem('store', 'not json {{{');
     expect(getInitialState()).toEqual({});
   });
+
+  it('rehydrates nothing in an embed', () => {
+    seed({ auth: { user: validUser }, map: { layers: ['X'] } });
+
+    window.fmEmbedded = true;
+
+    try {
+      expect(getInitialState()).toEqual({});
+    } finally {
+      window.fmEmbedded = false;
+    }
+  });
 });
 
 describe('getInitialState — legacy map migration { mapType, overlays } → { layers }', () => {

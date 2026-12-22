@@ -8,9 +8,11 @@ const hu: DeepPartialWithRequiredObjects<EmbedMessages> = {
   height: 'Magasság',
   width: 'Szélesség',
   enableFeatures: 'Funkciók engedélyezése',
-  enableSearch: 'keresés',
-  enableMapSwitch: 'térképréteg-kapcsoló',
-  enableLocateMe: 'saját hely megtalálása',
+  enableSearch: 'Keresés',
+  enableMapSwitch: 'Térképréteg-kapcsoló',
+  enableLocateMe: 'Saját hely megtalálása',
+  enableLegend: 'A színezés jelmagyarázata',
+  content: 'Megjelenítés a térképen',
 };
 
 export default hu;

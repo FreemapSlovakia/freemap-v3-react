@@ -8,9 +8,11 @@ const pl: DeepPartialWithRequiredObjects<EmbedMessages> = {
   height: 'Wysokość',
   width: 'Szerokość',
   enableFeatures: 'Włącz funkcje',
-  enableSearch: 'wyszukiwanie',
-  enableMapSwitch: 'przełączanie warstw mapy',
-  enableLocateMe: 'znajdź mnie',
+  enableSearch: 'Wyszukiwanie',
+  enableMapSwitch: 'Przełączanie warstw mapy',
+  enableLocateMe: 'Znajdź mnie',
+  enableLegend: 'Legenda kolorowania',
+  content: 'Pokaż na mapie',
 };
 
 export default pl;

@@ -124,6 +124,10 @@ function adoptLegacySize(
 ): { width: number; height: number } | null {
   // Through the same parse, so the stored format and the clamping bounds are
   // stated once; only the position it also yields is meaningless now.
+  if (window.fmEmbedded) {
+    return null;
+  }
+
   const box = deserializeBox(storage.getItem(legacyKeyOf(storageKey)));
 
   return box && { width: box.width, height: box.height };

@@ -161,10 +161,11 @@ Opens a modal to configure the map for embedding into another website.
 Users can configure:
 
 - dimensions (w/h)
-- enabled features (search, map layer switch button, "find me" (locate me) button)
+- enabled features: search, map layer switch, find me (locate me), colorize legend, elevation profile, fullscreen — `embed=` URL param (`search`, `noMapSwitch`, `noLocateMe`, `noLegend`, `noElevationChart`, `noFullscreen`)
+- **Show on the map**: which of the map's content goes along — the route, the drawing and data, the objects (POIs), live tracking; unticking one drops its URL params
 
-Users can then copy and paste the generated iframe markup.
+The preview applies every change as it is made. Users can then copy and paste the generated iframe markup.
 
-An embedded map is recognized by being framed at all, not by anything in its address, so any link it opens in a new tab lands in the ordinary app. It shows no "Manage maps" gear, starts none of the keyboard chords, and refuses the modals that manage the visitor's own maps or account — the **Map manager** (custom maps included), **Offline maps**, **Caching while browsing**, **Map preferences**, **Elevation preferences** and the premium purchase — even when a `show=` in its own address names one. A premium gem inside an embed therefore opens the portal in a new tab with the purchase modal, rather than trying to sign the visitor in and charge them inside somebody else's page.
+An embedded map is recognized by being framed at all, not by anything in its address, so any link it opens in a new tab lands in the ordinary app. It is set by its URL alone: it reads none of the preferences, maps or sign-in that the app keeps in the browser, so it looks the same for every visitor (the UI language follows the visitor's browser unless the URL has `lang=`). It shows no "Manage maps" gear, starts none of the keyboard chords, and refuses the modals that manage the visitor's own maps or account — the **Map manager** (custom maps included), **Offline maps**, **Caching while browsing**, **Map preferences**, **Elevation preferences** and the premium purchase — even when a `show=` in its own address names one. A premium gem inside an embed therefore opens the portal in a new tab with the purchase modal, rather than trying to sign the visitor in and charge them inside somebody else's page.
 
 An embedded map can be looked at but not edited. Hovering a POI, a drawn feature or a route point shows its label; clicking a POI, a search result, an OSM note, a tracked device or a Wikipedia article opens its panel without the editing actions; clicking a route's grey alternative switches to it. A colorized route or track shows its legend, without the button that opens the tool.

@@ -285,11 +285,18 @@ can't be made exclusive + optics). Keep the free/open core intact.
 
 ## Embedded map (`src/app/store/embedPolicy.ts`, issues labelled `area: embed-api`)
 
-- [ ] **Wizard options** (#465, #538): which parts show (search, map switch,
-      locate-me, legend, elevation chart, fullscreen, logo link), which tools a
-      visitor may use, zoom to the content on load; a preview that reloads.
-      The map layers panel shows open in an embed with a layer's delete button.
-- [ ] **Tools for visitors**: directions to a fixed finish, picking a location
+- [ ] Wizard: content outside the hash. A drawing too big for the URL lives in
+      a snapshot and a saved map (`id=`) in its record, so the embed lacks the
+      first and loads all of the second, while the content buttons and the
+      legend/profile offer go by the store and the hash.
+- [ ] Wizard option to keep the **Lookup** dock panel shut: a search or lookup
+      result (e.g. `@lat,lon` with its peak details) still shows its marker,
+      but its panel doesn't take the bottom of a small embed.
+- [ ] Wizard option to hide the **map view menu** (the ▴ beside the compass:
+      3D, globe, tilt), leaving the compass alone.
+- [ ] **Fit to content on load** (#538), postponed: its own option, or implied
+      by a route or track with no `map=`.
+- [ ] **Tools for visitors** (#465), chosen in the wizard: directions to a fixed finish, picking a location
       for the host page's form, planning or drawing and handing the result
       back, GPX download, following devices. The visitor's work stays in the
       embed; the remaining `window.fmEmbedded` guards move into the policy then.

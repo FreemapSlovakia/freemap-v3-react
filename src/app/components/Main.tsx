@@ -709,8 +709,8 @@ export function Main(): ReactElement {
 
   const layers = useAppSelector(drawnTypesSelector);
 
-  // Where the embedder hides the map switcher, its button and panel go too.
-  const layersPanelAllowed = useAppSelector(embedShowsSelector('mapSwitch'));
+  // Never in an embed: the panel manages the visitor's own maps.
+  const layersPanelAllowed = !window.fmEmbedded;
 
   const { open: layersPanelOpen } = useMapLayersPanel();
 
@@ -776,6 +776,12 @@ export function Main(): ReactElement {
     (openTools.includes('gps-recorder') || gpsRecorderRecording);
 
   const searchShown = useAppSelector(embedShowsSelector('search'));
+
+  const legendShown = useAppSelector(embedShowsSelector('legend'));
+
+  const elevationChartShown = useAppSelector(
+    embedShowsSelector('elevationChart'),
+  );
 
   const activeModal = useAppSelector((state) => state.main.activeModal);
 
@@ -1061,19 +1067,19 @@ export function Main(): ReactElement {
       // explain.
       {
         id: 'route-legend',
-        open: colorizingRoute && routeFound,
+        open: legendShown && colorizingRoute && routeFound,
         hidden: inMode,
         node: <AsyncComponent factory={routePlannerColorizeLegendFactory} />,
       },
       {
         id: 'track-legend',
-        open: colorizingTrack,
+        open: legendShown && colorizingTrack,
         hidden: inMode,
         node: <AsyncComponent factory={dataViewerColorizeLegendFactory} />,
       },
       {
         id: 'tracking-legend',
-        open: colorizingTracking && tracksFound,
+        open: legendShown && colorizingTracking && tracksFound,
         hidden: inMode,
         node: <AsyncComponent factory={trackingColorizeLegendFactory} />,
       },
@@ -1157,63 +1163,65 @@ export function Main(): ReactElement {
             </Toolbar>
           </div>
 
-          {window.fmEmbedded && (trackFound || routeFound) && (
-            <div className="fm-ib-scroller fm-ib-scroller-top" ref={scEmbed}>
-              <div />
+          {window.fmEmbedded &&
+            elevationChartShown &&
+            (trackFound || routeFound) && (
+              <div className="fm-ib-scroller fm-ib-scroller-top" ref={scEmbed}>
+                <div />
 
-              <Toolbar className="mx-2 mt-2">
-                <ButtonToolbar>
-                  {trackFound && (
-                    <LongPressTooltip
-                      priority={5}
-                      label={m?.general.elevationProfile}
-                    >
-                      {({ label, labelClassName, props }) => (
-                        <Button
-                          variant="secondary"
-                          active={elevationChartTarget === 'track-viewer'}
-                          onClick={() =>
-                            dispatch(dataViewerToggleElevationChart())
-                          }
-                          {...props}
-                        >
-                          <FaChartArea />
-                          <span className={labelClassName}> {label}</span>
-                        </Button>
-                      )}
-                    </LongPressTooltip>
-                  )}
+                <Toolbar className="mx-2 mt-2">
+                  <ButtonToolbar>
+                    {trackFound && (
+                      <LongPressTooltip
+                        priority={5}
+                        label={m?.general.elevationProfile}
+                      >
+                        {({ label, labelClassName, props }) => (
+                          <Button
+                            variant="secondary"
+                            active={elevationChartTarget === 'track-viewer'}
+                            onClick={() =>
+                              dispatch(dataViewerToggleElevationChart())
+                            }
+                            {...props}
+                          >
+                            <FaChartArea />
+                            <span className={labelClassName}> {label}</span>
+                          </Button>
+                        )}
+                      </LongPressTooltip>
+                    )}
 
-                  {routeFound && (
-                    <LongPressTooltip
-                      priority={5}
-                      label={m?.general.elevationProfile}
-                    >
-                      {({ label, labelClassName, props }) => (
-                        <Button
-                          variant="secondary"
-                          onClick={() =>
-                            dispatch(
-                              elevationChartTarget === 'route-planner'
-                                ? elevationChartClose()
-                                : elevationChartOpen({
-                                    type: 'route-planner',
-                                  }),
-                            )
-                          }
-                          active={elevationChartTarget === 'route-planner'}
-                          {...props}
-                        >
-                          <FaChartArea />
-                          <span className={labelClassName}> {label}</span>
-                        </Button>
-                      )}
-                    </LongPressTooltip>
-                  )}
-                </ButtonToolbar>
-              </Toolbar>
-            </div>
-          )}
+                    {routeFound && (
+                      <LongPressTooltip
+                        priority={5}
+                        label={m?.general.elevationProfile}
+                      >
+                        {({ label, labelClassName, props }) => (
+                          <Button
+                            variant="secondary"
+                            onClick={() =>
+                              dispatch(
+                                elevationChartTarget === 'route-planner'
+                                  ? elevationChartClose()
+                                  : elevationChartOpen({
+                                      type: 'route-planner',
+                                    }),
+                              )
+                            }
+                            active={elevationChartTarget === 'route-planner'}
+                            {...props}
+                          >
+                            <FaChartArea />
+                            <span className={labelClassName}> {label}</span>
+                          </Button>
+                        )}
+                      </LongPressTooltip>
+                    )}
+                  </ButtonToolbar>
+                </Toolbar>
+              </div>
+            )}
 
           {/* The recorder's toasts, apart from its menu: a failure can null
                   the status and unmount the menu in the same commit that should
@@ -1260,7 +1268,7 @@ export function Main(): ReactElement {
         {/* Hidden, not unmounted: rebuilding a panorama or a profile is
                 expensive, and a mode taking the map is a detour. */}
         <div className={inMode ? 'd-none' : undefined}>
-          {showElevationChart && (
+          {showElevationChart && elevationChartShown && (
             <AsyncComponent factory={elevationChartFactory} />
           )}
 

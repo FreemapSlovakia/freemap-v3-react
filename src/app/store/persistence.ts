@@ -1043,6 +1043,11 @@ const PERSIST: PersistEntry[] = [
 ];
 
 export function getInitialState(): Partial<RootState> {
+  // An embed is set by its URL alone: the visitor's own app shares the storage.
+  if (window.fmEmbedded) {
+    return {};
+  }
+
   let persisted: Partial<Record<keyof RootState, unknown>>;
 
   try {

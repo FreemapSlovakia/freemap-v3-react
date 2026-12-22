@@ -340,7 +340,10 @@
 
     <script type="module">
       function applyTheme() {
-        const theme = (window.localStorage ?? window.localStorageFallback)?.getItem('fm.theme');
+        // An embed follows the system, not the app sharing its storage.
+        const theme = window.fmEmbedded
+          ? null
+          : (window.localStorage ?? window.localStorageFallback)?.getItem('fm.theme');
 
         const isDark =
           theme === 'dark' ||

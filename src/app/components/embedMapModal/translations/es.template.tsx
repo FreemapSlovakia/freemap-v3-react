@@ -8,9 +8,11 @@ const es: DeepPartialWithRequiredObjects<EmbedMessages> = {
   height: 'Alto',
   width: 'Ancho',
   enableFeatures: 'Activar funciones',
-  enableSearch: 'búsqueda',
-  enableMapSwitch: 'cambio de capa del mapa',
-  enableLocateMe: 'mi ubicación',
+  enableSearch: 'Búsqueda',
+  enableMapSwitch: 'Cambio de capa del mapa',
+  enableLocateMe: 'Mi ubicación',
+  enableLegend: 'Leyenda del coloreado',
+  content: 'Mostrar en el mapa',
 };
 
 export default es;

@@ -34,6 +34,7 @@ import storage from 'local-storage-fallback';
 import { createRoot } from 'react-dom/client';
 import { IconContext } from 'react-icons/lib';
 import { Provider } from 'react-redux';
+import z from 'zod';
 import { ErrorCatcher } from './components/ErrorCatcher.js';
 import { Main } from './components/Main.js';
 import { attachKeyboardHandler } from './keyboardHandler.js';
@@ -241,7 +242,10 @@ attachRecorderConnection(store);
 
 attachOAuthLoginMessageHandler(store);
 
-attachAuthSync(store);
+// An embed has no session of its own; another tab's must not reach it.
+if (!window.fmEmbedded) {
+  attachAuthSync(store);
+}
 
 attachGarminLoginMessageHandler(store);
 
@@ -347,10 +351,16 @@ try {
   // browsers can reject; ignore
 }
 
-window.addEventListener('message', ({ data }: MessageEvent) => {
-  if (data && typeof data === 'object' && typeof data.freemap === 'object') {
-    if (data.freemap.action === 'setEmbedFeatures') {
-      store.dispatch(setEmbedFeatures(data.freemap.payload));
+window.addEventListener('message', ({ data, source }: MessageEvent) => {
+  if (
+    window.fmEmbedded &&
+    source === window.parent &&
+    data?.freemap?.action === 'setEmbedFeatures'
+  ) {
+    const payload = z.array(z.string()).safeParse(data.freemap.payload);
+
+    if (payload.success) {
+      store.dispatch(setEmbedFeatures(payload.data));
     }
   }
 });
