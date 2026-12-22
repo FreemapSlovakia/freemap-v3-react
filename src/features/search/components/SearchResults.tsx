@@ -1,3 +1,4 @@
+import { inspectingSelector } from '@app/store/selectors.js';
 import type { DrawingStyle } from '@features/drawing/model/reducers/drawingSettingsReducer.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { lineDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
@@ -137,6 +138,8 @@ export function SearchResults(): ReactElement | null {
 
   const dispatch = useDispatch();
 
+  const inspecting = useAppSelector(inspectingSelector);
+
   // Clicking a result makes it the one being looked at, and changes nothing
   // else: the others stay on the map, and a kept one stays kept.
   const handleClick = useCallback(
@@ -160,6 +163,7 @@ export function SearchResults(): ReactElement | null {
         id="fm-search"
         band="search"
         data={data}
+        interactive={inspecting}
         onClick={handleClick}
         hitLayers={['fm-search/fill', 'fm-search/hit']}
       >

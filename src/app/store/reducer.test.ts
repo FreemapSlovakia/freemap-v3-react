@@ -299,10 +299,7 @@ describe('detailsShown', () => {
       run(
         searchSelectResult({ result: aResult }),
         setDetailsShown(false),
-        selectFeature({
-          type: 'objects',
-          id: { type: 'osm', elementType: 'node', id: 1 },
-        }),
+        selectFeature({ type: 'route-point', id: 0 }),
       ).detailsShown,
     ).toBe(false);
   });

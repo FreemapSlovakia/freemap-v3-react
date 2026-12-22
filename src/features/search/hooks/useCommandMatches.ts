@@ -1,3 +1,4 @@
+import { embedShowsSelector } from '@app/store/embedPolicy.js';
 import { hasRole } from '@features/auth/model/types.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import {
@@ -47,7 +48,7 @@ export function useCommandMatches(query: string): CommandMatch[] {
 
   const layersSettings = useAppSelector((state) => state.map.layersSettings);
 
-  const embedFeatures = useAppSelector((state) => state.main.embedFeatures);
+  const mapSwitchShown = useAppSelector(embedShowsSelector('mapSwitch'));
 
   const libraryIndex = useAppSelector(libraryIndexSelector);
 
@@ -75,7 +76,7 @@ export function useCommandMatches(query: string): CommandMatch[] {
             presetKinds,
             layersSettings,
             libraryIndex,
-            embedFeatures,
+            mapSwitchShown,
             bearing,
             pitch,
             globe,
@@ -99,7 +100,7 @@ export function useCommandMatches(query: string): CommandMatch[] {
       presetKinds,
       layersSettings,
       libraryIndex,
-      embedFeatures,
+      mapSwitchShown,
     ],
   );
 

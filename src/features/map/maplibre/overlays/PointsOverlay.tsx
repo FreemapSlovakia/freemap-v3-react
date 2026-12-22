@@ -198,9 +198,7 @@ export function PointsOverlay({
   const markersId = `${id}/markers`;
 
   // Labels on hover with a map-click tool open too, whose click it stays.
-  const hoverable = useAppSelector(
-    (state) => !window.fmEmbedded && !inPickingModeSelector(state),
-  );
+  const hoverable = useAppSelector((state) => !inPickingModeSelector(state));
 
   const selecting = useAppSelector(selectingModeSelector);
 

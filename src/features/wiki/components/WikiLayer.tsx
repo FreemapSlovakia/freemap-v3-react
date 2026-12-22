@@ -1,4 +1,5 @@
 import { selectFeature } from '@app/store/actions.js';
+import { inspectingSelector } from '@app/store/selectors.js';
 import { truncateLabel } from '@features/map/maplibre/overlays/labelBox.js';
 import {
   BADGE_MARK,
@@ -152,6 +153,8 @@ export function WikiLayer(): ReactElement | null {
     [points, selectedId, images],
   );
 
+  const inspecting = useAppSelector(inspectingSelector);
+
   const handleClick = useCallback(
     (id: string) => {
       const point = points.find((p) => p.id === id);
@@ -164,6 +167,11 @@ export function WikiLayer(): ReactElement | null {
   );
 
   return data ? (
-    <PointsOverlay id="fm-wiki" data={data} onClick={handleClick} />
+    <PointsOverlay
+      id="fm-wiki"
+      data={data}
+      interactive={inspecting}
+      onClick={handleClick}
+    />
   ) : null;
 }

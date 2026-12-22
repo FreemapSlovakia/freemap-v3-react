@@ -3,6 +3,7 @@ import {
   openTool,
   selectFeature,
 } from '@app/store/actions.js';
+import { embedShowsSelector } from '@app/store/embedPolicy.js';
 import type { RootState } from '@app/store/store.js';
 import { pointToFeature } from '@features/dataViewer/drawingWire.js';
 import {
@@ -73,7 +74,9 @@ export function LocationActionItems({
 
   const dispatch = useDispatch();
 
-  const embedFeatures = useAppSelector((state) => state.main.embedFeatures);
+  const searchShown = useAppSelector(embedShowsSelector('search'));
+
+  const mapSwitchShown = useAppSelector(embedShowsSelector('mapSwitch'));
 
   // Read as the click comes: the drawing style and how much is already drawn
   // are nothing a menu carrying these should re-render for.
@@ -81,7 +84,7 @@ export function LocationActionItems({
 
   return (
     <>
-      {(!window.fmEmbedded || embedFeatures.includes('search')) && (
+      {searchShown && (
         <OnlineOnlyItem
           as="button"
           onClick={() => {
@@ -115,7 +118,7 @@ export function LocationActionItems({
         </MenuLabel>
       </Dropdown.Item>
 
-      {(!window.fmEmbedded || !embedFeatures.includes('noMapSwitch')) && (
+      {mapSwitchShown && (
         <OnlineOnlyItem
           as="button"
           onClick={() => {

@@ -69,6 +69,7 @@ import {
   setActiveModal,
   type Tool,
 } from '../store/actions.js';
+import { embedShowsSelector } from '../store/embedPolicy.js';
 import {
   askingCookieConsentSelector,
   dataColorizedSelector,
@@ -709,10 +710,7 @@ export function Main(): ReactElement {
   const layers = useAppSelector(drawnTypesSelector);
 
   // Where the embedder hides the map switcher, its button and panel go too.
-  const layersPanelAllowed = useAppSelector(
-    (state) =>
-      !window.fmEmbedded || !state.main.embedFeatures.includes('noMapSwitch'),
-  );
+  const layersPanelAllowed = useAppSelector(embedShowsSelector('mapSwitch'));
 
   const { open: layersPanelOpen } = useMapLayersPanel();
 
@@ -777,7 +775,7 @@ export function Main(): ReactElement {
     !window.fmEmbedded &&
     (openTools.includes('gps-recorder') || gpsRecorderRecording);
 
-  const embedFeatures = useAppSelector((state) => state.main.embedFeatures);
+  const searchShown = useAppSelector(embedShowsSelector('search'));
 
   const activeModal = useAppSelector((state) => state.main.activeModal);
 
@@ -1060,23 +1058,22 @@ export function Main(): ReactElement {
       // map when the tool is closed, and a shared link need not name the tool at
       // all. Each hides itself; the flags here keep its chunk off a page that
       // shows no legend, and its slot out of the order until there is a line to
-      // explain. Not in an embed — the legend's own control opens a tool, which
-      // an embed refuses.
+      // explain.
       {
         id: 'route-legend',
-        open: !window.fmEmbedded && colorizingRoute && routeFound,
+        open: colorizingRoute && routeFound,
         hidden: inMode,
         node: <AsyncComponent factory={routePlannerColorizeLegendFactory} />,
       },
       {
         id: 'track-legend',
-        open: !window.fmEmbedded && colorizingTrack,
+        open: colorizingTrack,
         hidden: inMode,
         node: <AsyncComponent factory={dataViewerColorizeLegendFactory} />,
       },
       {
         id: 'tracking-legend',
-        open: !window.fmEmbedded && colorizingTracking && tracksFound,
+        open: colorizingTracking && tracksFound,
         hidden: inMode,
         node: <AsyncComponent factory={trackingColorizeLegendFactory} />,
       },
@@ -1151,7 +1148,7 @@ export function Main(): ReactElement {
 
               {!window.fmEmbedded && !inMode && <MainMenuButton />}
 
-              {(!window.fmEmbedded || embedFeatures.includes('search')) && (
+              {searchShown && (
                 <SearchMenu
                   hidden={inMode}
                   preventShortcut={Boolean(activeModal)}

@@ -1,4 +1,5 @@
 import { selectFeature } from '@app/store/actions.js';
+import { inspectingSelector } from '@app/store/selectors.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { PointsOverlay } from '@features/map/maplibre/overlays/PointsOverlay.js';
 import { useOsmMapping } from '@osm/useOsmMapping.js';
@@ -76,6 +77,8 @@ export function ObjectsResult(): ReactElement | null {
     ],
   );
 
+  const inspecting = useAppSelector(inspectingSelector);
+
   const handleClick = useCallback(
     (id: string) => {
       const object = objects.find((o) => stringifyFeatureId(o.id) === id);
@@ -92,6 +95,7 @@ export function ObjectsResult(): ReactElement | null {
       band="objects"
       id="fm-objects"
       data={data}
+      interactive={inspecting}
       onClick={handleClick}
     />
   ) : null;

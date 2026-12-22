@@ -229,6 +229,13 @@ export const selectingModeSelector = (state: RootState): boolean => {
   );
 };
 
+/**
+ * Whether a feature's click inspects it: when selecting, and always in an
+ * embed, where nothing else takes the click.
+ */
+export const inspectingSelector = (state: RootState): boolean =>
+  Boolean(window.fmEmbedded) || selectingModeSelector(state);
+
 export const drawingLinePolys = (state: RootState): boolean => {
   // The open drawing tool captures clicks (to start a line). So does an
   // in-progress drawing (to append points), which a "continue" starts without

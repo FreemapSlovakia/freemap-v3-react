@@ -52,7 +52,8 @@ export function LegendShell({
       <div />
 
       <Toolbar className="mt-2">
-        {control}
+        {/* It opens a tool, which an embed refuses. */}
+        {!window.fmEmbedded && control}
 
         <LongPressTooltip label={label} priority={5}>
           {({ props, label, labelClassName }) => (

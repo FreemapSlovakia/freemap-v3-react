@@ -1,6 +1,6 @@
 import { selectFeature } from '@app/store/actions.js';
 import {
-  selectingModeSelector,
+  inspectingSelector,
   trackingActiveTrackIdSelector,
 } from '@app/store/selectors.js';
 import type { RootState } from '@app/store/store.js';
@@ -123,8 +123,7 @@ export function TrackingResult(): ReactElement | null {
 
   const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
 
-  const interactive =
-    useAppSelector(selectingModeSelector) || Boolean(window.fmEmbedded);
+  const interactive = useAppSelector(inspectingSelector);
 
   const df = useDateTimeFormat({
     month: 'short',

@@ -283,6 +283,26 @@ can't be made exclusive + optics). Keep the free/open core intact.
       terrain, aerial imagery, parametric and detailed shading, the panorama,
       the viewshed, the 3D model for printing, the elevation profile.
 
+## Embedded map (`src/app/store/embedPolicy.ts`, issues labelled `area: embed-api`)
+
+- [ ] **Wizard options** (#465, #538): which parts show (search, map switch,
+      locate-me, legend, elevation chart, fullscreen, logo link), which tools a
+      visitor may use, zoom to the content on load; a preview that reloads.
+      The map layers panel shows open in an embed with a layer's delete button.
+- [ ] **Tools for visitors**: directions to a fixed finish, picking a location
+      for the host page's form, planning or drawing and handing the result
+      back, GPX download, following devices. The visitor's work stays in the
+      embed; the remaining `window.fmEmbedded` guards move into the policy then.
+- [ ] **JavaScript API** (#824): commands over `postMessage` checked against the
+      WebMCP tool schemas, a versioned state snapshot and events (view moved,
+      selected, route computed, location picked); optional `freemap-embed.js`
+      with promises. Not raw Redux actions: they change every release.
+- [ ] **Playground page** showcasing the embed: one iframe beside panels that
+      set its URL options and buttons calling the API (go to a place, set a
+      finish, load a GPX, switch the colorizing), with the event log and the
+      code each button runs. Doubles as the API's test bench and its docs.
+- [ ] Check every function inside an iframe; developer documentation.
+
 ## Drawing (`src/features/drawing/`, see [`doc/drawing-export-mapping.md`](./doc/drawing-export-mapping.md))
 
 Bugs and feature requests are issues under `area: drawing`.

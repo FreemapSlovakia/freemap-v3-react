@@ -1,4 +1,5 @@
 import { selectFeature } from '@app/store/actions.js';
+import { inspectingSelector } from '@app/store/selectors.js';
 import { truncateLabel } from '@features/map/maplibre/overlays/labelBox.js';
 import { markerImageId } from '@features/map/maplibre/overlays/markerImages.js';
 import {
@@ -79,6 +80,8 @@ export function OsmNotesLayer(): ReactElement {
     [shown, selectedId, labelled, anonymous],
   );
 
+  const inspecting = useAppSelector(inspectingSelector);
+
   const handleClick = useCallback(
     (id: string) => {
       trackMatomo(['trackEvent', 'OsmNotes', 'show']);
@@ -88,5 +91,12 @@ export function OsmNotesLayer(): ReactElement {
     [dispatch],
   );
 
-  return <PointsOverlay id="fm-osm-notes" data={data} onClick={handleClick} />;
+  return (
+    <PointsOverlay
+      id="fm-osm-notes"
+      data={data}
+      interactive={inspecting}
+      onClick={handleClick}
+    />
+  );
 }

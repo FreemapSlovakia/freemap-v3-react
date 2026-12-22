@@ -111,7 +111,8 @@ export type CommandContext = {
   layersSettings: Record<string, LayerSettings>;
   /** `libraryIndexSelector`'s answer: built-in maps and the catalog maps known. */
   libraryIndex: MapIndexEntry[];
-  embedFeatures: string[];
+  /** Whether the map switcher shows, so maps can be offered. */
+  mapSwitchShown: boolean;
   bearing: number;
   pitch: number;
   globe: boolean;
@@ -391,7 +392,7 @@ export function getCommands(ctx: CommandContext): Command[] {
     }
   }
 
-  if (!embedded || !ctx.embedFeatures.includes('noMapSwitch')) {
+  if (ctx.mapSwitchShown) {
     const taken = userShortcuts(ctx.layersSettings, ctx.customLayers);
 
     for (const def of ctx.libraryIndex) {

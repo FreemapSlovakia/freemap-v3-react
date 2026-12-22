@@ -56,6 +56,7 @@ import {
   type Tool,
 } from './actions.js';
 import type { ActiveModal } from './activeModal.js';
+import { selectable } from './embedPolicy.js';
 
 export interface MainState {
   /**
@@ -273,14 +274,7 @@ export const mainReducer = createReducer(mainInitialState, (builder) => {
       }
     })
     .addCase(selectFeature, (state, action) => {
-      // An embed selects only what it can show read-only: a tracked device, a
-      // Wikipedia article.
-      if (
-        window.fmEmbedded &&
-        action.payload &&
-        action.payload.type !== 'tracking' &&
-        action.payload.type !== 'wiki'
-      ) {
+      if (action.payload && !selectable(action.payload.type)) {
         return;
       }
 

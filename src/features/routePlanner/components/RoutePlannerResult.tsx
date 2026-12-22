@@ -1,7 +1,7 @@
 import { selectFeature } from '@app/store/actions.js';
 import {
   activeMapToolSelector,
-  selectingModeSelector,
+  inspectingSelector,
 } from '@app/store/selectors.js';
 import { DATA_VIEWER_SOURCE } from '@features/dataViewer/model/dataViewerFeatures.js';
 import { RANGE_LAYER } from '@features/elevationChart/rangeLayer.js';
@@ -196,7 +196,7 @@ export function RoutePlannerResult(): ReactElement {
       : undefined,
   );
 
-  const selecting = useAppSelector(selectingModeSelector);
+  const inspecting = useAppSelector(inspectingSelector);
 
   const directLegs = useAppSelector(directLegsSelector);
 
@@ -211,7 +211,11 @@ export function RoutePlannerResult(): ReactElement {
     selectedPoint !== undefined ||
     selectedSegment !== undefined;
 
-  const interactive = selecting || routePlannerToolActive;
+  const interactive = inspecting || routePlannerToolActive;
+
+  // An embed's line click only switches the alternative.
+  const linesInteractive =
+    interactive && (!window.fmEmbedded || alternatives.length > 1);
 
   const onlyStart = isStartOnly({ transportType, mode });
 
@@ -527,6 +531,10 @@ export function RoutePlannerResult(): ReactElement {
       dispatch(routePlannerSetActiveAlternativeIndex(alt));
     }
 
+    if (window.fmEmbedded) {
+      return;
+    }
+
     // A stretch is named by its first leg.
     dispatch(
       selectFeature({
@@ -622,7 +630,7 @@ export function RoutePlannerResult(): ReactElement {
         id={LINES}
         band="route"
         data={lines}
-        interactive={interactive}
+        interactive={linesInteractive}
         onClick={handleLineClick}
         hitLayers={[HIT_LAYER]}
       >
@@ -723,7 +731,7 @@ export function RoutePlannerResult(): ReactElement {
         id={POINTS}
         band="route"
         data={pointData}
-        interactive={window.fmEmbedded || interactive}
+        interactive={interactive}
         onClick={handlePointClick}
         onHover={(id) => setHoveredPoint(id === null ? undefined : Number(id))}
         ordered

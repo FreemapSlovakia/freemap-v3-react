@@ -72,6 +72,7 @@ import {
   type Tool,
 } from './store/actions.js';
 import { modalOf } from './store/activeModal.js';
+import { embedShowsSelector } from './store/embedPolicy.js';
 import {
   isToolOpen,
   mapModeSelector,
@@ -437,7 +438,7 @@ export function handleEvent(event: KeyboardEvent, state: RootState) {
     (!showingModal || suspendedModal) &&
     // A preview puts the earlier layers back, so it takes no map switch.
     pickingModeSelector(state) !== 'map-library-preview' &&
-    (!window.fmEmbedded || !state.main.embedFeatures.includes('noMapSwitch'))
+    embedShowsSelector('mapSwitch')(state)
   ) {
     const pressed = (shortcut: Shortcut | null | undefined) =>
       shortcut &&

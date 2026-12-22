@@ -1,3 +1,4 @@
+import { embedShowsSelector } from '@app/store/embedPolicy.js';
 import { noteMapMoved } from '@app/url/urlUpdating.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { ensureCompassPermission } from '@features/location/ensureCompassPermission.js';
@@ -38,7 +39,9 @@ export function MapControls(): ReactElement | null {
 
   const zoom = useAppSelector((state) => state.map.zoom);
 
-  const embedFeatures = useAppSelector((state) => state.main.embedFeatures);
+  const mapSwitchShown = useAppSelector(embedShowsSelector('mapSwitch'));
+
+  const locateMeShown = useAppSelector(embedShowsSelector('locateMe'));
 
   const locate = useAppSelector((state) => state.location.locate);
 
@@ -113,28 +116,27 @@ export function MapControls(): ReactElement | null {
   return (
     // No top margin: only the wrapped credits button sits above, with its own.
     <Toolbar className="mx-2 mb-2">
-      {!previewing &&
-        (!window.fmEmbedded || !embedFeatures.includes('noMapSwitch')) && (
-          <>
-            <MapSwitchButton />
+      {!previewing && mapSwitchShown && (
+        <>
+          <MapSwitchButton />
 
-            {!inMode && (
-              <LongPressTooltip label={m?.mapLayers.layersPanel} kbd=".">
-                {({ props }) => (
-                  <Button
-                    variant={layersPanel.attention ? 'primary' : 'secondary'}
-                    className={clsx(layersPanel.attention && classes.attention)}
-                    active={layersPanel.open}
-                    onClick={() => layersPanel.setOpen(!layersPanel.open)}
-                    {...props}
-                  >
-                    <FaLayerGroup />
-                  </Button>
-                )}
-              </LongPressTooltip>
-            )}
-          </>
-        )}
+          {!inMode && (
+            <LongPressTooltip label={m?.mapLayers.layersPanel} kbd=".">
+              {({ props }) => (
+                <Button
+                  variant={layersPanel.attention ? 'primary' : 'secondary'}
+                  className={clsx(layersPanel.attention && classes.attention)}
+                  active={layersPanel.open}
+                  onClick={() => layersPanel.setOpen(!layersPanel.open)}
+                  {...props}
+                >
+                  <FaLayerGroup />
+                </Button>
+              )}
+            </LongPressTooltip>
+          )}
+        </>
+      )}
 
       <MapViewButton />
 
@@ -170,7 +172,7 @@ export function MapControls(): ReactElement | null {
         </LongPressTooltip>
       </ButtonGroup>
 
-      {(!window.fmEmbedded || !embedFeatures.includes('noLocateMe')) && (
+      {locateMeShown && (
         <LongPressTooltip label={m?.main.locateMe}>
           {({ props }) => (
             <Button
