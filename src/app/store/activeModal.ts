@@ -92,6 +92,7 @@ const EMBED_FORBIDDEN_MODAL_IDS = new Set<string>([
   'map-preferences',
   'offline-maps',
   'feedback',
+  'gallery-upload',
   'premium',
   'track-viewer-osm-upload',
 ]);

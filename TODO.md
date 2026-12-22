@@ -294,6 +294,12 @@ can't be made exclusive + optics). Keep the free/open core intact.
       but its panel doesn't take the bottom of a small embed.
 - [ ] Wizard option to hide the **map view menu** (the ▴ beside the compass:
       3D, globe, tilt), leaving the compass alone.
+- [ ] `q=@lat,lon` in an embed leaves the lookup's result list open over the
+      map and selects none, so the place's panel (a summit's prominence etc.)
+      shows only after a click; the embed examples' "Place lookup" shows it.
+- [ ] Embed examples at a clean address: `/embed-examples/` (an nginx
+      location for `embed-examples.html`, both vhosts) instead of the file name;
+      link it from the manual's embedding part and from the Embed map wizard.
 - [ ] **Fit to content on load** (#538), postponed: its own option, or implied
       by a route or track with no `map=`.
 - [ ] **Tools for visitors** (#465), chosen in the wizard: directions to a fixed finish, picking a location

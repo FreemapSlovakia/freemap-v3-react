@@ -1,3 +1,4 @@
+import { embedShowsSelector } from '@app/store/embedPolicy.js';
 import { useSavedPlaces } from '@features/homeLocation/useSavedPlaces.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import {
@@ -51,6 +52,9 @@ export function PlacePickerButton({
 
   const m = useMessages();
 
+  // Where the embedder hides "Find me", locating is no way here either.
+  const locateShown = useAppSelector(embedShowsSelector('locateMe'));
+
   const awaitingFix = useAppSelector(
     (state) => state.location.fixRequest === consumer,
   );
@@ -68,15 +72,21 @@ export function PlacePickerButton({
         onPick();
       }}
       items={[
-        {
-          icon: <FaRegDotCircle />,
-          label: locateLabel,
-          onSelect: () => {
-            onAct?.();
+        ...(locateShown
+          ? [
+              {
+                icon: <FaRegDotCircle />,
+                label: locateLabel,
+                onSelect: () => {
+                  onAct?.();
 
-            dispatch(awaitingFix ? setFixRequest(null) : requestFix(consumer));
-          },
-        },
+                  dispatch(
+                    awaitingFix ? setFixRequest(null) : requestFix(consumer),
+                  );
+                },
+              },
+            ]
+          : []),
         // Placed as a fix would be, which also ends any wait for one.
         // TODO locating that the wait turned on stays on.
         ...places.map((place) => ({
@@ -92,7 +102,8 @@ export function PlacePickerButton({
             }
           },
         })),
-        ...(places.length === 0
+        // An embed has no signed-in visitor to save places for.
+        ...(places.length === 0 && !window.fmEmbedded
           ? [{ icon: <FaPlus />, label: m?.main.addPlace, onSelect: addPlace }]
           : []),
       ]}

@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Freemap embed examples</title>
+    <style>
+      :root {
+        --bg: #f9fafb;
+        --text: #374151;
+        --heading: #111827;
+        --primary: #2563eb;
+        --border: #e5e7eb;
+        --card: #ffffff;
+        --muted: #6b7280;
+        --active: #eff6ff;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111827;
+          --text: #d1d5db;
+          --heading: #f9fafb;
+          --border: #374151;
+          --card: #1f2937;
+          --muted: #9ca3af;
+          --active: #1e3a8a;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+          Helvetica, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.5;
+      }
+
+      header {
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid var(--border);
+        background: var(--card);
+      }
+
+      header h1 {
+        margin: 0;
+        font-size: 1.35rem;
+        color: var(--heading);
+      }
+
+      header p {
+        margin: 0.25rem 0 0;
+        color: var(--muted);
+      }
+
+      a {
+        color: var(--primary);
+      }
+
+      .layout {
+        display: flex;
+        gap: 1.5rem;
+        padding: 1.5rem;
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+
+      nav {
+        flex: 0 0 260px;
+      }
+
+      nav ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      nav a {
+        display: block;
+        padding: 0.45rem 0.75rem;
+        border-radius: 6px;
+        color: var(--text);
+        text-decoration: none;
+      }
+
+      nav a:hover {
+        background: var(--active);
+      }
+
+      nav a.current {
+        background: var(--active);
+        color: var(--heading);
+        font-weight: 600;
+      }
+
+      main {
+        flex: 1;
+        min-width: 0;
+      }
+
+      main h2 {
+        margin: 0 0 0.25rem;
+        color: var(--heading);
+      }
+
+      iframe {
+        display: block;
+        width: 100%;
+        height: 520px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        margin: 1rem 0;
+      }
+
+      h3 {
+        margin: 1.25rem 0 0.5rem;
+        font-size: 1rem;
+        color: var(--heading);
+      }
+
+      pre {
+        margin: 0;
+        padding: 0.75rem;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        white-space: pre-wrap;
+        word-break: break-all;
+        font-size: 0.85rem;
+      }
+
+      button {
+        margin-top: 0.5rem;
+        padding: 0.4rem 0.9rem;
+        border: 0;
+        border-radius: 6px;
+        background: var(--primary);
+        color: #fff;
+        cursor: pointer;
+      }
+
+      dl {
+        margin: 0;
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 0.25rem 1rem;
+      }
+
+      dt {
+        font-family: monospace;
+      }
+
+      dd {
+        margin: 0;
+      }
+
+      @media (max-width: 800px) {
+        .layout {
+          flex-direction: column;
+        }
+
+        nav {
+          flex: none;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <header>
+      <h1>Freemap embed examples</h1>
+      <p>
+        Maps to put on your own page. Each is an iframe whose address says what
+        it shows; make your own with <b>Embed map</b> in the
+        <a href="/#show=embed">main menu</a>.
+      </p>
+    </header>
+
+    <div class="layout">
+      <nav>
+        <ul id="list"></ul>
+      </nav>
+
+      <main>
+        <h2 id="title"></h2>
+        <p id="description"></p>
+        <iframe id="map" title="Freemap" allowfullscreen allow="fullscreen; geolocation"></iframe>
+
+        <h3>Code</h3>
+        <pre id="code"></pre>
+        <button id="copy" type="button">Copy code</button>
+
+        <h3>Parameters</h3>
+        <dl id="params"></dl>
+      </main>
+    </div>
+
+    <script>
+      // `{origin}` is this page's, so the examples work on every Freemap domain.
+      const EXAMPLES = [
+        {
+          id: 'route',
+          title: 'Planned route',
+          description:
+            'A hiking route from Banská Štiavnica to Sitno, colored by elevation, with its legend and elevation profile.',
+          hash: 'map=13/48.432/18.885&points=48.4588/18.8931,48.4022/18.8781&transport=hiking&route-colorize-by=elevation&route-colorize-legend=1',
+          params: {
+            points: 'the route\u2019s start, waypoints and finish, lat/lon',
+            transport: 'how it is travelled: hiking, foot, bike, car, …',
+            'route-colorize-by': 'what the line is colored by',
+          },
+        },
+        {
+          id: 'roundtrip',
+          title: 'Round trip',
+          description: 'A 20 km bike loop starting and ending in Banská Štiavnica.',
+          hash: 'map=12/48.4588/18.8931&points=48.4588/18.8931&transport=bike&route-mode=roundtrip&trip-distance=20000',
+          params: {
+            'route-mode': 'roundtrip',
+            'trip-distance': 'the loop\u2019s length in metres',
+          },
+        },
+        {
+          id: 'isochrone',
+          title: 'Reachable area',
+          description: 'Where one gets on foot from the town centre within 30 minutes.',
+          hash: 'map=13/48.4588/18.8931&points=48.4588/18.8931&transport=foot&route-mode=isochrone&iso-time-limit=1800',
+          params: {
+            'route-mode': 'isochrone',
+            'iso-time-limit': 'the time in seconds',
+          },
+        },
+        {
+          id: 'objects',
+          title: 'Points of interest',
+          description: 'Restaurants and cafés; point at one for its name, click it for details.',
+          hash: 'map=16/48.4588/18.8931&objects=amenity%3Drestaurant;amenity%3Dcafe&embed=search',
+          params: {
+            objects: 'the kinds of places shown, ;-separated',
+          },
+        },
+        {
+          id: 'lookup',
+          title: 'Place lookup',
+          description:
+            'What is at a point — here the summit of Sitno, with its elevation, prominence and the rest.',
+          hash: 'map=15/48.4026/18.8775&q=%4048.402649%2C18.877483&embed=search',
+          params: {
+            q: 'what is searched for; @lat,lon looks up the place there',
+            embed: 'search keeps the search box on',
+          },
+        },
+        {
+          id: 'drawing',
+          title: 'Drawing',
+          description: 'Your own markers, lines and areas, with labels and colors.',
+          hash: 'map=14/48.398/18.876&point=48.402649/18.877483%1EC%23d32f2f%1ELSitno&point=48.393400/18.872200%1EC%231976d2%1ELStart&line=48.393400/18.872200,48.397500/18.873900,48.400800/18.876300,48.402649/18.877483%1EC%23d32f2f%1EW4%1ED6,6&polygon=48.3920/18.8690,48.3950/18.8690,48.3950/18.8755,48.3920/18.8755%1EC%231976d2%1EF%231976d233%1ELMeeting%20area',
+          params: {
+            point: 'a marker: lat/lon, then its color (C) and label (L)',
+            line: 'a line\u2019s vertices, then its color, width (W) and dashes (D)',
+            polygon: 'an area\u2019s vertices, its outline and fill (F)',
+          },
+        },
+        {
+          id: 'drawing-properties',
+          title: 'Drawing with properties',
+          description:
+            'Markers that carry data — name and elevation — and labels written from it, so one template labels them all.',
+          hash: 'map=11/49.18/20.12&point=49.1622/19.9997%1ESp%1EL%7Bp%3Aname%7D%5B%20(%7Bp%3Aele%7D%20m)%5D%1EPname%1FKriv%C3%A1%C5%88%1Fele%1F2494&point=49.1640/20.1336%1ESp%1EL%7Bp%3Aname%7D%5B%20(%7Bp%3Aele%7D%20m)%5D%1EPname%1FGerlachovsk%C3%BD%20%C5%A1t%C3%ADt%1Fele%1F2655&point=49.1953/20.2131%1ESp%1EL%7Bp%3Aname%7D%5B%20(%7Bp%3Aele%7D%20m)%5D%1EPname%1FLomnick%C3%BD%20%C5%A1t%C3%ADt%1Fele%1F2634&point=49.1795/20.0880%1ESp%1EL%7Bp%3Aname%7D%5B%20(%7Bp%3Aele%7D%20m)%5D%1EPname%1FRysy%1Fele%1F2501',
+          params: {
+            'P (in point)': 'the marker\u2019s properties, key and value',
+            'L (in point)': 'a label template: {p:name}, and [ ({p:ele} m)] only where there is an elevation',
+          },
+        },
+        {
+          id: 'gpx',
+          title: 'GPX track',
+          description:
+            'A track loaded from a GPX file on the web, colored by speed, with the elevation profile.',
+          hash: 'map=15/48.398/18.875&import-url={gpx}&track-colorize-by=speed',
+          params: {
+            map: 'the view; the map does not move to the track by itself',
+            'import-url': 'the address of a GPX, KML, TCX or GeoJSON file',
+            'track-colorize-by': 'what the track is colored by',
+          },
+        },
+        {
+          id: 'aerial',
+          title: 'Aerial with trails',
+          description: 'Aerial imagery under the outdoor map\u2019s lines and labels, with hiking trails.',
+          hash: 'map=14/49.1795/20.0880&layers=S~xa~xh',
+          params: {
+            layers: 'the base map, then overlays, ~-separated',
+          },
+        },
+        {
+          id: 'shading',
+          title: 'Terrain shading',
+          description: 'The parametric terrain shading as the map.',
+          hash: 'map=13/48.402/18.878&layers=h',
+          params: {
+            layers: 'h is the parametric shading; shading= sets it up',
+          },
+        },
+        {
+          id: 'photos',
+          title: 'Photos',
+          description: 'The photo layer; click a dot to see the photo.',
+          hash: 'map=15/48.4588/18.8931&layers=X~I',
+          params: {
+            layers: 'I adds the photos',
+          },
+        },
+        {
+          id: 'radar',
+          title: 'Weather radar',
+          description: 'The animated precipitation radar.',
+          hash: 'map=7/48.7/19.5&layers=X~R',
+          params: {
+            layers: 'R adds the radar',
+          },
+        },
+        {
+          id: 'viewshed',
+          title: 'Viewshed',
+          description:
+            'What can be seen from the top of Sitno, within 20 km, from 20 m up, in orange.',
+          hash: 'map=11/48.4026/18.8775&layers=X~v&viewshed=48.402649,18.877483,20&viewshed-settings=e:20/c:ff8800',
+          params: {
+            viewshed: 'the viewpoint lat,lon and the range in km',
+            'viewshed-settings':
+              'what differs from the defaults: d detail, e eye height and t target height (m), c color, g strength, a minimum opacity',
+            embed: 'layerToolbarsFull shows the whole toolbar, noLayerToolbars none; without either only its name',
+          },
+        },
+        {
+          id: 'tracking',
+          title: 'Live tracking',
+          description: 'A device\u2019s position and track, updated as it moves.',
+          hash: 'map=15/48.705/18.942&track=fmdemo/l:Demo%20device',
+          params: {
+            track: 'the device\u2019s access token, then its label (l:)',
+          },
+        },
+        {
+          id: '3d',
+          title: '3D view',
+          description: 'The High Tatras turned and tilted.',
+          hash: 'map=13/49.17/20.09/30/60',
+          params: {
+            map: 'zoom/lat/lon, then bearing and tilt in degrees',
+          },
+        },
+        {
+          id: 'minimal',
+          title: 'Minimal',
+          description: 'One marker and no controls but zoom.',
+          hash: 'map=15/48.4588/18.8931&point=48.4588/18.8931%1ELMeet%20here&embed=noMapSwitch,noLocateMe,noFullscreen',
+          params: {
+            embed: 'which controls show: search, noMapSwitch, noLocateMe, noLegend, noElevationChart, noFullscreen',
+          },
+        },
+        {
+          id: 'language',
+          title: 'Language',
+          description: 'The route example in German, whatever the visitor\u2019s browser speaks.',
+          hash: 'map=13/48.432/18.885&points=48.4588/18.8931,48.4022/18.8781&transport=hiking&lang=de',
+          params: {
+            lang: 'the language; without it the visitor\u2019s browser decides',
+          },
+        },
+      ];
+
+      const origin = location.origin;
+
+      const gpx = `${origin}/embed-example-sitno.gpx`;
+
+      const srcOf = (example) =>
+        `${origin}/#${example.hash.replace('{gpx}', encodeURIComponent(gpx))}`;
+
+      const codeOf = (src) =>
+        `<iframe src="${src.replaceAll('&', '&amp;')}" style="width: 100%; height: 480px; border: 0" allowfullscreen allow="fullscreen; geolocation"></iframe>`;
+
+      const list = document.getElementById('list');
+
+      for (const example of EXAMPLES) {
+        const li = document.createElement('li');
+
+        const a = document.createElement('a');
+
+        a.href = `#${example.id}`;
+
+        a.textContent = example.title;
+
+        li.append(a);
+
+        list.append(li);
+      }
+
+      function show() {
+        const example =
+          EXAMPLES.find((e) => `#${e.id}` === location.hash) ?? EXAMPLES[0];
+
+        for (const a of list.querySelectorAll('a')) {
+          a.classList.toggle('current', a.hash === `#${example.id}`);
+        }
+
+        const src = srcOf(example);
+
+        document.getElementById('title').textContent = example.title;
+
+        document.getElementById('description').textContent = example.description;
+
+        // A new element, as only a changed hash would not reload the map.
+        const old = document.getElementById('map');
+
+        const iframe = old.cloneNode();
+
+        iframe.src = src;
+
+        old.replaceWith(iframe);
+
+        document.getElementById('code').textContent = codeOf(src);
+
+        const params = document.getElementById('params');
+
+        params.replaceChildren();
+
+        for (const [key, text] of Object.entries(example.params)) {
+          const dt = document.createElement('dt');
+
+          dt.textContent = key;
+
+          const dd = document.createElement('dd');
+
+          dd.textContent = text;
+
+          params.append(dt, dd);
+        }
+      }
+
+      document.getElementById('copy').addEventListener('click', () => {
+        navigator.clipboard?.writeText(
+          document.getElementById('code').textContent,
+        );
+      });
+
+      window.addEventListener('hashchange', show);
+
+      show();
+    </script>
+  </body>
+</html>

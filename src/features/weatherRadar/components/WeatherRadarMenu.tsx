@@ -13,7 +13,7 @@ import {
 } from '@shared/components/ResponsiveActions.js';
 import { Toolbar } from '@shared/components/Toolbar.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
-import { usePersistentBoolean } from '@shared/hooks/usePersistentBoolean.js';
+import { useLayerToolbar } from '@shared/hooks/useLayerToolbar.js';
 import { useScrollClasses } from '@shared/hooks/useScrollClasses.js';
 import { Button, ButtonGroup, ButtonToolbar, Dropdown } from 'react-bootstrap';
 import {
@@ -69,7 +69,7 @@ export default function WeatherRadarMenu() {
 
   const becomePremium = useBecomePremium();
 
-  const [hidden, setHidden] = usePersistentBoolean(
+  const { shown, hidden, setHidden, collapsible, closable } = useLayerToolbar(
     'fm.weatherRadarMenu.collapsed',
   );
 
@@ -105,6 +105,10 @@ export default function WeatherRadarMenu() {
     }
   }
 
+  if (!shown) {
+    return null;
+  }
+
   return (
     <div className="fm-ib-scroller fm-ib-scroller-top" ref={sc}>
       <div />
@@ -127,50 +131,53 @@ export default function WeatherRadarMenu() {
           </LongPressTooltip>
 
           {!hidden && (
+            <ButtonGroup>
+              <LongPressTooltip label={wm?.previousFrame}>
+                {({ props }) => (
+                  <Button
+                    variant="secondary"
+                    disabled={to - from < 1}
+                    onClick={() => step(-1)}
+                    {...props}
+                  >
+                    <FaStepBackward />
+                  </Button>
+                )}
+              </LongPressTooltip>
+
+              <LongPressTooltip label={playing ? wm?.pause : wm?.play}>
+                {({ props }) => (
+                  <Button
+                    variant="secondary"
+                    disabled={to - from < 1}
+                    onClick={() => dispatch(weatherRadarSetPlaying(!playing))}
+                    {...props}
+                  >
+                    {playing ? <FaPause /> : <FaPlay />}
+                  </Button>
+                )}
+              </LongPressTooltip>
+
+              <LongPressTooltip label={wm?.nextFrame}>
+                {({ props }) => (
+                  <Button
+                    variant="secondary"
+                    disabled={to - from < 1}
+                    onClick={() => step(1)}
+                    {...props}
+                  >
+                    <FaStepForward />
+                  </Button>
+                )}
+              </LongPressTooltip>
+            </ButtonGroup>
+          )}
+
+          {/* Says when the frame is from, with nothing else to change too. */}
+          {(!hidden || !collapsible) && <RadarTimeline />}
+
+          {!hidden && (
             <>
-              <ButtonGroup>
-                <LongPressTooltip label={wm?.previousFrame}>
-                  {({ props }) => (
-                    <Button
-                      variant="secondary"
-                      disabled={to - from < 1}
-                      onClick={() => step(-1)}
-                      {...props}
-                    >
-                      <FaStepBackward />
-                    </Button>
-                  )}
-                </LongPressTooltip>
-
-                <LongPressTooltip label={playing ? wm?.pause : wm?.play}>
-                  {({ props }) => (
-                    <Button
-                      variant="secondary"
-                      disabled={to - from < 1}
-                      onClick={() => dispatch(weatherRadarSetPlaying(!playing))}
-                      {...props}
-                    >
-                      {playing ? <FaPause /> : <FaPlay />}
-                    </Button>
-                  )}
-                </LongPressTooltip>
-
-                <LongPressTooltip label={wm?.nextFrame}>
-                  {({ props }) => (
-                    <Button
-                      variant="secondary"
-                      disabled={to - from < 1}
-                      onClick={() => step(1)}
-                      {...props}
-                    >
-                      <FaStepForward />
-                    </Button>
-                  )}
-                </LongPressTooltip>
-              </ButtonGroup>
-
-              <RadarTimeline />
-
               <Dropdown onSelect={handleSettingsSelect} autoClose="outside">
                 <LongPressTooltip label={wm?.settings} priority={1}>
                   {({ props, label, labelClassName }) => (
@@ -196,27 +203,31 @@ export default function WeatherRadarMenu() {
               </Dropdown>
 
               <ResponsiveActions toggleLabel={m?.general.actions}>
-                <Action {...manualAction('weather-radar')} />
+                {!window.fmEmbedded && (
+                  <Action {...manualAction('weather-radar')} />
+                )}
               </ResponsiveActions>
             </>
           )}
 
           <ButtonGroup>
-            <LongPressTooltip
-              label={hidden ? m?.general.expand : m?.general.collapse}
-            >
-              {({ props }) => (
-                <Button
-                  variant="dark"
-                  onClick={() => setHidden((hidden) => !hidden)}
-                  {...props}
-                >
-                  {hidden ? <FaAngleRight /> : <FaAngleLeft />}
-                </Button>
-              )}
-            </LongPressTooltip>
+            {collapsible && (
+              <LongPressTooltip
+                label={hidden ? m?.general.expand : m?.general.collapse}
+              >
+                {({ props }) => (
+                  <Button
+                    variant="dark"
+                    onClick={() => setHidden((hidden) => !hidden)}
+                    {...props}
+                  >
+                    {hidden ? <FaAngleRight /> : <FaAngleLeft />}
+                  </Button>
+                )}
+              </LongPressTooltip>
+            )}
 
-            {!hidden && (
+            {!hidden && closable && (
               <LongPressTooltip label={m?.general.close}>
                 {({ props }) => (
                   <Button

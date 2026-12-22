@@ -27,7 +27,9 @@ import { FaCheck, FaCog } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 import { viewshedSetSettings } from '../model/actions.js';
 import {
+  EYE_MAX,
   GAMMA_MAX,
+  TARGET_HEIGHT_MAX,
   type ViewshedSettingsState,
   viewshedSettingsInitialState,
 } from '../model/settingsReducer.js';
@@ -38,16 +40,6 @@ type Draft = Pick<
   ViewshedSettingsState,
   'eye' | 'targetHeight' | 'gamma' | 'alphaFloor' | 'color'
 >;
-
-/** Highest a target may be raised, metres — a mast, not a mountain. */
-const TARGET_HEIGHT_MAX = 100;
-
-/**
- * As high as "above the ground here" still means anything — chimney, drone,
- * balloon. The service caps nothing; nothing above ~6145 m could change a
- * picture either, the curvature horizon being past the widest radius by then.
- */
-const EYE_MAX = 3000;
 
 /**
  * What a number field currently says. `NaN` for an empty one rather than

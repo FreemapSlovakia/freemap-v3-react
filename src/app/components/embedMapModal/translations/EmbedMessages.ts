@@ -10,4 +10,8 @@ export type EmbedMessages = {
   enableLocateMe: string;
   enableLegend: string;
   content: string;
+  layerToolbars: string;
+  toolbarsFull: string;
+  toolbarsMinimal: string;
+  toolbarsNone: string;
 };

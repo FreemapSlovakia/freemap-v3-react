@@ -1,5 +1,101 @@
 import type { LatLon } from '@shared/types/common.js';
-import { nearestRadiusKm } from './model/settingsReducer.js';
+import {
+  EYE_MAX,
+  GAMMA_MAX,
+  nearestRadiusKm,
+  TARGET_HEIGHT_MAX,
+  VIEWSHED_DETAIL_ORDER,
+  type ViewshedDetail,
+  type ViewshedSettingsState,
+  viewshedSettingsInitialState,
+} from './model/settingsReducer.js';
+
+/** What `viewshed-settings=` carries; the radius is `viewshed=`'s. */
+type LinkedSettings = Omit<ViewshedSettingsState, 'radiusKm'>;
+
+const SETTING_CODES: Record<keyof LinkedSettings, string> = {
+  detail: 'd',
+  eye: 'e',
+  targetHeight: 't',
+  color: 'c',
+  gamma: 'g',
+  alphaFloor: 'a',
+};
+
+const inRange = (value: number, min: number, max: number) =>
+  Number.isFinite(value) && value >= min && value <= max;
+
+/**
+ * `viewshed-settings=d:detailed/e:2/c:ff0000` — the settings the picture was
+ * drawn with, so a link or an embed shows it so; only those off the defaults.
+ */
+export function serializeViewshedSettings(settings: LinkedSettings): string {
+  return (Object.keys(SETTING_CODES) as (keyof LinkedSettings)[])
+    .filter((key) => settings[key] !== viewshedSettingsInitialState[key])
+    .map((key) => {
+      const value = settings[key];
+
+      return `${SETTING_CODES[key]}:${typeof value === 'string' ? value.replace(/^#/, '') : value}`;
+    })
+    .join('/');
+}
+
+/** The settings a `viewshed-settings=` names; one out of range is left out. */
+export function parseViewshedSettings(param: string): Partial<LinkedSettings> {
+  const out: Partial<LinkedSettings> = {};
+
+  for (const part of param.split('/')) {
+    const [code, raw = ''] = part.split(':', 2);
+
+    const num = Number(raw);
+
+    switch (code) {
+      case 'd':
+        if ((VIEWSHED_DETAIL_ORDER as readonly string[]).includes(raw)) {
+          out.detail = raw as ViewshedDetail;
+        }
+
+        break;
+
+      case 'e':
+        if (raw && inRange(num, 0, EYE_MAX)) {
+          out.eye = num;
+        }
+
+        break;
+
+      case 't':
+        if (raw && inRange(num, 0, TARGET_HEIGHT_MAX)) {
+          out.targetHeight = num;
+        }
+
+        break;
+
+      case 'c':
+        if (/^[0-9a-f]{6}$/i.test(raw)) {
+          out.color = `#${raw.toLowerCase()}`;
+        }
+
+        break;
+
+      case 'g':
+        if (raw && inRange(num, 1, GAMMA_MAX)) {
+          out.gamma = num;
+        }
+
+        break;
+
+      case 'a':
+        if (raw && inRange(num, 0, 1)) {
+          out.alphaFloor = num;
+        }
+
+        break;
+    }
+  }
+
+  return out;
+}
 
 /** Digits `viewshed=` is written with, which is also what it is compared at. */
 const COORD_DIGITS = 6;

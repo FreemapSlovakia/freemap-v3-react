@@ -13,6 +13,10 @@ const de: DeepPartialWithRequiredObjects<EmbedMessages> = {
   enableLocateMe: 'Standort ermitteln',
   enableLegend: 'Legende der Einfärbung',
   content: 'Auf der Karte anzeigen',
+  layerToolbars: 'Ebenen-Werkzeugleisten (Sichtbarkeit, Radar, Fotos, Events)',
+  toolbarsFull: 'Vollständig',
+  toolbarsMinimal: 'Nur Name',
+  toolbarsNone: 'Keine',
 };
 
 export default de;

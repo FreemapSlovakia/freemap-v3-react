@@ -21,8 +21,8 @@ import {
 import { SubmenuHeader } from '@shared/components/SubmenuHeader.js';
 import { Toolbar } from '@shared/components/Toolbar.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { useLayerToolbar } from '@shared/hooks/useLayerToolbar.js';
 import { useOnline } from '@shared/hooks/useOnline.js';
-import { usePersistentBoolean } from '@shared/hooks/usePersistentBoolean.js';
 import { useScrollClasses } from '@shared/hooks/useScrollClasses.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import { useEffect, useState } from 'react';
@@ -230,351 +230,371 @@ export default function GalleryMenu() {
     }
   };
 
-  const [hidden, setHidden] = usePersistentBoolean('fm.galleryMenu.collapsed');
+  const { shown, hidden, setHidden, collapsible, closable } = useLayerToolbar(
+    'fm.galleryMenu.collapsed',
+  );
 
   return (
     <>
-      <div className="fm-ib-scroller fm-ib-scroller-top" ref={sc}>
-        <div />
+      {shown && (
+        <div className="fm-ib-scroller fm-ib-scroller-top" ref={sc}>
+          <div />
 
-        <Toolbar className="mt-2">
-          <ButtonToolbar>
-            <LongPressTooltip
-              label={m?.tools.photos}
-              breakpoint="sm"
-              priority={5}
-            >
-              {({ props, label, labelClassName }) => (
-                <span
-                  className="align-self-center d-inline-flex align-items-center gap-2 px-1 py-2 my-n2"
-                  {...props}
-                >
-                  <FaCamera />
-                  <span className={labelClassName}>{label}</span>
-                </span>
-              )}
-            </LongPressTooltip>
-
-            <OfflineBadge />
-
-            {!hidden && (
-              <>
-                <LongPressTooltip label={gm?.upload} kbd="p u" priority={4}>
-                  {({ props, label, labelClassName }) => (
-                    <Button
-                      variant="secondary"
-                      disabled={!online}
-                      onClick={() =>
-                        dispatch(setActiveModal({ type: 'gallery-upload' }))
-                      }
-                      {...props}
-                    >
-                      <FaUpload />
-                      <span className={labelClassName}>{label}</span>
-                    </Button>
-                  )}
-                </LongPressTooltip>
-
-                <LongPressTooltip label={gm?.filter} kbd="p f" priority={3}>
-                  {({ props, label, labelClassName }) => (
-                    <Button
-                      variant="secondary"
-                      onClick={() =>
-                        dispatch(setActiveModal({ type: 'gallery-filter' }))
-                      }
-                      active={filterIsActive}
-                      {...props}
-                    >
-                      <FaFilter />
-                      <span className={labelClassName}>{label}</span>
-                    </Button>
-                  )}
-                </LongPressTooltip>
-
-                <Dropdown
-                  onSelect={(colorizeBy) => {
-                    if (colorizeBy === LEGEND_ITEM) {
-                      dispatch(galleryToggleLegend());
-
-                      return;
-                    }
-
-                    trackMatomo([
-                      'trackEvent',
-                      'Gallery',
-                      'colorize',
-                      colorizeBy ?? 'none',
-                    ]);
-
-                    dispatch(
-                      galleryColorizeBy(
-                        colorizeBy === 'none'
-                          ? null
-                          : (colorizeBy as GalleryColorizeBy),
-                      ),
-                    );
-                  }}
-                >
-                  <LongPressTooltip
-                    label={colorizeBy ? gm?.c[colorizeBy] : gm?.noColorize}
-                    name={gm?.colorizeBy}
-                    priority={5}
-                  >
-                    {({ props, label, labelClassName }) => (
-                      <Dropdown.Toggle variant="secondary" {...props}>
-                        <FaPalette />
-                        <span className={labelClassName}>{label}</span>
-                      </Dropdown.Toggle>
-                    )}
-                  </LongPressTooltip>
-
-                  <FmDropdownMenu>
-                    {pictureLegendApplies(colorizeBy) && (
-                      <>
-                        <Dropdown.Item
-                          as="button"
-                          eventKey={LEGEND_ITEM}
-                          active={showLegend}
-                        >
-                          {showLegend ? <FaRegCheckSquare /> : <FaRegSquare />}
-                          <MenuLabel>
-                            <Text m={gm} k="legend" />
-                          </MenuLabel>
-                        </Dropdown.Item>
-
-                        <Dropdown.Divider />
-                      </>
-                    )}
-
-                    <Dropdown.Item
-                      as="button"
-                      eventKey="none"
-                      active={!colorizeBy}
-                    >
-                      <FaBan />
-                      <MenuLabel>
-                        <Text m={gm} k="noColorize" />
-                      </MenuLabel>
-                    </Dropdown.Item>
-
-                    {GalleryColorizeBySchema.options.map((by) => {
-                      const Icon = COLORIZE_ICONS[by];
-
-                      return (
-                        <Dropdown.Item
-                          as="button"
-                          eventKey={by}
-                          key={by}
-                          title={gm?.c[by]}
-                          active={colorizeBy === by}
-                        >
-                          <Icon />
-                          <MenuLabel>
-                            <Text m={gm} k={`c.${by}`} />
-                          </MenuLabel>
-                        </Dropdown.Item>
-                      );
-                    })}
-                  </FmDropdownMenu>
-                </Dropdown>
-
-                <Dropdown
-                  onSelect={(listBy) =>
-                    dispatch(galleryList(listBy as GalleryListOrder))
-                  }
-                >
-                  <LongPressTooltip label={gm?.showPhotosFrom} priority={4}>
-                    {({ props, label, labelClassName }) => (
-                      <Dropdown.Toggle
-                        variant="secondary"
-                        disabled={!online}
-                        {...props}
-                      >
-                        <FaRegImages />
-                        <span className={labelClassName}>{label}</span>
-                      </Dropdown.Toggle>
-                    )}
-                  </LongPressTooltip>
-
-                  <FmDropdownMenu>
-                    {(Object.keys(gm?.f ?? {}) as GalleryListOrder[]).map(
-                      (key) => {
-                        const Icon = LIST_ORDER_ICONS[key];
-
-                        return (
-                          <Dropdown.Item key={key} as="button" eventKey={key}>
-                            <Icon />
-                            <MenuLabel>{gm?.f[key]}</MenuLabel>
-                            {key === '-createdAt' && (
-                              <MenuGutter>
-                                <Chord command="gallery-list" />
-                              </MenuGutter>
-                            )}
-                          </Dropdown.Item>
-                        );
-                      },
-                    )}
-                  </FmDropdownMenu>
-                </Dropdown>
-
-                <LongPressTooltip
-                  label={gm?.stats.leaderboard}
-                  kbd="p b"
-                  priority={3}
-                >
-                  {({ props, label, labelClassName }) => (
-                    <Button
-                      variant="secondary"
-                      disabled={!online}
-                      onClick={() =>
-                        dispatch(
-                          setActiveModal({ type: 'gallery-leaderboard' }),
-                        )
-                      }
-                      {...props}
-                    >
-                      <FaTrophy />
-                      <span className={labelClassName}>{label}</span>
-                    </Button>
-                  )}
-                </LongPressTooltip>
-
-                <Dropdown
-                  id="more"
-                  onSelect={handleMoreSelect}
-                  autoClose="outside"
-                  show={moreView !== 'closed'}
-                  onToggle={(next) => setMoreView(next ? 'root' : 'closed')}
-                >
-                  <Dropdown.Toggle variant="secondary">
-                    <FaCog />
-                  </Dropdown.Toggle>
-
-                  {/* Closing is not a level of its own — it reopens at the root. */}
-                  <FmDropdownMenu
-                    level={moreView === 'closed' ? 'root' : moreView}
-                  >
-                    {moreView === 'license' ? (
-                      <>
-                        <SubmenuHeader
-                          icon={<FaCreativeCommons />}
-                          title={gm?.license.chooseForAll}
-                        />
-
-                        {PHOTO_LICENSES.map(({ id }) => (
-                          <OnlineOnlyItem
-                            as="button"
-                            eventKey={`lic:${id}`}
-                            key={id}
-                          >
-                            <LicenseBadge licenseId={id} />
-                            <MenuLabel>{gm?.license.names[id] ?? id}</MenuLabel>
-                          </OnlineOnlyItem>
-                        ))}
-                      </>
-                    ) : (
-                      <>
-                        <Dropdown.Item as="button" eventKey="thumbnails">
-                          <Checkbox value={showThumbnails} />
-                          <FaRegImage />
-                          <MenuLabel>
-                            <Text m={gm} k="showThumbnails" />
-                          </MenuLabel>
-                        </Dropdown.Item>
-
-                        <Dropdown.Item as="button" eventKey="direction">
-                          <Checkbox value={showDirection} />
-                          <FaLocationArrow />
-                          <MenuLabel>
-                            <Text m={gm} k="showDirection" />
-                          </MenuLabel>
-                        </Dropdown.Item>
-
-                        {sendGalleryEmails !== undefined && (
-                          <>
-                            <OnlineOnlyItem as="button" eventKey="emails">
-                              <Checkbox value={sendGalleryEmails} />
-                              <FaEnvelope />
-                              <MenuLabel>
-                                <Text m={gm} k="sendGalleryEmails" />
-                              </MenuLabel>
-                            </OnlineOnlyItem>
-
-                            <Dropdown.Divider />
-
-                            <OnlineOnlyItem as="button" eventKey="all-premium">
-                              <FaGem />
-                              <MenuLabel>
-                                <Text m={gm} k="allMyPhotos.premium" />
-                              </MenuLabel>
-                            </OnlineOnlyItem>
-
-                            <OnlineOnlyItem as="button" eventKey="all-free">
-                              <FaDove />
-                              <MenuLabel>
-                                <Text m={gm} k="allMyPhotos.free" />
-                              </MenuLabel>
-                            </OnlineOnlyItem>
-
-                            <OnlineOnlyItem
-                              as="button"
-                              eventKey="submenu-license"
-                            >
-                              <FaCreativeCommons />
-                              <MenuLabel>
-                                <Text m={gm} k="license.chooseForAll" />
-                              </MenuLabel>
-                              <MenuGutter>
-                                <FaChevronRight />
-                              </MenuGutter>
-                            </OnlineOnlyItem>
-                          </>
-                        )}
-                      </>
-                    )}
-                  </FmDropdownMenu>
-                </Dropdown>
-
-                <ResponsiveActions toggleLabel={m?.general.actions}>
-                  <Action {...manualAction('photos')} />
-                </ResponsiveActions>
-              </>
-            )}
-
-            <ButtonGroup>
+          <Toolbar className="mt-2">
+            <ButtonToolbar>
               <LongPressTooltip
-                label={hidden ? m?.general.expand : m?.general.collapse}
+                label={m?.tools.photos}
+                breakpoint="sm"
+                priority={5}
               >
-                {({ props }) => (
-                  <Button
-                    variant="dark"
-                    onClick={() => setHidden((hidden) => !hidden)}
+                {({ props, label, labelClassName }) => (
+                  <span
+                    className="align-self-center d-inline-flex align-items-center gap-2 px-1 py-2 my-n2"
                     {...props}
                   >
-                    {hidden ? <FaAngleRight /> : <FaAngleLeft />}
-                  </Button>
+                    <FaCamera />
+                    <span className={labelClassName}>{label}</span>
+                  </span>
                 )}
               </LongPressTooltip>
 
+              <OfflineBadge />
+
               {!hidden && (
-                <LongPressTooltip label={m?.general.close}>
-                  {({ props }) => (
-                    <Button
-                      variant="dark"
-                      onClick={() =>
-                        dispatch(mapToggleLayer({ type: 'I', enable: false }))
-                      }
-                      {...props}
-                    >
-                      <FaTimes />
-                    </Button>
+                <>
+                  {/* An embed has no signed-in visitor to upload as. */}
+                  {!window.fmEmbedded && (
+                    <LongPressTooltip label={gm?.upload} kbd="p u" priority={4}>
+                      {({ props, label, labelClassName }) => (
+                        <Button
+                          variant="secondary"
+                          disabled={!online}
+                          onClick={() =>
+                            dispatch(setActiveModal({ type: 'gallery-upload' }))
+                          }
+                          {...props}
+                        >
+                          <FaUpload />
+                          <span className={labelClassName}>{label}</span>
+                        </Button>
+                      )}
+                    </LongPressTooltip>
                   )}
-                </LongPressTooltip>
+
+                  <LongPressTooltip label={gm?.filter} kbd="p f" priority={3}>
+                    {({ props, label, labelClassName }) => (
+                      <Button
+                        variant="secondary"
+                        onClick={() =>
+                          dispatch(setActiveModal({ type: 'gallery-filter' }))
+                        }
+                        active={filterIsActive}
+                        {...props}
+                      >
+                        <FaFilter />
+                        <span className={labelClassName}>{label}</span>
+                      </Button>
+                    )}
+                  </LongPressTooltip>
+
+                  <Dropdown
+                    onSelect={(colorizeBy) => {
+                      if (colorizeBy === LEGEND_ITEM) {
+                        dispatch(galleryToggleLegend());
+
+                        return;
+                      }
+
+                      trackMatomo([
+                        'trackEvent',
+                        'Gallery',
+                        'colorize',
+                        colorizeBy ?? 'none',
+                      ]);
+
+                      dispatch(
+                        galleryColorizeBy(
+                          colorizeBy === 'none'
+                            ? null
+                            : (colorizeBy as GalleryColorizeBy),
+                        ),
+                      );
+                    }}
+                  >
+                    <LongPressTooltip
+                      label={colorizeBy ? gm?.c[colorizeBy] : gm?.noColorize}
+                      name={gm?.colorizeBy}
+                      priority={5}
+                    >
+                      {({ props, label, labelClassName }) => (
+                        <Dropdown.Toggle variant="secondary" {...props}>
+                          <FaPalette />
+                          <span className={labelClassName}>{label}</span>
+                        </Dropdown.Toggle>
+                      )}
+                    </LongPressTooltip>
+
+                    <FmDropdownMenu>
+                      {pictureLegendApplies(colorizeBy) && (
+                        <>
+                          <Dropdown.Item
+                            as="button"
+                            eventKey={LEGEND_ITEM}
+                            active={showLegend}
+                          >
+                            {showLegend ? (
+                              <FaRegCheckSquare />
+                            ) : (
+                              <FaRegSquare />
+                            )}
+                            <MenuLabel>
+                              <Text m={gm} k="legend" />
+                            </MenuLabel>
+                          </Dropdown.Item>
+
+                          <Dropdown.Divider />
+                        </>
+                      )}
+
+                      <Dropdown.Item
+                        as="button"
+                        eventKey="none"
+                        active={!colorizeBy}
+                      >
+                        <FaBan />
+                        <MenuLabel>
+                          <Text m={gm} k="noColorize" />
+                        </MenuLabel>
+                      </Dropdown.Item>
+
+                      {GalleryColorizeBySchema.options.map((by) => {
+                        const Icon = COLORIZE_ICONS[by];
+
+                        return (
+                          <Dropdown.Item
+                            as="button"
+                            eventKey={by}
+                            key={by}
+                            title={gm?.c[by]}
+                            active={colorizeBy === by}
+                          >
+                            <Icon />
+                            <MenuLabel>
+                              <Text m={gm} k={`c.${by}`} />
+                            </MenuLabel>
+                          </Dropdown.Item>
+                        );
+                      })}
+                    </FmDropdownMenu>
+                  </Dropdown>
+
+                  <Dropdown
+                    onSelect={(listBy) =>
+                      dispatch(galleryList(listBy as GalleryListOrder))
+                    }
+                  >
+                    <LongPressTooltip label={gm?.showPhotosFrom} priority={4}>
+                      {({ props, label, labelClassName }) => (
+                        <Dropdown.Toggle
+                          variant="secondary"
+                          disabled={!online}
+                          {...props}
+                        >
+                          <FaRegImages />
+                          <span className={labelClassName}>{label}</span>
+                        </Dropdown.Toggle>
+                      )}
+                    </LongPressTooltip>
+
+                    <FmDropdownMenu>
+                      {(Object.keys(gm?.f ?? {}) as GalleryListOrder[]).map(
+                        (key) => {
+                          const Icon = LIST_ORDER_ICONS[key];
+
+                          return (
+                            <Dropdown.Item key={key} as="button" eventKey={key}>
+                              <Icon />
+                              <MenuLabel>{gm?.f[key]}</MenuLabel>
+                              {key === '-createdAt' && (
+                                <MenuGutter>
+                                  <Chord command="gallery-list" />
+                                </MenuGutter>
+                              )}
+                            </Dropdown.Item>
+                          );
+                        },
+                      )}
+                    </FmDropdownMenu>
+                  </Dropdown>
+
+                  <LongPressTooltip
+                    label={gm?.stats.leaderboard}
+                    kbd="p b"
+                    priority={3}
+                  >
+                    {({ props, label, labelClassName }) => (
+                      <Button
+                        variant="secondary"
+                        disabled={!online}
+                        onClick={() =>
+                          dispatch(
+                            setActiveModal({ type: 'gallery-leaderboard' }),
+                          )
+                        }
+                        {...props}
+                      >
+                        <FaTrophy />
+                        <span className={labelClassName}>{label}</span>
+                      </Button>
+                    )}
+                  </LongPressTooltip>
+
+                  <Dropdown
+                    id="more"
+                    onSelect={handleMoreSelect}
+                    autoClose="outside"
+                    show={moreView !== 'closed'}
+                    onToggle={(next) => setMoreView(next ? 'root' : 'closed')}
+                  >
+                    <Dropdown.Toggle variant="secondary">
+                      <FaCog />
+                    </Dropdown.Toggle>
+
+                    {/* Closing is not a level of its own — it reopens at the root. */}
+                    <FmDropdownMenu
+                      level={moreView === 'closed' ? 'root' : moreView}
+                    >
+                      {moreView === 'license' ? (
+                        <>
+                          <SubmenuHeader
+                            icon={<FaCreativeCommons />}
+                            title={gm?.license.chooseForAll}
+                          />
+
+                          {PHOTO_LICENSES.map(({ id }) => (
+                            <OnlineOnlyItem
+                              as="button"
+                              eventKey={`lic:${id}`}
+                              key={id}
+                            >
+                              <LicenseBadge licenseId={id} />
+                              <MenuLabel>
+                                {gm?.license.names[id] ?? id}
+                              </MenuLabel>
+                            </OnlineOnlyItem>
+                          ))}
+                        </>
+                      ) : (
+                        <>
+                          <Dropdown.Item as="button" eventKey="thumbnails">
+                            <Checkbox value={showThumbnails} />
+                            <FaRegImage />
+                            <MenuLabel>
+                              <Text m={gm} k="showThumbnails" />
+                            </MenuLabel>
+                          </Dropdown.Item>
+
+                          <Dropdown.Item as="button" eventKey="direction">
+                            <Checkbox value={showDirection} />
+                            <FaLocationArrow />
+                            <MenuLabel>
+                              <Text m={gm} k="showDirection" />
+                            </MenuLabel>
+                          </Dropdown.Item>
+
+                          {sendGalleryEmails !== undefined && (
+                            <>
+                              <OnlineOnlyItem as="button" eventKey="emails">
+                                <Checkbox value={sendGalleryEmails} />
+                                <FaEnvelope />
+                                <MenuLabel>
+                                  <Text m={gm} k="sendGalleryEmails" />
+                                </MenuLabel>
+                              </OnlineOnlyItem>
+
+                              <Dropdown.Divider />
+
+                              <OnlineOnlyItem
+                                as="button"
+                                eventKey="all-premium"
+                              >
+                                <FaGem />
+                                <MenuLabel>
+                                  <Text m={gm} k="allMyPhotos.premium" />
+                                </MenuLabel>
+                              </OnlineOnlyItem>
+
+                              <OnlineOnlyItem as="button" eventKey="all-free">
+                                <FaDove />
+                                <MenuLabel>
+                                  <Text m={gm} k="allMyPhotos.free" />
+                                </MenuLabel>
+                              </OnlineOnlyItem>
+
+                              <OnlineOnlyItem
+                                as="button"
+                                eventKey="submenu-license"
+                              >
+                                <FaCreativeCommons />
+                                <MenuLabel>
+                                  <Text m={gm} k="license.chooseForAll" />
+                                </MenuLabel>
+                                <MenuGutter>
+                                  <FaChevronRight />
+                                </MenuGutter>
+                              </OnlineOnlyItem>
+                            </>
+                          )}
+                        </>
+                      )}
+                    </FmDropdownMenu>
+                  </Dropdown>
+
+                  <ResponsiveActions toggleLabel={m?.general.actions}>
+                    {!window.fmEmbedded && (
+                      <Action {...manualAction('photos')} />
+                    )}
+                  </ResponsiveActions>
+                </>
               )}
-            </ButtonGroup>
-          </ButtonToolbar>
-        </Toolbar>
-      </div>
+
+              <ButtonGroup>
+                {collapsible && (
+                  <LongPressTooltip
+                    label={hidden ? m?.general.expand : m?.general.collapse}
+                  >
+                    {({ props }) => (
+                      <Button
+                        variant="dark"
+                        onClick={() => setHidden((hidden) => !hidden)}
+                        {...props}
+                      >
+                        {hidden ? <FaAngleRight /> : <FaAngleLeft />}
+                      </Button>
+                    )}
+                  </LongPressTooltip>
+                )}
+
+                {!hidden && closable && (
+                  <LongPressTooltip label={m?.general.close}>
+                    {({ props }) => (
+                      <Button
+                        variant="dark"
+                        onClick={() =>
+                          dispatch(mapToggleLayer({ type: 'I', enable: false }))
+                        }
+                        {...props}
+                      >
+                        <FaTimes />
+                      </Button>
+                    )}
+                  </LongPressTooltip>
+                )}
+              </ButtonGroup>
+            </ButtonToolbar>
+          </Toolbar>
+        </div>
+      )}
 
       {showLegend && <PictureLegend />}
     </>

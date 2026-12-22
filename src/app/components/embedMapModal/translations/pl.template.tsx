@@ -13,6 +13,10 @@ const pl: DeepPartialWithRequiredObjects<EmbedMessages> = {
   enableLocateMe: 'Znajdź mnie',
   enableLegend: 'Legenda kolorowania',
   content: 'Pokaż na mapie',
+  layerToolbars: 'Paski warstw (widoczność, radar, zdjęcia, wydarzenia)',
+  toolbarsFull: 'Pełne',
+  toolbarsMinimal: 'Tylko nazwa',
+  toolbarsNone: 'Brak',
 };
 
 export default pl;

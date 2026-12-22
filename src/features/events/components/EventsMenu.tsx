@@ -13,7 +13,7 @@ import {
 } from '@shared/components/ResponsiveActions.js';
 import { Toolbar } from '@shared/components/Toolbar.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
-import { usePersistentBoolean } from '@shared/hooks/usePersistentBoolean.js';
+import { useLayerToolbar } from '@shared/hooks/useLayerToolbar.js';
 import { useScrollClasses } from '@shared/hooks/useScrollClasses.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import { type ReactElement, useEffect } from 'react';
@@ -113,265 +113,273 @@ export default function EventsMenu(): ReactElement {
 
   const showLegend = useAppSelector((state) => state.eventsSettings.showLegend);
 
-  const [hidden, setHidden] = usePersistentBoolean(
+  const { shown, hidden, setHidden, collapsible, closable } = useLayerToolbar(
     'fm.eventsMenu.collapsed',
-    false,
   );
 
   return (
     <>
-      <div className="fm-ib-scroller fm-ib-scroller-top" ref={sc}>
-        <div />
+      {shown && (
+        <div className="fm-ib-scroller fm-ib-scroller-top" ref={sc}>
+          <div />
 
-        <Toolbar className="mt-2">
-          <ButtonToolbar>
-            <LongPressTooltip
-              label={m?.mapLayers.letters[EVENTS_LAYER]}
-              priority={5}
-            >
-              {({ props, label, labelClassName }) => (
-                <span
-                  className="align-self-center d-inline-flex align-items-center gap-2 px-1 py-2 my-n2"
-                  {...props}
-                >
-                  <FaCalendarAlt />
-                  <span className={labelClassName}>{label}</span>
-                </span>
-              )}
-            </LongPressTooltip>
-
-            {!hidden && (
-              <Dropdown
-                as={ButtonGroup}
-                onSelect={(key) => {
-                  if (key === CLEAR_ITEM) {
-                    trackMatomo(['trackEvent', 'Events', 'clearFilter']);
-
-                    dispatch(eventsSetFilter({}));
-
-                    // An empty saved filter is picked, not set.
-                    dispatch(eventsSavedFilterPicked(null));
-
-                    return;
-                  }
-
-                  const saved = savedFilters?.find((s) => String(s.id) === key);
-
-                  if (saved) {
-                    trackMatomo(['trackEvent', 'Events', 'applySavedFilter']);
-
-                    dispatch(eventsSetFilter(fromSavedFilter(saved.filter)));
-
-                    dispatch(eventsSavedFilterPicked(saved.id));
-                  }
-                }}
-              >
-                <LongPressTooltip
-                  label={applied?.name ?? em?.menu.filter}
-                  priority={3}
-                >
-                  {({ props, label, labelClassName }) => (
-                    <Button
-                      variant="secondary"
-                      active={filterActive}
-                      onClick={() =>
-                        dispatch(setActiveModal({ type: 'events-filter' }))
-                      }
-                      {...props}
-                    >
-                      <FaFilter />
-                      <span className={labelClassName}>{label}</span>
-                    </Button>
-                  )}
-                </LongPressTooltip>
-
-                <Dropdown.Toggle split variant="secondary" />
-
-                <FmDropdownMenu>
-                  {loggedIn &&
-                    savedFilters?.map((saved) => (
-                      <Dropdown.Item
-                        as="button"
-                        key={saved.id}
-                        eventKey={String(saved.id)}
-                        active={saved.id === applied?.id}
-                      >
-                        <MenuLabel>{saved.name}</MenuLabel>
-
-                        {saved.notify && (
-                          <MenuGutter>
-                            <FaBell />
-                          </MenuGutter>
-                        )}
-                      </Dropdown.Item>
-                    ))}
-
-                  {loggedIn && Boolean(savedFilters?.length) && (
-                    <Dropdown.Divider />
-                  )}
-
-                  <Dropdown.Item
-                    as="button"
-                    eventKey={CLEAR_ITEM}
-                    disabled={!filterActive && !applied}
-                  >
-                    <FaEraser />
-                    <MenuLabel>{em?.menu.clearFilter}</MenuLabel>
-                  </Dropdown.Item>
-                </FmDropdownMenu>
-              </Dropdown>
-            )}
-
-            {!hidden && (
-              <Dropdown
-                onSelect={(key) => {
-                  if (key === LEGEND_ITEM) {
-                    dispatch(eventsToggleLegend());
-
-                    return;
-                  }
-
-                  trackMatomo([
-                    'trackEvent',
-                    'Events',
-                    'colorize',
-                    key ?? 'none',
-                  ]);
-
-                  dispatch(
-                    eventsColorizeBy(
-                      key === 'none' ? null : (key as EventsColorizeBy),
-                    ),
-                  );
-                }}
-              >
-                <LongPressTooltip
-                  label={
-                    colorizeBy
-                      ? em?.colorize.modes[colorizeBy]
-                      : em?.colorize.none
-                  }
-                  name={em?.colorize.by}
-                  priority={3}
-                >
-                  {({ props, label, labelClassName }) => (
-                    <Dropdown.Toggle variant="secondary" {...props}>
-                      <FaPalette />
-                      <span className={labelClassName}>{label}</span>
-                    </Dropdown.Toggle>
-                  )}
-                </LongPressTooltip>
-
-                <FmDropdownMenu>
-                  {colorizeBy && (
-                    <>
-                      <Dropdown.Item
-                        as="button"
-                        eventKey={LEGEND_ITEM}
-                        active={showLegend}
-                      >
-                        {showLegend ? <FaRegCheckSquare /> : <FaRegSquare />}
-                        <MenuLabel>{em?.colorize.legend}</MenuLabel>
-                      </Dropdown.Item>
-
-                      <Dropdown.Divider />
-                    </>
-                  )}
-
-                  <Dropdown.Item
-                    as="button"
-                    eventKey="none"
-                    active={!colorizeBy}
-                  >
-                    <FaBan />
-                    <MenuLabel>{em?.colorize.none}</MenuLabel>
-                  </Dropdown.Item>
-
-                  {EventsColorizeBySchema.options.map((by) => (
-                    <Dropdown.Item
-                      as="button"
-                      eventKey={by}
-                      key={by}
-                      active={colorizeBy === by}
-                    >
-                      {COLORIZE_ICONS[by]}
-                      <MenuLabel>{em?.colorize.modes[by]}</MenuLabel>
-                    </Dropdown.Item>
-                  ))}
-                </FmDropdownMenu>
-              </Dropdown>
-            )}
-
-            {!hidden && loggedIn && (
-              <LongPressTooltip label={em?.menu.newEvent} priority={3}>
-                {({ props, label, labelClassName }) => (
-                  <Button
-                    variant="secondary"
-                    onClick={() =>
-                      dispatch(setActiveModal({ type: 'event-form' }))
-                    }
-                    {...props}
-                  >
-                    <FaPlus />
-                    <span className={labelClassName}>{label}</span>
-                  </Button>
-                )}
-              </LongPressTooltip>
-            )}
-
-            {!hidden && (
-              <ResponsiveActions toggleLabel={m?.general.actions}>
-                {loggedIn && (
-                  <Action
-                    label={em?.menu.calendar}
-                    icon={<FaCalendarPlus />}
-                    showFrom="never"
-                    onClick={() =>
-                      dispatch(setActiveModal({ type: 'events-calendar' }))
-                    }
-                  />
-                )}
-
-                <Action {...manualAction('events')} />
-              </ResponsiveActions>
-            )}
-
-            <ButtonGroup>
+          <Toolbar className="mt-2">
+            <ButtonToolbar>
               <LongPressTooltip
-                label={hidden ? m?.general.expand : m?.general.collapse}
+                label={m?.mapLayers.letters[EVENTS_LAYER]}
+                priority={5}
               >
-                {({ props }) => (
-                  <Button
-                    variant="dark"
-                    onClick={() => setHidden((hidden) => !hidden)}
+                {({ props, label, labelClassName }) => (
+                  <span
+                    className="align-self-center d-inline-flex align-items-center gap-2 px-1 py-2 my-n2"
                     {...props}
                   >
-                    {hidden ? <FaAngleRight /> : <FaAngleLeft />}
-                  </Button>
+                    <FaCalendarAlt />
+                    <span className={labelClassName}>{label}</span>
+                  </span>
                 )}
               </LongPressTooltip>
 
               {!hidden && (
-                <LongPressTooltip label={m?.general.close}>
-                  {({ props }) => (
+                <Dropdown
+                  as={ButtonGroup}
+                  onSelect={(key) => {
+                    if (key === CLEAR_ITEM) {
+                      trackMatomo(['trackEvent', 'Events', 'clearFilter']);
+
+                      dispatch(eventsSetFilter({}));
+
+                      // An empty saved filter is picked, not set.
+                      dispatch(eventsSavedFilterPicked(null));
+
+                      return;
+                    }
+
+                    const saved = savedFilters?.find(
+                      (s) => String(s.id) === key,
+                    );
+
+                    if (saved) {
+                      trackMatomo(['trackEvent', 'Events', 'applySavedFilter']);
+
+                      dispatch(eventsSetFilter(fromSavedFilter(saved.filter)));
+
+                      dispatch(eventsSavedFilterPicked(saved.id));
+                    }
+                  }}
+                >
+                  <LongPressTooltip
+                    label={applied?.name ?? em?.menu.filter}
+                    priority={3}
+                  >
+                    {({ props, label, labelClassName }) => (
+                      <Button
+                        variant="secondary"
+                        active={filterActive}
+                        onClick={() =>
+                          dispatch(setActiveModal({ type: 'events-filter' }))
+                        }
+                        {...props}
+                      >
+                        <FaFilter />
+                        <span className={labelClassName}>{label}</span>
+                      </Button>
+                    )}
+                  </LongPressTooltip>
+
+                  <Dropdown.Toggle split variant="secondary" />
+
+                  <FmDropdownMenu>
+                    {loggedIn &&
+                      savedFilters?.map((saved) => (
+                        <Dropdown.Item
+                          as="button"
+                          key={saved.id}
+                          eventKey={String(saved.id)}
+                          active={saved.id === applied?.id}
+                        >
+                          <MenuLabel>{saved.name}</MenuLabel>
+
+                          {saved.notify && (
+                            <MenuGutter>
+                              <FaBell />
+                            </MenuGutter>
+                          )}
+                        </Dropdown.Item>
+                      ))}
+
+                    {loggedIn && Boolean(savedFilters?.length) && (
+                      <Dropdown.Divider />
+                    )}
+
+                    <Dropdown.Item
+                      as="button"
+                      eventKey={CLEAR_ITEM}
+                      disabled={!filterActive && !applied}
+                    >
+                      <FaEraser />
+                      <MenuLabel>{em?.menu.clearFilter}</MenuLabel>
+                    </Dropdown.Item>
+                  </FmDropdownMenu>
+                </Dropdown>
+              )}
+
+              {!hidden && (
+                <Dropdown
+                  onSelect={(key) => {
+                    if (key === LEGEND_ITEM) {
+                      dispatch(eventsToggleLegend());
+
+                      return;
+                    }
+
+                    trackMatomo([
+                      'trackEvent',
+                      'Events',
+                      'colorize',
+                      key ?? 'none',
+                    ]);
+
+                    dispatch(
+                      eventsColorizeBy(
+                        key === 'none' ? null : (key as EventsColorizeBy),
+                      ),
+                    );
+                  }}
+                >
+                  <LongPressTooltip
+                    label={
+                      colorizeBy
+                        ? em?.colorize.modes[colorizeBy]
+                        : em?.colorize.none
+                    }
+                    name={em?.colorize.by}
+                    priority={3}
+                  >
+                    {({ props, label, labelClassName }) => (
+                      <Dropdown.Toggle variant="secondary" {...props}>
+                        <FaPalette />
+                        <span className={labelClassName}>{label}</span>
+                      </Dropdown.Toggle>
+                    )}
+                  </LongPressTooltip>
+
+                  <FmDropdownMenu>
+                    {colorizeBy && (
+                      <>
+                        <Dropdown.Item
+                          as="button"
+                          eventKey={LEGEND_ITEM}
+                          active={showLegend}
+                        >
+                          {showLegend ? <FaRegCheckSquare /> : <FaRegSquare />}
+                          <MenuLabel>{em?.colorize.legend}</MenuLabel>
+                        </Dropdown.Item>
+
+                        <Dropdown.Divider />
+                      </>
+                    )}
+
+                    <Dropdown.Item
+                      as="button"
+                      eventKey="none"
+                      active={!colorizeBy}
+                    >
+                      <FaBan />
+                      <MenuLabel>{em?.colorize.none}</MenuLabel>
+                    </Dropdown.Item>
+
+                    {EventsColorizeBySchema.options.map((by) => (
+                      <Dropdown.Item
+                        as="button"
+                        eventKey={by}
+                        key={by}
+                        active={colorizeBy === by}
+                      >
+                        {COLORIZE_ICONS[by]}
+                        <MenuLabel>{em?.colorize.modes[by]}</MenuLabel>
+                      </Dropdown.Item>
+                    ))}
+                  </FmDropdownMenu>
+                </Dropdown>
+              )}
+
+              {!hidden && loggedIn && (
+                <LongPressTooltip label={em?.menu.newEvent} priority={3}>
+                  {({ props, label, labelClassName }) => (
                     <Button
-                      variant="dark"
+                      variant="secondary"
                       onClick={() =>
-                        dispatch(
-                          mapToggleLayer({ type: EVENTS_LAYER, enable: false }),
-                        )
+                        dispatch(setActiveModal({ type: 'event-form' }))
                       }
                       {...props}
                     >
-                      <FaTimes />
+                      <FaPlus />
+                      <span className={labelClassName}>{label}</span>
                     </Button>
                   )}
                 </LongPressTooltip>
               )}
-            </ButtonGroup>
-          </ButtonToolbar>
-        </Toolbar>
-      </div>
+
+              {!hidden && (
+                <ResponsiveActions toggleLabel={m?.general.actions}>
+                  {loggedIn && (
+                    <Action
+                      label={em?.menu.calendar}
+                      icon={<FaCalendarPlus />}
+                      showFrom="never"
+                      onClick={() =>
+                        dispatch(setActiveModal({ type: 'events-calendar' }))
+                      }
+                    />
+                  )}
+
+                  {!window.fmEmbedded && <Action {...manualAction('events')} />}
+                </ResponsiveActions>
+              )}
+
+              <ButtonGroup>
+                {collapsible && (
+                  <LongPressTooltip
+                    label={hidden ? m?.general.expand : m?.general.collapse}
+                  >
+                    {({ props }) => (
+                      <Button
+                        variant="dark"
+                        onClick={() => setHidden((hidden) => !hidden)}
+                        {...props}
+                      >
+                        {hidden ? <FaAngleRight /> : <FaAngleLeft />}
+                      </Button>
+                    )}
+                  </LongPressTooltip>
+                )}
+
+                {!hidden && closable && (
+                  <LongPressTooltip label={m?.general.close}>
+                    {({ props }) => (
+                      <Button
+                        variant="dark"
+                        onClick={() =>
+                          dispatch(
+                            mapToggleLayer({
+                              type: EVENTS_LAYER,
+                              enable: false,
+                            }),
+                          )
+                        }
+                        {...props}
+                      >
+                        <FaTimes />
+                      </Button>
+                    )}
+                  </LongPressTooltip>
+                )}
+              </ButtonGroup>
+            </ButtonToolbar>
+          </Toolbar>
+        </div>
+      )}
 
       {colorizeBy && showLegend && <EventsLegend />}
     </>

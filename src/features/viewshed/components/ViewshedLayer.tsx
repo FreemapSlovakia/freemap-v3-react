@@ -1,8 +1,10 @@
+import { layerToolbarsSelector } from '@app/store/embedPolicy.js';
 import { MapPin } from '@features/map/maplibre/overlays/MapPin.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { circlePolygon } from '@shared/circlePolygon.js';
 import { ViewpointElevation } from '@shared/components/ViewpointElevation.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import type { LatLon } from '@shared/types/common.js';
 import { Layer, Source } from '@vis.gl/react-maplibre';
 import type { FeatureCollection, Polygon } from 'geojson';
 import { type ReactElement, useMemo, useState } from 'react';
@@ -31,6 +33,10 @@ export function ViewshedLayer(): ReactElement | null {
   const render = useAppSelector((state) => state.viewshed.render);
 
   const color = useAppSelector((state) => state.viewshedSettings.color);
+
+  const movable = useAppSelector(
+    (state) => layerToolbarsSelector(state) === 'full',
+  );
 
   const grants = useAppSelector(viewshedGrantsSelector);
 
@@ -131,12 +137,15 @@ export function ViewshedLayer(): ReactElement | null {
               <ViewpointElevation elevation={eyeElevation} />
             )
           }
-          onDragStart={() => setDragging(true)}
-          onDragEnd={(at) => {
-            setDragging(false);
+          // Only where the toolbar's Update is there to render the move.
+          {...(movable && {
+            onDragStart: () => setDragging(true),
+            onDragEnd: (at: LatLon) => {
+              setDragging(false);
 
-            dispatch(viewshedMoveViewpoint(at));
-          }}
+              dispatch(viewshedMoveViewpoint(at));
+            },
+          })}
         />
       )}
     </>

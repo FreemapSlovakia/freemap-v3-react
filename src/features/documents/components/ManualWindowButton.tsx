@@ -13,10 +13,15 @@ export function ManualWindowButton({
   /** A `src/manual/<chapter>.<lang>.md` key; an unknown one opens the first. */
   chapter: string;
   size?: ButtonProps['size'];
-}): ReactElement {
+}): ReactElement | null {
   const m = useMessages();
 
   const openManual = useOpenManual('window');
+
+  // The manual is the app's, not about the embedding page's map.
+  if (window.fmEmbedded) {
+    return null;
+  }
 
   return (
     <LongPressTooltip label={m?.mainMenu.manual}>

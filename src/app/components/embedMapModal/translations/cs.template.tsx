@@ -13,6 +13,10 @@ const cs: DeepPartialWithRequiredObjects<EmbedMessages> = {
   enableLocateMe: 'Nalezení vlastní pozice',
   enableLegend: 'Legenda obarvení',
   content: 'Zobrazit na mapě',
+  layerToolbars: 'Panely vrstev (viditelnost, radar, fotky, události)',
+  toolbarsFull: 'Celé',
+  toolbarsMinimal: 'Jen název',
+  toolbarsNone: 'Žádné',
 };
 
 export default cs;

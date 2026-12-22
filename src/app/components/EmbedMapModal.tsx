@@ -21,7 +21,12 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Form, InputGroup, ToggleButton } from 'react-bootstrap';
+import {
+  Form,
+  InputGroup,
+  ToggleButton,
+  ToggleButtonGroup,
+} from 'react-bootstrap';
 import { FaClipboard, FaCode } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 import { setActiveModal } from '../store/actions.js';
@@ -29,6 +34,8 @@ import {
   EMBED_OPTIONS,
   type EmbedOption,
   embedFlag,
+  LAYER_TOOLBARS_FLAGS,
+  type LayerToolbars,
   shownByDefault,
 } from '../store/embedPolicy.js';
 import {
@@ -174,10 +181,23 @@ const deserializeHidden = (value: string | null) =>
 const flagsOf = (
   hidden: ReadonlySet<EmbedOption>,
   offered: readonly EmbedOption[],
-) =>
-  offered
+  toolbars: LayerToolbars | null,
+) => [
+  ...offered
     .filter((option) => !hidden.has(option) !== shownByDefault(option))
-    .map(embedFlag);
+    .map(embedFlag),
+  ...(toolbars && toolbars !== 'minimal'
+    ? [LAYER_TOOLBARS_FLAGS[toolbars]]
+    : []),
+];
+
+const LAYER_TOOLBARS: readonly LayerToolbars[] = ['full', 'minimal', 'none'];
+
+const toToolbars = (value: string | null): LayerToolbars =>
+  LAYER_TOOLBARS.find((t) => t === value) ?? 'minimal';
+
+// The layers whose toolbar `embed=` governs.
+const TOOLBAR_LAYERS = ['v', 'R', 'I', 'A'];
 
 const identity = <T,>(value: T): T => value;
 
@@ -282,13 +302,23 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
 
   const offered = offeredFor(dropped);
 
-  const flags = flagsOf(hidden, offered);
-
   const [lang, setLang] = usePersistentState(
     'fm.embedMap.lang',
     identity<string>,
     toLang,
   );
+
+  const [toolbars, setToolbars] = usePersistentState(
+    'fm.embedMap.layerToolbars',
+    identity<LayerToolbars>,
+    toToolbars,
+  );
+
+  const toolbarsOffered = useAppSelector((state) =>
+    state.map.layers.some((layer) => TOOLBAR_LAYERS.includes(layer)),
+  );
+
+  const flags = flagsOf(hidden, offered, toolbarsOffered ? toolbars : null);
 
   const [iframeSrc, setIframeSrc] = useState(() =>
     embedUrl(window.location.href, { flags, dropped, lang }),
@@ -330,14 +360,23 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
 
   // Every change reloads the preview, keeping the view its visitor moved to.
   const reload = (
-    hidden: ReadonlySet<EmbedOption>,
-    dropped: ReadonlySet<ContentKind>,
-    lang: string,
+    changed: Partial<{
+      hidden: ReadonlySet<EmbedOption>;
+      dropped: ReadonlySet<ContentKind>;
+      lang: string;
+      toolbars: LayerToolbars;
+    }>,
   ) => {
+    const next = { hidden, dropped, lang, toolbars, ...changed };
+
     const src = embedUrl(withView(window.location.href, url), {
-      flags: flagsOf(hidden, offeredFor(dropped)),
-      dropped,
-      lang,
+      flags: flagsOf(
+        next.hidden,
+        offeredFor(next.dropped),
+        toolbarsOffered ? next.toolbars : null,
+      ),
+      dropped: next.dropped,
+      lang: next.lang,
     });
 
     setIframeSrc(src);
@@ -354,7 +393,7 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
 
     setHidden(next);
 
-    reload(next, dropped, lang);
+    reload({ hidden: next });
   };
 
   const toggleContent = (kind: ContentKind) => {
@@ -366,7 +405,7 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
 
     setDropped(next);
 
-    reload(hidden, next, lang);
+    reload({ dropped: next });
   };
 
   const changeLang = (value: string) => {
@@ -374,7 +413,13 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
 
     setLang(next);
 
-    reload(hidden, dropped, next);
+    reload({ lang: next });
+  };
+
+  const changeToolbars = (next: LayerToolbars) => {
+    setToolbars(next);
+
+    reload({ toolbars: next });
   };
 
   const close = () => {
@@ -418,6 +463,12 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
     drawing: m?.tools.dataViewer,
     objects: m?.tools.objects,
     tracking: m?.tools.tracking,
+  };
+
+  const toolbarsLabels: Record<LayerToolbars, ReactNode> = {
+    full: lm?.toolbarsFull,
+    minimal: lm?.toolbarsMinimal,
+    none: lm?.toolbarsNone,
   };
 
   useDocumentTitle(show ? m?.mainMenu.embedMap : undefined);
@@ -548,6 +599,32 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
             </ToggleButton>
           ))}
         </div>
+
+        {toolbarsOffered && (
+          <>
+            <Form.Label className="d-block mt-3">
+              <Text m={lm} k="layerToolbars" />
+            </Form.Label>
+
+            <ToggleButtonGroup
+              type="radio"
+              name="embed-layer-toolbars"
+              value={toolbars}
+              onChange={changeToolbars}
+            >
+              {LAYER_TOOLBARS.map((value) => (
+                <ToggleButton
+                  key={value}
+                  id={`embed-layer-toolbars-${value}`}
+                  variant="outline-primary"
+                  value={value}
+                >
+                  {toolbarsLabels[value]}
+                </ToggleButton>
+              ))}
+            </ToggleButtonGroup>
+          </>
+        )}
 
         {present.length > 0 && (
           <>

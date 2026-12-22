@@ -42,6 +42,28 @@ export const embedShowsSelector =
   (state: RootState): boolean =>
     embedShows(state.main.embedFeatures, option);
 
+/**
+ * How much of a layer's toolbar (viewshed, radar, photos, events) an embed
+ * shows: all of it, only its name, or none. Minimal unless `embed=` says.
+ */
+export type LayerToolbars = 'full' | 'minimal' | 'none';
+
+export const LAYER_TOOLBARS_FLAGS = {
+  full: 'layerToolbarsFull',
+  none: 'noLayerToolbars',
+} as const;
+
+export function layerToolbars(embedFeatures: readonly string[]): LayerToolbars {
+  if (!window.fmEmbedded || embedFeatures.includes(LAYER_TOOLBARS_FLAGS.full)) {
+    return 'full';
+  }
+
+  return embedFeatures.includes(LAYER_TOOLBARS_FLAGS.none) ? 'none' : 'minimal';
+}
+
+export const layerToolbarsSelector = (state: RootState): LayerToolbars =>
+  layerToolbars(state.main.embedFeatures);
+
 // Their panels hide every editing action in an embed.
 const EMBED_SELECTABLE: ReadonlySet<Selection['type']> = new Set([
   'tracking',

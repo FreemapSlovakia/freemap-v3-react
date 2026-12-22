@@ -13,6 +13,10 @@ const sk: DeepPartialWithRequiredObjects<EmbedMessages> = {
   enableLocateMe: 'Nájdenie vlastnej pozície',
   enableLegend: 'Legenda farbenia',
   content: 'Zobraziť na mape',
+  layerToolbars: 'Panely vrstiev (viditeľnosť, radar, fotky, udalosti)',
+  toolbarsFull: 'Celé',
+  toolbarsMinimal: 'Len názov',
+  toolbarsNone: 'Žiadne',
 };
 
 export default sk;

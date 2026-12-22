@@ -149,9 +149,11 @@ import {
   viewshedPick,
   viewshedSetSettings,
 } from '@features/viewshed/model/actions.js';
+import { viewshedSettingsInitialState } from '@features/viewshed/model/settingsReducer.js';
 import { grantedRadiusKm } from '@features/viewshed/request.js';
 import {
   parseViewshed,
+  parseViewshedSettings,
   sameViewpoint,
 } from '@features/viewshed/viewshedUrl.js';
 import {
@@ -2100,6 +2102,29 @@ function handleViewshed(
         radiusKm: grantedRadiusKm(next.radiusKm, premium),
       }),
     );
+  }
+
+  // Before the pick too, so the first render is drawn with them. What the link
+  // leaves out is the default, not the reader's own: it shows the sender's.
+  const { radiusKm: _, ...defaults } = viewshedSettingsInitialState;
+
+  const settings = {
+    ...defaults,
+    ...parseViewshedSettings(
+      typeof query['viewshed-settings'] === 'string'
+        ? query['viewshed-settings']
+        : '',
+    ),
+  };
+
+  const current = getState().viewshedSettings;
+
+  if (
+    (Object.keys(settings) as (keyof typeof settings)[]).some(
+      (key) => settings[key] !== current[key],
+    )
+  ) {
+    dispatch(viewshedSetSettings(settings));
   }
 
   // Only the viewpoint pays for a render, as a click on the map does; a step

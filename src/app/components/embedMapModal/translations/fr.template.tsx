@@ -13,6 +13,10 @@ const fr: DeepPartialWithRequiredObjects<EmbedMessages> = {
   enableLocateMe: 'Me localiser',
   enableLegend: 'Légende de la coloration',
   content: 'Afficher sur la carte',
+  layerToolbars: 'Barres des couches (visibilité, radar, photos, événements)',
+  toolbarsFull: 'Complètes',
+  toolbarsMinimal: 'Nom seul',
+  toolbarsNone: 'Aucune',
 };
 
 export default fr;

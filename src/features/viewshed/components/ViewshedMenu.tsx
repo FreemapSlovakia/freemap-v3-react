@@ -19,8 +19,8 @@ import { SliderDropdown } from '@shared/components/SliderDropdown.js';
 import { Toolbar } from '@shared/components/Toolbar.js';
 import type { ViewFromHere } from '@shared/components/ViewFromHereItems.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { useLayerToolbar } from '@shared/hooks/useLayerToolbar.js';
 import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
-import { usePersistentBoolean } from '@shared/hooks/usePersistentBoolean.js';
 import { useScrollClasses } from '@shared/hooks/useScrollClasses.js';
 import { useTerrainProgress } from '@shared/hooks/useTerrainProgress.js';
 import { type ReactElement, useMemo } from 'react';
@@ -65,7 +65,7 @@ const VIEWPOINT_OMIT: ViewFromHere[] = ['viewshed'];
  * controls ride in a toolbar of their own — collapsible, since the overlay is
  * worth looking at without them.
  */
-export default function ViewshedMenu(): ReactElement {
+export default function ViewshedMenu(): ReactElement | null {
   const sc = useScrollClasses('horizontal');
 
   const m = useViewshedMessages();
@@ -86,7 +86,9 @@ export default function ViewshedMenu(): ReactElement {
 
   const grants = useAppSelector(viewshedGrantsSelector);
 
-  const [hidden, setHidden] = usePersistentBoolean('fm.viewshedMenu.collapsed');
+  const { shown, hidden, setHidden, collapsible, closable } = useLayerToolbar(
+    'fm.viewshedMenu.collapsed',
+  );
 
   const nfKm = useNumberFormat({
     style: 'unit',
@@ -124,6 +126,10 @@ export default function ViewshedMenu(): ReactElement {
     () => viewshedDetailTiers(grants.radiusKm, premium),
     [grants.radiusKm, premium],
   );
+
+  if (!shown) {
+    return null;
+  }
 
   return (
     <div className="fm-ib-scroller fm-ib-scroller-top" ref={sc}>
@@ -316,27 +322,29 @@ export default function ViewshedMenu(): ReactElement {
               )}
 
               <ResponsiveActions toggleLabel={gm?.general.actions}>
-                <Action {...manualAction('viewshed')} />
+                {!window.fmEmbedded && <Action {...manualAction('viewshed')} />}
               </ResponsiveActions>
             </>
           )}
 
           <ButtonGroup>
-            <LongPressTooltip
-              label={hidden ? gm?.general.expand : gm?.general.collapse}
-            >
-              {({ props }) => (
-                <Button
-                  variant="dark"
-                  onClick={() => setHidden((hidden) => !hidden)}
-                  {...props}
-                >
-                  {hidden ? <FaAngleRight /> : <FaAngleLeft />}
-                </Button>
-              )}
-            </LongPressTooltip>
+            {collapsible && (
+              <LongPressTooltip
+                label={hidden ? gm?.general.expand : gm?.general.collapse}
+              >
+                {({ props }) => (
+                  <Button
+                    variant="dark"
+                    onClick={() => setHidden((hidden) => !hidden)}
+                    {...props}
+                  >
+                    {hidden ? <FaAngleRight /> : <FaAngleLeft />}
+                  </Button>
+                )}
+              </LongPressTooltip>
+            )}
 
-            {!hidden && (
+            {!hidden && closable && (
               <LongPressTooltip label={gm?.general.close}>
                 {({ props }) => (
                   <Button

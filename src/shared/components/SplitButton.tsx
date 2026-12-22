@@ -64,23 +64,27 @@ export function SplitButton({
         </LongPressTooltip>
       )}
 
-      <Dropdown.Toggle split variant={variant} disabled={disabled} />
+      {items.length > 0 && (
+        <>
+          <Dropdown.Toggle split variant={variant} disabled={disabled} />
 
-      <FmDropdownMenu>
-        {items.map((item, i) => (
-          <Dropdown.Item
-            // Keyed as the event key is: by position in this render's list.
-            key={i}
-            as="button"
-            type="button"
-            eventKey={String(i)}
-            disabled={item.disabled}
-          >
-            {item.icon}
-            <MenuLabel>{item.label}</MenuLabel>
-          </Dropdown.Item>
-        ))}
-      </FmDropdownMenu>
+          <FmDropdownMenu>
+            {items.map((item, i) => (
+              <Dropdown.Item
+                // Keyed as the event key is: by position in this render's list.
+                key={i}
+                as="button"
+                type="button"
+                eventKey={String(i)}
+                disabled={item.disabled}
+              >
+                {item.icon}
+                <MenuLabel>{item.label}</MenuLabel>
+              </Dropdown.Item>
+            ))}
+          </FmDropdownMenu>
+        </>
+      )}
     </Dropdown>
   );
 }

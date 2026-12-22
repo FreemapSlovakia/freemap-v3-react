@@ -13,6 +13,10 @@ const sl: DeepPartialWithRequiredObjects<EmbedMessages> = {
   enableLocateMe: 'Poišči me',
   enableLegend: 'Legenda obarvanja',
   content: 'Prikaži na zemljevidu',
+  layerToolbars: 'Orodne vrstice slojev (vidnost, radar, fotografije, dogodki)',
+  toolbarsFull: 'Celotne',
+  toolbarsMinimal: 'Samo ime',
+  toolbarsNone: 'Brez',
 };
 
 export default sl;

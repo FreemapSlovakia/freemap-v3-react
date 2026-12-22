@@ -70,6 +70,16 @@ export interface ViewshedSettingsState {
 /** Where the strength slider stops. Past this the picture is nearly a stencil. */
 export const GAMMA_MAX = 6;
 
+/** Highest a target may be raised, metres — a mast, not a mountain. */
+export const TARGET_HEIGHT_MAX = 100;
+
+/**
+ * As high as "above the ground here" still means anything — chimney, drone,
+ * balloon. The service caps nothing; nothing above ~6145 m could change a
+ * picture either, the curvature horizon being past the widest radius by then.
+ */
+export const EYE_MAX = 3000;
+
 export const viewshedSettingsInitialState: ViewshedSettingsState = {
   radiusKm: 20,
   detail: 'standard',

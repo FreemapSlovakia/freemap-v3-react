@@ -1450,20 +1450,23 @@ export default function ElevationChart(): ReactElement | null {
             </LongPressTooltip>
           )}
 
-          <LongPressTooltip label={gm?.elevationChart.settings}>
-            {({ props }) => (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() =>
-                  dispatch(setActiveModal({ type: 'elevation-settings' }))
-                }
-                {...props}
-              >
-                <FaCog />
-              </Button>
-            )}
-          </LongPressTooltip>
+          {/* An embed refuses the settings modal. */}
+          {!window.fmEmbedded && (
+            <LongPressTooltip label={gm?.elevationChart.settings}>
+              {({ props }) => (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    dispatch(setActiveModal({ type: 'elevation-settings' }))
+                  }
+                  {...props}
+                >
+                  <FaCog />
+                </Button>
+              )}
+            </LongPressTooltip>
+          )}
 
           {/* The embed is a cross-origin iframe, where the browser refuses both
                 the save picker and a synthesized download. */}

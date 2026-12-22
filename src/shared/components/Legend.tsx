@@ -16,7 +16,7 @@ import {
   useState,
 } from 'react';
 import { Button, Overlay, Tooltip } from 'react-bootstrap';
-import { FaTimes } from 'react-icons/fa';
+import { FaAngleLeft, FaAngleRight, FaTimes } from 'react-icons/fa';
 import classes from './Legend.module.css';
 
 type ShellProps = {
@@ -47,6 +47,9 @@ export function LegendShell({
 
   const sc = useScrollClasses('horizontal');
 
+  // An embed collapses it instead: closed, nothing there would bring it back.
+  const [collapsed, setCollapsed] = useState(false);
+
   return (
     <div className="fm-ib-scroller fm-ib-scroller-top" ref={sc}>
       <div />
@@ -63,23 +66,41 @@ export function LegendShell({
             >
               {icon}
 
-              <span className={labelClassName}>
-                {label}
-                {unit ? ` [${unit}]` : ''}
-              </span>
+              {!collapsed && (
+                <span className={labelClassName}>
+                  {label}
+                  {unit ? ` [${unit}]` : ''}
+                </span>
+              )}
             </span>
           )}
         </LongPressTooltip>
 
-        {children}
+        {!collapsed && children}
 
-        <LongPressTooltip label={m?.general.close}>
-          {({ props }) => (
-            <Button variant="dark" onClick={onClose} {...props}>
-              <FaTimes />
-            </Button>
-          )}
-        </LongPressTooltip>
+        {window.fmEmbedded ? (
+          <LongPressTooltip
+            label={collapsed ? m?.general.expand : m?.general.collapse}
+          >
+            {({ props }) => (
+              <Button
+                variant="dark"
+                onClick={() => setCollapsed((collapsed) => !collapsed)}
+                {...props}
+              >
+                {collapsed ? <FaAngleRight /> : <FaAngleLeft />}
+              </Button>
+            )}
+          </LongPressTooltip>
+        ) : (
+          <LongPressTooltip label={m?.general.close}>
+            {({ props }) => (
+              <Button variant="dark" onClick={onClose} {...props}>
+                <FaTimes />
+              </Button>
+            )}
+          </LongPressTooltip>
+        )}
       </Toolbar>
     </div>
   );

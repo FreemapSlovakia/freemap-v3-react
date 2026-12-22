@@ -1169,7 +1169,7 @@ export function Main(): ReactElement {
               <div className="fm-ib-scroller fm-ib-scroller-top" ref={scEmbed}>
                 <div />
 
-                <Toolbar className="mx-2 mt-2">
+                <Toolbar className="mt-2">
                   <ButtonToolbar>
                     {trackFound && (
                       <LongPressTooltip

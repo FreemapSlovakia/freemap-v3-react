@@ -29,7 +29,10 @@ import { routeKey } from '@features/routePlanner/model/actions.js';
 import { serializeToposcope } from '@features/toposcope/toposcopeUrl.js';
 import { VIEWSHED_LAYER } from '@features/viewshed/api.js';
 import { grantedRadiusKm } from '@features/viewshed/request.js';
-import { serializeViewshed } from '@features/viewshed/viewshedUrl.js';
+import {
+  serializeViewshed,
+  serializeViewshedSettings,
+} from '@features/viewshed/viewshedUrl.js';
 import { isPremiumColorizingMode } from '@shared/colorizers/premiumColorize.js';
 import { isCatalogId } from '@shared/mapLibrary/catalogId.js';
 import { mapIndexById } from '@shared/mapLibrary/mapIndex.js';
@@ -80,6 +83,8 @@ const COALESCED_KEYS = new Set([
   'track-colorize-legend',
   'tracking-colorize-by',
   'tracking-colorize-legend',
+  // A reader preference as well: a URL without it does not reset the settings.
+  'viewshed-settings',
   // Comes and goes with the colorize mode above, being written only while a
   // premium feature is in use, and going back to a URL without it does not
   // revoke the unlock. When the route itself changes, the params describing it
@@ -467,6 +472,7 @@ function updateUrl(state: RootState, forced: boolean): void {
     panorama.renderAz,
     viewshed.viewpoint,
     viewshedRadiusKm,
+    viewshedSettings,
     // Whether `route-params-hash` may be written at all, and that is the whole
     // of its effect on the URL: signing in has to add it to a route already on
     // screen, and signing out has to take it away — left behind, a reload would
@@ -695,6 +701,12 @@ function updateUrl(state: RootState, forced: boolean): void {
       'viewshed',
       serializeViewshed(viewshed.viewpoint, viewshedRadiusKm ?? 0),
     ]);
+
+    const settings = serializeViewshedSettings(viewshedSettings);
+
+    if (settings) {
+      historyParts.push(['viewshed-settings', settings]);
+    }
   }
 
   // Both only while the feature has a line to color: they describe what is on
