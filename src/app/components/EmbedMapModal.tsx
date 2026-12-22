@@ -2,6 +2,7 @@ import { useDocumentTitle } from '@app/hooks/useDocumentTitle.js';
 import { ManualHeaderButton } from '@features/documents/components/ManualHeaderButton.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
+import { languageItems } from '@features/mainMenu/components/languageItems.js';
 import { hasElevation } from '@features/tracking/chartTrack.js';
 import {
   FmDismissButton,
@@ -11,6 +12,7 @@ import {
 import { Modal } from '@shared/components/Modal.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { usePersistentState } from '@shared/hooks/usePersistentState.js';
+import { LanguageSchema } from '@shared/langUtils.js';
 import { isInvalidInt } from '@shared/numberValidator.js';
 import {
   type ReactElement,
@@ -78,8 +80,8 @@ type ContentKind = keyof typeof CONTENT;
 
 const CONTENT_KINDS = Object.keys(CONTENT) as ContentKind[];
 
-// An embed opens no modal and no tool.
-const ALWAYS_DROPPED = ['show', 'embed', 'tool', 'tools'];
+// An embed opens no modal and no tool; `embed=` and `lang=` are the wizard's.
+const ALWAYS_DROPPED = ['show', 'embed', 'lang', 'tool', 'tools'];
 
 const hashParts = (href: string) =>
   new URL(href).hash.slice(1).split('&').filter(Boolean);
@@ -97,10 +99,31 @@ function chartContent(value: string): ContentKind | null {
         : null;
 }
 
+// What the preview's visitor may change: the view and the map.
+const VIEW_KEYS = new Set(['map', 'layers']);
+
+/** `href` with the view of `from`. */
+function withView(href: string, from: string): string {
+  const url = new URL(href);
+
+  url.hash = [
+    ...hashParts(from).filter((part) => VIEW_KEYS.has(keyOf(part))),
+    ...hashParts(href).filter((part) => !VIEW_KEYS.has(keyOf(part))),
+  ].join('&');
+
+  return url.toString();
+}
+
+type EmbedSettings = {
+  flags: string[];
+  dropped: ReadonlySet<ContentKind>;
+  /** A language code, or `''` for the visitor's browser's. */
+  lang: string;
+};
+
 function embedUrl(
   href: string,
-  flags: string[],
-  dropped: ReadonlySet<ContentKind>,
+  { flags, dropped, lang }: EmbedSettings,
 ): string {
   const droppedKeys = new Set<string>([
     ...ALWAYS_DROPPED,
@@ -126,6 +149,10 @@ function embedUrl(
 
   if (flags.length) {
     parts.push(`embed=${flags.join(',')}`);
+  }
+
+  if (lang) {
+    parts.push(`lang=${lang}`);
   }
 
   const url = new URL(href);
@@ -157,6 +184,9 @@ const identity = <T,>(value: T): T => value;
 const toWidth = (value: string | null) => value ?? '640';
 
 const toHeight = (value: string | null) => value ?? '480';
+
+const toLang = (value: string | null) =>
+  LanguageSchema.safeParse(value).data ?? '';
 
 const SIZE_MIN = 100;
 
@@ -254,11 +284,17 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
 
   const flags = flagsOf(hidden, offered);
 
-  const [iframeSrc, setIframeSrc] = useState(() =>
-    embedUrl(window.location.href, flags, dropped),
+  const [lang, setLang] = usePersistentState(
+    'fm.embedMap.lang',
+    identity<string>,
+    toLang,
   );
 
-  // The preview's own view, once its visitor moves it.
+  const [iframeSrc, setIframeSrc] = useState(() =>
+    embedUrl(window.location.href, { flags, dropped, lang }),
+  );
+
+  // The code's URL: the preview's, as its visitor moves the view.
   const [url, setUrl] = useState(iframeSrc);
 
   const iframe = useRef<HTMLIFrameElement | null>(null);
@@ -275,7 +311,13 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
         e.source === iframe.current?.contentWindow &&
         e.data?.freemap?.action === 'urlUpdated'
       ) {
-        setUrl(embedUrl(href, flagsKey ? flagsKey.split(',') : [], new Set()));
+        setUrl(
+          embedUrl(href, {
+            flags: flagsKey ? flagsKey.split(',') : [],
+            dropped: new Set(),
+            lang,
+          }),
+        );
       }
     };
 
@@ -284,7 +326,24 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
     return () => {
       window.removeEventListener('message', handleMessage);
     };
-  }, [flagsKey]);
+  }, [flagsKey, lang]);
+
+  // Every change reloads the preview, keeping the view its visitor moved to.
+  const reload = (
+    hidden: ReadonlySet<EmbedOption>,
+    dropped: ReadonlySet<ContentKind>,
+    lang: string,
+  ) => {
+    const src = embedUrl(withView(window.location.href, url), {
+      flags: flagsOf(hidden, offeredFor(dropped)),
+      dropped,
+      lang,
+    });
+
+    setIframeSrc(src);
+
+    setUrl(src);
+  };
 
   const toggleOption = (option: EmbedOption) => {
     const next = new Set(hidden);
@@ -295,17 +354,9 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
 
     setHidden(next);
 
-    const nextFlags = flagsOf(next, offered);
-
-    iframe.current?.contentWindow?.postMessage(
-      { freemap: { action: 'setEmbedFeatures', payload: nextFlags } },
-      '*',
-    );
-
-    setUrl((url) => embedUrl(url, nextFlags, new Set()));
+    reload(next, dropped, lang);
   };
 
-  // Content can't be taken from a running map, so the preview reloads.
   const toggleContent = (kind: ContentKind) => {
     const next = new Set(dropped);
 
@@ -315,15 +366,15 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
 
     setDropped(next);
 
-    const src = embedUrl(
-      window.location.href,
-      flagsOf(hidden, offeredFor(next)),
-      next,
-    );
+    reload(hidden, next, lang);
+  };
 
-    setIframeSrc(src);
+  const changeLang = (value: string) => {
+    const next = toLang(value);
 
-    setUrl(src);
+    setLang(next);
+
+    reload(hidden, dropped, next);
   };
 
   const close = () => {
@@ -455,6 +506,29 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
           </div>
         </Form.Group>
 
+        <Form.Group
+          controlId="embed-lang"
+          className="mb-3"
+          style={{ maxWidth: '542px' }}
+        >
+          <Form.Label>
+            <Text k="mainMenu.language" />
+          </Form.Label>
+
+          <Form.Select
+            value={lang}
+            onChange={(e) => changeLang(e.currentTarget.value)}
+          >
+            <option value="">{m?.mainMenu.automaticLanguage}</option>
+
+            {languageItems.map(({ code, name, flag }) => (
+              <option key={code} value={code}>
+                {flag} {name}
+              </option>
+            ))}
+          </Form.Select>
+        </Form.Group>
+
         <Form.Label className="d-block">
           <Text m={lm} k="enableFeatures" />
         </Form.Label>
@@ -535,15 +609,6 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
                 allowFullScreen
                 allow={allow.join(';')}
                 ref={iframe}
-                // Its src is older than the options toggled since.
-                onLoad={(e) =>
-                  e.currentTarget.contentWindow?.postMessage(
-                    {
-                      freemap: { action: 'setEmbedFeatures', payload: flags },
-                    },
-                    '*',
-                  )
-                }
               />
             </div>
           </div>

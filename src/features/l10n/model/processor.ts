@@ -24,14 +24,20 @@ export const l10nSetLanguageProcessor: Processor = {
 
       const language = getEffectiveChosenLanguage(chosenLanguage);
 
-      setMessages(
-        (
-          await import(
-            /* webpackChunkName: "translation-[request]" */
-            `@/translations/${language}.messages.tsx`
-          )
-        ).default,
+      const { default: messages } = await import(
+        /* webpackChunkName: "translation-[request]" */
+        `@/translations/${language}.messages.tsx`
       );
+
+      // A later choice (e.g. `lang=` after the startup's) loads its own; an
+      // earlier one arriving last must not overwrite it.
+      if (
+        getEffectiveChosenLanguage(getState().l10n.chosenLanguage) !== language
+      ) {
+        return;
+      }
+
+      setMessages(messages);
 
       setLanguage(language);
 

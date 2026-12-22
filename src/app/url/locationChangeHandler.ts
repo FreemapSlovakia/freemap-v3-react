@@ -511,7 +511,8 @@ function handleLocationChange(store: MyStore): void {
 
   const lang = query['lang'];
 
-  if (isLanguage(lang)) {
+  // An embed keeps `lang=` in its URL, so it comes again with every change.
+  if (isLanguage(lang) && lang !== getState().l10n.chosenLanguage) {
     dispatch(l10nSetChosenLanguage({ language: lang }));
   }
 

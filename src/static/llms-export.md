@@ -161,6 +161,7 @@ Opens a modal to configure the map for embedding into another website.
 Users can configure:
 
 - dimensions (w/h)
+- language: **Automatic** (the visitor's browser's) or one of the UI languages, as `lang=`
 - enabled features: search, map layer switch, find me (locate me), colorize legend, elevation profile, fullscreen — `embed=` URL param (`search`, `noMapSwitch`, `noLocateMe`, `noLegend`, `noElevationChart`, `noFullscreen`)
 - **Show on the map**: which of the map's content goes along — the route, the drawing and data, the objects (POIs), live tracking; unticking one drops its URL params
 

@@ -405,6 +405,7 @@ function updateUrl(state: RootState, forced: boolean): void {
     eventsFilter,
     main.activeModal,
     main.embedFeatures,
+    state.l10n.chosenLanguage,
     main.selection,
     main.detailsShown,
     map.layers,
@@ -763,6 +764,11 @@ function updateUrl(state: RootState, forced: boolean): void {
 
   if (main.embedFeatures.length) {
     queryParts.push(['embed', main.embedFeatures.join(',')]);
+  }
+
+  // An embed's language comes only from its URL, so a reload must find it there.
+  if (window.fmEmbedded && state.l10n.chosenLanguage) {
+    queryParts.push(['lang', state.l10n.chosenLanguage]);
   }
 
   if (map.followedDevice !== null) {

@@ -26,7 +26,7 @@ Params are read from `document.location.hash || document.location.search` (so `?
 | `custom-layers` | Custom WMS/TMS/MapLibre defs                             | r/w       | JSON array                                                                   |
 | `id`            | Loaded saved-map id                                      | r/w       | map UUID                                                                     |
 | `embed`         | Embedded-mode feature flags                              | r/w       | `,`-separated: `search`, `noMapSwitch`, `noLocateMe`, `noLegend`, `noElevationChart`, `noFullscreen` |
-| `lang`          | UI language                                              | read-only | language code (`en`, `sk`, …)                                                |
+| `lang`          | UI language                                              | read-only; kept in an embed | language code (`en`, `sk`, …)                                  |
 
 ## Tools & modals
 
