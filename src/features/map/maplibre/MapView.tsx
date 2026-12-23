@@ -74,7 +74,6 @@ import { buildMapStyle } from './mapStyle.js';
 import { keepOverlays } from './overlays/keepOverlays.js';
 import { Overlays } from './overlays/Overlays.js';
 import { useTerrainRedrape } from './overlays/terrainRestyle.js';
-import { attachSteppedWheelZoom } from './steppedWheelZoom.js';
 import {
   authorizeRequest,
   TERRAIN_TILES,
@@ -86,8 +85,8 @@ import { useVectorStyles } from './useVectorStyles.js';
 import { useWmsFailureToast } from './useWmsFailureToast.js';
 import {
   lowestStoreZoom,
-  maplibreZoomSnap,
   offsetNow,
+  setMaplibreZoomSnap,
   snapGestureZoom,
   toMaplibreZoom,
   toStoreZoom,
@@ -493,11 +492,13 @@ export default function MapView(): ReactElement {
   // None over vector maps alone; see `effectiveZoomSnap`.
   const zoomSnap = useAppSelector((state) => effectiveZoomSnap(state.map));
 
-  const mapZoomSnap = maplibreZoomSnap(zoomSnap, offset);
-
   useEffect(() => {
-    ref.current?.getMap().setZoomSnap(mapZoomSnap);
-  }, [mapZoomSnap]);
+    const map = ref.current?.getMap();
+
+    if (map) {
+      setMaplibreZoomSnap(map, zoomSnap, offset);
+    }
+  }, [zoomSnap, offset]);
 
   // A raster map added over a free zoom: the store rounds the zoom it is sent,
   // and the map follows.
@@ -696,16 +697,6 @@ export default function MapView(): ReactElement {
     };
   }, [loadedMap, minZoom, offset, store]);
 
-  // MapLibre's wheel would stop off a shifted grid and leave the rest to
-  // `handleMoveEnd`, a second motion after a pause.
-  useEffect(
-    () =>
-      loadedMap && offset && zoomSnap
-        ? attachSteppedWheelZoom(loadedMap, zoomSnap, offset)
-        : undefined,
-    [loadedMap, offset, zoomSnap],
-  );
-
   // The point the last zoom gesture zoomed around, for `handleMoveEnd`'s snap.
   const zoomAround = useRef<[number, number]>(undefined);
 
@@ -809,8 +800,7 @@ export default function MapView(): ReactElement {
 
     // A zoom off the step settles on it, away from the zoom the store still
     // holds, or the store rounds it back: MapLibre's `zoomSnap` misses a pinch
-    // released without inertia, and any shifted grid. The snap's own move
-    // syncs. A pan keeps any zoom.
+    // released without inertia. The snap's own move syncs. A pan keeps any zoom.
     const zoomed = Math.abs(newZoom - state.zoom) > EPSILON;
 
     // Mostly off the grid.
@@ -878,9 +868,7 @@ export default function MapView(): ReactElement {
 
         // Before the render that sets it, or a map just tilted is moved to its
         // old step, off the store's zoom, and following ends.
-        map.setZoomSnap(
-          maplibreZoomSnap(effectiveZoomSnap(synced), moveOffset),
-        );
+        setMaplibreZoomSnap(map, effectiveZoomSnap(synced), moveOffset);
 
         showView(map, synced, moveOffset, dispatch);
       }
@@ -970,8 +958,10 @@ export default function MapView(): ReactElement {
 
     const loadOffset = offsetNow(store);
 
-    e.target.setZoomSnap(
-      maplibreZoomSnap(effectiveZoomSnap(store.getState().map), loadOffset),
+    setMaplibreZoomSnap(
+      e.target,
+      effectiveZoomSnap(store.getState().map),
+      loadOffset,
     );
 
     // Created asynchronously, the map may have missed view changes.
@@ -1019,8 +1009,9 @@ export default function MapView(): ReactElement {
         transformRequest={(url: string) =>
           authorizeRequest(url, store.getState().auth.user)
         }
-        // Only the starting value; the effect above carries later changes.
-        zoomSnap={mapZoomSnap}
+        // Only the starting values; the effect above carries later changes.
+        zoomSnap={zoomSnap}
+        zoomSnapOffset={toMaplibreZoom(0, offset)}
         // Pixel-exact draws at the screen's own density, as it ignores the
         // resolution scale.
         pixelRatio={pixelExact ? dpr : (resolutionScale ?? undefined)}

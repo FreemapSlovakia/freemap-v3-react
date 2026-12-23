@@ -48,12 +48,14 @@ export function toStoreZoom(maplibreZoom: number, offset = 0): number {
 export const offsetNow = (store: Store<RootState>): number =>
   zoomGridOffset(store.getState().map.pixelExact);
 
-/**
- * The step MapLibre snaps to. The store's grid is its too, the two zooms being
- * a whole level apart; a shifted one it can't snap to, so `MapView` does.
- */
-export const maplibreZoomSnap = (zoomSnap: number, offset: number): number =>
-  offset ? 0 : zoomSnap;
+/** Has MapLibre snap to the store's grid of `zoomSnap` steps, `offset` shifted. */
+export function setMaplibreZoomSnap(
+  map: RawMap,
+  zoomSnap: number,
+  offset: number,
+): void {
+  map.setZoomSnap(zoomSnap).setZoomSnapOffset(toMaplibreZoom(0, offset));
+}
 
 /** The least zoom the map can reach now: where the world fills the screen. */
 export function lowestStoreZoom(map: RawMap, offset: number): number {

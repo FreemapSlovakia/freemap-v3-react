@@ -90,7 +90,7 @@
     "immer": "^11.2.15",
     "lerc": "^4.3.2",
     "local-storage-fallback": "^5.0.0",
-    "maplibre-gl": "^6.22.0",
+    "maplibre-gl": "^6.23.1",
     "marked": "^18.4.2",
     "ohash": "^2.0.12",
     "pannellum": "^2.5.7",
