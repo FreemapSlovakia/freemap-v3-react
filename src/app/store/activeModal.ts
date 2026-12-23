@@ -95,6 +95,7 @@ const EMBED_FORBIDDEN_MODAL_IDS = new Set<string>([
   'gallery-upload',
   'premium',
   'track-viewer-osm-upload',
+  'viewshed-settings',
 ]);
 
 // One that names no id of its own: it edits whatever is selected, which a

@@ -50,9 +50,14 @@ export const viewshedLayerProcessor: Processor = {
       if (viewshed.pickingViewpoint) {
         dispatch(viewshedSetPickingViewpoint(false));
       }
-    } else if (!viewshed.viewpoint && mapToggleLayer.match(action)) {
+    } else if (
+      !viewshed.viewpoint &&
+      mapToggleLayer.match(action) &&
+      !window.fmEmbedded
+    ) {
       // Only a direct toggle, not a link's `mapRefocus`: taking the map over on
-      // page load would be rude, and the link may name a viewpoint anyway.
+      // page load would be rude, and the link may name a viewpoint anyway. Never
+      // in an embed, whose viewshed is the site owner's.
       dispatch(viewshedSetPickingViewpoint(true));
     }
   },

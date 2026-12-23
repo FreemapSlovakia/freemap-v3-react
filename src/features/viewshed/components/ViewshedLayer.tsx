@@ -1,4 +1,3 @@
-import { layerToolbarsSelector } from '@app/store/embedPolicy.js';
 import { MapPin } from '@features/map/maplibre/overlays/MapPin.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { circlePolygon } from '@shared/circlePolygon.js';
@@ -34,9 +33,8 @@ export function ViewshedLayer(): ReactElement | null {
 
   const color = useAppSelector((state) => state.viewshedSettings.color);
 
-  const movable = useAppSelector(
-    (state) => layerToolbarsSelector(state) === 'full',
-  );
+  // An embed's viewshed is the site owner's: each move would cost a render.
+  const movable = !window.fmEmbedded;
 
   const grants = useAppSelector(viewshedGrantsSelector);
 

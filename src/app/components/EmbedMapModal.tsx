@@ -3,7 +3,10 @@ import { ManualHeaderButton } from '@features/documents/components/ManualHeaderB
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
 import { languageItems } from '@features/mainMenu/components/languageItems.js';
+import { isPremium } from '@features/premium/premium.js';
 import { hasElevation } from '@features/tracking/chartTrack.js';
+import { VIEWSHED_LAYER } from '@features/viewshed/api.js';
+import { grantedViewshed, viewshedScale } from '@features/viewshed/request.js';
 import {
   FmDismissButton,
   FmFooterButton,
@@ -11,6 +14,7 @@ import {
 } from '@shared/components/FmModalFooter.js';
 import { Modal } from '@shared/components/Modal.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
 import { usePersistentState } from '@shared/hooks/usePersistentState.js';
 import { LanguageSchema } from '@shared/langUtils.js';
 import { isInvalidInt } from '@shared/numberValidator.js';
@@ -22,6 +26,7 @@ import {
   useState,
 } from 'react';
 import {
+  Alert,
   Form,
   InputGroup,
   ToggleButton,
@@ -261,8 +266,18 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
     state.tracking.tracks.some((track) => hasElevation(track.trackPoints)),
   );
 
-  // The legend and the profile only where the embed has something for them.
-  const offeredFor = (dropped: ReadonlySet<ContentKind>) => {
+  const searchResultFound = useAppSelector(
+    (state) =>
+      state.search.results.length > 0 ||
+      state.search.selectedResults.length > 0,
+  );
+
+  // The legend, the profile and the lookup only where the embed has something
+  // for them.
+  const offeredFor = (
+    dropped: ReadonlySet<ContentKind>,
+    hidden: ReadonlySet<EmbedOption>,
+  ) => {
     const route = routeFound && !dropped.has('route');
 
     const data = !dropped.has('drawing');
@@ -280,6 +295,9 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
 
         case 'elevationChart':
           return route || (data && trackFound) || (tracking && trackingCharted);
+
+        case 'lookup':
+          return searchResultFound || !hidden.has('search');
 
         default:
           return true;
@@ -300,7 +318,7 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
     () => new Set(),
   );
 
-  const offered = offeredFor(dropped);
+  const offered = offeredFor(dropped, hidden);
 
   const [lang, setLang] = usePersistentState(
     'fm.embedMap.lang',
@@ -319,6 +337,41 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
   );
 
   const flags = flagsOf(hidden, offered, toolbarsOffered ? toolbars : null);
+
+  const viewshedSettings = useAppSelector((state) => state.viewshedSettings);
+
+  const viewshedShown = useAppSelector(
+    (state) =>
+      state.map.layers.includes(VIEWSHED_LAYER) &&
+      state.viewshed.viewpoint !== null,
+  );
+
+  const premium = useAppSelector((state) => isPremium(state.auth.user));
+
+  const nfKm = useNumberFormat({
+    style: 'unit',
+    unit: 'kilometer',
+    maximumFractionDigits: 0,
+  });
+
+  const nfM = useNumberFormat({
+    style: 'unit',
+    unit: 'meter',
+    maximumFractionDigits: 1,
+  });
+
+  // Visitors are never signed in, so a premium author's viewshed renders
+  // coarser or shorter for them.
+  const visitorGrants = grantedViewshed(viewshedSettings, false);
+
+  const authorGrants = grantedViewshed(viewshedSettings, premium);
+
+  const visitorExtent =
+    viewshedShown &&
+    (visitorGrants.radiusKm !== authorGrants.radiusKm ||
+      visitorGrants.detail !== authorGrants.detail)
+      ? `${nfKm.format(visitorGrants.radiusKm)} · ${nfM.format(viewshedScale(visitorGrants.radiusKm, visitorGrants.detail))}/px`
+      : null;
 
   const [iframeSrc, setIframeSrc] = useState(() =>
     embedUrl(window.location.href, { flags, dropped, lang }),
@@ -372,7 +425,7 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
     const src = embedUrl(withView(window.location.href, url), {
       flags: flagsOf(
         next.hidden,
-        offeredFor(next.dropped),
+        offeredFor(next.dropped, next.hidden),
         toolbarsOffered ? next.toolbars : null,
       ),
       dropped: next.dropped,
@@ -456,6 +509,8 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
     legend: lm?.enableLegend,
     elevationChart: m?.general.elevationProfile,
     fullscreen: m?.general.fullscreen,
+    lookup: lm?.enableLookup,
+    mapViewMenu: lm?.enableMapViewMenu,
   };
 
   const contentLabels: Record<ContentKind, ReactNode> = {
@@ -618,6 +673,12 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
                 </ToggleButton>
               ))}
             </ToggleButtonGroup>
+
+            {visitorExtent !== null && (
+              <Alert variant="warning" className="mt-2 mb-0 py-2">
+                {lm?.viewshedFreeTier({ extent: visitorExtent })}
+              </Alert>
+            )}
           </>
         )}
 
@@ -658,6 +719,12 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
           rows={3}
           disabled={invalid}
         />
+
+        <Form.Text>
+          <a href="/embed-examples/" target="_blank" rel="noopener">
+            <Text m={lm} k="examples" />
+          </a>
+        </Form.Text>
 
         {!invalid && (
           <div className="mt-3">

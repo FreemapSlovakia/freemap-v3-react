@@ -779,6 +779,8 @@ export function Main(): ReactElement {
 
   const legendShown = useAppSelector(embedShowsSelector('legend'));
 
+  const lookupShown = useAppSelector(embedShowsSelector('lookup'));
+
   const elevationChartShown = useAppSelector(
     embedShowsSelector('elevationChart'),
   );
@@ -1105,7 +1107,7 @@ export function Main(): ReactElement {
         <AsyncComponent factory={objectSelectionFactory} />
       )}
 
-      {picked.has('search') && (
+      {picked.has('search') && lookupShown && (
         <AsyncComponent factory={searchResultPanelFactory} />
       )}
 

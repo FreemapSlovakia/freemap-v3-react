@@ -1,6 +1,7 @@
 export type EmbedMessages = {
   code: string;
   example: string;
+  examples: string;
   dimensions: string;
   height: string;
   width: string;
@@ -9,9 +10,12 @@ export type EmbedMessages = {
   enableMapSwitch: string;
   enableLocateMe: string;
   enableLegend: string;
+  enableLookup: string;
+  enableMapViewMenu: string;
   content: string;
   layerToolbars: string;
   toolbarsFull: string;
   toolbarsMinimal: string;
   toolbarsNone: string;
+  viewshedFreeTier: (props: { extent: string }) => string;
 };

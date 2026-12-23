@@ -117,6 +117,16 @@ server {
 		add_header Alt-Svc 'h3=":443"; ma=86400' always;
 	}
 
+	# The embed examples at a clean address.
+	location = /embed-examples {
+		return 301 /embed-examples/;
+	}
+
+	location = /embed-examples/ {
+		try_files /embed-examples.html =404;
+		add_header Alt-Svc 'h3=":443"; ma=86400' always;
+	}
+
 	# Content-hashed assets (16-hex-char [chunk|content]hash — keep in sync with
 	# rspack's hashDigestLength) are immutable: the URL changes when the content
 	# does, so cache them forever without revalidation.

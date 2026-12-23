@@ -4,6 +4,7 @@ import type { EmbedMessages } from './EmbedMessages.js';
 const sl: DeepPartialWithRequiredObjects<EmbedMessages> = {
   code: 'Na svojo spletno stran vstavite to kodo HTML:',
   example: 'Rezultat bo videti takole:',
+  examples: 'Več primerov vdelanih zemljevidov',
   dimensions: 'Velikost',
   height: 'Višina',
   width: 'Širina',
@@ -12,11 +13,15 @@ const sl: DeepPartialWithRequiredObjects<EmbedMessages> = {
   enableMapSwitch: 'Preklapljanje slojev zemljevida',
   enableLocateMe: 'Poišči me',
   enableLegend: 'Legenda obarvanja',
+  enableLookup: 'Plošča zadetka',
+  enableMapViewMenu: 'Meni 3D in globusa',
   content: 'Prikaži na zemljevidu',
   layerToolbars: 'Orodne vrstice slojev (vidnost, radar, fotografije, dogodki)',
   toolbarsFull: 'Celotne',
   toolbarsMinimal: 'Samo ime',
   toolbarsNone: 'Brez',
+  viewshedFreeTier: ({ extent }) =>
+    `Obiskovalci niso prijavljeni, zato se jim vidnost izriše v obsegu ${extent}, kot brez premium dostopa.`,
 };
 
 export default sl;

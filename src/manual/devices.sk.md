@@ -57,6 +57,8 @@ Najpoužívanejšie ciele majú aj klávesové skratky: stlačte <kbd>j</kbd> a 
 
 Cez :FaCode: [Vložiť do webstránky](#show=embed) v hlavnom menu (<kbd>e</kbd> <kbd>e</kbd>) získate HTML kód, ktorý vloží mapu tak, ako ju práve vidíte, na vašu webstránku. Nastavte rozmery mapy (**Šírka**, **Výška**), zvoľte, ktoré z funkcií **vyhľadávanie**, **prepínanie vrstiev mapy** a **nájdenie vlastnej pozície** budú návštevníci mať, pozrite si ukážku a stlačte :FaClipboard: **Skopírovať kód**.
 
+Hotové vložené mapy aj s kódom na skopírovanie nájdete na stránke [ukážok vložených máp](/embed-examples/) (v angličtine): trasy, objekty, kreslenie, trasa z GPX, vrstvy mapy, viditeľnosť, sledovanie polohy a ďalšie.
+
 ## Freemap na geocaching.com
 
 Ak používate [geocaching.com](https://www.geocaching.com/), vyskúšajte rozšírenie **Freemap.sk for Geocaching** pre [Chrome](https://chromewebstore.google.com/detail/freemapsk-for-geocaching/iapkfaedafblcbjnjdhklenbcnedoodl) alebo [Firefox](https://addons.mozilla.org/sk/firefox/addon/freemap-sk-for-geocaching/). Rozšírenie:

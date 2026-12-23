@@ -9,6 +9,8 @@ export const EMBED_OPTIONS = [
   'legend',
   'elevationChart',
   'fullscreen',
+  'lookup',
+  'mapViewMenu',
 ] as const;
 
 export type EmbedOption = (typeof EMBED_OPTIONS)[number];

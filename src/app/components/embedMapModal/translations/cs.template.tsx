@@ -4,6 +4,7 @@ import type { EmbedMessages } from './EmbedMessages.js';
 const cs: DeepPartialWithRequiredObjects<EmbedMessages> = {
   code: 'Vložte na vaši stránku tento html kód:',
   example: 'Výsledek bude vypadat následovně:',
+  examples: 'Další ukázky vložených map',
   dimensions: 'Velikost',
   height: 'Výška',
   width: 'Šířka',
@@ -12,11 +13,15 @@ const cs: DeepPartialWithRequiredObjects<EmbedMessages> = {
   enableMapSwitch: 'Přepínání vrstev mapy',
   enableLocateMe: 'Nalezení vlastní pozice',
   enableLegend: 'Legenda obarvení',
+  enableLookup: 'Panel nálezu',
+  enableMapViewMenu: 'Nabídka 3D a glóbu',
   content: 'Zobrazit na mapě',
   layerToolbars: 'Panely vrstev (viditelnost, radar, fotky, události)',
   toolbarsFull: 'Celé',
   toolbarsMinimal: 'Jen název',
   toolbarsNone: 'Žádné',
+  viewshedFreeTier: ({ extent }) =>
+    `Návštěvníci nejsou přihlášeni, proto se jim viditelnost vykreslí v rozsahu ${extent}, jako bez prémiového přístupu.`,
 };
 
 export default cs;

@@ -4,6 +4,7 @@ import type { EmbedMessages } from './EmbedMessages.js';
 const es: DeepPartialWithRequiredObjects<EmbedMessages> = {
   code: 'Inserte el siguiente código en su página HTML:',
   example: 'El resultado tendrá este aspecto:',
+  examples: 'Más ejemplos de mapas insertados',
   dimensions: 'Dimensiones',
   height: 'Alto',
   width: 'Ancho',
@@ -12,11 +13,15 @@ const es: DeepPartialWithRequiredObjects<EmbedMessages> = {
   enableMapSwitch: 'Cambio de capa del mapa',
   enableLocateMe: 'Mi ubicación',
   enableLegend: 'Leyenda del coloreado',
+  enableLookup: 'Panel del resultado',
+  enableMapViewMenu: 'Menú de 3D y globo',
   content: 'Mostrar en el mapa',
   layerToolbars: 'Barras de capas (cuenca visual, radar, fotos, eventos)',
   toolbarsFull: 'Completas',
   toolbarsMinimal: 'Solo nombre',
   toolbarsNone: 'Ninguna',
+  viewshedFreeTier: ({ extent }) =>
+    `Los visitantes no han iniciado sesión, por lo que la cuenca visual se calcula para ellos a ${extent}, como sin premium.`,
 };
 
 export default es;

@@ -65,7 +65,8 @@ export function renderMarkdown(
     ],
     renderer: {
       link({ href, title, text }) {
-        const ext = href.match('^https?://')
+        // A root-relative path is a page beside the app (the app is all hash).
+        const ext = href.match('^(https?://|/(?!/))')
           ? ' target="_blank" rel="noopener noreferrer"'
           : '';
 

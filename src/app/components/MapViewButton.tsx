@@ -1,3 +1,4 @@
+import { embedShowsSelector } from '@app/store/embedPolicy.js';
 import { noteMapMoved } from '@app/url/urlUpdating.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
@@ -107,6 +108,8 @@ export function MapViewButton(): ReactElement {
 
   const compassDrag = useCompassDrag();
 
+  const menuShown = useAppSelector(embedShowsSelector('mapViewMenu'));
+
   const nf = useNumberFormat({
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
@@ -207,7 +210,7 @@ export function MapViewButton(): ReactElement {
         </LongPressTooltip>
       )}
 
-      <Dropdown.Toggle split variant="secondary" />
+      {menuShown && <Dropdown.Toggle split variant="secondary" />}
 
       <FmDropdownMenu>
         {/* Each label above its control, as the panorama settings have it. */}

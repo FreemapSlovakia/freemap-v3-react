@@ -131,6 +131,39 @@ export default function ViewshedMenu(): ReactElement | null {
     return null;
   }
 
+  const extentLabel = `${nfKm.format(grants.radiusKm)} · ${nfM.format(viewshedScale(grants.radiusKm, grants.detail))}/px`;
+
+  const renderStatus = rendering ? (
+    <>
+      {/* The queue position instead of the seconds, where the row has no
+          second line to put both on. */}
+      <span className="align-self-center d-flex align-items-center gap-2">
+        <Spinner animation="border" size="sm" />
+
+        {bar.queued ? m?.queued({ ahead: bar.queued.ahead }) : bar.label}
+      </span>
+
+      <Button variant="secondary" onClick={() => dispatch(viewshedCancel())}>
+        <Text k="general.cancel" />
+      </Button>
+    </>
+  ) : (
+    outdated && (
+      <LongPressTooltip label={m?.outdated}>
+        {({ props }) => (
+          <Button
+            variant="primary"
+            onClick={() => dispatch(viewshedRender())}
+            {...props}
+          >
+            <FaSync />
+            <Text m={m} k="update" />
+          </Button>
+        )}
+      </LongPressTooltip>
+    )
+  );
+
   return (
     <div className="fm-ib-scroller fm-ib-scroller-top" ref={sc}>
       <div />
@@ -176,7 +209,16 @@ export default function ViewshedMenu(): ReactElement | null {
             />
           </span>
 
-          {!hidden && (
+          {!hidden && window.fmEmbedded && (
+            // The site owner's picture: each change would cost a render.
+            <>
+              <span className="align-self-center">{extentLabel}</span>
+
+              {renderStatus}
+            </>
+          )}
+
+          {!hidden && !window.fmEmbedded && (
             <>
               {/* First, because nothing else in the row means anything until
                   there is a place to look from. */}
@@ -208,7 +250,7 @@ export default function ViewshedMenu(): ReactElement | null {
                 // What is actually being rendered, not what is stored: an
                 // account whose premium lapsed keeps its wider choice, and
                 // showing that figure would be a lie.
-                toggleLabel={`${nfKm.format(grants.radiusKm)} · ${nfM.format(viewshedScale(grants.radiusKm, grants.detail))}/px`}
+                toggleLabel={extentLabel}
                 name={m?.extent}
                 priority={4}
                 // Says on the toolbar why the overlay is the coarse one; the
@@ -282,44 +324,7 @@ export default function ViewshedMenu(): ReactElement | null {
                 )}
               </LongPressTooltip>
 
-              {rendering ? (
-                <>
-                  {/* The queue position instead of the seconds, where the row
-                      has no second line to put both on. A spinner rather than a
-                      bar, as in the panorama: the service's figure covers its
-                      marching, and the encode of a 10 Mpx overlay and its
-                      decode here are the rest. */}
-                  <span className="align-self-center d-flex align-items-center gap-2">
-                    <Spinner animation="border" size="sm" />
-
-                    {bar.queued
-                      ? m?.queued({ ahead: bar.queued.ahead })
-                      : bar.label}
-                  </span>
-
-                  <Button
-                    variant="secondary"
-                    onClick={() => dispatch(viewshedCancel())}
-                  >
-                    <Text k="general.cancel" />
-                  </Button>
-                </>
-              ) : (
-                outdated && (
-                  <LongPressTooltip label={m?.outdated}>
-                    {({ props }) => (
-                      <Button
-                        variant="primary"
-                        onClick={() => dispatch(viewshedRender())}
-                        {...props}
-                      >
-                        <FaSync />
-                        <Text m={m} k="update" />
-                      </Button>
-                    )}
-                  </LongPressTooltip>
-                )
-              )}
+              {renderStatus}
 
               <ResponsiveActions toggleLabel={gm?.general.actions}>
                 {!window.fmEmbedded && <Action {...manualAction('viewshed')} />}

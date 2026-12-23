@@ -25,7 +25,7 @@ Params are read from `document.location.hash || document.location.search` (so `?
 | `shading`       | Parametric shading settings shared by the shading layers | r/w       | `bgColor!comp_params!…`; a component's type may carry `~contrast~brightness` |
 | `custom-layers` | Custom WMS/TMS/MapLibre defs                             | r/w       | JSON array                                                                   |
 | `id`            | Loaded saved-map id                                      | r/w       | map UUID                                                                     |
-| `embed`         | Embedded-mode feature flags                              | r/w       | `,`-separated: `search`, `noMapSwitch`, `noLocateMe`, `noLegend`, `noElevationChart`, `noFullscreen`; layer toolbars `layerToolbarsFull` / `noLayerToolbars` (absent: name only) |
+| `embed`         | Embedded-mode feature flags                              | r/w       | `,`-separated: `search`, `noMapSwitch`, `noLocateMe`, `noLegend`, `noElevationChart`, `noFullscreen`, `noLookup`, `noMapViewMenu`; layer toolbars `layerToolbarsFull` / `noLayerToolbars` (absent: name only) |
 | `viewshed`      | Viewshed viewpoint and range (with layer `v`)            | r/w       | `lat,lon,radiusKm`                                                           |
 | `viewshed-settings` | Viewshed settings off their defaults                 | r/w       | `/`-separated `code:value`: `d` detail, `e` eye m, `t` target m, `c` color hex, `g` strength, `a` minimum opacity |
 | `lang`          | UI language                                              | read-only; kept in an embed | language code (`en`, `sk`, …)                                  |

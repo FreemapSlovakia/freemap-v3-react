@@ -4,6 +4,7 @@ import type { EmbedMessages } from './EmbedMessages.js';
 const hu: DeepPartialWithRequiredObjects<EmbedMessages> = {
   code: 'A következő kódot írja be HTML-oldalába:',
   example: 'Az eredmény így fog kinézni:',
+  examples: 'További példák beágyazott térképekre',
   dimensions: 'Méretek',
   height: 'Magasság',
   width: 'Szélesség',
@@ -12,11 +13,15 @@ const hu: DeepPartialWithRequiredObjects<EmbedMessages> = {
   enableMapSwitch: 'Térképréteg-kapcsoló',
   enableLocateMe: 'Saját hely megtalálása',
   enableLegend: 'A színezés jelmagyarázata',
+  enableLookup: 'Találat panel',
+  enableMapViewMenu: '3D- és földgömbmenü',
   content: 'Megjelenítés a térképen',
   layerToolbars: 'Rétegek eszköztárai (láthatóság, radar, fotók, események)',
   toolbarsFull: 'Teljes',
   toolbarsMinimal: 'Csak név',
   toolbarsNone: 'Nincs',
+  viewshedFreeTier: ({ extent }) =>
+    `A látogatók nincsenek bejelentkezve, ezért számukra a láthatóság ${extent} felbontással készül, mint prémium nélkül.`,
 };
 
 export default hu;
