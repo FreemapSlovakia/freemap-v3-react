@@ -489,17 +489,13 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
       </Modal.Header>
 
       <Modal.Body>
-        <Form.Group
-          controlId="dimensions"
-          className="mb-3"
-          style={{ maxWidth: '542px' }}
-        >
+        <Form.Group controlId="dimensions" className="mb-3">
           <Form.Label className="required">
             <Text m={lm} k="dimensions" />
           </Form.Label>
 
-          <div className="d-flex gap-2">
-            <InputGroup hasValidation>
+          <div className="d-flex flex-wrap gap-2">
+            <InputGroup hasValidation className="w-auto">
               <InputGroup.Text>
                 <Text m={lm} k="width" />
               </InputGroup.Text>
@@ -510,6 +506,7 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
                 min={SIZE_MIN}
                 max={WIDTH_MAX}
                 step={10}
+                style={{ width: '6em' }}
                 isInvalid={invalidWidth}
                 required
                 onChange={setWidth}
@@ -527,7 +524,7 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
               </Form.Control.Feedback>
             </InputGroup>
 
-            <InputGroup hasValidation>
+            <InputGroup hasValidation className="w-auto">
               <InputGroup.Text>
                 <Text m={lm} k="height" />
               </InputGroup.Text>
@@ -538,6 +535,7 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
                 min={SIZE_MIN}
                 max={HEIGHT_MAX}
                 step={10}
+                style={{ width: '6em' }}
                 isInvalid={invalidHeight}
                 required
                 onChange={setHeight}
@@ -557,16 +555,13 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
           </div>
         </Form.Group>
 
-        <Form.Group
-          controlId="embed-lang"
-          className="mb-3"
-          style={{ maxWidth: '542px' }}
-        >
+        <Form.Group controlId="embed-lang" className="mb-3">
           <Form.Label>
             <Text k="mainMenu.language" />
           </Form.Label>
 
           <Form.Select
+            className="w-auto"
             value={lang}
             onChange={(e) => changeLang(e.currentTarget.value)}
           >

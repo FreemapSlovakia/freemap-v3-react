@@ -1396,7 +1396,7 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
                 </Form>
               )}
 
-              {!isFullscreen && !editModel && (
+              {!isFullscreen && !editModel && !window.fmEmbedded && (
                 <>
                   <hr />
 
@@ -1632,56 +1632,58 @@ export default function GalleryViewerModal({ show }: Props): ReactElement {
                     // The viewer gets out of the way of the map that answers.
                     onAct={close}
                     menuItems={
-                      <>
-                        <Dropdown.Item
-                          as="button"
-                          onClick={() => {
-                            const { color, markerType } =
-                              store.getState().drawingSettings.style;
+                      !window.fmEmbedded && (
+                        <>
+                          <Dropdown.Item
+                            as="button"
+                            onClick={() => {
+                              const { color, markerType } =
+                                store.getState().drawingSettings.style;
 
-                            dispatch(
-                              dataViewerAddFeatures({
-                                features: [
-                                  pointToFeature({
-                                    coords: { lat, lon },
-                                    color,
-                                    markerType,
-                                    icon: 'fa:camera',
-                                    // The title, where there is one; a photo
-                                    // without one leaves the point unlabelled
-                                    // rather than showing the placeholder.
-                                    label: '{p:name}',
-                                    props: photoProps,
-                                  }),
-                                ],
-                              }),
-                            );
+                              dispatch(
+                                dataViewerAddFeatures({
+                                  features: [
+                                    pointToFeature({
+                                      coords: { lat, lon },
+                                      color,
+                                      markerType,
+                                      icon: 'fa:camera',
+                                      // The title, where there is one; a photo
+                                      // without one leaves the point unlabelled
+                                      // rather than showing the placeholder.
+                                      label: '{p:name}',
+                                      props: photoProps,
+                                    }),
+                                  ],
+                                }),
+                              );
 
-                            dispatch(mapRefocus({ lat, lon }));
+                              dispatch(mapRefocus({ lat, lon }));
 
-                            close();
-                          }}
-                        >
-                          <FaPencilAlt />
-                          <MenuLabel>
-                            <Text k="general.copyToDrawing" />
-                          </MenuLabel>
-                        </Dropdown.Item>
+                              close();
+                            }}
+                          >
+                            <FaPencilAlt />
+                            <MenuLabel>
+                              <Text k="general.copyToDrawing" />
+                            </MenuLabel>
+                          </Dropdown.Item>
 
-                        {activeImageId !== null &&
-                          (isWikimedia || image?.user?.id !== user?.id) && (
-                            <Dropdown.Item
-                              as="button"
-                              disabled={!online}
-                              onClick={() =>
-                                report(pictureReport(activeImageId))
-                              }
-                            >
-                              <FaFlag />
-                              <MenuLabel>{crm?.report}</MenuLabel>
-                            </Dropdown.Item>
-                          )}
-                      </>
+                          {activeImageId !== null &&
+                            (isWikimedia || image?.user?.id !== user?.id) && (
+                              <Dropdown.Item
+                                as="button"
+                                disabled={!online}
+                                onClick={() =>
+                                  report(pictureReport(activeImageId))
+                                }
+                              >
+                                <FaFlag />
+                                <MenuLabel>{crm?.report}</MenuLabel>
+                              </Dropdown.Item>
+                            )}
+                        </>
+                      )
                     }
                   >
                     <FaEllipsisV />
