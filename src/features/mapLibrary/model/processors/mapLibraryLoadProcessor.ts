@@ -12,7 +12,8 @@ import { drawnTypesSelector } from '../selectors.js';
 
 /**
  * The maps whose bodies are wanted but not loaded, comma-joined: installed
- * ones, ones on the map and sources of offline and named maps.
+ * ones, ones on the map or offered by an embed's switch, and sources of
+ * offline and named maps.
  */
 const missingTypesSelector = createSelector(
   (state: RootState) => state.mapLibrary.bodies,
@@ -20,13 +21,15 @@ const missingTypesSelector = createSelector(
   drawnTypesSelector,
   (state: RootState) => state.map.cachedMaps,
   (state: RootState) => state.map.customLayers,
-  (bodies, layersSettings, layers, cachedMaps, customLayers) =>
+  (state: RootState) => (window.fmEmbedded ? state.main.embedMaps : null),
+  (bodies, layersSettings, layers, cachedMaps, customLayers, embedMaps) =>
     mapIndex
       .filter(
         ({ type }) =>
           !bodies[type] &&
           (isLayerInstalled(layersSettings, type) ||
             layers.includes(type) ||
+            embedMaps?.includes(type) ||
             cachedMaps.some((cm) => cm.sourceType === type) ||
             customLayers.some((def) => def.source === type)),
       )

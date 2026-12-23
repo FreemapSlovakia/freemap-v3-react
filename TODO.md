@@ -289,11 +289,13 @@ can't be made exclusive + optics). Keep the free/open core intact.
       a snapshot and a saved map (`id=`) in its record, so the embed lacks the
       first and loads all of the second, while the content buttons and the
       legend/profile offer go by the store and the hash.
+- [ ] An embed of a saved map (`id=`) loses the presets `embed-maps=` offers:
+      the map's document replaces `linkPresets` once it loads, so
+      `switchPresetsSelector` finds none of them. Re-adopt them after the
+      document loads, or merge there instead of replacing.
 - [ ] `q=@lat,lon` in an embed leaves the lookup's result list open over the
       map and selects none, so the place's panel (a summit's prominence etc.)
       shows only after a click; the embed examples' "Place lookup" shows it.
-- [ ] Wizard: choose which maps the embed's map switcher offers (a subset of
-      base maps and overlays), instead of the whole library.
 - [ ] **Fit to content on load** (#538), postponed: its own option, or implied
       by a route or track with no `map=`.
 - [ ] **Tools for visitors** (#465), chosen in the wizard: directions to a fixed finish, picking a location
@@ -303,7 +305,9 @@ can't be made exclusive + optics). Keep the free/open core intact.
 - [ ] **JavaScript API** (#824): commands over `postMessage` checked against the
       WebMCP tool schemas, a versioned state snapshot and events (view moved,
       selected, route computed, location picked); optional `freemap-embed.js`
-      with promises. Not raw Redux actions: they change every release.
+      with promises. Not raw Redux actions: they change every release. It
+      replaces the `setEmbedFeatures` message (`index.tsx`), which takes
+      `embed=` flags (translated for an embed with `embed-ui=`).
 - [ ] **Playground page** showcasing the embed: one iframe beside panels that
       set its URL options and buttons calling the API (go to a place, set a
       finish, load a GPX, switch the colorizing), with the event log and the
@@ -537,6 +541,13 @@ Remaining work is issues under `area: gallery`, plus a backend-repo item:
 
 Bugs and feature requests are issues under `area: maps-layers`.
 
+- [ ] **Viewshed as a derived overlay, not a map to pick** (see
+      [`doc/viewshed.md`](./doc/viewshed.md)). It stays a layer (stacking,
+      opacity, `layers=`), but it is nothing until it has a viewpoint and each
+      change costs a render: keep it out of the map switch, the library and map
+      lists unless it has one, and make "Viewshed from here" the way to start
+      it rather than turning the layer on into a picking mode. The embed
+      already offers it only while on the map.
 - [ ] **Lines past the 180° meridian.** A drawn line's vertices keep longitudes
       past 180, so it is drawn the short way; its links and exports carry them.
       Split it there on export, as GeoJSON asks.

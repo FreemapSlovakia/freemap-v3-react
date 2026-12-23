@@ -16,6 +16,8 @@ const pl: DeepPartialWithRequiredObjects<EmbedMessages> = {
   enableLookup: 'Panel wyniku',
   enableMapViewMenu: 'Menu 3D i globusa',
   content: 'Pokaż na mapie',
+  switchMaps: 'Mapy w przełączaniu warstw',
+  addMap: 'Dodaj mapę',
   layerToolbars: 'Paski warstw (widoczność, radar, zdjęcia, wydarzenia)',
   toolbarsFull: 'Pełne',
   toolbarsMinimal: 'Tylko nazwa',

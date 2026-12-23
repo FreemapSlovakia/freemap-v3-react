@@ -15,6 +15,8 @@ const en: EmbedMessages = {
   enableLookup: 'Lookup panel',
   enableMapViewMenu: '3D and globe menu',
   content: 'Show on the map',
+  switchMaps: 'Maps in the map layer switch',
+  addMap: 'Add a map',
   layerToolbars: 'Layer toolbars (viewshed, radar, photos, events)',
   toolbarsFull: 'Full',
   toolbarsMinimal: 'Name only',

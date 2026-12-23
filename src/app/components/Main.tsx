@@ -1,3 +1,4 @@
+import { carriedCustomLayers } from '@app/url/embedMapsLink.js';
 import { noteMapMoved } from '@app/url/urlUpdating.js';
 import { useLoadDataFiles } from '@features/dataViewer/hooks/useLoadDataFiles.js';
 import { dataViewerToggleElevationChart } from '@features/dataViewer/model/actions.js';
@@ -18,6 +19,7 @@ import { gpsRecorderAvailableSelector } from '@features/gpsRecorder/support.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { MainMenuButton } from '@features/mainMenu/components/MainMenuButton.js';
 import { mapRefocus } from '@features/map/model/actions.js';
+import { presetItem } from '@features/map/model/mapPreset.js';
 import { homeView } from '@features/map/model/reducer.js';
 import { MapDetailsMenu } from '@features/mapDetails/components/MapDetailsMenu.js';
 import { drawnTypesSelector } from '@features/mapLibrary/model/selectors.js';
@@ -709,6 +711,8 @@ export function Main(): ReactElement {
 
   const layers = useAppSelector(drawnTypesSelector);
 
+  const customLayers = useAppSelector((state) => state.map.customLayers);
+
   // Never in an embed: the panel manages the visitor's own maps.
   const layersPanelAllowed = !window.fmEmbedded;
 
@@ -868,7 +872,30 @@ export function Main(): ReactElement {
     if (window.fmEmbedded) {
       const params = new URLSearchParams(window.location.hash.slice(1));
 
-      params.delete('embed');
+      // The app reads none of them; leaving them would only lengthen its URL.
+      for (const key of ['embed', 'embed-ui', 'embed-maps']) {
+        params.delete(key);
+      }
+
+      // Nor the copies of what the switch only offered, which the app would
+      // draw: the custom maps and presets of the map are what stay.
+      const carried = carriedCustomLayers(customLayers, layers);
+
+      params.delete('custom-layers');
+
+      if (carried.length) {
+        params.set('custom-layers', JSON.stringify(carried));
+      }
+
+      const onMap = (params.get('layers') ?? '').split('~');
+
+      for (const key of [...params.keys()]) {
+        const n = /^p\.([^.]+)/.exec(key)?.[1];
+
+        if (n !== undefined && !onMap.includes(presetItem(n))) {
+          params.delete(key);
+        }
+      }
 
       const url = new URL(window.location.href);
 
@@ -880,7 +907,7 @@ export function Main(): ReactElement {
 
       dispatch(mapRefocus({ ...homeView, gpsTracked: false }));
     }
-  }, [dispatch]);
+  }, [dispatch, customLayers, layers]);
 
   const handlePictureAdded = useCallback(
     (item: GalleryItem) => {

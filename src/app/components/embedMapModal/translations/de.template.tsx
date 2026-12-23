@@ -16,6 +16,8 @@ const de: DeepPartialWithRequiredObjects<EmbedMessages> = {
   enableLookup: 'Fund-Panel',
   enableMapViewMenu: '3D- und Globus-Menü',
   content: 'Auf der Karte anzeigen',
+  switchMaps: 'Karten im Kartenebenen-Wechsel',
+  addMap: 'Karte hinzufügen',
   layerToolbars: 'Ebenen-Werkzeugleisten (Sichtbarkeit, Radar, Fotos, Events)',
   toolbarsFull: 'Vollständig',
   toolbarsMinimal: 'Nur Name',

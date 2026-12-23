@@ -38,8 +38,14 @@ import z from 'zod';
 import { ErrorCatcher } from './components/ErrorCatcher.js';
 import { Main } from './components/Main.js';
 import { attachKeyboardHandler } from './keyboardHandler.js';
-import { init, setActiveModal, setEmbedFeatures } from './store/actions.js';
+import {
+  init,
+  setActiveModal,
+  setEmbedFeatures,
+  setEmbedUi,
+} from './store/actions.js';
 import { encodeActiveModal } from './store/activeModal.js';
+import { embedUiFromFlags } from './store/embedPolicy.js';
 import { setStore as setErrorHandlerStore } from './store/middleware/globalErrorHandler.js';
 import { createReduxStore } from './store/store.js';
 import './styles/index.scss';
@@ -359,8 +365,14 @@ window.addEventListener('message', ({ data, source }: MessageEvent) => {
   ) {
     const payload = z.array(z.string()).safeParse(data.freemap.payload);
 
+    // Flags as `embed=` has them, which an embed with `embed-ui=` reads as its
+    // list instead.
     if (payload.success) {
-      store.dispatch(setEmbedFeatures(payload.data));
+      store.dispatch(
+        store.getState().main.embedUi === null
+          ? setEmbedFeatures(payload.data)
+          : setEmbedUi(embedUiFromFlags(payload.data)),
+      );
     }
   }
 });

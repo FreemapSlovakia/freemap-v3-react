@@ -16,6 +16,7 @@ import {
   layerKinds,
   type MapPreset,
   presetIdOf,
+  presetItem,
   presetKind,
 } from '@features/map/model/mapPreset.js';
 import { overlayStack } from '@features/map/model/overlayStack.js';
@@ -158,21 +159,46 @@ export const integratedLayerDefMapSelector = createSelector(
     ),
 );
 
+/** The maps an embed's switch offers besides those on the map; null for its defaults. */
+const embedMapsSelector = (state: RootState) =>
+  window.fmEmbedded ? state.main.embedMaps : null;
+
 /**
  * The library maps a list may name — installed, or on the map — in the
- * index's order; one whose body is still loading is left out.
+ * index's order; one whose body is still loading is left out. An embed's
+ * `embed-maps=` names them instead of the installed ones.
  */
 export const integratedLayerDefsSelector = createSelector(
   libraryIndexSelector,
   integratedLayerDefMapSelector,
   (state: RootState) => state.map.layersSettings,
   drawnTypesSelector,
-  (index, defs, layersSettings, layers): IntegratedLayerDef[] =>
+  embedMapsSelector,
+  (index, defs, layersSettings, layers, embedMaps): IntegratedLayerDef[] =>
     index.flatMap(({ type }) =>
-      defs[type] && isLayerOffered(layersSettings, layers, type)
+      defs[type] &&
+      (embedMaps
+        ? embedMaps.includes(type) || layers.includes(type)
+        : isLayerOffered(layersSettings, layers, type))
         ? [defs[type]]
         : [],
     ),
+);
+
+/** The presets the map switch lists: an embed's are its link's that `embed-maps=` names. */
+export const switchPresetsSelector = createSelector(
+  (state: RootState) => state.map.presets,
+  (state: RootState) => state.map.linkPresets,
+  (state: RootState) => state.map.layers,
+  embedMapsSelector,
+  (presets, linkPresets, layers, embedMaps): readonly MapPreset[] =>
+    embedMaps
+      ? linkPresets.filter((preset) => {
+          const item = presetItem(preset.id);
+
+          return embedMaps.includes(item) || layers.includes(item);
+        })
+      : presets,
 );
 
 /**
@@ -272,6 +298,19 @@ export const resolvedCustomLayersSelector = createSelector(
         a.length === b.length && a.every((def, i) => def === b[i]),
     },
   },
+);
+
+/** The custom maps the map switch lists: an embed's only those `embed-maps=` names. */
+export const switchCustomLayersSelector = createSelector(
+  resolvedCustomLayersSelector,
+  (state: RootState) => state.map.layers,
+  embedMapsSelector,
+  (defs, layers, embedMaps): CustomLayerDef[] =>
+    embedMaps
+      ? defs.filter(
+          ({ type }) => embedMaps.includes(type) || layers.includes(type),
+        )
+      : defs,
 );
 
 /**

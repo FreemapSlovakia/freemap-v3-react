@@ -16,6 +16,8 @@ const cs: DeepPartialWithRequiredObjects<EmbedMessages> = {
   enableLookup: 'Panel nálezu',
   enableMapViewMenu: 'Nabídka 3D a glóbu',
   content: 'Zobrazit na mapě',
+  switchMaps: 'Mapy v přepínání vrstev mapy',
+  addMap: 'Přidat mapu',
   layerToolbars: 'Panely vrstev (viditelnost, radar, fotky, události)',
   toolbarsFull: 'Celé',
   toolbarsMinimal: 'Jen název',

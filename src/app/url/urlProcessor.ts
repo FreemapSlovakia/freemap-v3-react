@@ -42,6 +42,11 @@ import { encodeActiveModal, showWithoutSection } from '../store/activeModal.js';
 import type { Processor } from '../store/middleware/processorMiddleware.js';
 import { openToolsSelector } from '../store/selectors.js';
 import type { RootState } from '../store/store.js';
+import {
+  carriedCustomLayers,
+  flattenPresets,
+  linkEmbedMaps,
+} from './embedMapsLink.js';
 import { entryLoading } from './entryContent.js';
 import {
   getMapContentParts,
@@ -410,6 +415,8 @@ function updateUrl(state: RootState, forced: boolean): void {
     eventsFilter,
     main.activeModal,
     main.embedFeatures,
+    main.embedMaps,
+    main.embedUi,
     state.l10n.chosenLanguage,
     main.selection,
     main.detailsShown,
@@ -588,18 +595,12 @@ function updateUrl(state: RootState, forced: boolean): void {
 
   const historyParts: QueryPart[] = mapId ? [] : queryParts;
 
-  const drawn = drawnTypesSelector(state);
-
-  // With the servers its named maps are built on, which it can't draw without.
-  const sources = new Set(
-    map.customLayers.flatMap((def) =>
-      drawn.includes(def.type) && def.source ? [def.source] : [],
-    ),
-  );
-
-  const filteredCustomLayers = map.customLayers.filter(
-    ({ type }) => drawn.includes(type) || sources.has(type),
-  );
+  // The custom maps drawn and those an embed's switch offers, with the servers
+  // their named maps are built on, which they can't draw without.
+  const filteredCustomLayers = carriedCustomLayers(map.customLayers, [
+    ...drawnTypesSelector(state),
+    ...flattenPresets(main.embedMaps ?? [], presetByIdSelector(state)),
+  ]);
 
   if (filteredCustomLayers.length) {
     historyParts.push(['custom-layers', JSON.stringify(filteredCustomLayers)]);
@@ -776,6 +777,25 @@ function updateUrl(state: RootState, forced: boolean): void {
 
   if (main.embedFeatures.length) {
     queryParts.push(['embed', main.embedFeatures.join(',')]);
+  }
+
+  // Even empty: an empty list shows nothing, where none at all reads `embed=`.
+  if (main.embedUi) {
+    queryParts.push(['embed-ui', main.embedUi.join(',')]);
+  }
+
+  if (main.embedMaps) {
+    const linkedMaps = linkEmbedMaps(
+      main.embedMaps,
+      map.layers,
+      (id) => presetByIdSelector(state)[id],
+    );
+
+    queryParts.push(['embed-maps', linkedMaps.items.join('~')]);
+
+    for (const preset of linkedMaps.presets) {
+      queryParts.push(...presetUrlParts(preset, preset.id));
+    }
   }
 
   // An embed's language comes only from its URL, so a reload must find it there.

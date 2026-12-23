@@ -16,6 +16,8 @@ const sl: DeepPartialWithRequiredObjects<EmbedMessages> = {
   enableLookup: 'Plošča zadetka',
   enableMapViewMenu: 'Meni 3D in globusa',
   content: 'Prikaži na zemljevidu',
+  switchMaps: 'Zemljevidi v preklapljanju slojev',
+  addMap: 'Dodaj zemljevid',
   layerToolbars: 'Orodne vrstice slojev (vidnost, radar, fotografije, dogodki)',
   toolbarsFull: 'Celotne',
   toolbarsMinimal: 'Samo ime',

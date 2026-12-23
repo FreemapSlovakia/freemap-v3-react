@@ -13,16 +13,18 @@ import {
 import { drawnTypesSelector } from '../selectors.js';
 import { scheduleRetry } from './mapLibraryLoadProcessor.js';
 
-/** Catalog ids wanted but not known, comma-joined: installed, on the map, or an offline or named map's source. */
+/** Catalog ids wanted but not known, comma-joined: installed, on the map, offered by an embed's switch, or an offline or named map's source. */
 const missingCatalogIdsSelector = createSelector(
   (state: RootState) => state.map.layersSettings,
   drawnTypesSelector,
   (state: RootState) => state.map.cachedMaps,
   (state: RootState) => state.map.catalogMaps,
   (state: RootState) => state.map.customLayers,
-  (layersSettings, layers, cachedMaps, catalogMaps, customLayers) =>
+  (state: RootState) => (window.fmEmbedded ? state.main.embedMaps : null),
+  (layersSettings, layers, cachedMaps, catalogMaps, customLayers, embedMaps) =>
     [
       ...new Set([
+        ...(embedMaps ?? []),
         ...Object.keys(layersSettings).filter(
           (type) => layersSettings[type].installed,
         ),

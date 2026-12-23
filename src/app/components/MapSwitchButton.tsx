@@ -14,7 +14,6 @@ import {
   mapToggleLayer,
 } from '@features/map/model/actions.js';
 import { type MapPreset, presetItem } from '@features/map/model/mapPreset.js';
-import { resolvedCustomLayersSelector } from '@features/map/model/selectors.js';
 import {
   installEntry,
   makeKnown,
@@ -30,6 +29,8 @@ import {
   mapEntryOf,
   overlayZIndexSelector,
   presetKindsSelector,
+  switchCustomLayersSelector,
+  switchPresetsSelector,
   userShortcutsSelector,
 } from '@features/mapLibrary/model/selectors.js';
 import { searchExtras } from '@features/mapLibrary/searchTargets.js';
@@ -229,7 +230,14 @@ export function MapSwitchButton(): ReactElement {
     extraHandler,
   } = useMenuHandler();
 
-  const [expand, setExpand] = useState<false | 'more' | 'all'>(false);
+  const [chosenExpand, setExpand] = useState<false | 'more' | 'all'>(false);
+
+  // An embed's own list is short and chosen: all of it, with no filter.
+  const listedByEmbed = useAppSelector(
+    (state) => window.fmEmbedded && state.main.embedMaps !== null,
+  );
+
+  const expand = listedByEmbed ? 'all' : chosenExpand;
 
   const [filter, setFilter] = useState('');
 
@@ -449,9 +457,9 @@ export function MapSwitchButton(): ReactElement {
 
   const overlayZIndex = useAppSelector(overlayZIndexSelector);
 
-  const customLayerDefs = useAppSelector(resolvedCustomLayersSelector);
+  const customLayerDefs = useAppSelector(switchCustomLayersSelector);
 
-  const presets = useAppSelector((state) => state.map.presets);
+  const presets = useAppSelector(switchPresetsSelector);
 
   const presetKinds = useAppSelector(presetKindsSelector);
 
@@ -1153,6 +1161,9 @@ export function MapSwitchButton(): ReactElement {
     return button ? [{ kind: kindOf(entry), button }] : [];
   });
 
+  // An embed's own list all on the toolbar leaves the menu nothing to add.
+  const menuOffered = !listedByEmbed || toolbarButtons.length < entries.length;
+
   // Seams set base maps, overlays and the menu apart; overlays sort last.
   const seam = (key: string) => (
     <span key={key} className="btn btn-secondary fm-seam" />
@@ -1173,133 +1184,142 @@ export function MapSwitchButton(): ReactElement {
             : [button],
         )}
 
-        {toolbarButtons.length > 0 && seam('seam-menu')}
+        {toolbarButtons.length > 0 && menuOffered && seam('seam-menu')}
 
-        <Dropdown
-          show={menuShown}
-          drop="up-centered"
-          onSelect={handleSelect}
-          autoClose="outside"
-          onToggle={handleMenuToggle}
-          as={ButtonGroup}
-        >
-          <Dropdown.Toggle
-            title={m?.mapLayers.layers}
-            bsPrefix="fm-dropdown-toggle-nocaret"
-            className="text-nowrap"
-            variant={isWide ? 'secondary' : 'primary'}
+        {/* Left out rather than hidden, so the last button rounds its corner. */}
+        {menuOffered && (
+          <Dropdown
+            show={menuShown}
+            drop="up-centered"
+            onSelect={handleSelect}
+            autoClose="outside"
+            onToggle={handleMenuToggle}
+            as={ButtonGroup}
           >
-            {isWide ? <FaEllipsisV /> : <FaRegMap />}
-          </Dropdown.Toggle>
+            <Dropdown.Toggle
+              title={m?.mapLayers.layers}
+              bsPrefix="fm-dropdown-toggle-nocaret"
+              className="text-nowrap"
+              variant={isWide ? 'secondary' : 'primary'}
+            >
+              {isWide ? <FaEllipsisV /> : <FaRegMap />}
+            </Dropdown.Toggle>
 
-          <FmDropdownMenu>
-            {baseItems}
+            <FmDropdownMenu>
+              {baseItems}
 
-            {(!trimmedFilter || baseHasItems) && overlayHasItems && (
-              <Dropdown.Divider />
-            )}
+              {(!trimmedFilter || baseHasItems) && overlayHasItems && (
+                <Dropdown.Divider />
+              )}
 
-            {overlayItems}
+              {overlayItems}
 
-            {available.matches.length > 0 && (
-              <>
-                {(baseHasItems || overlayHasItems) && <Dropdown.Divider />}
+              {available.matches.length > 0 && (
+                <>
+                  {(baseHasItems || overlayHasItems) && <Dropdown.Divider />}
 
-                <Dropdown.Header>
-                  <Text k="mapLayers.availableMaps" />
-                </Dropdown.Header>
+                  <Dropdown.Header>
+                    <Text k="mapLayers.availableMaps" />
+                  </Dropdown.Header>
 
-                {available.matches.map(({ entry, name, on, installed }) => (
+                  {available.matches.map(({ entry, name, on, installed }) => (
+                    <Dropdown.Item
+                      key={entry.type}
+                      as="button"
+                      eventKey={`available-${entry.type}`}
+                      active={on}
+                    >
+                      {entry.layer === 'base' ? (
+                        <Radio value={on} />
+                      ) : (
+                        <Checkbox value={on} />
+                      )}
+
+                      {entry.index
+                        ? entry.index.icon
+                        : catalogIcon(entry.map ?? entry)}
+
+                      {menuName(name)}
+
+                      {flaggedCountries(entry)?.map((country) => (
+                        <CountryFlag key={country} country={country} />
+                      ))}
+
+                      {(entry.index?.superseededBy || !installed) && (
+                        <MenuGutter>
+                          {entry.index?.superseededBy && (
+                            <Badge label={m?.mapLayers.legacy}>
+                              <FaHistory />
+                            </Badge>
+                          )}
+
+                          {!installed && <InstallBadge type={entry.type} />}
+                        </MenuGutter>
+                      )}
+                    </Dropdown.Item>
+                  ))}
+
+                  {available.total > available.matches.length && (
+                    <Dropdown.Item as="button" eventKey="manager-search">
+                      <FaLayerGroup />
+                      <MenuLabel>
+                        <Text k="mapLayers.allMatchesInManager" />
+                      </MenuLabel>
+                    </Dropdown.Item>
+                  )}
+                </>
+              )}
+
+              {trimmedFilter &&
+                !baseHasItems &&
+                !overlayHasItems &&
+                available.matches.length === 0 && (
+                  <Dropdown.ItemText className="text-muted text-center">
+                    <Text k="mapLayers.noMapsFound" />
+                  </Dropdown.ItemText>
+                )}
+
+              {!listedByEmbed && <Dropdown.Divider />}
+
+              {!trimmedFilter &&
+                (expand === false || expand === 'more') &&
+                (!isWide && expand === false ? (
                   <Dropdown.Item
-                    key={entry.type}
                     as="button"
-                    eventKey={`available-${entry.type}`}
-                    active={on}
+                    eventKey="show-more"
+                    className="mb-2"
                   >
-                    {entry.layer === 'base' ? (
-                      <Radio value={on} />
-                    ) : (
-                      <Checkbox value={on} />
-                    )}
-
-                    {entry.index
-                      ? entry.index.icon
-                      : catalogIcon(entry.map ?? entry)}
-
-                    {menuName(name)}
-
-                    {flaggedCountries(entry)?.map((country) => (
-                      <CountryFlag key={country} country={country} />
-                    ))}
-
-                    {(entry.index?.superseededBy || !installed) && (
-                      <MenuGutter>
-                        {entry.index?.superseededBy && (
-                          <Badge label={m?.mapLayers.legacy}>
-                            <FaHistory />
-                          </Badge>
-                        )}
-
-                        {!installed && <InstallBadge type={entry.type} />}
-                      </MenuGutter>
-                    )}
+                    <MenuLabel>
+                      <Text k="mapLayers.showMore" />
+                    </MenuLabel>
+                  </Dropdown.Item>
+                ) : (
+                  <Dropdown.Item
+                    as="button"
+                    eventKey="show-all"
+                    className="mb-2"
+                  >
+                    <MenuLabel>
+                      <Text k="mapLayers.showAll" />
+                    </MenuLabel>
                   </Dropdown.Item>
                 ))}
 
-                {available.total > available.matches.length && (
-                  <Dropdown.Item as="button" eventKey="manager-search">
-                    <FaLayerGroup />
-                    <MenuLabel>
-                      <Text k="mapLayers.allMatchesInManager" />
-                    </MenuLabel>
-                  </Dropdown.Item>
-                )}
-              </>
-            )}
-
-            {trimmedFilter &&
-              !baseHasItems &&
-              !overlayHasItems &&
-              available.matches.length === 0 && (
-                <Dropdown.ItemText className="text-muted text-center">
-                  <Text k="mapLayers.noMapsFound" />
-                </Dropdown.ItemText>
+              {!listedByEmbed && (
+                <div className="px-2 pb-1">
+                  <Form.Control
+                    ref={filterRef}
+                    type="search"
+                    size="sm"
+                    placeholder={m?.mapLayers.filterMaps}
+                    value={filter}
+                    onChange={handleFilterChange}
+                  />
+                </div>
               )}
-
-            <Dropdown.Divider />
-
-            {!trimmedFilter &&
-              (expand === false || expand === 'more') &&
-              (!isWide && expand === false ? (
-                <Dropdown.Item
-                  as="button"
-                  eventKey="show-more"
-                  className="mb-2"
-                >
-                  <MenuLabel>
-                    <Text k="mapLayers.showMore" />
-                  </MenuLabel>
-                </Dropdown.Item>
-              ) : (
-                <Dropdown.Item as="button" eventKey="show-all" className="mb-2">
-                  <MenuLabel>
-                    <Text k="mapLayers.showAll" />
-                  </MenuLabel>
-                </Dropdown.Item>
-              ))}
-
-            <div className="px-2 pb-1">
-              <Form.Control
-                ref={filterRef}
-                type="search"
-                size="sm"
-                placeholder={m?.mapLayers.filterMaps}
-                value={filter}
-                onChange={handleFilterChange}
-              />
-            </div>
-          </FmDropdownMenu>
-        </Dropdown>
+            </FmDropdownMenu>
+          </Dropdown>
+        )}
       </ButtonGroup>
     </>
   );

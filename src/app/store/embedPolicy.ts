@@ -1,7 +1,10 @@
 import type { Selection } from './actions.js';
 import type { RootState } from './store.js';
 
-/** The parts of the map's own UI the embedder chooses with `embed=`. */
+/**
+ * The parts of the map's own UI the embedder chooses: listed in `embed-ui=`,
+ * or, in an embed made before it, as `embed=` flags.
+ */
 export const EMBED_OPTIONS = [
   'search',
   'mapSwitch',
@@ -15,56 +18,111 @@ export const EMBED_OPTIONS = [
 
 export type EmbedOption = (typeof EMBED_OPTIONS)[number];
 
+/** What an embed's URL says of its UI: `embed-ui=`, else the older `embed=`. */
+export type EmbedUi = {
+  /** `embed=`: flags off an embed's defaults. */
+  features: readonly string[];
+  /** `embed-ui=`: everything shown, or null in an embed made before it. */
+  shown: readonly string[] | null;
+};
+
 /**
  * The `embed=` flag that changes `option` from its default: search is opted
- * into, the rest out of, as `no<Option>`, so an older embed keeps what it had.
+ * into, the rest out of, as `no<Option>`.
  */
 export const embedFlag = (option: EmbedOption): string =>
   option === 'search'
     ? option
     : `no${option[0].toUpperCase()}${option.slice(1)}`;
 
-/** Whether an embed with no `embed=` shows `option`. */
-export const shownByDefault = (option: EmbedOption): boolean =>
-  option !== 'search';
+/** Whether an embed with neither param shows `option`. */
+const shownByDefault = (option: EmbedOption): boolean => option !== 'search';
 
-/** Whether the UI shows `option`: always outside an embed, in one as `embed=` says. */
-export function embedShows(
-  embedFeatures: readonly string[],
-  option: EmbedOption,
-): boolean {
-  return (
-    !window.fmEmbedded ||
-    embedFeatures.includes(embedFlag(option)) !== shownByDefault(option)
-  );
+/** Whether the UI shows `option`: always outside an embed, in one as its URL says. */
+export function embedShows(ui: EmbedUi, option: EmbedOption): boolean {
+  if (!window.fmEmbedded) {
+    return true;
+  }
+
+  return ui.shown
+    ? ui.shown.includes(option)
+    : ui.features.includes(embedFlag(option)) !== shownByDefault(option);
 }
+
+const embedUiOf = (state: RootState): EmbedUi => ({
+  features: state.main.embedFeatures,
+  shown: state.main.embedUi,
+});
+
+/** Whether an embed's `embed-maps=` leaves its switch one map or none to offer. */
+const nothingToSwitch = (state: RootState): boolean => {
+  const { embedMaps } = state.main;
+
+  return (
+    window.fmEmbedded &&
+    embedMaps !== null &&
+    new Set([...embedMaps, ...state.map.layers]).size < 2
+  );
+};
 
 export const embedShowsSelector =
   (option: EmbedOption) =>
   (state: RootState): boolean =>
-    embedShows(state.main.embedFeatures, option);
+    embedShows(embedUiOf(state), option) &&
+    !(option === 'mapSwitch' && nothingToSwitch(state));
 
 /**
  * How much of a layer's toolbar (viewshed, radar, photos, events) an embed
- * shows: all of it, only its name, or none. Minimal unless `embed=` says.
+ * shows: all of it, only its name, or none.
  */
 export type LayerToolbars = 'full' | 'minimal' | 'none';
 
-export const LAYER_TOOLBARS_FLAGS = {
+/** The `embed-ui=` items of the layer toolbars; none of them is none. */
+export const LAYER_TOOLBARS_ITEMS = {
   full: 'layerToolbarsFull',
-  none: 'noLayerToolbars',
+  minimal: 'layerToolbars',
 } as const;
 
-export function layerToolbars(embedFeatures: readonly string[]): LayerToolbars {
-  if (!window.fmEmbedded || embedFeatures.includes(LAYER_TOOLBARS_FLAGS.full)) {
+export function layerToolbars(ui: EmbedUi): LayerToolbars {
+  if (!window.fmEmbedded) {
     return 'full';
   }
 
-  return embedFeatures.includes(LAYER_TOOLBARS_FLAGS.none) ? 'none' : 'minimal';
+  if (ui.shown) {
+    return ui.shown.includes(LAYER_TOOLBARS_ITEMS.full)
+      ? 'full'
+      : ui.shown.includes(LAYER_TOOLBARS_ITEMS.minimal)
+        ? 'minimal'
+        : 'none';
+  }
+
+  // `embed=`: minimal unless it says otherwise.
+  return ui.features.includes('layerToolbarsFull')
+    ? 'full'
+    : ui.features.includes('noLayerToolbars')
+      ? 'none'
+      : 'minimal';
 }
 
 export const layerToolbarsSelector = (state: RootState): LayerToolbars =>
-  layerToolbars(state.main.embedFeatures);
+  layerToolbars(embedUiOf(state));
+
+/** `embed=` flags as the `embed-ui=` list that shows the same. */
+export function embedUiFromFlags(features: readonly string[]): string[] {
+  const toolbars = features.includes('layerToolbarsFull')
+    ? 'full'
+    : features.includes('noLayerToolbars')
+      ? 'none'
+      : 'minimal';
+
+  return [
+    ...EMBED_OPTIONS.filter(
+      (option) =>
+        features.includes(embedFlag(option)) !== shownByDefault(option),
+    ),
+    ...(toolbars === 'none' ? [] : [LAYER_TOOLBARS_ITEMS[toolbars]]),
+  ];
+}
 
 // Their panels hide every editing action in an embed.
 const EMBED_SELECTABLE: ReadonlySet<Selection['type']> = new Set([

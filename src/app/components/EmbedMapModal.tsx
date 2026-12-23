@@ -17,7 +17,25 @@ import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
 import { usePersistentState } from '@shared/hooks/usePersistentState.js';
 import { LanguageSchema } from '@shared/langUtils.js';
+import { layerLabel, layerName } from '@shared/layerName.js';
 import { isInvalidInt } from '@shared/numberValidator.js';
+import '@shared/styles/react-tags.scss';
+import { hasRole } from '@features/auth/model/types.js';
+import { presetUrlParts } from '@features/map/model/layerSetupUrl.js';
+import { presetItem } from '@features/map/model/mapPreset.js';
+import {
+  libraryIndexSelector,
+  presetByIdSelector,
+  presetKindsSelector,
+  resolvedCustomLayersSelector,
+} from '@features/mapLibrary/model/selectors.js';
+import { CustomMapGlyph } from '@shared/components/CustomMapGlyph.js';
+import {
+  LayerKindMark,
+  MapLayerItem,
+  type MapLayerItemDef,
+} from '@shared/components/MapLayerItem.js';
+import clsx from 'clsx';
 import {
   type ReactElement,
   type ReactNode,
@@ -34,19 +52,24 @@ import {
 } from 'react-bootstrap';
 import { FaClipboard, FaCode } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
+import { ReactTags, type Tag } from 'react-tag-autocomplete';
 import { setActiveModal } from '../store/actions.js';
 import {
   EMBED_OPTIONS,
   type EmbedOption,
-  embedFlag,
-  LAYER_TOOLBARS_FLAGS,
+  LAYER_TOOLBARS_ITEMS,
   type LayerToolbars,
-  shownByDefault,
 } from '../store/embedPolicy.js';
 import {
   dataColorizedSelector,
   trackGeojsonIsSuitableForElevationChart,
 } from '../store/selectors.js';
+import {
+  carriedCustomLayers,
+  flattenPresets,
+  linkEmbedMaps,
+} from '../url/embedMapsLink.js';
+import { type QueryPart, serializeQuery } from '../url/mapContentParts.js';
 import { useEmbedMessages } from './embedMapModal/translations/useEmbedMessages.js';
 
 type Props = { show: boolean };
@@ -92,8 +115,9 @@ type ContentKind = keyof typeof CONTENT;
 
 const CONTENT_KINDS = Object.keys(CONTENT) as ContentKind[];
 
-// An embed opens no modal and no tool; `embed=` and `lang=` are the wizard's.
-const ALWAYS_DROPPED = ['show', 'embed', 'lang', 'tool', 'tools'];
+// An embed opens no modal and no tool; `embed-ui=` and `lang=` are the
+// wizard's, and an older `embed=` would be read instead of nothing.
+const ALWAYS_DROPPED = ['show', 'embed', 'embed-ui', 'lang', 'tool', 'tools'];
 
 const hashParts = (href: string) =>
   new URL(href).hash.slice(1).split('&').filter(Boolean);
@@ -114,32 +138,49 @@ function chartContent(value: string): ContentKind | null {
 // What the preview's visitor may change: the view and the map.
 const VIEW_KEYS = new Set(['map', 'layers']);
 
+// A preset in the preview's `layers=` is numbered as the preview's link numbers
+// it, which `href` doesn't carry.
+const viewPart = (part: string) =>
+  VIEW_KEYS.has(keyOf(part)) &&
+  !(keyOf(part) === 'layers' && decodeURIComponent(part).includes('@'));
+
 /** `href` with the view of `from`. */
 function withView(href: string, from: string): string {
   const url = new URL(href);
 
+  const taken = hashParts(from).filter(viewPart);
+
+  const takenKeys = new Set(taken.map(keyOf));
+
   url.hash = [
-    ...hashParts(from).filter((part) => VIEW_KEYS.has(keyOf(part))),
-    ...hashParts(href).filter((part) => !VIEW_KEYS.has(keyOf(part))),
+    ...taken,
+    ...hashParts(href).filter((part) => !takenKeys.has(keyOf(part))),
   ].join('&');
 
   return url.toString();
 }
 
 type EmbedSettings = {
-  flags: string[];
+  /** `embed-ui=`: what the embed shows. */
+  ui: string[];
   dropped: ReadonlySet<ContentKind>;
   /** A language code, or `''` for the visitor's browser's. */
   lang: string;
+  /**
+   * The params of the maps the switch offers, replacing the href's; `keep` for
+   * a preview's href, which has its own.
+   */
+  maps: readonly QueryPart[] | 'keep';
 };
 
 function embedUrl(
   href: string,
-  { flags, dropped, lang }: EmbedSettings,
+  { ui, dropped, lang, maps }: EmbedSettings,
 ): string {
   const droppedKeys = new Set<string>([
     ...ALWAYS_DROPPED,
     ...[...dropped].flatMap((kind) => CONTENT[kind]),
+    ...(maps === 'keep' ? [] : ['embed-maps', ...maps.map(([key]) => key)]),
   ]);
 
   const chart = hashParts(href)
@@ -150,17 +191,17 @@ function embedUrl(
 
   if (
     chart !== undefined &&
-    (!charted ||
-      dropped.has(charted) ||
-      flags.includes(embedFlag('elevationChart')))
+    (!charted || dropped.has(charted) || !ui.includes('elevationChart'))
   ) {
     droppedKeys.add('elevation-chart').add('elevation-chart-range');
   }
 
   const parts = hashParts(href).filter((part) => !droppedKeys.has(keyOf(part)));
 
-  if (flags.length) {
-    parts.push(`embed=${flags.join(',')}`);
+  parts.push(`embed-ui=${ui.join(',')}`);
+
+  if (maps !== 'keep' && maps.length) {
+    parts.push(serializeQuery([...maps]));
   }
 
   if (lang) {
@@ -174,6 +215,47 @@ function embedUrl(
   return url.toString();
 }
 
+type MapOption = {
+  value: string;
+  label: string;
+} & (
+  | { def: MapLayerItemDef }
+  // A preset, which the shared row has no glyph for.
+  | { def?: undefined; iconSpec?: string; kind: 'base' | 'overlay' }
+);
+
+/** A map option as the app's map lists show one. */
+function MapOptionItem({
+  option,
+  label,
+  noKindMark,
+}: {
+  option: MapOption;
+  label?: ReactNode;
+  noKindMark?: boolean;
+}): ReactElement {
+  return option.def ? (
+    <MapLayerItem def={option.def} label={label} noKindMark={noKindMark} />
+  ) : (
+    <span className="d-inline-flex align-items-center gap-2">
+      {!noKindMark && <LayerKindMark kind={option.kind} />}
+
+      <CustomMapGlyph spec={option.iconSpec} kind="preset" />
+
+      {label ?? option.label}
+    </span>
+  );
+}
+
+// What a new embed's switch offers besides the maps on the map: Outdoor,
+// Aerial, OpenFreeMap Liberty, Photos, Wikipedia.
+const DEFAULT_SWITCH_MAPS = ['X', 'S', 'FL', 'I', 'w'];
+
+const serializeMaps = (maps: readonly string[]) => maps.join('~');
+
+const deserializeMaps = (value: string | null) =>
+  value === null ? DEFAULT_SWITCH_MAPS : value.split('~').filter(Boolean);
+
 const HIDDEN_KEY = 'fm.embedMap.hidden';
 
 const serializeHidden = (hidden: ReadonlySet<EmbedOption>) =>
@@ -182,18 +264,14 @@ const serializeHidden = (hidden: ReadonlySet<EmbedOption>) =>
 const deserializeHidden = (value: string | null) =>
   new Set(EMBED_OPTIONS.filter((option) => value?.split(',').includes(option)));
 
-// An option not offered keeps its default, so the code carries no flag for it.
-const flagsOf = (
+// `embed-ui=`: what the embed shows. An option not offered is off.
+const uiOf = (
   hidden: ReadonlySet<EmbedOption>,
   offered: readonly EmbedOption[],
   toolbars: LayerToolbars | null,
-) => [
-  ...offered
-    .filter((option) => !hidden.has(option) !== shownByDefault(option))
-    .map(embedFlag),
-  ...(toolbars && toolbars !== 'minimal'
-    ? [LAYER_TOOLBARS_FLAGS[toolbars]]
-    : []),
+): string[] => [
+  ...offered.filter((option) => !hidden.has(option)),
+  ...(toolbars && toolbars !== 'none' ? [LAYER_TOOLBARS_ITEMS[toolbars]] : []),
 ];
 
 const LAYER_TOOLBARS: readonly LayerToolbars[] = ['full', 'minimal', 'none'];
@@ -203,6 +281,10 @@ const toToolbars = (value: string | null): LayerToolbars =>
 
 // The layers whose toolbar `embed=` governs.
 const TOOLBAR_LAYERS = ['v', 'R', 'I', 'A'];
+
+// The modal widens to its content; a row of buttons wraps to the width the
+// preview and the code set rather than widening it to one line.
+const WRAP_ROW_STYLE = { contain: 'inline-size' } as const;
 
 const identity = <T,>(value: T): T => value;
 
@@ -256,14 +338,22 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
 
   const dataColorized = useAppSelector(dataColorizedSelector);
 
-  const trackingColorized = useAppSelector(
+  // By the devices tracked, not their points: those may not have come yet,
+  // and an option not offered is off in the embed for good.
+  const trackingShown = useAppSelector(
     (state) =>
-      Boolean(state.trackingSettings.colorizeBy) &&
+      state.tracking.trackedDevices.length > 0 ||
       state.tracking.tracks.length > 0,
   );
 
-  const trackingCharted = useAppSelector((state) =>
-    state.tracking.tracks.some((track) => hasElevation(track.trackPoints)),
+  const trackingColorized = useAppSelector(
+    (state) => Boolean(state.trackingSettings.colorizeBy) && trackingShown,
+  );
+
+  const trackingCharted = useAppSelector(
+    (state) =>
+      state.tracking.trackedDevices.length > 0 ||
+      state.tracking.tracks.some((track) => hasElevation(track.trackPoints)),
   );
 
   const searchResultFound = useAppSelector(
@@ -332,11 +422,116 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
     toToolbars,
   );
 
-  const toolbarsOffered = useAppSelector((state) =>
-    state.map.layers.some((layer) => TOOLBAR_LAYERS.includes(layer)),
+  const [chosenMaps, setChosenMaps] = usePersistentState(
+    'fm.embedMap.maps',
+    serializeMaps,
+    deserializeMaps,
   );
 
-  const flags = flagsOf(hidden, offered, toolbarsOffered ? toolbars : null);
+  const drawn = useAppSelector((state) => state.map.layers);
+
+  const libraryIndex = useAppSelector(libraryIndexSelector);
+
+  const canPreview = useAppSelector((state) =>
+    hasRole(state.auth.user, 'layerPreview'),
+  );
+
+  const presets = useAppSelector((state) => state.map.presets);
+
+  const linkPresets = useAppSelector((state) => state.map.linkPresets);
+
+  const cachedMaps = useAppSelector((state) => state.map.cachedMaps);
+
+  const presetById = useAppSelector(presetByIdSelector);
+
+  const customLayers = useAppSelector((state) => state.map.customLayers);
+
+  // What the tag input offers: library maps, then presets, then custom maps.
+  const presetKinds = useAppSelector(presetKindsSelector);
+
+  const resolvedCustomLayers = useAppSelector(resolvedCustomLayersSelector);
+
+  const mapOptions: MapOption[] = [
+    ...libraryIndex
+      .filter((def) => canPreview || !def.layerPreview)
+      .map((def) => ({
+        value: def.type,
+        label: layerName(def, m) ?? def.type,
+        def,
+      })),
+    // A link's presets too, which may be on the map.
+    ...[...presets, ...linkPresets].map((preset) => ({
+      value: presetItem(preset.id),
+      label: preset.name,
+      iconSpec: preset.iconSpec,
+      kind: presetKinds[preset.id] ?? 'base',
+    })),
+    ...resolvedCustomLayers.map((def) => ({
+      value: def.type,
+      label: layerLabel(def, m),
+      def: { ...def, name: layerLabel(def, m) },
+    })),
+  ];
+
+  const optionOf = (value: Tag['value']) =>
+    mapOptions.find((option) => option.value === value);
+
+  // The maps on the map always, so a visitor can switch back to them, but an
+  // offline one, which is this device's alone; the viewshed only then, as an
+  // embed can't pick its viewpoint.
+  const switchMapsOf = (chosen: readonly string[]) => [
+    ...new Set([
+      ...drawn.filter((item) => !cachedMaps.some((cm) => cm.type === item)),
+      ...chosen.filter(
+        (item) => item !== VIEWSHED_LAYER && optionOf(item) !== undefined,
+      ),
+    ]),
+  ];
+
+  const switchMaps = switchMapsOf(chosenMaps);
+
+  // A layer with a toolbar on the map, or one a visitor may switch on.
+  const toolbarsOfferedFor = (
+    switchHidden: boolean,
+    chosen: readonly string[],
+  ) =>
+    [...drawn, ...(switchHidden ? [] : switchMapsOf(chosen))].some((layer) =>
+      TOOLBAR_LAYERS.includes(layer),
+    );
+
+  const toolbarsOffered = toolbarsOfferedFor(
+    hidden.has('mapSwitch'),
+    chosenMaps,
+  );
+
+  const ui = uiOf(hidden, offered, toolbarsOffered ? toolbars : null);
+
+  // `embed-maps=` with the copies of the presets and custom maps it offers.
+  const mapsParts = (
+    switchHidden: boolean,
+    chosen: readonly string[],
+  ): QueryPart[] => {
+    if (switchHidden) {
+      return [];
+    }
+
+    const items = switchMapsOf(chosen);
+
+    const linked = linkEmbedMaps(items, drawn, (id) => presetById[id]);
+
+    const custom = carriedCustomLayers(customLayers, [
+      ...flattenPresets(drawn, presetById),
+      ...flattenPresets(items, presetById),
+    ]);
+
+    return [
+      ['embed-maps', linked.items.join('~')],
+      ...linked.presets.flatMap((preset) => presetUrlParts(preset, preset.id)),
+      ...(custom.length
+        ? [['custom-layers', JSON.stringify(custom)] as QueryPart]
+        : []),
+    ];
+  };
 
   const viewshedSettings = useAppSelector((state) => state.viewshedSettings);
 
@@ -374,7 +569,12 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
       : null;
 
   const [iframeSrc, setIframeSrc] = useState(() =>
-    embedUrl(window.location.href, { flags, dropped, lang }),
+    embedUrl(window.location.href, {
+      ui,
+      dropped,
+      lang,
+      maps: mapsParts(hidden.has('mapSwitch'), chosenMaps),
+    }),
   );
 
   // The code's URL: the preview's, as its visitor moves the view.
@@ -382,7 +582,7 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
 
   const iframe = useRef<HTMLIFrameElement | null>(null);
 
-  const flagsKey = flags.join(',');
+  const uiKey = ui.join(',');
 
   // The preview's own URL carries its view as it changes.
   useEffect(() => {
@@ -396,9 +596,10 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
       ) {
         setUrl(
           embedUrl(href, {
-            flags: flagsKey ? flagsKey.split(',') : [],
+            ui: uiKey ? uiKey.split(',') : [],
             dropped: new Set(),
             lang,
+            maps: 'keep',
           }),
         );
       }
@@ -409,7 +610,7 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
     return () => {
       window.removeEventListener('message', handleMessage);
     };
-  }, [flagsKey, lang]);
+  }, [uiKey, lang]);
 
   // Every change reloads the preview, keeping the view its visitor moved to.
   const reload = (
@@ -418,18 +619,22 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
       dropped: ReadonlySet<ContentKind>;
       lang: string;
       toolbars: LayerToolbars;
+      chosenMaps: readonly string[];
     }>,
   ) => {
-    const next = { hidden, dropped, lang, toolbars, ...changed };
+    const next = { hidden, dropped, lang, toolbars, chosenMaps, ...changed };
 
     const src = embedUrl(withView(window.location.href, url), {
-      flags: flagsOf(
+      ui: uiOf(
         next.hidden,
         offeredFor(next.dropped, next.hidden),
-        toolbarsOffered ? next.toolbars : null,
+        toolbarsOfferedFor(next.hidden.has('mapSwitch'), next.chosenMaps)
+          ? next.toolbars
+          : null,
       ),
       dropped: next.dropped,
       lang: next.lang,
+      maps: mapsParts(next.hidden.has('mapSwitch'), next.chosenMaps),
     });
 
     setIframeSrc(src);
@@ -447,6 +652,12 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
     setHidden(next);
 
     reload({ hidden: next });
+  };
+
+  const changeMaps = (next: string[]) => {
+    setChosenMaps(next);
+
+    reload({ chosenMaps: next });
   };
 
   const toggleContent = (kind: ContentKind) => {
@@ -634,7 +845,7 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
           <Text m={lm} k="enableFeatures" />
         </Form.Label>
 
-        <div className="d-flex flex-wrap gap-2">
+        <div className="d-flex flex-wrap gap-2" style={WRAP_ROW_STYLE}>
           {offered.map((option) => (
             <ToggleButton
               key={option}
@@ -649,6 +860,76 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
             </ToggleButton>
           ))}
         </div>
+
+        {!hidden.has('mapSwitch') && (
+          <div style={WRAP_ROW_STYLE}>
+            <Form.Label className="d-block mt-3">
+              <Text m={lm} k="switchMaps" />
+            </Form.Label>
+
+            <ReactTags
+              placeholderText={lm?.addMap}
+              activateFirstOption
+              deleteButtonText={m?.general.deleteButtonText}
+              noOptionsText={m?.general.noOptionsText}
+              selected={switchMaps.map(
+                (item) => optionOf(item) ?? { value: item, label: item },
+              )}
+              suggestions={mapOptions.filter(
+                (option) =>
+                  option.value !== VIEWSHED_LAYER &&
+                  !switchMaps.includes(option.value),
+              )}
+              renderTag={({ classNames, tag, ...props }) => {
+                const entry = optionOf(tag.value);
+
+                return (
+                  <button type="button" className={classNames.tag} {...props}>
+                    <span className={classNames.tagName}>
+                      {entry ? (
+                        <MapOptionItem option={entry} noKindMark />
+                      ) : (
+                        tag.label
+                      )}
+                    </span>
+                  </button>
+                );
+              }}
+              renderOption={({ children, classNames, option, ...props }) => {
+                const entry = optionOf(option.value);
+
+                return (
+                  <div
+                    className={clsx(
+                      classNames.option,
+                      option.active && classNames.optionIsActive,
+                    )}
+                    {...props}
+                  >
+                    {entry ? (
+                      // One span, or the row would space out the highlight.
+                      <MapOptionItem
+                        option={entry}
+                        label={<span>{children}</span>}
+                      />
+                    ) : (
+                      children
+                    )}
+                  </div>
+                );
+              }}
+              onAdd={({ value }) => changeMaps([...switchMaps, String(value)])}
+              // A map on the map stays offered, to switch back to.
+              onDelete={(index) => {
+                const item = switchMaps[index];
+
+                if (item !== undefined && !drawn.includes(item)) {
+                  changeMaps(switchMaps.filter((other) => other !== item));
+                }
+              }}
+            />
+          </div>
+        )}
 
         {toolbarsOffered && (
           <>
@@ -688,7 +969,7 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
               <Text m={lm} k="content" />
             </Form.Label>
 
-            <div className="d-flex flex-wrap gap-2">
+            <div className="d-flex flex-wrap gap-2" style={WRAP_ROW_STYLE}>
               {present.map((kind) => (
                 <ToggleButton
                   key={kind}

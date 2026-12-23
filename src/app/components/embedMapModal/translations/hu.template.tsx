@@ -16,6 +16,8 @@ const hu: DeepPartialWithRequiredObjects<EmbedMessages> = {
   enableLookup: 'Találat panel',
   enableMapViewMenu: '3D- és földgömbmenü',
   content: 'Megjelenítés a térképen',
+  switchMaps: 'Térképek a térképréteg-kapcsolóban',
+  addMap: 'Térkép hozzáadása',
   layerToolbars: 'Rétegek eszköztárai (láthatóság, radar, fotók, események)',
   toolbarsFull: 'Teljes',
   toolbarsMinimal: 'Csak név',

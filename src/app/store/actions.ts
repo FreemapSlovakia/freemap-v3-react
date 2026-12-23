@@ -109,6 +109,10 @@ export const setErrorTicketId = createAction<string | undefined>(
 
 export const setEmbedFeatures = createAction<string[]>('SET_EMBED_FEATURES');
 
+export const setEmbedMaps = createAction<string[] | null>('SET_EMBED_MAPS');
+
+export const setEmbedUi = createAction<string[] | null>('SET_EMBED_UI');
+
 export const purchase = createAction<Purchase>('PURCHASE');
 
 /**

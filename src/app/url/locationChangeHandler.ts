@@ -197,6 +197,8 @@ import {
   selectFeature,
   setActiveModal,
   setEmbedFeatures,
+  setEmbedMaps,
+  setEmbedUi,
   type Tool,
   ToolSchema,
 } from '../store/actions.js';
@@ -645,6 +647,30 @@ function handleLocationChange(store: MyStore): void {
     panel?.type === 'osm' ? panel.id : undefined,
   );
 
+  const embedMapsParam = query['embed-maps'];
+
+  // The maps an embed's switch offers, as the link numbers its presets.
+  const linkEmbedItems =
+    window.fmEmbedded && typeof embedMapsParam === 'string'
+      ? embedMapsParam.split('~').filter(Boolean)
+      : null;
+
+  // And what they hold: a custom map only offered, alone or in a preset, stays
+  // off.
+  const offeredOnly = new Set(
+    (linkEmbedItems ?? []).flatMap((item) => {
+      const n = presetIdOf(item);
+
+      const types = n === undefined ? undefined : query[`p.${n}`];
+
+      return n === undefined
+        ? [item]
+        : typeof types === 'string'
+          ? types.split('~')
+          : [];
+    }),
+  );
+
   const customLayerDefsStr = query['custom-layers'];
 
   const { customLayers } = getState().map;
@@ -802,7 +828,9 @@ function handleLocationChange(store: MyStore): void {
 
     mapStateFromUrl.layers = [
       ...(mapStateFromUrl.layers ?? []),
-      ...customTypes.filter((type) => !named.has(type)),
+      ...customTypes.filter(
+        (type) => !named.has(type) && !offeredOnly.has(type),
+      ),
     ];
   }
 
@@ -827,6 +855,43 @@ function handleLocationChange(store: MyStore): void {
       ([type, setup]) =>
         serializeSetup(setup) !== serializeSetup(layerSetups[type] ?? {}),
     );
+
+  // The presets an embed's switch offers, adopted as the ones on the map are.
+  let embedMaps: string[] | null = null;
+
+  if (linkEmbedItems) {
+    const inline = linkEmbedItems.flatMap((item) => {
+      const n = presetIdOf(item);
+
+      const preset = n === undefined ? undefined : parsePresetParams(query, n);
+
+      return preset ? [preset] : [];
+    });
+
+    const adopted = adoptPresets(
+      linkEmbedItems,
+      inline,
+      getState().map.presets,
+      '',
+      sameInLink,
+    );
+
+    embedMaps = adopted.layers;
+
+    const known = linkPresets ?? getState().map.linkPresets;
+
+    const added = adopted.linkPresets.filter(
+      (preset) => !known.some((k) => k.id === preset.id),
+    );
+
+    if (added.length) {
+      linkPresets = [...known, ...added];
+    }
+  }
+
+  if (embedMaps?.join('~') !== getState().main.embedMaps?.join('~')) {
+    dispatch(setEmbedMaps(embedMaps));
+  }
 
   const asLinked = (presets: readonly MapPreset[]) =>
     JSON.stringify(presets.map((p) => [p.id, presetUrlParts(p, '')]));
@@ -904,6 +969,17 @@ function handleLocationChange(store: MyStore): void {
         embed && typeof embed === 'string' ? embed.split(',') : [],
       ),
     );
+  }
+
+  const embedUi = query['embed-ui'];
+
+  const nextEmbedUi =
+    window.fmEmbedded && typeof embedUi === 'string'
+      ? embedUi.split(',').filter(Boolean)
+      : null;
+
+  if (nextEmbedUi?.join(',') !== getState().main.embedUi?.join(',')) {
+    dispatch(setEmbedUi(nextEmbedUi));
   }
 
   const objects = query['objects'];

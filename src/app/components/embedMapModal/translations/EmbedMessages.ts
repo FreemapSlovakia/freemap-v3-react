@@ -13,6 +13,8 @@ export type EmbedMessages = {
   enableLookup: string;
   enableMapViewMenu: string;
   content: string;
+  switchMaps: string;
+  addMap: string;
   layerToolbars: string;
   toolbarsFull: string;
   toolbarsMinimal: string;
