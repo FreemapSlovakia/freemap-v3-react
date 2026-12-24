@@ -7,12 +7,18 @@ import {
 } from '@app/store/actions.js';
 import { modalOf, UrlModalIdSchema } from '@app/store/activeModal.js';
 import { openToolsSelector } from '@app/store/selectors.js';
+import { l10nSetChosenLanguage } from '@features/l10n/model/actions.js';
+import {
+  getEffectiveChosenLanguage,
+  LanguageSchema,
+} from '@shared/langUtils.js';
 import {
   isToolAvailable,
   unavailableToolsSelector,
 } from '@shared/toolDefinitions.js';
 import z from 'zod';
 import { defineTool } from '../tool.js';
+import { waitForState } from '../waitForState.js';
 
 export const appTools = [
   defineTool({
@@ -80,6 +86,35 @@ export const appTools = [
     input: z.object({}),
     execute(_args, { store }) {
       store.dispatch(clearMapFeatures());
+    },
+  }),
+
+  defineTool({
+    name: 'set-language',
+    description:
+      "Switches the UI language, or back to following the browser's. Answers once the new language is shown.",
+    input: z.object({
+      language: LanguageSchema.or(z.literal('auto')).describe(
+        "A language code, or `auto` for the browser's language.",
+      ),
+    }),
+    async execute({ language }, { store, signal }) {
+      const chosen = language === 'auto' ? null : language;
+
+      store.dispatch(l10nSetChosenLanguage({ language: chosen }));
+
+      const effective = getEffectiveChosenLanguage(chosen);
+
+      // A later choice supersedes this one, whose language then never loads.
+      const shown = await waitForState(
+        store,
+        ({ l10n }) =>
+          (l10n.language === effective || l10n.chosenLanguage !== chosen) &&
+          l10n,
+        { signal },
+      );
+
+      return { language: shown.language };
     },
   }),
 ];

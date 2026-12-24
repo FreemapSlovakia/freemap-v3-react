@@ -495,6 +495,8 @@ const messages: Messages = {
           'help, garmin, locus, oruxmaps, geocaching, embed, open in app',
         'manual-embed':
           'help, embed, iframe, web page, website, api, javascript, developer',
+        'manual-links':
+          'help, link, url, address, parameters, deep link, share, hash',
         'manual-premium':
           'help, subscription, price, payment, credits, buy, ads, cancel, refund',
         'manual-about':

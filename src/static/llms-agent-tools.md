@@ -32,8 +32,9 @@ When the page is open in a browser whose AI agent supports [WebMCP](https://gith
 | `open-tool` / `close-tool`         | Opens or closes one of the app's tools.                                                                                                                |
 | `open-dialog`                      | Opens one of the app's dialogs for the user to carry on in themselves.                                                                                 |
 | `clear-map`                        | Takes everything the user put on the map off it.                                                                                                       |
+| `set-language`                     | Switches the UI language, or back to the browser's (`auto`).                                                                                           |
 | `get-app-state`                    | The open tools and dialog, the selection, the UI language and who is signed in.                                                                        |
 
 The bulk readers — `sample-elevation-grid`, `find-objects-in-area` and `get-map-features` — also take `deliver: "download"`, which writes the answer to a JSON file instead of returning it, for a result too large to carry back through the agent's own channel.
 
-The tools are not registered in an embedded map (`/embed`), and there is no HTTP API behind them: an agent that is not running in the user's browser should build a deep link instead (see "Deep links" in [llms.txt](/llms.txt)).
+The tools are not registered in an embedded map (`/embed`); the page that embeds one calls most of them through the embed API instead (see "Embed map" in [Sharing and export](/llms-export.md)). There is no HTTP API behind them: an agent that is not running in the user's browser should build a deep link instead (see "Deep links" in [llms.txt](/llms.txt)).

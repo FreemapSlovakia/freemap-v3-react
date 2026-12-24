@@ -569,6 +569,10 @@
         Other: {
           'Map features as GeoJSON': () => map.call('get-map-features'),
           'Clear the map': () => map.call('clear-map'),
+          'Switch to Slovak': () =>
+            map.call('set-language', { language: 'sk' }),
+          'Language of the browser': () =>
+            map.call('set-language', { language: 'auto' }),
           'List commands': () => map.call('list-commands'),
         },
       };

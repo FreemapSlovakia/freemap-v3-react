@@ -312,9 +312,8 @@ can't be made exclusive + optics). Keep the free/open core intact.
       `null` (file: or sandboxed) goes to `'*'`, so a `pick-location` answer
       arriving after that frame navigated away reaches the new document.
 - [ ] Check every function inside an iframe.
-- [ ] Manual `embed`: translate into Slovak (moving the embedding section out of
-      `devices.sk.md`), and add a reference of the URL parameters and their
-      formats, from `doc/url-params.md`.
+- [ ] Manual `embed` and `links`: translate into Slovak (moving the embedding
+      section out of `devices.sk.md`).
 
 ## Drawing (`src/features/drawing/`, see [`doc/drawing-export-mapping.md`](./doc/drawing-export-mapping.md))
 

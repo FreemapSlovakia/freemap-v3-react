@@ -17,7 +17,7 @@ Open :FaCode: [Embed map](#show=embed) in the main menu (<kbd>e</kbd> <kbd>e</kb
 - **Layer toolbars (viewshed, radar, photos, events)**: **Full**, **Name only** or **None**, while one of those layers is on.
 - **Show on the map**: leaves out what is on your map but shouldn't be in the embedded one — a planned route, a drawing, objects or live tracking.
 
-Check the preview and press :FaClipboard: **Copy code**, then paste the code into your page.
+Check the preview and press :FaClipboard: **Copy code**, then paste the code into your page. The map's address in the code can also be adjusted by hand; its parts are described in [Links to the map](#show=manual/links).
 
 The embedded map looks the same for every visitor: it uses none of the visitor's own Freemap settings or sign-in. Visitors can look at it, open the panel of a place or photo, and switch maps, but not edit anything.
 
@@ -118,6 +118,7 @@ Colours are CSS hex colours, alpha allowed (`#ff0000`, `#ff000080`).
 | --- | --- | --- |
 | `pick-location` | `prompt?` | Asks the visitor for a location |
 | `clear-map` | | Removes everything put on the map |
+| `set-language` | `language` (a code such as `en` or `sk`, or `auto` for the browser's) | Switches the map's language without reloading it; answers once it is shown |
 | `get-app-state` | | The selected feature and the language |
 | `get-app-guide` | `section?` | Freemap's reference for AI assistants |
 | `list-commands` | | Every command with its arguments |
