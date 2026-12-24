@@ -10,9 +10,13 @@ OpenStreetMap notes are reports anyone can leave on the OpenStreetMap map – a 
 
 Turn on the :FaStickyNote: **OSM notes** overlay: it is in the menu under :FaEllipsisV: at the end of the map toolbar, its keyboard shortcut is <kbd>Shift</kbd>+<kbd>N</kbd>, and you can also type its name in the search box (see [Maps](#show=manual/maps)). The notes appear as pins from zoom 10 on.
 
+![Open OSM notes as pins in Bratislava's old town](./images/osm-notes-map.en.webp)
+
 ## Reading a note
 
 Click a pin to select the note. Its panel opens on the right, or over the lower half of a phone's screen (where dragging its header shrinks it to the header or stretches it to the whole screen), with its comments – what was written, by whom and when, and whether the note was closed or reopened. Links in a comment open in a new tab; a link to an OpenStreetMap element is followed by **show on map**, which finds the element and selects it in Freemap.
+
+![A note's panel with its comments](./images/osm-notes-panel.en.webp)
 
 At the top of the panel, :FaEllipsisV: **Actions** holds the actions for the place, as in the map's context menu, and :FaExternalLinkAlt: **Open in…** beside it holds:
 

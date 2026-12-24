@@ -592,6 +592,53 @@ const shots = [
     crop: '.modal-content',
   },
   {
+    name: 'embed-dialog',
+    // A route on the map, so the dialog offers its content and colorize legend.
+    hash: 'map=13/48.432/18.885&layers=X&points=48.4588/18.8931,48.4022/18.8781&transport=hiking&route-colorize-by=elevation&show=embed',
+    viewport: { width: 1280, height: 1700 },
+    steps: async (page) => {
+      // The preview is an embedded map of its own.
+      await page
+        .frameLocator('.modal-content iframe')
+        .locator('.maplibregl-map[data-idle]')
+        .waitFor({ state: 'attached', timeout: 30_000 });
+    },
+    crop: '.modal-content',
+  },
+  {
+    name: 'osm-notes-map',
+    // Open notes around Bratislava's old town, from the live OSM API.
+    hash: 'map=15/48.1440/17.1080&layers=X~n',
+    mobile: true,
+    viewport: { width: 820, height: 520 },
+    steps: async (page) => {
+      await page.waitForFunction(
+        () =>
+          performance
+            .getEntriesByType('resource')
+            .some((e) => /\/notes/.test(e.name) && e.responseEnd > 0),
+        undefined,
+        { timeout: 30_000 },
+      );
+
+      await settleMap(page, 'osm-notes-map');
+    },
+  },
+  {
+    name: 'osm-notes-panel',
+    // On the castle walls' winter closure, with three comments. TODO: once it
+    // is closed, pick another open note's id.
+    hash: 'map=17/48.1426/17.1044&layers=X~n&panel=osm-note/4162750',
+    // The dock is as tall as the window; this fits the comments.
+    viewport: { width: 1280, height: 440 },
+    steps: async (page) => {
+      await page
+        .locator('.fm-dock', { hasText: 'mapycz' })
+        .waitFor({ timeout: 30_000 });
+    },
+    crop: '.fm-dock',
+  },
+  {
     name: 'terrain-model-dialog',
     // A hiking route from Štrbské Pleso up Kriváň, on the landcover.
     hash: 'map=13/49.1420/20.0300&layers=X&points=49.1194/20.0631,49.1627/19.9997&transport=hiking&show=terrain-model',

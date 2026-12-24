@@ -12,10 +12,15 @@ Open :FaCode: [Embed map](#show=embed) in the main menu (<kbd>e</kbd> <kbd>e</kb
 
 - **Dimensions**: the **Width** and **Height** of the map on the page.
 - **Language**: **Automatic** follows the visitor's browser; a chosen language is the same for every visitor.
-- **Enable features**: the controls visitors get — **Search**, **Map layer switch**, **Find me**, **Fullscreen**, **Lookup panel**, **3D and globe menu**, and, when the map has something colorized or a track, **Colorize legend** and **Elevation profile**.
-- **Maps in the map layer switch**: the maps the switch offers; type to add one (**Add a map**). The maps on the map are always in.
-- **Layer toolbars (viewshed, radar, photos, events)**: **Full**, **Name only** or **None**, while one of those layers is on.
-- **Show on the map**: leaves out what is on your map but shouldn't be in the embedded one — a planned route, a drawing, objects or live tracking.
+- **Enable features**: the controls visitors get — **Search**, **Map layer switch**, **Find me**, **Fullscreen** and **3D and globe menu**, and where they have something to show:
+  - **Lookup panel** (the panel of a found place), while search is on or a search result is on the map,
+  - **Colorize legend**, when a route, track or live tracking is colorized,
+  - **Elevation profile**, for a planned route, a track or live tracking.
+- **Maps in the map layer switch**, while the switch is on: the maps it offers; type to add one (**Add a map**). The maps on the map are always in.
+- **Layer toolbars (viewshed, radar, photos, events)**: **Full**, **Name only** or **None**, while one of those layers is on the map or in the switch.
+- **Show on the map**: what your map holds — a planned route, drawing and data, objects, live tracking — each of which can be left out of the embedded one.
+
+![The Embed map dialog with a planned route](./images/embed-dialog.en.webp)
 
 Check the preview and press :FaClipboard: **Copy code**, then paste the code into your page. The map's address in the code can also be adjusted by hand; its parts are described in [Links to the map](#show=manual/links).
 
@@ -86,7 +91,7 @@ Coordinates are WGS 84 degrees; distances are in metres and times in seconds. `l
 
 | Command | Arguments | What it does |
 | --- | --- | --- |
-| `plan-route` | `points` (`{ lat, lon, shaping? }`, at least two), `transportType?`, `mode?` (`route`, `trip`) | Plans a route and draws it; answers with its distance, duration and alternatives |
+| `plan-route` | `points` (`{ lat, lon, shaping? }`, at least two), `transportType?`, `mode?` (`route`, `trip`; `trip` only with an `-osrm` transport) | Plans a route and draws it; answers with its distance, duration and alternatives |
 | `get-route-itinerary` | | The turn-by-turn steps of the planned route |
 | `get-route-elevation` | | The climb, drop and highest and lowest point of the planned route |
 
@@ -99,7 +104,7 @@ Coordinates are WGS 84 degrees; distances are in metres and times in seconds. `l
 | `add-marker` | `lat`, `lon`, `label?`, `color?`, `markerType?` (`pin`, `square`, `ring`), `icon?` | Adds a marker |
 | `draw-line` | `points` (`{ lat, lon }`), `label?`, `color?`, `width?` | Draws a line |
 | `draw-area` | `points` (`{ lat, lon }`), `label?`, `color?`, `fillColor?` | Draws an area |
-| `list-drawings` | | Everything drawn, with its index |
+| `list-drawings` | | Everything drawn or loaded from a file, with its index |
 | `remove-drawing` | `index` | Removes one drawing |
 
 Colours are CSS hex colours, alpha allowed (`#ff0000`, `#ff000080`).
@@ -119,7 +124,7 @@ Colours are CSS hex colours, alpha allowed (`#ff0000`, `#ff000080`).
 | `pick-location` | `prompt?` | Asks the visitor for a location |
 | `clear-map` | | Removes everything put on the map |
 | `set-language` | `language` (a code such as `en` or `sk`, or `auto` for the browser's) | Switches the map's language without reloading it; answers once it is shown |
-| `get-app-state` | | The selected feature and the language |
+| `get-app-state` | | The type of the selected feature, the language and whether the browser is online |
 | `get-app-guide` | `section?` | Freemap's reference for AI assistants |
 | `list-commands` | | Every command with its arguments |
 

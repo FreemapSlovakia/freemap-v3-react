@@ -85,21 +85,26 @@ A label can be written from the properties: `{p:name}` stands for the value of `
 | Part | Value | Example |
 | --- | --- | --- |
 | `points` | the start, waypoints and finish, `,`-separated | `points=48.4588/18.8931,48.4022/18.8781` |
-| `transport` | how the route is travelled | `transport=hiking` |
-| `route-mode` | `trip` (the shortest round of the points), `roundtrip` (a loop from the start) or `isochrone` (how far one gets); a plain route without it | `route-mode=roundtrip` |
-| `trip-distance` | the loop's length, metres | `trip-distance=20000` |
+| `transport` | how the route is travelled; without it, `points` is ignored | `transport=hiking` |
+| `route-mode` | `roundtrip`, `trip` or `isochrone`, below; a plain route without it | `route-mode=roundtrip` |
+| `trip-distance` | the length of a generated loop, metres | `trip-distance=20000` |
 | `iso-time-limit`, `iso-distance-limit` | how far the isochrone reaches, seconds or metres | `iso-time-limit=1800` |
 | `departure` | when the route sets off, UTC | `departure=2026-12-24T08:00Z` |
 | `route-colorize-by` | what the route is coloured by, such as `elevation`, `steepness` or `surface` | `route-colorize-by=elevation` |
-| `route-colorize-legend` | the colour legend, `1` shown, `0` hidden | `route-colorize-legend=1` |
+| `route-colorize-legend` | the colour legend beside `route-colorize-by`, `1` shown, `0` hidden | `route-colorize-legend=1` |
 
 `transport` is one of `hiking`, `foot`, `easyhike`, `bike`, `mtb`, `gravelbike`, `racingbike`, `ebike`, `car`, `carnotoll`, `car4wd`, `motorcycle`, `stroller`, `manual`, `foot-osrm`, `bike-osrm`, `car-osrm`.
+
+What `route-mode` does depends on the transport:
+
+- With the `-osrm` transports, `trip` keeps the start and finish and puts the points between them in the shortest order, and `roundtrip` goes through all the points and back to the start.
+- With the others, `roundtrip` is a loop generated from the start, `trip-distance` long, and `isochrone` shows how far one gets from the start; `trip` makes a plain route.
 
 ## Tracks and files
 
 | Part | Value | Example |
 | --- | --- | --- |
-| `import-url` | the address of a GPX, KML, TCX or GeoJSON file to show, percent-encoded | `import-url=https%3A%2F%2Fexample.com%2Ftrip.gpx` |
+| `import-url` | the address of a GPX, KML, KMZ, TCX, GeoJSON or zipped shapefile to show, percent-encoded | `import-url=https%3A%2F%2Fexample.com%2Ftrip.gpx` |
 | `track-colorize-by` | what tracks are coloured by: `elevation`, `steepness`, `time`, `speed`, `heartRate` and more | `track-colorize-by=speed` |
 | `track-style` | the style of what the file doesn't style itself, as the style fields above | `track-style=C%23ff000080%1EW8` |
 
@@ -123,4 +128,4 @@ Tokens are made in [Live tracking](#show=manual/tracking).
 
 ## Embedded maps
 
-An embedded map reads three more parts, described in [The map on your web page](#show=manual/embed): `embed-ui` (the controls visitors get), `embed-maps` (the maps of its map switch) and `lang`. **Embed map** in the main menu writes them.
+An embedded map reads two more parts, described in [The map on your web page](#show=manual/embed): `embed-ui` (the controls visitors get) and `embed-maps` (the maps of its map switch). **Embed map** in the main menu writes them.

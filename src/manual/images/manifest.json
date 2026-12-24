@@ -87,6 +87,10 @@
     "width": 573,
     "height": 207
   },
+  "embed-dialog.en.webp": {
+    "width": 690,
+    "height": 1605
+  },
   "events-filter.en.webp": {
     "width": 816,
     "height": 1001
@@ -254,6 +258,30 @@
   "offline-new-map.sk.webp": {
     "width": 516,
     "height": 859
+  },
+  "osm-notes-map.en.mobile.webp": {
+    "width": 390,
+    "height": 760
+  },
+  "osm-notes-map.en.webp": {
+    "width": 820,
+    "height": 520
+  },
+  "osm-notes-map.sk.mobile.webp": {
+    "width": 390,
+    "height": 760
+  },
+  "osm-notes-map.sk.webp": {
+    "width": 820,
+    "height": 520
+  },
+  "osm-notes-panel.en.webp": {
+    "width": 424,
+    "height": 440
+  },
+  "osm-notes-panel.sk.webp": {
+    "width": 424,
+    "height": 440
   },
   "panorama-panel.en.webp": {
     "width": 909,

@@ -45,7 +45,7 @@ export const routeTools = [
   defineTool({
     name: 'plan-route',
     description:
-      'Plans a route through the given waypoints and draws it on the map, opening the route finder. Returns its length and estimated time. "trip" mode reorders the waypoints into the shortest round of them all; "route" keeps the given order.',
+      'Plans a route through the given waypoints and draws it on the map, opening the route finder. Returns its length and estimated time. "route" keeps the given order; "trip", with an -osrm transport type only, keeps the start and finish and orders the waypoints between them for the shortest route.',
     input: z.object({
       points: z
         .array(

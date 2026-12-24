@@ -10,9 +10,13 @@ Poznámky OpenStreetMap sú hlásenia, ktoré môže na mape OpenStreetMap zanec
 
 Zapnite prekrytie :FaStickyNote: **Poznámky OSM**: nájdete ho v ponuke pod :FaEllipsisV: na konci lišty máp, jeho klávesová skratka je <kbd>Shift</kbd>+<kbd>N</kbd> a môžete aj napísať jeho názov do vyhľadávacieho poľa (pozri [Mapy](#show=manual/maps)). Poznámky sa zobrazia ako špendlíky od priblíženia 10.
 
+![Otvorené poznámky OSM ako špendlíky v Starom Meste v Bratislave](./images/osm-notes-map.sk.webp)
+
 ## Čítanie poznámky
 
 Kliknutím na špendlík poznámku vyberiete. Otvorí sa jej panel – vpravo, na telefóne cez dolnú polovicu obrazovky (tam ho ťahanie za hlavičku zmenší na hlavičku alebo zväčší na celú obrazovku) – s jej komentármi: čo kto a kedy napísal a či bola poznámka zatvorená alebo znovu otvorená. Odkazy v komentári sa otvoria na novej karte; za odkazom na prvok OpenStreetMap je **zobraziť na mape**, ktoré prvok vyhľadá a vyberie vo Freemape.
+
+![Panel poznámky s komentármi](./images/osm-notes-panel.sk.webp)
 
 V hornej časti panela obsahuje :FaEllipsisV: **Akcie** akcie pre miesto ako v kontextovom menu mapy a ponuka :FaExternalLinkAlt: **Otvoriť v…** vedľa nej obsahuje:
 
