@@ -131,7 +131,7 @@ Do aplikácie, ktorá vie pridať vlastnú online mapu (dlaždice XYZ), zadajte 
 - <sup>2</sup> Pre displeje s vysokým rozlíšením pridajte za `{y}` príponu `@2x`, `@3x` alebo `@4x`.
 - Ak aplikácia zapisuje premenné inak, napr. `{zoom}` namiesto `{z}`, upravte adresu podľa nej.
 - Najpodrobnejšie zobrazenie (stĺpec _Prémium od_) vyžaduje prémiový prístup: vytvorte si v menu _Účet › Aplikačné tokeny_ token s oprávneniami na prémiové zobrazenie turistickej mapy, tieňovaní terénu a leteckej mapy a pripíšte ho k adrese ako `?token=fm_…`.
-- Uveďte zdroj: _© prispievatelia OpenStreetMap a Freemap Slovakia_ (outdoorová mapa a vrstvy), _LLS: ÚGKK SR_ (tieňovanie), _GKÚ Bratislava, NLC a ČÚZK_ (ortofotomozaiky), _Národné lesnícke centrum_ (lesné cesty). Outdoorová mapa a KST navyše využívajú výškové dáta podľa oblasti, ktoré tiež treba uviesť: každá ich dlaždica uvádza kódy týchto dát v hlavičke `X-Attribution`, ktorú môžu čítať aj skripty na vašej stránke, a ich význam je na [outdoor.tiles.freemap.sk/licenses](https://outdoor.tiles.freemap.sk/licenses).
+- Uveďte zdroj: _© prispievatelia OpenStreetMap a Freemap Slovakia, CC BY-SA 4.0_ (outdoorová mapa a vrstvy), _LLS: ÚGKK SR_ (tieňovanie), _GKÚ Bratislava, NLC a ČÚZK_ (ortofotomozaiky), _Národné lesnícke centrum_ (lesné cesty). Outdoorová mapa a KST navyše využívajú výškové dáta podľa oblasti, ktoré tiež treba uviesť: každá ich dlaždica uvádza kódy týchto dát v hlavičke `X-Attribution`, ktorú môžu čítať aj skripty na vašej stránke, a ich význam je na [outdoor.tiles.freemap.sk/licenses](https://outdoor.tiles.freemap.sk/licenses).
 
 #### Pravidlá používania
 

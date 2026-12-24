@@ -131,7 +131,7 @@ In un'applicazione che consente di aggiungere una propria mappa online (tile XYZ
 - <sup>2</sup> Per gli schermi ad alta risoluzione aggiunga dopo `{y}` il suffisso `@2x`, `@3x` o `@4x`.
 - Se l'applicazione scrive i segnaposto in modo diverso, ad es. `{zoom}` invece di `{z}`, adatti l'indirizzo di conseguenza.
 - I livelli di zoom più dettagliati (colonna _Premium da_) richiedono l'abbonamento premium: crei in _Account › App tokens_ un token con i permessi per gli zoom premium della mappa outdoor, delle ombreggiature del terreno e delle ortofoto, e lo aggiunga all'indirizzo come `?token=fm_…`.
-- Citi la fonte: _© contributori di OpenStreetMap e Freemap Slovakia_ (mappa outdoor e livelli), _LLS: ÚGKK SR_ (ombreggiatura), _GKÚ Bratislava, NLC e ČÚZK_ (ortofoto), _Národné lesnícke centrum_ (strade forestali). La mappa outdoor e i sentieri KST usano inoltre dati altimetrici regionali, anch'essi da citare: ogni loro tile ne riporta i codici nell'intestazione `X-Attribution`, leggibile anche dagli script del Suo sito, e il loro significato è su [outdoor.tiles.freemap.sk/licenses](https://outdoor.tiles.freemap.sk/licenses).
+- Citi la fonte: _© contributori di OpenStreetMap e Freemap Slovakia, CC BY-SA 4.0_ (mappa outdoor e livelli), _LLS: ÚGKK SR_ (ombreggiatura), _GKÚ Bratislava, NLC e ČÚZK_ (ortofoto), _Národné lesnícke centrum_ (strade forestali). La mappa outdoor e i sentieri KST usano inoltre dati altimetrici regionali, anch'essi da citare: ogni loro tile ne riporta i codici nell'intestazione `X-Attribution`, leggibile anche dagli script del Suo sito, e il loro significato è su [outdoor.tiles.freemap.sk/licenses](https://outdoor.tiles.freemap.sk/licenses).
 
 #### Regole di utilizzo
 
