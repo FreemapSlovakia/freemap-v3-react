@@ -35,6 +35,12 @@ const panoramaPickingFactory = () =>
     '@features/panorama/components/PanoramaPicking.js'
   );
 
+const embedLocationPickingFactory = () =>
+  import(
+    /* webpackChunkName: "embed-location-picking" */
+    '@features/embedApi/components/EmbedLocationPicking.js'
+  );
+
 /** What a picking mode puts on the map and the clicks it takes. */
 export function PickingModes(): ReactElement | null {
   const pickingMode = useAppSelector(pickingModeSelector);
@@ -54,6 +60,8 @@ export function PickingModes(): ReactElement | null {
       return <AsyncComponent factory={eventStartPickingFactory} />;
     case 'gallery-position':
       return <GalleryPositionPicking />;
+    case 'embed-location':
+      return <AsyncComponent factory={embedLocationPickingFactory} />;
     default:
       return null;
   }

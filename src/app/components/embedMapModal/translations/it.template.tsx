@@ -7,6 +7,9 @@ const it: DeepPartialWithRequiredObjects<EmbedMessages> = {
   examples: 'Altri esempi di mappe incorporate',
   dimensions: 'Dimensioni',
   height: 'Altezza',
+  intro:
+    'La mappa incorporata mostra la Sua mappa così com’è ora: la vista e le mappe, e ciò che vi ha aggiunto, come un disegno, un percorso pianificato o una traccia. Prepari prima la mappa, poi copi il codice.',
+  pickLocation: 'Fare clic sulla mappa per scegliere un luogo',
   width: 'Larghezza',
   enableFeatures: 'Abilita caratteristiche',
   enableSearch: 'Cerca',

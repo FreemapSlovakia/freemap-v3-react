@@ -64,6 +64,7 @@ const PICKING_MODES = [
   ['map-library-preview', (s) => s.mapLibrary.preview !== null],
   ['home-location', (s) => s.homeLocation.selectingHomeLocation !== false],
   ['gallery-show-position', (s) => s.gallery.showPosition],
+  ['embed-location', (s) => Boolean(s.main.embedPick)],
 ] as const satisfies readonly (readonly [string, (s: RootState) => boolean])[];
 
 export type PickingMode = (typeof PICKING_MODES)[number][0];
@@ -84,6 +85,7 @@ const PICKING_CURSOR: Record<PickingMode, string> = {
   'viewshed-viewpoint': 'crosshair',
   'weather-forecast': 'crosshair',
   'home-location': 'crosshair',
+  'embed-location': 'crosshair',
   // A click on the map does nothing in these: the area is set by its handles,
   // and the other two only show something.
   'map-area': 'auto',

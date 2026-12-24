@@ -302,17 +302,19 @@ can't be made exclusive + optics). Keep the free/open core intact.
       for the host page's form, planning or drawing and handing the result
       back, GPX download, following devices. The visitor's work stays in the
       embed; the remaining `window.fmEmbedded` guards move into the policy then.
-- [ ] **JavaScript API** (#824): commands over `postMessage` checked against the
-      WebMCP tool schemas, a versioned state snapshot and events (view moved,
-      selected, route computed, location picked); optional `freemap-embed.js`
-      with promises. Not raw Redux actions: they change every release. It
-      replaces the `setEmbedFeatures` message (`index.tsx`), which takes
-      `embed=` flags (translated for an embed with `embed-ui=`).
-- [ ] **Playground page** showcasing the embed: one iframe beside panels that
-      set its URL options and buttons calling the API (go to a place, set a
-      finish, load a GPX, switch the colorizing), with the event log and the
-      code each button runs. Doubles as the API's test bench and its docs.
-- [ ] Check every function inside an iframe; developer documentation.
+- [x] **JavaScript API** (#824): the agent tools plus `pick-location` over
+      `postMessage` (`src/features/embedApi/`), events, `freemap-embed.js`,
+      and an API palette on `/embed-examples/`.
+- [ ] JS API follow-ups: commands for loading a GPX or GeoJSON, switching the
+      colorizing, and a `cancel-pick-location`; controls on the examples page
+      that set the embed's URL options; drop the legacy `setEmbedFeatures` message
+      (`index.tsx`) once nothing sends it. A reply to a parent of origin
+      `null` (file: or sandboxed) goes to `'*'`, so a `pick-location` answer
+      arriving after that frame navigated away reaches the new document.
+- [ ] Check every function inside an iframe.
+- [ ] Manual `embed`: translate into Slovak (moving the embedding section out of
+      `devices.sk.md`), and add a reference of the URL parameters and their
+      formats, from `doc/url-params.md`.
 
 ## Drawing (`src/features/drawing/`, see [`doc/drawing-export-mapping.md`](./doc/drawing-export-mapping.md))
 

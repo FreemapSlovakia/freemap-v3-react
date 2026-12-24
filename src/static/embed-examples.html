@@ -4,162 +4,95 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Freemap embed examples</title>
+    <script>
+      // Bootstrap's own dark mode, following the system.
+      document.documentElement.dataset.bsTheme = matchMedia(
+        '(prefers-color-scheme: dark)',
+      ).matches
+        ? 'dark'
+        : 'light';
+    </script>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+    />
     <style>
-      :root {
-        --bg: #f9fafb;
-        --text: #374151;
-        --heading: #111827;
-        --primary: #2563eb;
-        --border: #e5e7eb;
-        --card: #ffffff;
-        --muted: #6b7280;
-        --active: #eff6ff;
-      }
-
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #111827;
-          --text: #d1d5db;
-          --heading: #f9fafb;
-          --border: #374151;
-          --card: #1f2937;
-          --muted: #9ca3af;
-          --active: #1e3a8a;
+      /* The page fills the window; its columns scroll, not the page. */
+      @media (min-width: 1101px) {
+        body {
+          height: 100vh;
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
         }
-      }
 
-      * {
-        box-sizing: border-box;
-      }
+        .layout {
+          flex: 1;
+          min-height: 0;
+        }
 
-      body {
-        margin: 0;
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-          Helvetica, Arial, sans-serif;
-        background: var(--bg);
-        color: var(--text);
-        line-height: 1.5;
-      }
-
-      header {
-        padding: 1rem 1.5rem;
-        border-bottom: 1px solid var(--border);
-        background: var(--card);
-      }
-
-      header h1 {
-        margin: 0;
-        font-size: 1.35rem;
-        color: var(--heading);
-      }
-
-      header p {
-        margin: 0.25rem 0 0;
-        color: var(--muted);
-      }
-
-      a {
-        color: var(--primary);
-      }
-
-      .layout {
-        display: flex;
-        gap: 1.5rem;
-        padding: 1.5rem;
-        max-width: 1400px;
-        margin: 0 auto;
+        nav,
+        main {
+          overflow: auto;
+        }
       }
 
       nav {
         flex: 0 0 260px;
       }
 
-      nav ul {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-      }
-
-      nav a {
-        display: block;
-        padding: 0.45rem 0.75rem;
-        border-radius: 6px;
-        color: var(--text);
-        text-decoration: none;
-      }
-
-      nav a:hover {
-        background: var(--active);
-      }
-
-      nav a.current {
-        background: var(--active);
-        color: var(--heading);
-        font-weight: 600;
-      }
-
-      main {
-        flex: 1;
-        min-width: 0;
-      }
-
-      main h2 {
-        margin: 0 0 0.25rem;
-        color: var(--heading);
+      aside {
+        flex: 0 0 26rem;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
       }
 
       iframe {
         display: block;
         width: 100%;
         height: 520px;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        margin: 1rem 0;
-      }
-
-      h3 {
-        margin: 1.25rem 0 0.5rem;
-        font-size: 1rem;
-        color: var(--heading);
       }
 
       pre {
-        margin: 0;
-        padding: 0.75rem;
-        background: var(--card);
-        border: 1px solid var(--border);
-        border-radius: 6px;
         white-space: pre-wrap;
-        word-break: break-all;
-        font-size: 0.85rem;
+        word-break: break-word;
       }
 
-      button {
-        margin-top: 0.5rem;
-        padding: 0.4rem 0.9rem;
-        border: 0;
-        border-radius: 6px;
-        background: var(--primary);
-        color: #fff;
-        cursor: pointer;
+      #log {
+        flex: 1;
       }
 
-      dl {
-        margin: 0;
-        display: grid;
-        grid-template-columns: max-content 1fr;
-        gap: 0.25rem 1rem;
+      .log-entry {
+        border-bottom: var(--bs-border-width) solid var(--bs-border-color);
+        padding: 0.15rem 0;
       }
 
-      dt {
-        font-family: monospace;
+      .log-entry.error b {
+        color: var(--bs-danger);
       }
 
-      dd {
-        margin: 0;
+      .action-label {
+        flex: 0 0 7.5rem;
       }
 
-      @media (max-width: 800px) {
+      /* The app's $enable-gradients and $enable-shadows, which the CDN build leaves off. */
+      .btn {
+        background-image: var(--bs-gradient);
+        box-shadow: var(--bs-btn-box-shadow);
+      }
+
+      .btn:active {
+        background-image: none;
+        box-shadow: var(--bs-btn-active-shadow);
+      }
+
+      /* Faded, the white text shows before the fill and the label blinks. */
+      #actions .btn {
+        transition: none;
+      }
+
+      @media (max-width: 1100px) {
         .layout {
           flex-direction: column;
         }
@@ -167,39 +100,78 @@
         nav {
           flex: none;
         }
+
+        aside {
+          flex: none;
+          height: 24rem;
+        }
       }
     </style>
+    <script src="/freemap-embed.js"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github.min.css"
+      media="(prefers-color-scheme: light)"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css"
+      media="(prefers-color-scheme: dark)"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
   </head>
 
   <body>
-    <header>
-      <h1>Freemap embed examples</h1>
-      <p>
-        Maps to put on your own page. Each is an iframe whose address says what
-        it shows; make your own with <b>Embed map</b> in the
-        <a href="/#show=embed">main menu</a>. Embeds made before
-        <code>embed-ui</code> carry <code>embed=</code> flags instead, which
-        still work.
-      </p>
+    <header
+      class="d-flex flex-wrap align-items-baseline column-gap-3 px-4 py-2 border-bottom bg-body-tertiary"
+    >
+      <h1 class="h6 m-0">Freemap embed examples</h1>
+      <small class="text-body-secondary">
+        Make your own with <a href="/#show=embed">Embed map</a> in the main
+        menu; see the <a href="/#show=manual/embed">manual</a> for its options
+        and the JavaScript API.
+      </small>
     </header>
 
-    <div class="layout">
+    <div class="layout d-flex gap-4 px-4 py-3 w-100 mx-auto" style="max-width: 1900px">
       <nav>
-        <ul id="list"></ul>
+        <div id="list" class="list-group list-group-flush"></div>
       </nav>
 
-      <main>
-        <h2 id="title"></h2>
-        <p id="description"></p>
-        <iframe id="map" title="Freemap" allowfullscreen allow="fullscreen; geolocation"></iframe>
+      <main class="flex-grow-1" style="min-width: 0">
+        <h2 id="title" class="h4 mb-1">Example</h2>
+        <p id="description" class="text-body-secondary"></p>
 
-        <h3>Code</h3>
-        <pre id="code"></pre>
-        <button id="copy" type="button">Copy code</button>
+        <h3 class="h6">Code</h3>
+        <pre id="code" class="border rounded p-2 small bg-body-tertiary"></pre>
 
-        <h3>Parameters</h3>
-        <dl id="params"></dl>
+        <iframe
+          id="map"
+          title="Freemap"
+          class="border rounded my-3"
+          allowfullscreen
+          allow="fullscreen; geolocation"
+        ></iframe>
+
+        <h3 class="h6">JavaScript API</h3>
+        <div id="actions"></div>
+        <h3 class="h6 mt-3">Code of the action</h3>
+        <pre id="api-code" class="border rounded p-2 small bg-body-tertiary">Pick an action above; its answers and the map's events show in the log.</pre>
       </main>
+
+      <aside>
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <h3 class="h6 m-0">Log</h3>
+          <button
+            id="clear-log"
+            type="button"
+            class="btn btn-outline-secondary btn-sm"
+          >
+            Clear
+          </button>
+        </div>
+        <pre id="log" class="border rounded p-2 small bg-body-tertiary overflow-auto m-0"></pre>
+      </aside>
     </div>
 
     <script>
@@ -220,11 +192,6 @@
             'A hiking route from Banská Štiavnica to Sitno, colored by elevation, with its legend and elevation profile.',
           hash: 'map=13/48.432/18.885&points=48.4588/18.8931,48.4022/18.8781&transport=hiking&route-colorize-by=elevation&route-colorize-legend=1',
           ui: [...CONTROLS, 'legend', 'elevationChart'],
-          params: {
-            points: 'the route\u2019s start, waypoints and finish, lat/lon',
-            transport: 'how it is travelled: hiking, foot, bike, car, …',
-            'route-colorize-by': 'what the line is colored by',
-          },
         },
         {
           id: 'roundtrip',
@@ -232,10 +199,6 @@
           description: 'A 20 km bike loop starting and ending in Banská Štiavnica.',
           hash: 'map=12/48.4588/18.8931&points=48.4588/18.8931&transport=bike&route-mode=roundtrip&trip-distance=20000',
           ui: [...CONTROLS, 'elevationChart'],
-          params: {
-            'route-mode': 'roundtrip',
-            'trip-distance': 'the loop\u2019s length in metres',
-          },
         },
         {
           id: 'isochrone',
@@ -243,10 +206,6 @@
           description: 'Where one gets on foot from the town centre within 30 minutes.',
           hash: 'map=13/48.4588/18.8931&points=48.4588/18.8931&transport=foot&route-mode=isochrone&iso-time-limit=1800',
           ui: CONTROLS,
-          params: {
-            'route-mode': 'isochrone',
-            'iso-time-limit': 'the time in seconds',
-          },
         },
         {
           id: 'objects',
@@ -254,9 +213,6 @@
           description: 'Restaurants and cafés; point at one for its name, click it for details.',
           hash: 'map=16/48.4588/18.8931&objects=amenity%3Drestaurant;amenity%3Dcafe',
           ui: ['search', 'lookup', ...CONTROLS],
-          params: {
-            objects: 'the kinds of places shown, ;-separated',
-          },
         },
         {
           id: 'lookup',
@@ -265,9 +221,6 @@
             'What is at a point — here the summit of Sitno, with its elevation, prominence and the rest.',
           hash: 'map=15/48.4026/18.8775&q=%4048.402649%2C18.877483',
           ui: ['search', 'lookup', ...CONTROLS],
-          params: {
-            q: 'what is searched for; @lat,lon looks up the place there',
-          },
         },
         {
           id: 'drawing',
@@ -275,11 +228,6 @@
           description: 'Your own markers, lines and areas, with labels and colors.',
           hash: 'map=14/48.398/18.876&point=48.402649/18.877483%1EC%23d32f2f%1ELSitno&point=48.393400/18.872200%1EC%231976d2%1ELStart&line=48.393400/18.872200,48.397500/18.873900,48.400800/18.876300,48.402649/18.877483%1EC%23d32f2f%1EW4%1ED6,6&polygon=48.3920/18.8690,48.3950/18.8690,48.3950/18.8755,48.3920/18.8755%1EC%231976d2%1EF%231976d233%1ELMeeting%20area',
           ui: CONTROLS,
-          params: {
-            point: 'a marker: lat/lon, then its color (C) and label (L)',
-            line: 'a line\u2019s vertices, then its color, width (W) and dashes (D)',
-            polygon: 'an area\u2019s vertices, its outline and fill (F)',
-          },
         },
         {
           id: 'drawing-properties',
@@ -288,10 +236,6 @@
             'Markers that carry data — name and elevation — and labels written from it, so one template labels them all.',
           hash: 'map=11/49.18/20.12&point=49.1622/19.9997%1ESp%1EL%7Bp%3Aname%7D%5B%20(%7Bp%3Aele%7D%20m)%5D%1EPname%1FKriv%C3%A1%C5%88%1Fele%1F2494&point=49.1640/20.1336%1ESp%1EL%7Bp%3Aname%7D%5B%20(%7Bp%3Aele%7D%20m)%5D%1EPname%1FGerlachovsk%C3%BD%20%C5%A1t%C3%ADt%1Fele%1F2655&point=49.1953/20.2131%1ESp%1EL%7Bp%3Aname%7D%5B%20(%7Bp%3Aele%7D%20m)%5D%1EPname%1FLomnick%C3%BD%20%C5%A1t%C3%ADt%1Fele%1F2634&point=49.1795/20.0880%1ESp%1EL%7Bp%3Aname%7D%5B%20(%7Bp%3Aele%7D%20m)%5D%1EPname%1FRysy%1Fele%1F2501',
           ui: CONTROLS,
-          params: {
-            'P (in point)': 'the marker\u2019s properties, key and value',
-            'L (in point)': 'a label template: {p:name}, and [ ({p:ele} m)] only where there is an elevation',
-          },
         },
         {
           id: 'gpx',
@@ -300,11 +244,6 @@
             'A track loaded from a GPX file on the web, colored by speed, with the elevation profile.',
           hash: 'map=15/48.398/18.875&import-url={gpx}&track-colorize-by=speed',
           ui: [...CONTROLS, 'legend', 'elevationChart'],
-          params: {
-            map: 'the view; the map does not move to the track by itself',
-            'import-url': 'the address of a GPX, KML, TCX or GeoJSON file',
-            'track-colorize-by': 'what the track is colored by',
-          },
         },
         {
           id: 'aerial',
@@ -313,11 +252,6 @@
           hash: 'map=14/49.1795/20.0880&layers=S~xa~xh',
           ui: CONTROLS,
           maps: ['S', 'X', 'xa', 'xh', 'xb'],
-          params: {
-            layers: 'the base map, then overlays, ~-separated',
-            'embed-maps':
-              'here the aerial and the outdoor map, its lines and labels, and hiking and bicycle trails to switch among',
-          },
         },
         {
           id: 'shading',
@@ -325,9 +259,6 @@
           description: 'The parametric terrain shading as the map.',
           hash: 'map=13/48.402/18.878&layers=h',
           ui: CONTROLS,
-          params: {
-            layers: 'h is the parametric shading; shading= sets it up',
-          },
         },
         {
           id: 'photos',
@@ -335,9 +266,6 @@
           description: 'The photo layer; click a dot to see the photo.',
           hash: 'map=15/48.4588/18.8931&layers=X~I',
           ui: [...CONTROLS, 'layerToolbars'],
-          params: {
-            layers: 'I adds the photos',
-          },
         },
         {
           id: 'radar',
@@ -345,9 +273,6 @@
           description: 'The animated precipitation radar.',
           hash: 'map=7/48.7/19.5&layers=X~R',
           ui: [...CONTROLS, 'layerToolbars'],
-          params: {
-            layers: 'R adds the radar',
-          },
         },
         {
           id: 'viewshed',
@@ -356,11 +281,6 @@
             'What can be seen from the top of Sitno, within 20 km, from 20 m up, in orange.',
           hash: 'map=11/48.4026/18.8775&layers=X~v&viewshed=48.402649,18.877483,20&viewshed-settings=e:20/c:ff8800',
           ui: [...CONTROLS, 'layerToolbars'],
-          params: {
-            viewshed: 'the viewpoint lat,lon and the range in km',
-            'viewshed-settings':
-              'what differs from the defaults: d detail, e eye height and t target height (m), c color, g strength, a minimum opacity',
-          },
         },
         {
           id: 'tracking',
@@ -368,9 +288,6 @@
           description: 'A device\u2019s position and track, updated as it moves.',
           hash: 'map=15/48.705/18.942&track=fmdemo/l:Demo%20device',
           ui: [...CONTROLS, 'legend', 'elevationChart'],
-          params: {
-            track: 'the device\u2019s access token, then its label (l:)',
-          },
         },
         {
           id: '3d',
@@ -378,9 +295,6 @@
           description: 'The High Tatras turned and tilted.',
           hash: 'map=13/49.17/20.09/30/60',
           ui: CONTROLS,
-          params: {
-            map: 'zoom/lat/lon, then bearing and tilt in degrees',
-          },
         },
         {
           id: 'minimal',
@@ -388,9 +302,6 @@
           description: 'One marker and no controls but zoom.',
           hash: 'map=15/48.4588/18.8931&point=48.4588/18.8931%1ELMeet%20here',
           ui: [],
-          params: {
-            'embed-ui': 'empty: none of the controls',
-          },
         },
         {
           id: 'language',
@@ -398,9 +309,6 @@
           description: 'The route example in German, whatever the visitor\u2019s browser speaks.',
           hash: 'map=13/48.432/18.885&points=48.4588/18.8931,48.4022/18.8781&transport=hiking&lang=de',
           ui: [...CONTROLS, 'elevationChart'],
-          params: {
-            lang: 'the language; without it the visitor\u2019s browser decides',
-          },
         },
       ];
 
@@ -417,13 +325,50 @@
         return `${origin}/#${example.hash.replace('{gpx}', encodeURIComponent(gpx))}&embed-ui=${example.ui.join(',')}${maps ? `&embed-maps=${maps.join('~')}` : ''}`;
       };
 
-      // Every example has them.
-      const COMMON_PARAMS = {
-        'embed-ui':
-          'what the embed shows, ,-separated; anything not listed is off: search, mapSwitch, locateMe, fullscreen, mapViewMenu (3D and globe), lookup (a found place\u2019s panel), legend, elevationChart, layerToolbars or layerToolbarsFull',
-        'embed-maps':
-          'the maps the map switch offers, ~-separated; the maps on the map are offered anyway',
-      };
+      // Plain text when the highlighter didn't load.
+      function showCode(el, text, language) {
+        if (window.hljs) {
+          el.innerHTML = window.hljs.highlight(text, { language }).value;
+        } else {
+          el.textContent = text;
+        }
+      }
+
+      const minIndent = (lines) =>
+        Math.min(
+          ...lines
+            .filter((line) => line.trim())
+            .map((line) => line.match(/^ */)[0].length),
+        );
+
+      // A function's source keeps its indent in this file after the first line.
+      function dedent(source) {
+        const [first, ...rest] = source.split('\n');
+
+        const indent = minIndent(rest);
+
+        return [first, ...rest.map((line) => line.slice(indent))].join('\n');
+      }
+
+      // An action as a page would write it: its body, the result awaited.
+      function snippetOf(action) {
+        const source = dedent(action.toString());
+
+        const block = source.match(/^async \(\) => \{\n([\s\S]*)\n\}$/);
+
+        if (!block) {
+          return `const result = await ${source.replace(/^\(\) =>\s*/, '')};`;
+        }
+
+        const lines = block[1].split('\n');
+
+        const indent = minIndent(lines);
+
+        return lines
+          .map((line) => line.slice(indent))
+          .join('\n')
+          .replace(/^return /m, 'const result = await ');
+      }
 
       const codeOf = (src) =>
         `<iframe src="${src.replaceAll('&', '&amp;')}" style="width: 100%; height: 480px; border: 0" allowfullscreen allow="fullscreen; geolocation"></iframe>`;
@@ -431,17 +376,15 @@
       const list = document.getElementById('list');
 
       for (const example of EXAMPLES) {
-        const li = document.createElement('li');
-
         const a = document.createElement('a');
+
+        a.className = 'list-group-item list-group-item-action';
 
         a.href = `#${example.id}`;
 
         a.textContent = example.title;
 
-        li.append(a);
-
-        list.append(li);
+        list.append(a);
       }
 
       function show() {
@@ -449,7 +392,7 @@
           EXAMPLES.find((e) => `#${e.id}` === location.hash) ?? EXAMPLES[0];
 
         for (const a of list.querySelectorAll('a')) {
-          a.classList.toggle('current', a.hash === `#${example.id}`);
+          a.classList.toggle('active', a.hash === `#${example.id}`);
         }
 
         const src = srcOf(example);
@@ -467,39 +410,212 @@
 
         old.replaceWith(iframe);
 
-        document.getElementById('code').textContent = codeOf(src);
+        attachApi(iframe);
 
-        const params = document.getElementById('params');
-
-        params.replaceChildren();
-
-        const shown = {
-          ...example.params,
-          'embed-ui': example.params['embed-ui'] ?? COMMON_PARAMS['embed-ui'],
-          ...(mapsOf(example) && {
-            'embed-maps':
-              example.params['embed-maps'] ?? COMMON_PARAMS['embed-maps'],
-          }),
-        };
-
-        for (const [key, text] of Object.entries(shown)) {
-          const dt = document.createElement('dt');
-
-          dt.textContent = key;
-
-          const dd = document.createElement('dd');
-
-          dd.textContent = text;
-
-          params.append(dt, dd);
-        }
+        showCode(document.getElementById('code'), codeOf(src), 'xml');
       }
 
-      document.getElementById('copy').addEventListener('click', () => {
-        navigator.clipboard?.writeText(
-          document.getElementById('code').textContent,
-        );
+      // The API palette: any action works on whichever example is shown.
+      let map;
+
+      const logEl = document.getElementById('log');
+
+      function log(title, data, error) {
+        const entry = document.createElement('div');
+
+        entry.className = error ? 'log-entry error' : 'log-entry';
+
+        const head = document.createElement('b');
+
+        head.textContent = title;
+
+        entry.append(head);
+
+        if (data !== undefined) {
+          const body = document.createElement('span');
+
+          showCode(body, ` ${JSON.stringify(data, null, 2)}`, 'json');
+
+          entry.append(body);
+        }
+
+        logEl.prepend(entry);
+      }
+
+      document.getElementById('clear-log').addEventListener('click', () => {
+        logEl.replaceChildren();
       });
+
+      function attachApi(iframe) {
+        map?.detach();
+
+        logEl.replaceChildren();
+
+        map = window.FreemapEmbed.attach(iframe);
+
+        map.on('*', (event, data) => {
+          log(`event ${event}`, data);
+        });
+
+      }
+
+      const ACTIONS = {
+        View: {
+          'Go to the High Tatras': () =>
+            map.call('set-map-view', { lat: 49.18, lon: 20.07, zoom: 12 }),
+          'Tilt into 3D terrain': async () => {
+            await map.call('set-map-3d', { model: 'terrain' });
+
+            return map.call('set-map-view', { pitch: 60, bearing: 30 });
+          },
+          'Fit to Slovakia': () =>
+            map.call('fit-map-to-area', {
+              west: 16.83,
+              south: 47.73,
+              east: 22.57,
+              north: 49.61,
+            }),
+          'Current view': () => map.call('get-map-view'),
+        },
+        Layers: {
+          'Aerial with hiking trails': () =>
+            map.call('set-map-layers', { base: 'S', overlays: ['xh'] }),
+          'Outdoor, no overlays': () =>
+            map.call('set-map-layers', { base: 'X', overlays: [] }),
+          'List layers': () => map.call('list-map-layers'),
+        },
+        'Search, objects': {
+          'Search for Kriváň': async () => {
+            await map.call('search-places', { query: 'Kriváň', limit: 5 });
+
+            return map.call('show-search-result', { index: 0 });
+          },
+          'Show drinking water': async () => {
+            const { categories } = await map.call('list-object-categories', {
+              search: 'drinking water',
+            });
+
+            return map.call('show-objects', {
+              categories: [categories[0].filter],
+            });
+          },
+          'What is at the centre?': async () => {
+            const { center } = await map.call('get-map-view');
+
+            return map.call('describe-place', center);
+          },
+        },
+        Drawing: {
+          'Add a marker': async () => {
+            const { center } = await map.call('get-map-view');
+
+            return map.call('add-marker', {
+              ...center,
+              label: 'Meeting point',
+              color: '#dc2626',
+            });
+          },
+          'Draw a line': async () => {
+            const {
+              center: { lat, lon },
+            } = await map.call('get-map-view');
+
+            return map.call('draw-line', {
+              points: [
+                { lat: lat - 0.01, lon: lon - 0.02 },
+                { lat: lat + 0.01, lon },
+                { lat: lat - 0.01, lon: lon + 0.02 },
+              ],
+              label: 'Zigzag',
+              color: '#2563eb',
+              width: 5,
+            });
+          },
+          'List drawings': () => map.call('list-drawings'),
+        },
+        Routes: {
+          'Walk across the view': async () => {
+            const {
+              center: { lat, lon },
+            } = await map.call('get-map-view');
+
+            return map.call('plan-route', {
+              points: [
+                { lat, lon: lon - 0.02 },
+                { lat, lon: lon + 0.02 },
+              ],
+              transportType: 'foot',
+            });
+          },
+          'Visitor picks the start, to the centre': async () => {
+            const { center } = await map.call('get-map-view');
+
+            const start = await map.call('pick-location', {
+              prompt: 'Where do you start? Click the map or search.',
+            });
+
+            // null when the visitor cancels
+            if (!start) {
+              throw new Error('Cancelled');
+            }
+
+            return map.call('plan-route', {
+              points: [start, center],
+              transportType: 'foot',
+            });
+          },
+          Itinerary: () => map.call('get-route-itinerary'),
+        },
+        Other: {
+          'Map features as GeoJSON': () => map.call('get-map-features'),
+          'Clear the map': () => map.call('clear-map'),
+          'List commands': () => map.call('list-commands'),
+        },
+      };
+
+      const actionsEl = document.getElementById('actions');
+
+      const apiCodeEl = document.getElementById('api-code');
+
+      for (const [group, actions] of Object.entries(ACTIONS)) {
+        const row = document.createElement('div');
+
+        row.className = 'd-flex flex-wrap align-items-baseline gap-1 mb-1';
+
+        const label = document.createElement('span');
+
+        label.className = 'action-label small text-body-secondary';
+
+        label.textContent = group;
+
+        row.append(label);
+
+        for (const [title, run] of Object.entries(actions)) {
+          const button = document.createElement('button');
+
+          button.type = 'button';
+
+          button.className = 'btn btn-outline-secondary btn-sm';
+
+          button.textContent = title;
+
+          button.addEventListener('click', async () => {
+            showCode(apiCodeEl, snippetOf(run), 'javascript');
+
+            log(`\u25b6 ${title}`);
+
+            try {
+              log(`\u2713 ${title}`, await run());
+            } catch (err) {
+              log(`\u2717 ${title}: ${err.message}`, undefined, true);
+            }
+          });
+
+          row.append(button);
+        }
+
+        actionsEl.append(row);
+      }
 
       window.addEventListener('hashchange', show);
 

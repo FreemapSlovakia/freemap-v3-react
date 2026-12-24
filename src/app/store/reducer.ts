@@ -43,6 +43,7 @@ import {
   clearMapFeatures,
   closeTool,
   convertToDrawing,
+  type EmbedPick,
   hasPanel,
   hideInfoBar,
   infoBarShown,
@@ -53,6 +54,7 @@ import {
   setActiveModal,
   setEmbedFeatures,
   setEmbedMaps,
+  setEmbedPick,
   setEmbedUi,
   setErrorTicketId,
   type Tool,
@@ -78,6 +80,7 @@ export interface MainState {
   embedUi: string[] | null;
   /** The maps an embed's switcher offers (`embed-maps=`); null for all. */
   embedMaps: string[] | null;
+  embedPick: EmbedPick | null;
   selection: Selection | null;
   /** Whether the selected feature's panel is wanted; set anew by every selecting. */
   detailsShown: boolean;
@@ -93,6 +96,7 @@ export const mainInitialState: MainState = {
   embedFeatures: [],
   embedUi: null,
   embedMaps: null,
+  embedPick: null,
   selection: null,
   detailsShown: true,
   hiddenInfoBars: {},
@@ -240,6 +244,9 @@ export const mainReducer = createReducer(mainInitialState, (builder) => {
     })
     .addCase(setEmbedMaps, (state, action) => {
       state.embedMaps = action.payload;
+    })
+    .addCase(setEmbedPick, (state, action) => {
+      state.embedPick = action.payload;
     })
     // Only a result selects: clearing one leaves the selection to whoever
     // cleared it, so a `search` selection can't outlive the result behind it.

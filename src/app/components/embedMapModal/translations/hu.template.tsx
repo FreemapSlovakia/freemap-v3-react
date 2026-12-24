@@ -7,6 +7,9 @@ const hu: DeepPartialWithRequiredObjects<EmbedMessages> = {
   examples: 'További példák beágyazott térképekre',
   dimensions: 'Méretek',
   height: 'Magasság',
+  intro:
+    'A beágyazott térkép az Ön térképét mutatja úgy, ahogy most van: a nézetét és térképeit, valamint amit hozzáadott, például rajzot, tervezett útvonalat vagy nyomvonalat. Először állítsa be a térképet, majd másolja ki a kódot.',
+  pickLocation: 'Kattintson a térképre egy hely kiválasztásához',
   width: 'Szélesség',
   enableFeatures: 'Funkciók engedélyezése',
   enableSearch: 'Keresés',

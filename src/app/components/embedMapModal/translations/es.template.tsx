@@ -7,6 +7,9 @@ const es: DeepPartialWithRequiredObjects<EmbedMessages> = {
   examples: 'Más ejemplos de mapas insertados',
   dimensions: 'Dimensiones',
   height: 'Alto',
+  intro:
+    'El mapa insertado muestra su mapa tal como está ahora: su vista y sus mapas, y lo que haya añadido, como un dibujo, una ruta planificada o un track. Prepare primero el mapa y después copie el código.',
+  pickLocation: 'Haga clic en el mapa para elegir un lugar',
   width: 'Ancho',
   enableFeatures: 'Activar funciones',
   enableSearch: 'Búsqueda',

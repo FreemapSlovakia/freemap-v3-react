@@ -7,6 +7,9 @@ const sl: DeepPartialWithRequiredObjects<EmbedMessages> = {
   examples: 'Več primerov vdelanih zemljevidov',
   dimensions: 'Velikost',
   height: 'Višina',
+  intro:
+    'Vdelani zemljevid prikaže vaš zemljevid takšen, kot je zdaj: njegov izsek in zemljevide ter to, kar ste mu dodali, na primer risbo, načrtovano pot ali sled. Najprej pripravite zemljevid, nato kopirajte kodo.',
+  pickLocation: 'Kliknite na zemljevid, da izberete kraj',
   width: 'Širina',
   enableFeatures: 'Omogoči funkcije',
   enableSearch: 'Iskanje',

@@ -68,6 +68,7 @@ import {
   openTool,
   selectFeature,
   setActiveModal,
+  setEmbedPick,
   setSelectingHomeLocation,
   type Tool,
 } from './store/actions.js';
@@ -127,6 +128,7 @@ const PICKING: Record<
     leave: () => galleryCancelShowOnTheMap(),
     fromModal: true,
   },
+  'embed-location': { leave: () => setEmbedPick(null), fromModal: false },
 };
 
 const isSuspendedModal = (state: RootState) => {

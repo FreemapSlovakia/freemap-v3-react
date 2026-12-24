@@ -751,10 +751,13 @@ export default function EmbedMapModal({ show }: Props): ReactElement {
         <Modal.Title>
           <FaCode /> <Text k="mainMenu.embedMap" />
         </Modal.Title>
-        <ManualHeaderButton chapter="devices" />
+        <ManualHeaderButton chapter="embed" />
       </Modal.Header>
 
       <Modal.Body>
+        <Alert variant="info" style={WRAP_ROW_STYLE}>
+          <Text m={lm} k="intro" />
+        </Alert>
         <Form.Group controlId="dimensions" className="mb-3">
           <Form.Label className="required">
             <Text m={lm} k="dimensions" />

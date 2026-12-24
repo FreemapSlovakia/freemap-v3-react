@@ -111,6 +111,11 @@ export const setEmbedFeatures = createAction<string[]>('SET_EMBED_FEATURES');
 
 export const setEmbedMaps = createAction<string[] | null>('SET_EMBED_MAPS');
 
+/** A location the embedding page asked the visitor to pick; null when none. */
+export type EmbedPick = { prompt: string | null };
+
+export const setEmbedPick = createAction<EmbedPick | null>('SET_EMBED_PICK');
+
 export const setEmbedUi = createAction<string[] | null>('SET_EMBED_UI');
 
 export const purchase = createAction<Purchase>('PURCHASE');

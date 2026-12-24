@@ -272,6 +272,16 @@ if (!window.fmEmbedded && !window.isRobot) {
   });
 }
 
+if (window.fmEmbedded) {
+  import(
+    /* webpackChunkName: "embed-api" */ '@features/embedApi/attachEmbedApi.js'
+  )
+    .then(({ attachEmbedApi }) => attachEmbedApi(store))
+    .catch((err) => {
+      console.warn('Starting the embed API failed:', err);
+    });
+}
+
 setUrlUpdatingEnabled(true);
 
 store.dispatch(init());

@@ -1,4 +1,5 @@
 import { openTool } from '@app/store/actions.js';
+import type { RootState } from '@app/store/store.js';
 import {
   routeKey,
   routePlannerSetMode,
@@ -12,6 +13,33 @@ import { waitForState } from '../waitForState.js';
 
 /** How many itinerary steps one answer carries; a long route has thousands. */
 const MAX_STEPS = 200;
+
+/** The active alternative in brief, or null when none was found. */
+export function routeSummary(routePlanner: RootState['routePlanner']) {
+  const alternative =
+    routePlanner.alternatives[routePlanner.activeAlternativeIndex];
+
+  if (!alternative) {
+    return null;
+  }
+
+  return {
+    transportType: routePlanner.transportType,
+    mode: routePlanner.mode,
+    distance: alternative.distance,
+    duration: alternative.duration,
+    alternatives: routePlanner.alternatives.length,
+    // Only OSRM names the points it snapped to; GraphHopper answers with
+    // none, and an empty list reads as though the route had no ends.
+    waypoints: routePlanner.waypoints.length
+      ? routePlanner.waypoints.map((waypoint) => ({
+          name: waypoint.name,
+          lon: waypoint.location[0],
+          lat: waypoint.location[1],
+        }))
+      : undefined,
+  };
+}
 
 export const routeTools = [
   defineTool({
@@ -69,31 +97,15 @@ export const routeTools = [
         { signal },
       );
 
-      const alternative = result.alternatives[result.activeAlternativeIndex];
+      const summary = routeSummary(result);
 
-      if (!alternative) {
+      if (!summary) {
         throw new Error(
           'No route was found between these points for this transport type.',
         );
       }
 
-      return {
-        transportType: result.transportType,
-        mode: result.mode,
-        distance: alternative.distance,
-        duration: alternative.duration,
-        alternatives: result.alternatives.length,
-        // Only OSRM names the points it snapped to; GraphHopper answers with
-        // none, and an empty list reads as though the route had no ends.
-        waypoints: result.waypoints.length
-          ? result.waypoints.map((waypoint) => ({
-              name: waypoint.name,
-              lon: waypoint.location[0],
-              lat: waypoint.location[1],
-            }))
-          : undefined,
-        url: window.location.href,
-      };
+      return { ...summary, url: window.location.href };
     },
   }),
 

@@ -6,6 +6,9 @@ const en: EmbedMessages = {
   examples: 'More examples of embedded maps',
   dimensions: 'Dimensions',
   height: 'Height',
+  intro:
+    'The embedded map shows your map as it is now: its view and maps, and what you have put on it, such as a drawing, a planned route or a track. Set the map up first, then copy the code.',
+  pickLocation: 'Click the map to pick a location',
   width: 'Width',
   enableFeatures: 'Enable features',
   enableSearch: 'Search',

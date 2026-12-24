@@ -294,6 +294,12 @@ const weatherPickingMenuFactory = () =>
     '@features/weatherForecast/components/WeatherPickingMenu.js'
   );
 
+const embedLocationPickingMenuFactory = () =>
+  import(
+    /* webpackChunkName: "embed-location-picking-menu" */
+    '@features/embedApi/components/EmbedLocationPickingMenu.js'
+  );
+
 const eventsMenuFactory = () =>
   import(
     /* webpackChunkName: "events-menu" */
@@ -702,6 +708,7 @@ const PICKING_MENU: Record<
   'map-library-preview': mapLibraryPreviewMenuFactory,
   'home-location': homeLocationPickingMenuFactory,
   'gallery-show-position': galleryShowPositionMenuFactory,
+  'embed-location': embedLocationPickingMenuFactory,
 };
 
 export function Main(): ReactElement {

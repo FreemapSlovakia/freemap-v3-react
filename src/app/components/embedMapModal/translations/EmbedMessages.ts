@@ -1,4 +1,5 @@
 export type EmbedMessages = {
+  intro: string;
   code: string;
   example: string;
   examples: string;
@@ -20,4 +21,6 @@ export type EmbedMessages = {
   toolbarsMinimal: string;
   toolbarsNone: string;
   viewshedFreeTier: (props: { extent: string }) => string;
+  /** The prompt when the embedding page asks for a location and names none. */
+  pickLocation: string;
 };

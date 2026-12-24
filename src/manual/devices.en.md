@@ -55,9 +55,7 @@ The most used targets also have keyboard shortcuts: press <kbd>j</kbd> and then 
 
 ## The map on your web page
 
-With :FaCode: [Embed map](#show=embed) in the main menu (<kbd>e</kbd> <kbd>e</kbd>) you get HTML code that puts the map, as you see it now, on your own web page. Set its **Width** and **Height**, choose which of **search**, **map layer switch** and **find me** visitors get, check the preview and press :FaClipboard: **Copy code**.
-
-Ready-made embedded maps, each with its code to copy, are on the [embed examples](/embed-examples/) page: routes, POIs, drawings, a GPX track, map layers, the viewshed, live tracking and more.
+With :FaCode: [Embed map](#show=embed) in the main menu (<kbd>e</kbd> <kbd>e</kbd>) you get HTML code that puts the map, as you see it now, on your own web page. The options, the [embed examples](/embed-examples/) and controlling the map from your page's JavaScript are in [The map on your web page](#show=manual/embed).
 
 ## Freemap on geocaching.com
 

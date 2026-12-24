@@ -7,6 +7,9 @@ const pl: DeepPartialWithRequiredObjects<EmbedMessages> = {
   examples: 'Więcej przykładów osadzonych map',
   dimensions: 'Wymiary',
   height: 'Wysokość',
+  intro:
+    'Osadzona mapa pokazuje mapę w obecnym stanie: jej widok i mapy oraz to, co zostało do niej dodane, np. rysunek, zaplanowaną trasę lub ślad. Najpierw należy przygotować mapę, a potem skopiować kod.',
+  pickLocation: 'Wybór miejsca kliknięciem na mapie',
   width: 'Szerokość',
   enableFeatures: 'Włącz funkcje',
   enableSearch: 'Wyszukiwanie',

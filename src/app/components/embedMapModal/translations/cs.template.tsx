@@ -7,6 +7,9 @@ const cs: DeepPartialWithRequiredObjects<EmbedMessages> = {
   examples: 'Další ukázky vložených map',
   dimensions: 'Velikost',
   height: 'Výška',
+  intro:
+    'Vložená mapa zobrazí vaši mapu tak, jak je nyní: její výřez a mapy i to, co jste do ní přidali, například kresbu, naplánovanou trasu nebo trasu z GPX. Nejprve mapu připravte, potom zkopírujte kód.',
+  pickLocation: 'Kliknutím do mapy vyberte místo',
   width: 'Šířka',
   enableFeatures: 'Povolit funkce',
   enableSearch: 'Vyhledávání',

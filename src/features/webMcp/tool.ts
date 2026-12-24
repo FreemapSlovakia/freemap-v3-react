@@ -11,6 +11,8 @@ export type WebMcpTool = {
   name: string;
   description: string;
   inputSchema: unknown;
+  /** The tool's own answer; throws on invalid arguments or failure. */
+  run(args: unknown, ctx: ToolContext): Promise<unknown>;
   execute(args: unknown, ctx: ToolContext): Promise<ModelContextToolResult>;
 };
 
@@ -25,19 +27,24 @@ export function defineTool<S extends z.ZodType>(def: {
   input: S;
   execute: (args: z.output<S>, ctx: ToolContext) => unknown;
 }): WebMcpTool {
+  async function run(args: unknown, ctx: ToolContext) {
+    const parsed = def.input.safeParse(args ?? {});
+
+    if (!parsed.success) {
+      throw new Error(`Invalid arguments: ${z.prettifyError(parsed.error)}`);
+    }
+
+    return def.execute(parsed.data, ctx);
+  }
+
   return {
     name: def.name,
     description: def.description,
     inputSchema: z.toJSONSchema(def.input, { target: 'draft-7', io: 'input' }),
+    run,
     async execute(args, ctx) {
-      const parsed = def.input.safeParse(args ?? {});
-
-      if (!parsed.success) {
-        return toolError(`Invalid arguments: ${z.prettifyError(parsed.error)}`);
-      }
-
       try {
-        const result = await def.execute(parsed.data, ctx);
+        const result = await run(args, ctx);
 
         return {
           content: [

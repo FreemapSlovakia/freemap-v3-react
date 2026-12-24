@@ -7,6 +7,9 @@ const de: DeepPartialWithRequiredObjects<EmbedMessages> = {
   examples: 'Weitere Beispiele eingebetteter Karten',
   dimensions: 'Größe',
   height: 'Höhe',
+  intro:
+    'Die eingebettete Karte zeigt Ihre Karte so, wie sie jetzt ist: Ausschnitt und Karten sowie alles, was Sie hinzugefügt haben, etwa eine Zeichnung, eine geplante Route oder einen Track. Richten Sie zuerst die Karte ein und kopieren Sie dann den Code.',
+  pickLocation: 'Klicken Sie in die Karte, um einen Ort auszuwählen',
   width: 'Breite',
   enableFeatures: 'Funktionen aktivieren',
   enableSearch: 'Suche',
