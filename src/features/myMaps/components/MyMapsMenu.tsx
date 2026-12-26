@@ -295,7 +295,7 @@ function ActiveMapName({ mapName }: { mapName: string }): ReactElement {
     >
       {({ props }) => (
         <span
-          className={`${classes['name']} ps-1 align-self-center ${nameHidden ? 'd-none' : 'd-inline-block'} text-truncate`}
+          className={`${classes['name']} px-1 me-0 align-self-center ${nameHidden ? 'd-none' : 'd-inline-block'} text-truncate`}
           {...props}
         >
           {!prefixHidden && (
