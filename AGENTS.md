@@ -67,6 +67,10 @@ Freemap is described as a map for everyone — everyday use, the outdoors, and G
 
 Write counts that only grow as floors ("over 700,000 photos"), so the text stays true.
 
+## Tile and photo users
+
+Who uses or asked to use our tiles, photos or API — what was agreed (free use, offline limits, credit, exemptions with end dates), how each identifies itself, and the Gmail thread — is kept in a private Google Sheet in Martin's Drive, "Freemap – používatelia dlaždíc a fotiek" (spreadsheet id `15N3oAS7NvRojlqsWNl8Ajac-VuIeFzOc3nidrk9cdm4`). It is private because it holds contacts. Check it before blocking or throttling a client, and add a row when a new user writes or turns up in the logs.
+
 ## Workflow
 
 - **Do not commit until I explicitly approve.** Leave the working tree dirty at the end of a task and wait for "commit"/"looks good"/similar. This overrides any "commit when done" instinct.
