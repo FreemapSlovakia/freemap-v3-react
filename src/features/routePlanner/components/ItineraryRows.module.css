@@ -1,0 +1,14 @@
+/* Outranks the table's cell rule, so the hover band starts at the step. */
+tr > td.indent {
+  box-shadow: none;
+}
+
+/* Between two steps the divider starts at the step too. */
+tr:has(+ tr > td.indent) > td.indent {
+  border-bottom-width: 0;
+}
+
+.icon {
+  flex: none;
+  width: 1.25rem;
+}

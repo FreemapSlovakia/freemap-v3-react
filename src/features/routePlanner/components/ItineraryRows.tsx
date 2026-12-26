@@ -30,6 +30,7 @@ import { WAYPOINT_COLORS, waypointKind } from '../model/routeColors.js';
 import { legsBbox } from '../model/routeGeometry.js';
 import type { RoutePlannerMessages } from '../translations/RoutePlannerMessages.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
+import classes from './ItineraryRows.module.css';
 import { maneuverIcon } from './maneuverIcon.js';
 
 type Shared = {
@@ -321,12 +322,20 @@ function StepRow({
         )
       }
     >
-      <td className="ps-2 text-center fs-6">{maneuverIcon(maneuver, left)}</td>
+      <td className={classes.indent} />
 
       <td>
-        <div>{rpm?.turnByTurn.maneuvers[maneuver]}</div>
+        <div className="d-flex align-items-center gap-2">
+          <span className={`fs-6 ${classes.icon}`}>
+            {maneuverIcon(maneuver, left)}
+          </span>
 
-        {step.name && <div className="text-muted">{step.name}</div>}
+          <div>
+            <div>{rpm?.turnByTurn.maneuvers[maneuver]}</div>
+
+            {step.name && <div className="text-muted">{step.name}</div>}
+          </div>
+        </div>
       </td>
 
       <td className="text-end text-nowrap text-muted pe-2">
