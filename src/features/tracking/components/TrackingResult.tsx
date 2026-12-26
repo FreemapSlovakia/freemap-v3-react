@@ -17,6 +17,7 @@ import {
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
 import { bandSlot } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
+import { useFeatureOpacity } from '@features/mapSettings/featureOpacity.js';
 import { circlePolygon } from '@shared/circlePolygon.js';
 import { availableColorizer } from '@shared/colorizers/colorize.js';
 import { colorizedRuns } from '@shared/colorizers/colorizedRuns.js';
@@ -121,7 +122,7 @@ export function TrackingResult(): ReactElement | null {
 
   const followed = useAppSelector((state) => state.map.followedDevice);
 
-  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
+  const featuresOpacity = useFeatureOpacity('tracking');
 
   const interactive = useAppSelector(inspectingSelector);
 

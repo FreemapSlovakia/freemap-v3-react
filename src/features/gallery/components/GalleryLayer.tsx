@@ -1,11 +1,11 @@
 import { showGalleryPickerSelector } from '@app/store/selectors.js';
-import { areFeaturesHidden } from '@features/map/featuresOpacity.js';
 import { CursorCircle } from '@features/map/maplibre/overlays/CursorCircle.js';
 import { useMapClickLayer } from '@features/map/maplibre/overlays/overlayInteraction.js';
 import { bandPointsSlot } from '@features/map/maplibre/overlays/slots.js';
 import { toMaplibreZoom } from '@features/map/maplibre/zoom.js';
 import { useMapClick } from '@features/map/useMapClick.js';
 import { zoomGridOffset } from '@features/map/zoomGrid.js';
+import { useFeatureOpacity } from '@features/mapSettings/featureOpacity.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useDevicePixelRatio } from '@shared/hooks/useDevicePixelRatio.js';
 import photosBody from '@shared/mapLibrary/defs/photos.js';
@@ -44,12 +44,10 @@ const FULL_RADIUS = 4;
 const LOW_ZOOM_SCALE = 0.75;
 
 /** The photos layer (`I`) on the MapLibre map, from the API's vector tiles. */
-export function GalleryLayer({
-  opacity,
-}: {
-  opacity: number;
-}): ReactElement | null {
+export function GalleryLayer(): ReactElement | null {
   const map = useMap().current?.getMap();
+
+  const opacity = useFeatureOpacity('I');
 
   const filter = useAppSelector((state) => state.gallerySettings.filter);
 
@@ -70,8 +68,6 @@ export function GalleryLayer({
   const dirtySeq = useAppSelector((state) => state.gallery.dirtySeq);
 
   const myUserId = useAppSelector((state) => state.auth.user?.id ?? null);
-
-  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
 
   useEffect(() => map && attachMarbleImages(map), [map]);
 
@@ -121,8 +117,6 @@ export function GalleryLayer({
     [colorizeBy, myUserId],
   );
 
-  const alpha = opacity * featuresOpacity;
-
   const offset = zoomGridOffset(
     useAppSelector((state) => state.map.pixelExact),
     useDevicePixelRatio(),
@@ -169,7 +163,7 @@ export function GalleryLayer({
               'icon-overlap': 'cooperative',
               'icon-ignore-placement': true,
             }}
-            paint={{ 'icon-opacity': alpha }}
+            paint={{ 'icon-opacity': opacity }}
           />
         )}
 
@@ -218,7 +212,7 @@ export function GalleryLayer({
               11,
               1,
             ],
-            'icon-opacity': alpha,
+            'icon-opacity': opacity,
           }}
         />
       </Source>
@@ -227,12 +221,12 @@ export function GalleryLayer({
         <GalleryThumbnails
           photosSource={SOURCE}
           order={thinOrder(colorizeBy)}
-          opacity={alpha}
+          opacity={opacity}
           interactive={opensThumbnails}
         />
       )}
 
-      <GalleryPicker visible={!areFeaturesHidden(alpha)} />
+      <GalleryPicker />
     </>
   );
 }
@@ -241,12 +235,7 @@ export function GalleryLayer({
  * A map click asks for the photos around it: the circle under the pointer is
  * how far.
  */
-function GalleryPicker({
-  visible,
-}: {
-  /** Whether the markers can be seen, to take a click from what they cover. */
-  visible: boolean;
-}): ReactElement | null {
+function GalleryPicker(): ReactElement | null {
   const dispatch = useDispatch();
 
   const shows = useAppSelector(showGalleryPickerSelector);
@@ -257,7 +246,7 @@ function GalleryPicker({
     dispatch(galleryRequestImages(at));
   }, shows);
 
-  useMapClickLayer(MARBLES, shows && visible);
+  useMapClickLayer(MARBLES, shows);
 
   return shows ? <CursorCircle id={PICKER} radius={5e6 / 2 ** zoom} /> : null;
 }

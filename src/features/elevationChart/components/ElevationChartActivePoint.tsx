@@ -112,7 +112,12 @@ function useProfileHover() {
   }, [map, picking, points, dispatch]);
 }
 
-export function ElevationChartActivePoint(): ReactElement {
+export function ElevationChartActivePoint({
+  opacity,
+}: {
+  /** The charted line's. */
+  opacity: number;
+}): ReactElement {
   useProfileHover();
 
   const m = useMessages();
@@ -145,11 +150,9 @@ export function ElevationChartActivePoint(): ReactElement {
 
   const rangeWidth = useAppSelector(targetLineWidth) + HALO_WIDTH;
 
-  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
-
   const danger = useCssColor('--bs-danger', '#dc3545');
 
-  useTerrainRestyle(RANGE_LAYER, JSON.stringify([rangeWidth, danger]));
+  useTerrainRestyle(RANGE_LAYER, JSON.stringify([rangeWidth, danger, opacity]));
 
   const nf0 = useNumberFormat({
     minimumFractionDigits: 0,
@@ -199,7 +202,7 @@ export function ElevationChartActivePoint(): ReactElement {
             paint={{
               'line-color': danger,
               'line-width': rangeWidth,
-              'line-opacity': featuresOpacity,
+              'line-opacity': opacity,
             }}
           />
         </Source>

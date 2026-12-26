@@ -7,6 +7,7 @@ import {
   PointsOverlay,
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
 import { bandSlot } from '@features/map/maplibre/overlays/slots.js';
+import { useFeatureOpacity } from '@features/mapSettings/featureOpacity.js';
 import { COLORS } from '@shared/colors.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { usePermanentLabels } from '@shared/permanentLabels.js';
@@ -159,7 +160,7 @@ export function ChangesetsResult(): ReactElement | null {
     [outlined],
   );
 
-  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
+  const featuresOpacity = useFeatureOpacity('changesets');
 
   if (inspecting) {
     return null;

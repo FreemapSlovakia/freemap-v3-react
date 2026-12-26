@@ -50,6 +50,7 @@ export type MapSettingsMessages = {
   keepOnMap: string;
   backToLibrary: string;
   overlayOpacity: string;
+  shownOnMap: string;
   showInMenu: string;
   showInToolbar: string;
   keyboardShortcut: string;

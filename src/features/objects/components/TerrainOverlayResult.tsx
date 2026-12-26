@@ -5,6 +5,7 @@ import {
   PointsOverlay,
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
 import { bandSlot } from '@features/map/maplibre/overlays/slots.js';
+import { useFeatureOpacity } from '@features/mapSettings/featureOpacity.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { Layer } from '@vis.gl/react-maplibre';
 import { type ReactElement, useMemo } from 'react';
@@ -18,7 +19,7 @@ export function TerrainOverlayResult(): ReactElement | null {
 
   const marks = useAppSelector((state) => state.objects.marks);
 
-  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
+  const featuresOpacity = useFeatureOpacity('objects');
 
   const danger = useCssColor('--bs-danger', '#dc3545');
 

@@ -48,7 +48,6 @@ import {
   locationSettingsInitialState,
 } from '@features/location/model/settingsReducer.js';
 import { BRIGHTNESS_STEPS } from '@features/map/brightness.js';
-import { areFeaturesHidden } from '@features/map/featuresOpacity.js';
 import {
   LayersSettingsCompatSchema,
   TERRAIN_3D_MODELS,
@@ -71,6 +70,7 @@ import { effectiveZoomSnap } from '@features/map/model/zoomSnap.js';
 import { snapZoom } from '@features/map/zoomGrid.js';
 import { mapDetailsInitialState } from '@features/mapDetails/model/reducer.js';
 import {
+  FeatureOpacitiesSchema,
   MapFeatureOrderSchema,
   mapFeaturesSettingsInitialState,
 } from '@features/mapSettings/model/settingsReducer.js';
@@ -210,7 +210,6 @@ export const PersistedMapSchema = z
       .max(BRIGHTNESS_STEPS)
       .optional()
       .catch(undefined),
-    featuresOpacity: z.number().min(0).max(1).optional().catch(undefined),
   })
   .partial();
 
@@ -634,7 +633,10 @@ export const PersistedMyMapsSettingsSchema = z
   .partial();
 
 export const PersistedMapFeaturesSettingsSchema = z
-  .object({ order: MapFeatureOrderSchema })
+  .object({
+    order: MapFeatureOrderSchema,
+    opacity: FeatureOpacitiesSchema.catch({}),
+  })
   .partial();
 
 export const PersistedOsmNotesSettingsSchema = z
@@ -770,10 +772,6 @@ const PERSIST: PersistEntry[] = [
       labelLatin: m.labelLatin,
       labelLocal: m.labelLocal,
       brightness: m.brightness,
-      // A reload must not open on features nobody can see.
-      featuresOpacity: areFeaturesHidden(m.featuresOpacity)
-        ? undefined
-        : m.featuresOpacity,
     }),
   }),
   defineEntry({

@@ -14,6 +14,7 @@ import { type MapPreset, presetItem } from '@features/map/model/mapPreset.js';
 import { LayerKindButton } from '@features/mapSettings/components/LayerKindButton.js';
 import { OpacityButton } from '@features/mapSettings/components/OpacityButton.js';
 import { ToolbarIcon } from '@features/mapSettings/components/ToolbarIcon.js';
+import { MIN_FEATURE_OPACITY } from '@features/mapSettings/featureOpacity.js';
 import { useMapSettingsMessages } from '@features/mapSettings/translations/useMapSettingsMessages.js';
 import { useCustomMapActions } from '@features/mapSettings/useCustomMapActions.js';
 import {
@@ -616,6 +617,7 @@ function YourMapRow({
                 ? (preset.opacity ?? 1)
                 : resolveLayerOpacity(def, ownOpacity)
             }
+            min={type === 'I' ? MIN_FEATURE_OPACITY : 0}
             onChange={(opacity) =>
               dispatch(
                 preset

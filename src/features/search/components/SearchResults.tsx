@@ -5,6 +5,10 @@ import { lineDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
 import { PointsOverlay } from '@features/map/maplibre/overlays/PointsOverlay.js';
 import { bandSlot } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
+import {
+  useFeatureOpacity,
+  useFeatureShown,
+} from '@features/mapSettings/featureOpacity.js';
 import { useOsmMapping } from '@osm/useOsmMapping.js';
 import { splitColorAlpha } from '@shared/colorAlpha.js';
 import { HALO_OPACITY, HALO_WIDTH, SELECTION_COLOR } from '@shared/halo.js';
@@ -74,9 +78,12 @@ export function SearchResults(): ReactElement | null {
 
   const sources = m?.search.sources;
 
+  const visible = useFeatureShown('search');
+
+  // Hidden, the results leave the one pointed at in the list, which still shows.
   const shown = useMemo(
-    () => selectedResults.filter(hasGeometry),
-    [selectedResults],
+    () => (visible ? selectedResults.filter(hasGeometry) : []),
+    [visible, selectedResults],
   );
 
   // A result already on the map is not drawn twice for being pointed at.
@@ -187,7 +194,7 @@ type ShapeLayersProps = {
 
 /** The halo, area and line layers of a source of results. */
 function ShapeLayers({ id, style, hit }: ShapeLayersProps): ReactElement {
-  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
+  const featuresOpacity = useFeatureOpacity('search');
 
   const stroke = splitColorAlpha(style.color);
 

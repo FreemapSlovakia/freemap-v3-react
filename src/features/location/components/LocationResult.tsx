@@ -25,9 +25,11 @@ export function LocationResult(): ReactElement | null {
     (state) => state.locationSettings.showBearingLine,
   );
 
-  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
+  const featuresHidden = useAppSelector((state) => state.map.featuresHidden);
 
-  const opacity = useFixOpacity(gpsLocation?.at ?? null) * featuresOpacity;
+  const fixOpacity = useFixOpacity(gpsLocation?.at ?? null);
+
+  const opacity = featuresHidden ? 0 : fixOpacity;
 
   useTerrainRestyle('fm-location', String(opacity));
 

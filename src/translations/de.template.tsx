@@ -663,6 +663,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     photoFilterWarning: 'Fotofilter ist aktiv',
     eventFilterWarning: 'Veranstaltungsfilter ist aktiv',
     interactiveLayerWarning: 'Datenschicht ist ausgeblendet',
+    hiddenLayersWarning: 'Einige Ebenen sind ausgeblendet',
     minZoomWarning: (minZoom) => `Verfügbar ab Zoomstufe ${minZoom}`,
     outsideViewWarning:
       'Der aktuelle Kartenausschnitt liegt außerhalb dieser Karte',
@@ -682,7 +683,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Ein WMS wird standardmäßig als ein einziges Bild des gesamten Ausschnitts angefordert: eine Anfrage statt Dutzender, und Beschriftungen werden nicht an Kachelrändern abgeschnitten. Kacheln lohnen sich für einen Server, der die Bildgröße begrenzt oder Kacheln zwischenspeichert — um den Preis vieler Anfragen pro Ansicht.',
     preferences: 'Karteneinstellungen',
     brightness: 'Kartenhelligkeit',
-    featuresOpacity: 'Deckkraft der Datenschicht',
+    showFeatures: 'Datenschicht anzeigen',
     maxZoom: 'Maximale Zoomstufe',
     zoomSnap: 'Zoomschritt',
     zoomSnapFree: 'Stufenlos',

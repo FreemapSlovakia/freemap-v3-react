@@ -2,7 +2,7 @@ import {
   inPickingModeSelector,
   selectingModeSelector,
 } from '@app/store/selectors.js';
-import { areFeaturesHidden } from '@features/map/featuresOpacity.js';
+import { ownFeatureOpacity } from '@features/mapSettings/featureOpacity.js';
 import type { StackedFeatureId } from '@features/mapSettings/mapFeatureIds.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useBsTheme } from '@shared/hooks/useBsTheme.js';
@@ -50,7 +50,7 @@ export type PointProps = {
   selected?: boolean;
   /** Higher drawn over lower, where the overlay is `ordered`. */
   order?: number;
-  /** The marker's and its label's, under the features opacity. */
+  /** The marker's and its label's, under the feature's own. */
   opacity?: number;
   /** Unset for no label. */
   labelMode?: LabelTooltipMode;
@@ -157,7 +157,9 @@ export function PointsOverlay({
 }: Props): ReactElement {
   const map = useMap().current?.getMap();
 
-  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
+  const bandOpacity = useAppSelector((state) =>
+    band ? ownFeatureOpacity(state, band) : 1,
+  );
 
   const theme = useBsTheme();
 
@@ -199,14 +201,11 @@ export function PointsOverlay({
 
   const selecting = useAppSelector(selectingModeSelector);
 
-  // Too faint to see, too faint to take a click meant for the map.
-  const faint = areFeaturesHidden(featuresOpacity);
-
   useOverlayInteraction({
     layers: [markersId, ...hitLayers],
     source: id,
-    hoverable: hoverable && !faint,
-    clickable: Boolean(onClick) && (interactive ?? selecting) && !faint,
+    hoverable,
+    clickable: Boolean(onClick) && (interactive ?? selecting),
     onClick,
     onHover,
     onPointerMove,
@@ -233,7 +232,7 @@ export function PointsOverlay({
 
   const opacity: ExpressionSpecification = [
     '*',
-    featuresOpacity,
+    bandOpacity,
     ['coalesce', ['get', 'opacity'], 1],
   ];
 

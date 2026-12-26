@@ -1,4 +1,5 @@
 import type { CachedTileMapDef } from '@features/cachedMaps/cachedTileMaps.js';
+import type { StackedFeatureId } from '@features/mapSettings/mapFeatureIds.js';
 import type { Shading } from '@features/parameterizedShading/model/Shading.js';
 import { createAction } from '@reduxjs/toolkit';
 import type {
@@ -205,9 +206,26 @@ export const mapToggleLayer = createAction<{ type: string; enable?: boolean }>(
   'MAP_TOGGLE_LAYER',
 );
 
-/** The tools' features' opacity, 0 hiding them. */
-export const mapSetFeaturesOpacity = createAction<number>(
-  'MAP_SET_FEATURES_OPACITY',
+/** Hides or shows all the features at once (⇧D), whatever each is set to. */
+export const mapSetFeaturesHidden = createAction<boolean>(
+  'MAP_SET_FEATURES_HIDDEN',
+);
+
+/** Hides one feature, or shows it, and then the features at all. */
+export const mapFeatureSetHidden = createAction<{
+  id: StackedFeatureId;
+  hidden: boolean;
+}>('MAP_FEATURE_SET_HIDDEN');
+
+/** Not for the photos, whose opacity is a map's setup (`mapLayerSetupChange`). */
+export const mapFeatureSetOpacity = createAction<{
+  id: Exclude<StackedFeatureId, 'I'>;
+  opacity: number;
+}>('MAP_FEATURE_SET_OPACITY');
+
+/** Lets go of these features' being hidden, leaving ⇧D's as it is. */
+export const mapFeaturesUnhide = createAction<StackedFeatureId[]>(
+  'MAP_FEATURES_UNHIDE',
 );
 
 /**

@@ -34,7 +34,7 @@ function makeState(o: Overrides = {}): RootState {
       selection: undefined,
       ...o.main,
     },
-    map: { layers: [], ...o.map },
+    map: { layers: [], hiddenFeatures: [], ...o.map },
     homeLocation: { selectingHomeLocation: false, ...o.homeLocation },
     routePlanner: { pickMode: null, ...o.routePlanner },
     gallery: {

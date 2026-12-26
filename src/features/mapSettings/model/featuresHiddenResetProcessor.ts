@@ -1,14 +1,31 @@
 import type { Processor } from '@app/store/middleware/processorMiddleware.js';
-import { areFeaturesHidden } from '@features/map/featuresOpacity.js';
-import { mapSetFeaturesOpacity } from '@features/map/model/actions.js';
-import { anyFeatureDrawn } from '../mapFeatureCounts.js';
+import type { RootState } from '@app/store/store.js';
+import {
+  mapFeaturesUnhide,
+  mapSetFeaturesHidden,
+} from '@features/map/model/actions.js';
+import { anyFeatureDrawn, isFeatureOnMap } from '../mapFeatureCounts.js';
 
 // Hidden when the map gets its first feature or loses its last one, they show.
-// Only on that change, so the slider still goes low on an empty map.
 export const featuresHiddenResetProcessor: Processor = {
   stateChangePredicate: anyFeatureDrawn,
-  statePredicate: (state) => areFeaturesHidden(state.map.featuresOpacity),
+  statePredicate: (state) => state.map.featuresHidden,
   handle: ({ dispatch }) => {
-    dispatch(mapSetFeaturesOpacity(1));
+    dispatch(mapSetFeaturesHidden(false));
+  },
+};
+
+/** The features hidden one by one that have no row in the panel. */
+const goneHidden = (state: RootState) =>
+  state.map.hiddenFeatures.filter((id) => !isFeatureOnMap(state, id));
+
+/**
+ * A feature hidden on its own shows again once it leaves the map, so it comes
+ * back seen. What the user does to show one is in `featureShownBy`.
+ */
+export const featureHiddenResetProcessor: Processor = {
+  statePredicate: (state) => goneHidden(state).length > 0,
+  handle: ({ getState, dispatch }) => {
+    dispatch(mapFeaturesUnhide(goneHidden(getState())));
   },
 };

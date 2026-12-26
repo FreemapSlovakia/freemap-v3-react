@@ -369,6 +369,7 @@ export type Messages = {
     photoFilterWarning: string;
     eventFilterWarning: string;
     interactiveLayerWarning: string;
+    hiddenLayersWarning: string;
     minZoomWarning: (minZoom: number) => string;
     outsideViewWarning: string;
     offlineWarning: string;
@@ -417,8 +418,8 @@ export type Messages = {
     preferences: string;
     /** Darker or lighter map layers, under the features. */
     brightness: string;
-    /** Of the tools' features drawn over the map. */
-    featuresOpacity: string;
+    /** A checkbox: all the features drawn over the map. */
+    showFeatures: string;
     maxZoom: string;
     zoomSnap: string;
     zoomSnapFree: string;

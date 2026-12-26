@@ -85,6 +85,9 @@ function makeState(): RootState {
       resolutionScale: null,
       featureScale: 1,
       zoomSnap: 0.5,
+      // Not saved: a reload must not open on features nobody can see.
+      featuresHidden: true,
+      hiddenFeatures: ['data'],
     },
     gallerySettings: {
       colorizeBy: null,
@@ -104,6 +107,10 @@ function makeState(): RootState {
     },
     mapDetails: { excludeSources: [] },
     weatherRadarSettings: { showNowcast: false },
+    mapFeaturesSettings: {
+      order: ['route', 'data'],
+      opacity: { route: 0.5 },
+    },
     elevationSettings: {
       despikeWindow: 25,
       ditchFillWindow: 25,
@@ -320,6 +327,11 @@ describe('statePersistingMiddleware — what gets persisted', () => {
         },
       },
       weatherRadarSettings: { showNowcast: false },
+      // Not what is hidden, which a reload shows again.
+      mapFeaturesSettings: {
+        order: ['route', 'data'],
+        opacity: { route: 0.5 },
+      },
     });
   });
 
@@ -353,6 +365,7 @@ describe('statePersistingMiddleware — what gets persisted', () => {
         'trackingSettings',
         'gpsRecorderSettings',
         'weatherRadarSettings',
+        'mapFeaturesSettings',
       ].sort(),
     );
   });

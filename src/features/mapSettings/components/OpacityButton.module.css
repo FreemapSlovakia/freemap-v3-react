@@ -1,3 +1,16 @@
+/* As wide as the swatch it stands for. */
+.hidden-button button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5em;
+  height: 1.5em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
 .opacity-button {
   background:
     repeating-conic-gradient(#808080 0 25%, #0000 0 50%) 50% / 8px 8px;

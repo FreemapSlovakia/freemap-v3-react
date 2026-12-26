@@ -1,12 +1,12 @@
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
 import { BRIGHTNESS_STEPS } from '@features/map/brightness.js';
-import { areFeaturesHidden } from '@features/map/featuresOpacity.js';
 import {
-  mapSetFeaturesOpacity,
+  mapSetFeaturesHidden,
   mapSetLocalPrefs,
 } from '@features/map/model/actions.js';
 import { anyFeatureDrawn } from '@features/mapSettings/mapFeatureCounts.js';
+import { Checkbox } from '@shared/components/Checkbox.js';
 import { Chord } from '@shared/components/Chord.js';
 import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
 import { GlyphMarker } from '@shared/components/GlyphMarker.js';
@@ -21,6 +21,7 @@ import {
   modalMenuItemProps,
   useMenuHandler,
 } from '@shared/hooks/useMenuHandler.js';
+import { trackMatomo } from '@shared/trackMatomo.js';
 import { trackOnCommit } from '@shared/trackOnCommit.js';
 import type { ReactElement } from 'react';
 import { ButtonGroup, Dropdown, Form } from 'react-bootstrap';
@@ -33,12 +34,10 @@ import {
   FaLayerGroup,
   FaSlidersH,
 } from 'react-icons/fa';
-import { MdBrightness6, MdOpacity } from 'react-icons/md';
+import { MdBrightness6 } from 'react-icons/md';
 import { useDispatch } from 'react-redux';
 
 const trackBrightness = trackOnCommit('brightness');
-
-const trackFeaturesOpacity = trackOnCommit('featuresOpacity');
 
 /**
  * Everything about the maps other than which one is shown: the layer and
@@ -59,12 +58,11 @@ export function MapManageButton(): ReactElement {
 
   const brightness = useAppSelector((state) => state.map.brightness);
 
-  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
+  const hidden = useAppSelector((state) => state.map.featuresHidden);
 
   // Not on an empty map: the warning would be about nothing.
   const featuresHidden = useAppSelector(
-    (state) =>
-      areFeaturesHidden(state.map.featuresOpacity) && anyFeatureDrawn(state),
+    (state) => state.map.featuresHidden && anyFeatureDrawn(state),
   );
 
   const dispatch = useDispatch();
@@ -161,13 +159,26 @@ export function MapManageButton(): ReactElement {
 
         <Dropdown.Divider />
 
-        {/* A grid, so both sliders start at one column. */}
-        <Dropdown.ItemText
-          className="d-grid align-items-center column-gap-2 row-gap-2"
-          style={{
-            gridTemplateColumns: 'auto minmax(0, auto) minmax(6rem, 1fr)',
+        <Dropdown.Item
+          as="button"
+          onClick={() => {
+            if (!hidden) {
+              trackMatomo(['trackEvent', 'MapSettings', 'hideFeatures']);
+            }
+
+            dispatch(mapSetFeaturesHidden(!hidden));
           }}
         >
+          <Checkbox value={!hidden} />
+          <MenuLabel>
+            <Text k="mapLayers.showFeatures" />
+          </MenuLabel>
+          <MenuGutter>
+            <kbd>shift</kbd> <kbd>d</kbd>
+          </MenuGutter>
+        </Dropdown.Item>
+
+        <Dropdown.ItemText className="d-flex align-items-center gap-2">
           <MdBrightness6 />
 
           <span className="text-truncate">
@@ -186,23 +197,8 @@ export function MapManageButton(): ReactElement {
               dispatch(mapSetLocalPrefs({ brightness: step }));
             }}
             ref={trackBrightness}
-          />
-
-          <MdOpacity />
-
-          <span className="text-truncate">
-            <Text k="mapLayers.featuresOpacity" />
-          </span>
-
-          <Form.Range
-            min={0}
-            max={1}
-            step={0.05}
-            value={featuresOpacity}
-            onChange={(e) =>
-              dispatch(mapSetFeaturesOpacity(Number(e.currentTarget.value)))
-            }
-            ref={trackFeaturesOpacity}
+            className="flex-grow-1 flex-shrink-0 w-auto"
+            style={{ minWidth: '6rem' }}
           />
         </Dropdown.ItemText>
       </FmDropdownMenu>

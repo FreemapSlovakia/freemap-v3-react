@@ -6,8 +6,9 @@ import { loneInspectionSelector } from '@features/changesets/model/selectors.js'
 import { EventsLayerList } from '@features/events/components/EventsLayerList.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
-import { areFeaturesHidden } from '@features/map/featuresOpacity.js';
 import {
+  mapFeatureSetHidden,
+  mapFeatureSetOpacity,
   mapLayerRemove,
   mapLayerSetupChange,
   mapLayerSetupReset,
@@ -107,8 +108,14 @@ import {
 } from 'react-icons/fa';
 import { MdDashboardCustomize } from 'react-icons/md';
 import { useDispatch } from 'react-redux';
+import {
+  isFeatureHidden,
+  MIN_FEATURE_OPACITY,
+  useFeatureOpacity,
+  useFeatureShown,
+} from '../featureOpacity.js';
 import { useTargetDef, useTargetSetup } from '../layerTarget.js';
-import { isStackedFeature } from '../mapFeatureIds.js';
+import { isStackedFeature, type StackedFeatureId } from '../mapFeatureIds.js';
 import { type PanelPlace, useMapLayersPanel } from '../mapLayersPanelStore.js';
 import { useMapSettingsMessages } from '../translations/useMapSettingsMessages.js';
 import { LayerKindButton } from './LayerKindButton.js';
@@ -404,11 +411,7 @@ function TargetName({ target }: { target: SetupTarget }): ReactElement {
   const def = useTargetDef(target);
 
   return def ? (
-    <MapLayerItem
-      def={def}
-      truncate
-      noKindMark={!hasKindMark(def.technology)}
-    />
+    <MapLayerItem def={def} truncate noKindMark={!isMap(def.technology)} />
   ) : (
     <span className="text-truncate">{target.type}</span>
   );
@@ -417,9 +420,42 @@ function TargetName({ target }: { target: SetupTarget }): ReactElement {
 /** Whether an item of the stack is on the map but hidden, its row muted. */
 const useItemHidden = (item: string) =>
   useAppSelector(
-    (state) =>
-      isStackedFeature(item) && areFeaturesHidden(state.map.featuresOpacity),
+    (state) => isStackedFeature(item) && isFeatureHidden(state, item),
   );
+
+/** A feature's opacity and whether it shows. */
+function FeatureOpacityButton({ id }: { id: StackedFeatureId }): ReactElement {
+  const dispatch = useDispatch();
+
+  const opacity = useFeatureOpacity(id);
+
+  // By ⇧D too: checking the box then shows this one and the features at all.
+  const hidden = !useFeatureShown(id);
+
+  return (
+    <span className="flex-shrink-0 d-inline-flex">
+      <OpacityButton
+        value={opacity}
+        min={MIN_FEATURE_OPACITY}
+        onChange={(opacity) =>
+          dispatch(
+            id === 'I'
+              ? mapLayerSetupChange({ type: id, setup: { opacity } })
+              : mapFeatureSetOpacity({ id, opacity }),
+          )
+        }
+        hidden={hidden}
+        onHide={(hidden) => {
+          if (hidden) {
+            trackMatomo(['trackEvent', 'MapSettings', 'hideFeature', id]);
+          }
+
+          dispatch(mapFeatureSetHidden({ id, hidden }));
+        }}
+      />
+    </span>
+  );
+}
 
 /** One row: what it is, its opacity, taking it off, and opening it. */
 function Row({
@@ -475,10 +511,15 @@ function Row({
           <span className="flex-shrink-0 d-inline-flex me-1">{kind}</span>
         )}
 
-        {opacity !== undefined && onOpacity && (
-          <span className="flex-shrink-0 d-inline-flex">
-            <OpacityButton value={opacity} onChange={onOpacity} />
-          </span>
+        {isStackedFeature(item) ? (
+          <FeatureOpacityButton id={item} />
+        ) : (
+          opacity !== undefined &&
+          onOpacity && (
+            <span className="flex-shrink-0 d-inline-flex">
+              <OpacityButton value={opacity} onChange={onOpacity} />
+            </span>
+          )
         )}
 
         {onRemove && <RowRemoveButton onClick={onRemove} />}
@@ -567,7 +608,7 @@ function MapRow({
       }
       onOpen={mapHasPage(ref) ? () => onOpen(target) : undefined}
       kind={
-        hasKindMark(def.technology) && (
+        isMap(def.technology) && (
           <LayerKindButton
             value={def.layer}
             onChange={
@@ -582,7 +623,7 @@ function MapRow({
         )
       }
       opacity={
-        hasOpacity(def.technology)
+        isMap(def.technology)
           ? resolveLayerOpacity(def, setup?.opacity)
           : undefined
       }
@@ -630,11 +671,8 @@ function PresetRow({
   );
 }
 
-const hasKindMark = (technology: string) =>
-  !FEATURE_TECHNOLOGIES.has(technology);
-
-const hasOpacity = (technology: string) =>
-  !FEATURE_TECHNOLOGIES.has(technology) || technology === 'gallery';
+/** A map, with a kind and opacity of its setup, not a feature layer. */
+const isMap = (technology: string) => !FEATURE_TECHNOLOGIES.has(technology);
 
 /** The layers whose page lists what they show, and how many their row says. */
 const LAYER_LISTS: Partial<
@@ -1049,7 +1087,7 @@ function LayerSettings({
         <LayerKindSwitch target={target} className="mb-2 d-flex" />
       )}
 
-      {hasOpacity(technology) && (
+      {isMap(technology) && (
         <LayerOpacitySlider
           className="mb-2"
           value={resolveLayerOpacity(def, setup?.opacity)}

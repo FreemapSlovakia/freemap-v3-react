@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { STACKED_FEATURE_IDS } from '../mapFeatureIds.js';
 import {
   MapFeatureOrderSchema,
+  mapFeaturesSettingsInitialState,
   mapFeaturesSettingsReducer,
 } from './settingsReducer.js';
 
@@ -14,7 +15,7 @@ describe('mapStackReorder', () => {
   it('keeps the maps over a feature, not those under every one', () => {
     expect(
       mapFeaturesSettingsReducer(
-        { order: ['data', 'route', 'I'] },
+        { ...mapFeaturesSettingsInitialState, order: ['data', 'route', 'I'] },
         mapStackReorder(['data', 't', 'route', 'I', 'h']),
       ).order,
     ).toEqual(['data', 't', 'route', 'I']);
@@ -23,7 +24,10 @@ describe('mapStackReorder', () => {
   it('keeps a map turned off over what it was over', () => {
     expect(
       mapFeaturesSettingsReducer(
-        { order: ['data', 'off', 't', 'route', 'I'] },
+        {
+          ...mapFeaturesSettingsInitialState,
+          order: ['data', 'off', 't', 'route', 'I'],
+        },
         mapStackReorder(['route', 'data', 'I', 't']),
       ).order,
     ).toEqual(['off', 'route', 'data', 'I']);
@@ -34,7 +38,7 @@ describe('the maps put over a feature', () => {
   it('hands the place on to the map replacing one', () => {
     expect(
       mapFeaturesSettingsReducer(
-        { order: ['t', 'route', 'I'] },
+        { ...mapFeaturesSettingsInitialState, order: ['t', 'route', 'I'] },
         mapReplaceLayer({ from: 't', to: 'u' }),
       ).order,
     ).toEqual(['u', 'route', 'I']);
@@ -43,7 +47,7 @@ describe('the maps put over a feature', () => {
   it('leaves the map replacing one at a place of its own', () => {
     expect(
       mapFeaturesSettingsReducer(
-        { order: ['u', 'route', 't', 'I'] },
+        { ...mapFeaturesSettingsInitialState, order: ['u', 'route', 't', 'I'] },
         mapReplaceLayer({ from: 't', to: 'u' }),
       ).order,
     ).toEqual(['u', 'route', 'I']);
@@ -52,7 +56,10 @@ describe('the maps put over a feature', () => {
   it('puts a preset of the maps on the map over what all of them were over', () => {
     const save = (types: string[]) =>
       mapFeaturesSettingsReducer(
-        { order: ['t', 'data', 'u', 'route', 'I'] },
+        {
+          ...mapFeaturesSettingsInitialState,
+          order: ['t', 'data', 'u', 'route', 'I'],
+        },
         mapPresetSave({
           preset: {
             id: 'p',

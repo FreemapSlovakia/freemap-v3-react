@@ -6,8 +6,7 @@ import {
 import { openToolsSelector } from '@app/store/selectors.js';
 import type { RootState } from '@app/store/store.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
-import { areFeaturesHidden } from '@features/map/featuresOpacity.js';
-import { mapSetFeaturesOpacity } from '@features/map/model/actions.js';
+import { mapFeatureSetHidden } from '@features/map/model/actions.js';
 import {
   fitOnceSettled,
   fitToUncovered,
@@ -30,6 +29,8 @@ import {
   useState,
 } from 'react';
 import { useDispatch, useStore } from 'react-redux';
+import { isFeatureHidden } from '../featureOpacity.js';
+import { isStackedFeature } from '../mapFeatureIds.js';
 import {
   isWideScreen,
   type PanelPlace,
@@ -216,7 +217,7 @@ export function ItemList({
 
   const language = useAppSelector((state) => state.l10n.language);
 
-  const { setOpen, setPlace } = useMapLayersPanel();
+  const { setOpen, place, setPlace } = useMapLayersPanel();
 
   const [filter, setFilter] = useState('');
 
@@ -267,8 +268,14 @@ export function ItemList({
     const state = store.getState();
 
     // A picked item has to be drawn to be seen.
-    if (areFeaturesHidden(state.map.featuresOpacity)) {
-      dispatch(mapSetFeaturesOpacity(1));
+    const listed = place.feature ?? place.type;
+
+    if (
+      listed !== undefined &&
+      isStackedFeature(listed) &&
+      isFeatureHidden(state, listed)
+    ) {
+      dispatch(mapFeatureSetHidden({ id: listed, hidden: false }));
     }
 
     for (const action of item.actions ??

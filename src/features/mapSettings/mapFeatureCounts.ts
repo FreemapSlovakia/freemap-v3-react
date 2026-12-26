@@ -8,7 +8,12 @@ import {
   mapEntryOf,
 } from '@features/mapLibrary/model/selectors.js';
 import { keptSearchResultsSelector } from '@features/search/model/selectors.js';
-import { MAP_FEATURE_IDS, type MapFeatureId } from './mapFeatureIds.js';
+import {
+  isMapFeature,
+  MAP_FEATURE_IDS,
+  type MapFeatureId,
+  type StackedFeatureId,
+} from './mapFeatureIds.js';
 
 const anyFeatureLayer = (state: RootState) => {
   const byId = mapByIdSelector(state);
@@ -18,9 +23,15 @@ const anyFeatureLayer = (state: RootState) => {
   );
 };
 
-/** Whether any tool's feature has a row in the Map layers panel. */
+/** Whether a feature has a row in the Map layers panel. */
+export const isFeatureOnMap = (state: RootState, id: StackedFeatureId) =>
+  isMapFeature(id)
+    ? mapFeatureCount(state, id) !== undefined
+    : state.map.layers.includes(id);
+
+/** Whether any tool's feature has one. */
 const anyMapFeature = (state: RootState) =>
-  MAP_FEATURE_IDS.some((id) => mapFeatureCount(state, id) !== undefined);
+  MAP_FEATURE_IDS.some((id) => isFeatureOnMap(state, id));
 
 /**
  * Whether hiding the features would hide anything: the rows' features, and

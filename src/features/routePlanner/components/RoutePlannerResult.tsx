@@ -25,6 +25,7 @@ import {
 import { bandSlot } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
 import { useMapClick } from '@features/map/useMapClick.js';
+import { useFeatureOpacity } from '@features/mapSettings/featureOpacity.js';
 import { colorizeGeometrySource } from '@shared/colorizers/colorize.js';
 import { colorizedRuns } from '@shared/colorizers/colorizedRuns.js';
 import { colorizers } from '@shared/colorizers/index.js';
@@ -180,7 +181,7 @@ export function RoutePlannerResult(): ReactElement {
     (state) => state.routePlannerSettings,
   );
 
-  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
+  const featuresOpacity = useFeatureOpacity('route');
 
   const tool = useAppSelector(activeMapToolSelector);
 

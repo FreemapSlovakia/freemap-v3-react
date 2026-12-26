@@ -9,6 +9,7 @@ import type { RootState } from '@app/store/store.js';
 import { authSetUser } from '@features/auth/model/actions.js';
 import { elevationSetSettings } from '@features/elevationChart/model/actions.js';
 import { affectsElevationSmoothing } from '@features/elevationChart/model/settingsReducer.js';
+import { mapFeatureSetHidden } from '@features/map/model/actions.js';
 import { mapsDisconnect, mapsLoaded } from '@features/myMaps/model/actions.js';
 import { isPremium } from '@features/premium/premium.js';
 import { createReducer } from '@reduxjs/toolkit';
@@ -591,6 +592,10 @@ export const routePlannerReducer = createReducer(
             ? 'route'
             : mode;
       })
+      // Hidden, the route takes no clicks, so nothing is being picked.
+      .addCase(mapFeatureSetHidden, (state, { payload: { id, hidden } }) =>
+        id === 'route' && hidden ? { ...state, pickMode: null } : state,
+      )
       .addCase(routePlannerSetPickMode, (state, action) => ({
         ...state,
         pickMode: action.payload,

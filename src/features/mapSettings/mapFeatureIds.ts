@@ -13,6 +13,9 @@ export const MAP_FEATURE_IDS = [
 
 export type MapFeatureId = (typeof MAP_FEATURE_IDS)[number];
 
+export const isMapFeature = (item: string): item is MapFeatureId =>
+  (MAP_FEATURE_IDS as readonly string[]).includes(item);
+
 /**
  * All the app itself draws over the maps, in its default order, top first: the
  * tools' features and, by their types, the feature layers (OSM notes,

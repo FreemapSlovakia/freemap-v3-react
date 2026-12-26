@@ -24,12 +24,11 @@ import {
   galleryShowOnTheMap,
 } from '@features/gallery/model/actions.js';
 import { galleryEditChangedSelector } from '@features/gallery/model/selectors.js';
-import { toggledFeaturesOpacity } from '@features/map/featuresOpacity.js';
 import { getMapController } from '@features/map/mapController.js';
 import {
   mapPresetToggle,
   mapRefocus,
-  mapSetFeaturesOpacity,
+  mapSetFeaturesHidden,
   mapToggleLayer,
 } from '@features/map/model/actions.js';
 import { mapAreaSelectCancel } from '@features/mapArea/model/actions.js';
@@ -428,11 +427,13 @@ export function handleEvent(event: KeyboardEvent, state: RootState) {
     !event.altKey &&
     !event.metaKey
   ) {
-    const opacity = toggledFeaturesOpacity(state.map.featuresOpacity);
+    const hidden = !state.map.featuresHidden;
 
-    trackMatomo(['trackEvent', 'MapSettings', 'featuresOpacity', opacity]);
+    if (hidden) {
+      trackMatomo(['trackEvent', 'MapSettings', 'hideFeatures']);
+    }
 
-    return mapSetFeaturesOpacity(opacity);
+    return mapSetFeaturesHidden(hidden);
   }
 
   if (

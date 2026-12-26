@@ -5,6 +5,7 @@ import {
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
 import { bandSlot } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
+import { useFeatureOpacity } from '@features/mapSettings/featureOpacity.js';
 import { HALO_OPACITY, HALO_WIDTH, SELECTION_COLOR } from '@shared/halo.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { Layer, Source } from '@vis.gl/react-maplibre';
@@ -124,7 +125,7 @@ export default function ChangesetDiffResult(): ReactElement | null {
     (state) => state.changesetInspector.inspected?.diff,
   );
 
-  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
+  const featuresOpacity = useFeatureOpacity('changesets');
 
   const dispatch = useDispatch();
 
@@ -263,7 +264,7 @@ export default function ChangesetDiffResult(): ReactElement | null {
 function SelectedHalo(): ReactElement | null {
   const element = useAppSelector(selectedDiffElementSelector);
 
-  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
+  const featuresOpacity = useFeatureOpacity('changesets');
 
   const geometry =
     element && geometryOf(element, currentVersion(element)?.coords);

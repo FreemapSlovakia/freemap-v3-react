@@ -60,6 +60,7 @@ const it: DeepPartialWithRequiredObjects<MapSettingsMessages> = {
   keepOnMap: 'Tieni sulla mappa',
   backToLibrary: 'Torna alla libreria',
   overlayOpacity: 'Opacità',
+  shownOnMap: 'Mostra sulla mappa',
   showInMenu: 'Mostra nel menu',
   showInToolbar: 'Mostra nella barra degli strumenti',
   keyboardShortcut: 'Scorciatoia da tastiera',

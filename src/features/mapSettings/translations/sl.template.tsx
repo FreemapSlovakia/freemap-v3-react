@@ -60,6 +60,7 @@ const sl: DeepPartialWithRequiredObjects<MapSettingsMessages> = {
   keepOnMap: 'Obdrži na karti',
   backToLibrary: 'Nazaj v knjižnico',
   overlayOpacity: 'Vidnost',
+  shownOnMap: 'Prikaži na zemljevidu',
   showInMenu: 'Prikaži v meniju',
   showInToolbar: 'Prikaži v orodni vrstici',
   keyboardShortcut: 'Bližnjica na tipkovnici',

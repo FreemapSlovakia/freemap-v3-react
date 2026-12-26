@@ -8,6 +8,7 @@ import {
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
 import { bandSlot } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
+import { useFeatureOpacity } from '@features/mapSettings/featureOpacity.js';
 import { splitColorAlpha } from '@shared/colorAlpha.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { Layer } from '@vis.gl/react-maplibre';
@@ -40,7 +41,7 @@ export default function GpsRecorderResult(): ReactElement | null {
 
   const style = useAppSelector((state) => state.gpsRecorderSettings.style);
 
-  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
+  const featuresOpacity = useFeatureOpacity('gps-recorder');
 
   useTerrainRestyle(SOURCE, JSON.stringify([style, featuresOpacity]));
 

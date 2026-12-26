@@ -670,6 +670,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     photoFilterWarning: 'Le filtrage des photos est actif',
     eventFilterWarning: 'Le filtrage des événements est actif',
     interactiveLayerWarning: 'La couche de données est masquée',
+    hiddenLayersWarning: 'Certaines couches sont masquées',
     outsideViewWarning: 'La vue actuelle est en dehors de cette carte',
     offlineWarning:
       'Cette carte n’est pas enregistrée pour une utilisation hors ligne',
@@ -693,7 +694,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Par défaut, un WMS est demandé sous la forme d’une seule image de toute la vue : une requête au lieu de dizaines, et des étiquettes qui ne sont pas coupées aux bords des tuiles. Activez les tuiles pour un serveur qui limite la taille de l’image ou qui met les tuiles en cache, au prix d’une rafale de requêtes par vue.',
     preferences: 'Préférences de la carte',
     brightness: 'Luminosité de la carte',
-    featuresOpacity: 'Opacité de la couche de données',
+    showFeatures: 'Afficher la couche de données',
     maxZoom: 'Zoom max.',
     zoomSnap: 'Pas du zoom',
     zoomSnapFree: 'Libre',

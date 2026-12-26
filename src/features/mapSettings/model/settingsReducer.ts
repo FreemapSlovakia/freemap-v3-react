@@ -1,4 +1,5 @@
 import {
+  mapFeatureSetOpacity,
   mapNamedMapCreate,
   mapPresetSave,
   mapReplaceLayer,
@@ -8,7 +9,12 @@ import {
 import { presetItem } from '@features/map/model/mapPreset.js';
 import { createReducer } from '@reduxjs/toolkit';
 import z from 'zod';
-import { isStackedFeature, STACKED_FEATURE_IDS } from '../mapFeatureIds.js';
+import { MIN_FEATURE_OPACITY } from '../featureOpacity.js';
+import {
+  isStackedFeature,
+  STACKED_FEATURE_IDS,
+  type StackedFeatureId,
+} from '../mapFeatureIds.js';
 
 export interface MapFeaturesSettingsState {
   /**
@@ -17,11 +23,19 @@ export interface MapFeaturesSettingsState {
    * come back to its place.
    */
   order: string[];
+  /** Below 1, by feature; the photos' is their map's setup. */
+  opacity: Partial<Record<Exclude<StackedFeatureId, 'I'>, number>>;
 }
 
 export const mapFeaturesSettingsInitialState: MapFeaturesSettingsState = {
   order: [...STACKED_FEATURE_IDS],
+  opacity: {},
 };
+
+export const FeatureOpacitiesSchema = z.partialRecord(
+  z.enum(STACKED_FEATURE_IDS).exclude(['I']),
+  z.number().min(MIN_FEATURE_OPACITY).max(1),
+);
 
 /** A saved order, with the features it lacks at their default places. */
 export const MapFeatureOrderSchema = z
@@ -99,5 +113,12 @@ export const mapFeaturesSettingsReducer = createReducer(
       )
       .addCase(mapStackForget, (state, { payload: items }) => {
         state.order = state.order.filter((item) => !items.includes(item));
+      })
+      .addCase(mapFeatureSetOpacity, (state, { payload: { id, opacity } }) => {
+        if (opacity < 1) {
+          state.opacity[id] = opacity;
+        } else {
+          delete state.opacity[id];
+        }
       }),
 );

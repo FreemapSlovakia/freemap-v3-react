@@ -21,6 +21,7 @@ import {
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
 import { bandSlot, SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
+import { useFeatureOpacity } from '@features/mapSettings/featureOpacity.js';
 import { availableColorizer } from '@shared/colorizers/colorize.js';
 import { colorizedRuns } from '@shared/colorizers/colorizedRuns.js';
 import { colorizers } from '@shared/colorizers/index.js';
@@ -563,7 +564,7 @@ export default function DataViewerResult({
     };
   }, [split.preview, join.hovered, lines, haloWidth]);
 
-  const featuresOpacity = useAppSelector((state) => state.map.featuresOpacity);
+  const featuresOpacity = useFeatureOpacity('data');
 
   useTerrainRestyle(SOURCE, String(featuresOpacity));
 

@@ -8,6 +8,7 @@ import { mapRefocus } from '@features/map/model/actions.js';
 import { effectiveZoomSnap } from '@features/map/model/zoomSnap.js';
 import { restingLowestZoom } from '@features/map/zoomGrid.js';
 import { useMapLayersPanel } from '@features/mapSettings/mapLayersPanelStore.js';
+import { GlyphMarker } from '@shared/components/GlyphMarker.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
 import { Toolbar } from '@shared/components/Toolbar.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
@@ -18,7 +19,13 @@ import {
 import clsx from 'clsx';
 import { type ReactElement, useCallback } from 'react';
 import { Button, ButtonGroup, Spinner } from 'react-bootstrap';
-import { FaLayerGroup, FaMinus, FaPlus, FaRegDotCircle } from 'react-icons/fa';
+import {
+  FaEyeSlash,
+  FaLayerGroup,
+  FaMinus,
+  FaPlus,
+  FaRegDotCircle,
+} from 'react-icons/fa';
 import { RiFullscreenExitLine, RiFullscreenLine } from 'react-icons/ri';
 import { useDispatch } from 'react-redux';
 import { toggleLocate } from '../store/actions.js';
@@ -113,6 +120,11 @@ export function MapControls(): ReactElement | null {
 
   const layersPanel = useMapLayersPanel();
 
+  // Hidden one by one in the panel; the gear warns of ⇧D.
+  const someHidden = useAppSelector(
+    (state) => state.map.hiddenFeatures.length > 0,
+  );
+
   const fullscreen = useFullscreen();
 
   return (
@@ -134,6 +146,12 @@ export function MapControls(): ReactElement | null {
                   {...props}
                 >
                   <FaLayerGroup />
+
+                  {someHidden && (
+                    <GlyphMarker hint={m?.mapLayers.hiddenLayersWarning}>
+                      <FaEyeSlash />
+                    </GlyphMarker>
+                  )}
                 </Button>
               )}
             </LongPressTooltip>

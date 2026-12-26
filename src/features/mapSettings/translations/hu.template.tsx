@@ -60,6 +60,7 @@ const hu: DeepPartialWithRequiredObjects<MapSettingsMessages> = {
   keepOnMap: 'Maradjon a térképen',
   backToLibrary: 'Vissza a térképtárba',
   overlayOpacity: 'Átlátszóság',
+  shownOnMap: 'Megjelenítés a térképen',
   showInMenu: 'Megjelenítés a menüben',
   showInToolbar: 'Megjelenítés az eszköztáron',
   keyboardShortcut: 'Gyorsbillentyű',

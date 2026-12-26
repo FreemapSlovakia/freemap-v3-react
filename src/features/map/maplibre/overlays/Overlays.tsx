@@ -10,12 +10,18 @@ import ChangesetDiffResult from '@features/changesets/components/ChangesetDiffRe
 import { ChangesetsResult } from '@features/changesets/components/ChangesetsResult.js';
 import DataViewerResult from '@features/dataViewer/components/DataViewerResult.js';
 import { ElevationChartActivePoint } from '@features/elevationChart/components/ElevationChartActivePoint.js';
+import type { ElevationChartTargetType } from '@features/elevationChart/model/target.js';
 import { EventsLayer } from '@features/events/components/EventsLayer.js';
 import { GalleryLayer } from '@features/gallery/components/GalleryLayer.js';
 import { GalleryResult } from '@features/gallery/components/GalleryResult.js';
 import GpsRecorderResult from '@features/gpsRecorder/components/GpsRecorderResult.js';
 import { LocationResult } from '@features/location/components/LocationResult.js';
 import { MapAreaSelectionResult } from '@features/mapArea/components/MapAreaSelectionResult.js';
+import {
+  featureOpacity,
+  useFeatureShown,
+} from '@features/mapSettings/featureOpacity.js';
+import type { StackedFeatureId } from '@features/mapSettings/mapFeatureIds.js';
 import { ObjectsResult } from '@features/objects/components/ObjectsResult.js';
 import { TerrainOverlayResult } from '@features/objects/components/TerrainOverlayResult.js';
 import { OsmNotesLayer } from '@features/osmNotes/components/OsmNotesLayer.js';
@@ -30,10 +36,29 @@ import { RadarLayer } from '@features/weatherRadar/components/RadarLayer.js';
 import { WikiLayer } from '@features/wiki/components/WikiLayer.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useMap } from '@vis.gl/react-maplibre';
-import { type ReactElement, useEffect } from 'react';
+import { type ReactElement, type ReactNode, useEffect } from 'react';
 import { restoreLabelBox } from './labelBox.js';
 import { restoreMarkerImage } from './markerImages.js';
 import { restoreSvgImage } from './rasterizeSvg.js';
+
+/** The feature an elevation chart is of. */
+const CHARTED: Record<ElevationChartTargetType, StackedFeatureId> = {
+  'route-planner': 'route',
+  'track-viewer': 'data',
+  'gps-recorder': 'gps-recorder',
+  tracking: 'tracking',
+};
+
+/** Hidden, a feature isn't mounted, so it takes no clicks. */
+function Shown({
+  id,
+  children,
+}: {
+  id: StackedFeatureId;
+  children: ReactNode;
+}): ReactNode {
+  return useFeatureShown(id) ? children : null;
+}
 
 /** The features drawn over the maps. */
 export function Overlays(): ReactElement {
@@ -42,8 +67,15 @@ export function Overlays(): ReactElement {
   // Each tool's cursor, and the arrow with none.
   useMouseCursor(map?.getCanvasContainer());
 
-  // Faded to nothing, not drawn.
-  const showResults = useAppSelector((state) => state.map.featuresOpacity > 0);
+  // What has no row in the Map layers panel hides only with all the features.
+  const showResults = useAppSelector((state) => !state.map.featuresHidden);
+
+  // The elevation chart's marks go with the line it shows.
+  const chartOpacity = useAppSelector((state) => {
+    const type = state.elevationChart.target?.type;
+
+    return type ? featureOpacity(state, CHARTED[type]) : 0;
+  });
 
   const hasObjects = useAppSelector(
     (state) => state.objects.objects.length > 0,
@@ -79,7 +111,7 @@ export function Overlays(): ReactElement {
   // A layer of its own (`n`), drawn while on.
   const notesOn = useAppSelector((state) => state.map.layers.includes('n'));
 
-  // Its rings and eye go with the layer, not with the features' opacity.
+  // Its rings and eye go with the layer, not with the features.
   const viewshedOn = useAppSelector((state) => state.map.layers.includes('v'));
 
   // Its frames are drawn among the maps; this keeps which.
@@ -97,12 +129,7 @@ export function Overlays(): ReactElement {
     (state) => pickingModeSelector(state) === 'map-area',
   );
 
-  // The photos layer, faded as its setup says.
-  const galleryOpacity = useAppSelector((state) =>
-    state.map.layers.includes('I')
-      ? (state.map.layerSetups['I']?.opacity ?? 1)
-      : null,
-  );
+  const photosOn = useAppSelector((state) => state.map.layers.includes('I'));
 
   useEffect(() => {
     if (!map) {
@@ -127,41 +154,51 @@ export function Overlays(): ReactElement {
 
   return (
     <>
-      {showResults && hasObjects && <ObjectsResult />}
+      <Shown id="objects">{hasObjects && <ObjectsResult />}</Shown>
 
-      {showResults && <ElevationChartActivePoint />}
+      {chartOpacity > 0 && <ElevationChartActivePoint opacity={chartOpacity} />}
 
+      {/* A search result's too, so not hidden with the objects. */}
       {showResults && <TerrainOverlayResult />}
 
-      {showResults && showRoutePlanner && <RoutePlannerResult />}
+      <Shown id="route">{showRoutePlanner && <RoutePlannerResult />}</Shown>
 
-      {showResults && <TrackingResult />}
+      <Shown id="tracking">
+        <TrackingResult />
+      </Shown>
 
       {selectingArea && <MapAreaSelectionResult />}
 
       {showResults && hasPanorama && <PanoramaResult />}
 
-      {showResults && hasRecording && <GpsRecorderResult />}
+      <Shown id="gps-recorder">{hasRecording && <GpsRecorderResult />}</Shown>
 
       {showResults && hasWeather && <WeatherResult />}
 
-      {showResults && trackGeojson && (
-        <DataViewerResult trackGeojson={trackGeojson} />
-      )}
+      <Shown id="data">
+        {trackGeojson && <DataViewerResult trackGeojson={trackGeojson} />}
+      </Shown>
 
+      {/* Hides its results itself, not the one pointed at in the list. */}
       {showResults && <SearchResults />}
 
-      {showResults && <ChangesetsResult />}
+      <Shown id="changesets">
+        <ChangesetsResult />
 
-      {showResults && hasChangesetDiff && <ChangesetDiffResult />}
+        {hasChangesetDiff && <ChangesetDiffResult />}
+      </Shown>
 
-      {galleryOpacity !== null && <GalleryLayer opacity={galleryOpacity} />}
+      <Shown id="I">{photosOn && <GalleryLayer />}</Shown>
 
-      {showResults && notesOn && <OsmNotesLayer />}
+      <Shown id="n">{notesOn && <OsmNotesLayer />}</Shown>
 
-      {showResults && <WikiLayer />}
+      <Shown id="w">
+        <WikiLayer />
+      </Shown>
 
-      {showResults && <EventsLayer />}
+      <Shown id="A">
+        <EventsLayer />
+      </Shown>
 
       {viewshedOn && <ViewshedLayer />}
 
@@ -171,7 +208,7 @@ export function Overlays(): ReactElement {
 
       <PickingModes />
 
-      {/* Outside the results: it fades itself by the features opacity. */}
+      {/* Outside the results: it hides itself with the features. */}
       <LocationResult />
 
       {/* Outside the results too. */}

@@ -74,6 +74,7 @@ const en: MapSettingsMessages = {
   keepOnMap: 'Keep on map',
   backToLibrary: 'Back to library',
   overlayOpacity: 'Opacity',
+  shownOnMap: 'Show on the map',
   showInMenu: 'Show in menu',
   showInToolbar: 'Show in toolbar',
   keyboardShortcut: 'Keyboard shortcut',

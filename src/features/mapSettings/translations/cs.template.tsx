@@ -75,6 +75,7 @@ const cs: DeepPartialWithRequiredObjects<MapSettingsMessages> = {
   keepOnMap: 'Ponechat na mapě',
   backToLibrary: 'Zpět do knihovny',
   overlayOpacity: 'Viditelnost',
+  shownOnMap: 'Zobrazit na mapě',
   showInMenu: 'Zobrazit v menu',
   showInToolbar: 'Zobrazit v liště',
   keyboardShortcut: 'Klávesová zkratka',

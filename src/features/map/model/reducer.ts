@@ -11,6 +11,8 @@ import { EVENTS_LAYER } from '@features/events/model/actions.js';
 import { gallerySetFilter } from '@features/gallery/model/actions.js';
 import { processGeoipResult } from '@features/geoip/model/actions.js';
 import { mapLibraryCatalogMapsLoaded } from '@features/mapLibrary/model/actions.js';
+import { featureShownBy } from '@features/mapSettings/featureShownBy.js';
+import type { StackedFeatureId } from '@features/mapSettings/mapFeatureIds.js';
 import { mapsLoaded } from '@features/myMaps/model/actions.js';
 import type { Shading } from '@features/parameterizedShading/model/Shading.js';
 import { createReducer, current, isDraft } from '@reduxjs/toolkit';
@@ -19,7 +21,6 @@ import type { CatalogMap } from '@shared/mapLibrary/catalogMap.js';
 import { isUninstalledByDefault } from '@shared/mapLibrary/installed.js';
 import { builtInDefOf } from '@shared/mapLibrary/mapIndex.js';
 import { currentSite } from '@shared/sites.js';
-import { areFeaturesHidden } from '../featuresOpacity.js';
 import { snapZoom } from '../zoomGrid.js';
 import {
   type DragRotation,
@@ -27,6 +28,8 @@ import {
   type MapStateBase,
   mapCustomLayerDelete,
   mapCustomLayerSave,
+  mapFeatureSetHidden,
+  mapFeaturesUnhide,
   mapLayerRemove,
   mapLayerSettingsChange,
   mapLayerSetupChange,
@@ -46,7 +49,7 @@ import {
   mapSetCountries,
   mapSetCustomLayers,
   mapSetEsriAttribution,
-  mapSetFeaturesOpacity,
+  mapSetFeaturesHidden,
   mapSetLocalPrefs,
   mapSetShadingDraft,
   mapSetShadingRenderer,
@@ -130,8 +133,14 @@ export interface MapState extends MapStateBase {
   linkPresets: MapPreset[];
   /** The catalog maps wanted so far: installed, on the map or an offline map's source. */
   catalogMaps: CatalogMap[];
-  /** Of the tools' features, 0 to 1; never linked. */
-  featuresOpacity: number;
+  /** All the features, whatever each is set to; not remembered. */
+  featuresHidden: boolean;
+  /** Those hidden one by one, under it; not remembered either. */
+  hiddenFeatures: StackedFeatureId[];
+}
+
+function showFeatures(state: MapState, ids: StackedFeatureId[]) {
+  state.hiddenFeatures = state.hiddenFeatures.filter((id) => !ids.includes(id));
 }
 
 /** Drops `i`, which stored state, a link or a saved map may name; it is no map. */
@@ -186,7 +195,8 @@ export const mapInitialState: MapState = {
   presets: [],
   linkPresets: [],
   catalogMaps: [],
-  featuresOpacity: 1,
+  featuresHidden: false,
+  hiddenFeatures: [],
   // undefined = not yet fetched (unknown coverage); [] would wrongly mean
   // "covers no country" and flash out-of-coverage warnings during initial load
   countries: undefined,
@@ -912,8 +922,20 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
     .addCase(mapToggleLayer, (state, { payload: { type, enable } }) => {
       toggleItem(state, type, kindsOf(state).get(type) === 'base', enable);
     })
-    .addCase(mapSetFeaturesOpacity, (state, { payload }) => {
-      state.featuresOpacity = payload;
+    .addCase(mapSetFeaturesHidden, (state, { payload }) => {
+      state.featuresHidden = payload;
+    })
+    .addCase(mapFeatureSetHidden, (state, { payload: { id, hidden } }) => {
+      if (hidden) {
+        state.hiddenFeatures.push(id);
+      } else {
+        showFeatures(state, [id]);
+
+        state.featuresHidden = false;
+      }
+    })
+    .addCase(mapFeaturesUnhide, (state, { payload: ids }) => {
+      showFeatures(state, ids);
     })
     .addCase(
       mapRefocus,
@@ -1010,9 +1032,9 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
     .addCase(authLogout, resetAccountSettings)
     .addCase(mapsLoaded, (state, { payload: { data } }) => {
       // A map opened is opened to be seen.
-      if (areFeaturesHidden(state.featuresOpacity)) {
-        state.featuresOpacity = 1;
-      }
+      state.featuresHidden = false;
+
+      state.hiddenFeatures = [];
 
       const { map } = data;
 
@@ -1212,5 +1234,17 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
       if (i >= 0) {
         state.cachedMaps[i] = payload.next;
       }
-    }),
+    })
+    .addMatcher(
+      () => true,
+      (state, action) => {
+        const shown = state.hiddenFeatures.length
+          ? featureShownBy(action)
+          : null;
+
+        if (shown) {
+          showFeatures(state, [shown]);
+        }
+      },
+    ),
 );

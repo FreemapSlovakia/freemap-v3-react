@@ -214,6 +214,14 @@ the older ids are renamed to
   but under an unnamed one there, as a link may have it, goes under the
   features too. An overlay or preset turned on is put under the named ones
   (`overlayPlacementProcessor`). `mapStackReorder` writes both orders alike.
+- **Feature opacity and hiding** — `mapFeaturesSettings.opacity` (persisted; the
+  photos' is their layer setup) and `map.hiddenFeatures` (not persisted), per
+  stacked feature, under the master `map.featuresHidden` (⇧D), which never
+  changes them. `Overlays` doesn't mount a hidden one, so it takes no clicks; what is
+  mounted draws at its own opacity (`mapSettings/featureOpacity.ts`).
+  Showing one feature clears the master too. A hidden one shows again once it
+  leaves the map (`featureHiddenResetProcessor`) or by an action that starts
+  work with it (`featureShownBy.ts` — a new such action belongs there).
   A link's preset is dropped from it once its id stands for another preset or
   none (`linkPresetPlacesProcessor`), the ids being reused; a map replaced by another hands its place on, and maps saved as a
   preset theirs, where all of them had one.
