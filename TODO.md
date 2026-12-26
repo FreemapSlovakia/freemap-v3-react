@@ -537,6 +537,11 @@ Remaining work is issues under `area: gallery`, plus a backend-repo item:
 - [ ] **Mid-download resume in the importer.** `got` won't resume a stream once
       bytes have started, so `loadPass` retries a transient drop by restarting the
       whole pass — up to 75 GB re-downloaded because a connection blinked.
+- [ ] **360° photos wider than the device's texture limit don't show.** Pannellum
+  gets the full-size image (`panoUrl` in `GalleryViewerModal`), and refuses one
+  wider than the GPU's maximum, 8192 px on some phones (picture 667462 is
+  8256 px). Request a capped width from the API instead. A failed load also
+  leaves pannellum's resize listener throwing on rotation (FREEMAP-WEB-KC).
 
 ## Map layers and presets (`src/features/map/`, see [`doc/map-library.md`](./doc/map-library.md))
 

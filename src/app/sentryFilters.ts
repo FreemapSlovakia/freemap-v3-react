@@ -9,6 +9,8 @@ export const ignoreErrors: (string | RegExp)[] = [
   /Internal JSON-RPC error/,
   /window\.ethereum/,
   /promise rejection with keys: code, message/,
+  // iOS Safari's `image.decode()` rejection when the page goes away
+  /Loading was canceled/,
   // Background Sync API quirks across browsers
   /Attempted to register a sync event/,
   // JS bridges injected by third-party in-app browsers (iOS WKWebView
