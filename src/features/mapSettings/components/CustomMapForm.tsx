@@ -564,9 +564,7 @@ export function CustomMapForm({ type, value, onChange }: Props): ReactElement {
           >
             <Spinner className="invisible" size="sm" />
 
-            <span className="mx-2">
-              <Text k="mapLayers.loadWmsLayers" />
-            </span>
+            <Text k="mapLayers.loadWmsLayers" />
 
             <Spinner
               className={loadingLayers ? 'visible' : 'invisible'}

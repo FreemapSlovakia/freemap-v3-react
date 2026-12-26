@@ -144,7 +144,6 @@ export function MyMapsMenu(): ReactElement {
       <Toolbar className="mt-2">
         <ButtonToolbar>
           <LongPressTooltip
-            priority={2}
             label={
               // The readout beside it may be collapsed.
               <>
@@ -152,14 +151,13 @@ export function MyMapsMenu(): ReactElement {
               </>
             }
           >
-            {({ labelClassName, props }) => (
+            {({ props }) => (
               <Button
                 variant="primary"
                 onClick={() => dispatch(setActiveModal({ type: 'my-maps' }))}
                 {...props}
               >
                 <FaRegMap />
-                <span className={labelClassName} />
               </Button>
             )}
           </LongPressTooltip>

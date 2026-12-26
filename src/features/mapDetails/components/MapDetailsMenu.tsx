@@ -37,7 +37,6 @@ function SourcesPrefix(): ReactNode {
 
   return useFitCollapsed(5, 'label') || !sm ? null : (
     <span>
-      {' '}
       <Text m={mdm} k="sources" />:
     </span>
   );
@@ -126,7 +125,9 @@ export function MapDetailsMenu(): ReactElement | null {
           {({ props }) => (
             <Dropdown.Toggle variant="secondary" {...props}>
               <FaDatabase />
-              <SourcesPrefix /> {selectedNames.length}
+              <span>
+                <SourcesPrefix /> {selectedNames.length}
+              </span>
             </Dropdown.Toggle>
           )}
         </LongPressTooltip>
