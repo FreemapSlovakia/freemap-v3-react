@@ -222,9 +222,11 @@ export default function GalleryMenu() {
     } else if (eventKey === 'direction') {
       dispatch(galleryToggleDirection());
     } else if (eventKey === 'thumbnails') {
-      if (!showThumbnails) {
-        trackMatomo(['trackEvent', 'Gallery', 'showThumbnails']);
-      }
+      trackMatomo([
+        'trackEvent',
+        'Gallery',
+        showThumbnails ? 'hideThumbnails' : 'showThumbnails',
+      ]);
 
       dispatch(galleryToggleThumbnails());
     }

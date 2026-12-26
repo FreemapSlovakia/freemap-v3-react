@@ -8,7 +8,7 @@ const PHOTO_SIZE = 64;
 
 const BORDER = 2;
 
-const RADIUS = 4;
+const RADIUS = 6;
 
 // The tip pointing at the photo's dot.
 const TIP_HEIGHT = 6;
@@ -78,6 +78,10 @@ function drawThumbnail(photo: ImageBitmap, pixelRatio: number): ImageData {
   ctx.shadowColor = 'transparent';
 
   const side = Math.min(photo.width, photo.height);
+
+  ctx.beginPath();
+  ctx.roundRect(BORDER, BORDER, PHOTO_SIZE, PHOTO_SIZE, RADIUS - BORDER);
+  ctx.clip();
 
   ctx.imageSmoothingQuality = 'high';
 
