@@ -58,7 +58,7 @@ import {
   type Waypoint,
 } from './actions.js';
 import { applyTransport, legTransports } from './legTransports.js';
-import { isShaping } from './shaping.js';
+import { canShape, isShaping } from './shaping.js';
 
 export interface SampledRouteLine {
   line: Feature<LineString>;
@@ -515,18 +515,13 @@ export const routePlannerReducer = createReducer(
             return;
           }
 
+          if (!canShape(state.points, index, state.transportType)) {
+            return;
+          }
+
           point.shaping = true;
 
           delete point.stop;
-
-          // The stretch goes on as it arrived.
-          const transport = state.points[index - 1]?.transport;
-
-          if (transport) {
-            point.transport = transport;
-          } else {
-            delete point.transport;
-          }
         },
       )
       .addCase(routePlannerSetPoints, (state, { payload }) => {

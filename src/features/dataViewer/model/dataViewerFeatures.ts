@@ -1,5 +1,8 @@
 import { labelPoint } from '@features/map/maplibre/overlays/labelPoint.js';
-import { lineDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
+import {
+  lineDashArray,
+  wholeDashArray,
+} from '@features/map/maplibre/overlays/lineStyle.js';
 import {
   markerImageId,
   shapeNameOf,
@@ -69,7 +72,7 @@ const shapeProps = (style: ShapeStyle): ShapeProps => {
     fill: style.fillColor,
     fillOpacity: style.fillOpacity,
     width: style.width,
-    ...(dash && { dash }),
+    ...(dash && { dash: wholeDashArray(dash) }),
     cap: style.lineCap,
     join: style.lineJoin,
   };

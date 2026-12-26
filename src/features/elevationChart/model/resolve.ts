@@ -131,10 +131,14 @@ export function chartIdentity(state: RootState): unknown {
 
   switch (target?.type) {
     case 'route-planner': {
-      const { renderGeojson, alternatives, activeAlternativeIndex } =
+      const { renderGeojson, alternatives, activeAlternativeIndex, points } =
         state.routePlanner;
 
-      return renderGeojson ?? alternatives[activeAlternativeIndex];
+      // The points too: which of them are shaping decides the markers.
+      return pairOf(
+        renderGeojson ?? alternatives[activeAlternativeIndex],
+        points,
+      );
     }
 
     case 'track-viewer':

@@ -81,6 +81,7 @@ const sl: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     label: 'Pomožna točka',
     hint: 'Le usmerja pot: brez številke, postanka in časa.',
     turnsBack: 'Pot se tu obrne nazaj.',
+    transportChanges: 'Ne tam, kjer se spremeni način prevoza.',
   },
   waypointStop: {
     label: 'Postanek',

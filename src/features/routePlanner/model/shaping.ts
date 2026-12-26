@@ -21,6 +21,21 @@ export function isShaping(
 }
 
 /**
+ * Whether the inner waypoint at `index` can become a shaping point: a stretch
+ * keeps one transport, so the legs on either side must share theirs.
+ */
+export function canShape(
+  points: readonly ({ transport?: string } | null | undefined)[],
+  index: number,
+  routeTransport: string,
+): boolean {
+  return (
+    (points[index - 1]?.transport ?? routeTransport) ===
+    (points[index]?.transport ?? routeTransport)
+  );
+}
+
+/**
  * The first and last leg of the stretch between two real waypoints that holds
  * `leg`: shaping points join the legs on either side of them.
  */

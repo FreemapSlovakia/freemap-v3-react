@@ -88,6 +88,7 @@ const en: RoutePlannerMessages = {
     label: 'Shaping point',
     hint: 'Only steers the route: no number, stop or time.',
     turnsBack: 'The route turns back here.',
+    transportChanges: 'Not where the transport changes.',
   },
   waypointStop: {
     label: 'Stop',

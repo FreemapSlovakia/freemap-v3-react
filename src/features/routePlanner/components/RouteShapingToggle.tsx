@@ -11,9 +11,11 @@ import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages
 export function RouteShapingToggle({
   index,
   shaping,
+  disabled,
 }: {
   index: number;
   shaping: boolean;
+  disabled: boolean;
 }): ReactElement {
   const dispatch = useDispatch();
 
@@ -23,13 +25,15 @@ export function RouteShapingToggle({
     <LongPressTooltip
       priority={4}
       label={rpm?.shaping.label}
-      hint={rpm?.shaping.hint}
+      hint={disabled ? rpm?.shaping.transportChanges : rpm?.shaping.hint}
+      disabled={disabled}
     >
       {({ props, label, labelClassName }) => (
         <Button
           {...props}
           variant="outline-primary"
           active={shaping}
+          disabled={disabled}
           onClick={() => {
             if (!shaping) {
               trackMatomo(['trackEvent', 'RoutePlanner', 'shaping']);

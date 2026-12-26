@@ -4,6 +4,7 @@ import { readElevationAttributions } from '@shared/elevation.js';
 import { transportTypeDefs } from '@shared/transportTypeDefs.js';
 import { lineString } from '@turf/helpers';
 import { ensureRouteRenderGeojson } from './ensureRouteRenderGeojson.js';
+import { isShaping } from './shaping.js';
 
 /** The active alternative, as the densified DEM line where one is cached. */
 const resolve: ProfileResolver = async (getState, dispatch) => {
@@ -12,7 +13,7 @@ const resolve: ProfileResolver = async (getState, dispatch) => {
   // route's own coordinates.
   await ensureRouteRenderGeojson(getState, dispatch).catch(() => undefined);
 
-  const { alternatives, activeAlternativeIndex, renderGeojson, points } =
+  const { alternatives, activeAlternativeIndex, renderGeojson, points, mode } =
     getState().routePlanner;
 
   const alternative = alternatives[activeAlternativeIndex];
@@ -58,9 +59,14 @@ const resolve: ProfileResolver = async (getState, dispatch) => {
       // Render the line's coordinates as-is rather than resampling a fresh
       // server profile.
       keepRecorded: true,
-      // Mark the intermediate route points along the profile; the start and
-      // finish are the chart's own endpoints, so they're omitted.
-      waypoints: points.slice(1, -1).map(({ lat, lon }) => ({ lat, lon })),
+      // Mark the real intermediate waypoints; the start and finish are the
+      // chart's own endpoints.
+      waypoints: points
+        .filter(
+          (_, i) =>
+            i > 0 && i < points.length - 1 && !isShaping(points, i, mode),
+        )
+        .map(({ lat, lon }) => ({ lat, lon })),
       credit: {
         provenance,
         attributions: readElevationAttributions(trackGeojson),

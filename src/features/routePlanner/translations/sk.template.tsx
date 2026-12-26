@@ -89,6 +89,7 @@ const sk: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     label: 'Pomocný bod',
     hint: 'Len usmerňuje trasu: bez čísla, zastávky a času.',
     turnsBack: 'Trasa sa tu otáča späť.',
+    transportChanges: 'Nie tam, kde sa mení spôsob dopravy.',
   },
   waypointStop: {
     label: 'Zastávka',

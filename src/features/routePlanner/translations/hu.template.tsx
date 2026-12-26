@@ -69,6 +69,7 @@ const hu: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     label: 'Segédpont',
     hint: 'Csak az útvonalat igazítja: szám, megálló és idő nélkül.',
     turnsBack: 'Az útvonal itt visszafordul.',
+    transportChanges: 'Nem ott, ahol a közlekedési mód változik.',
   },
   waypointStop: {
     label: 'Megálló',

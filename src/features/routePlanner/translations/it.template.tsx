@@ -70,6 +70,7 @@ const it: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     label: 'Punto ausiliario',
     hint: 'Orienta solo il percorso: senza numero, sosta né orario.',
     turnsBack: 'Il percorso torna indietro qui.',
+    transportChanges: 'Non dove cambia il mezzo di trasporto.',
   },
   waypointStop: {
     label: 'Sosta',

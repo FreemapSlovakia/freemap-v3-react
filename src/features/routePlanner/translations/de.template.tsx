@@ -49,6 +49,7 @@ const de: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     label: 'Hilfspunkt',
     hint: 'Lenkt nur die Route: ohne Nummer, Halt und Zeit.',
     turnsBack: 'Die Route kehrt hier um.',
+    transportChanges: 'Nicht dort, wo das Verkehrsmittel wechselt.',
   },
   waypointStop: {
     label: 'Halt',

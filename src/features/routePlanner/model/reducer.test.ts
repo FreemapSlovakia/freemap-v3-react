@@ -223,12 +223,12 @@ describe('routePlannerReducer — shaping points', () => {
     ...routePlannerInitialState,
     points: [
       pt(0, 0, 'car'),
-      { lat: 1, lon: 1, transport: 'foot' as const, stop: pause },
+      { lat: 1, lon: 1, transport: 'car' as const, stop: pause },
       pt(2, 2),
     ],
   };
 
-  it('setShaping drops the stop and continues the arriving transport', () => {
+  it('setShaping drops the stop', () => {
     const next = routePlannerReducer(
       state,
       routePlannerSetShaping({ index: 1, shaping: true }),
@@ -240,6 +240,35 @@ describe('routePlannerReducer — shaping points', () => {
       transport: 'car',
       shaping: true,
     });
+  });
+
+  it('setShaping refuses where the transport changes', () => {
+    const changing = {
+      ...state,
+      points: [pt(0, 0, 'car'), pt(1, 1, 'foot'), pt(2, 2)],
+    };
+
+    const next = routePlannerReducer(
+      changing,
+      routePlannerSetShaping({ index: 1, shaping: true }),
+    );
+
+    expect(next.points).toEqual(changing.points);
+  });
+
+  it('setShaping takes an unset transport as the route one', () => {
+    const same = {
+      ...state,
+      transportType: 'car' as const,
+      points: [pt(0, 0), pt(1, 1, 'car'), pt(2, 2)],
+    };
+
+    const next = routePlannerReducer(
+      same,
+      routePlannerSetShaping({ index: 1, shaping: true }),
+    );
+
+    expect(next.points[1]?.shaping).toBe(true);
   });
 
   it('setShaping leaves the ends alone', () => {

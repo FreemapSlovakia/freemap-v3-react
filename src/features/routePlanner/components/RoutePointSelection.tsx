@@ -3,6 +3,7 @@ import { Selection } from '@shared/components/Selection.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import type { ReactElement } from 'react';
 import { FaMapMarkerAlt } from 'react-icons/fa';
+import { canShape } from '../model/shaping.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
 import { RouteDepartureControl } from './RouteDepartureControl.js';
 import { RoutePlannerToggleButton } from './RoutePlannerToggleButton.js';
@@ -41,6 +42,16 @@ export default function RoutePointSelection():
       state.routePlanner.mode !== 'isochrone',
   );
 
+  const shapeable = useAppSelector(
+    (state) =>
+      index !== undefined &&
+      canShape(
+        state.routePlanner.points,
+        index,
+        state.routePlanner.transportType,
+      ),
+  );
+
   const rpm = useRoutePlannerMessages();
 
   const shaping = inner && Boolean(point?.shaping);
@@ -56,7 +67,13 @@ export default function RoutePointSelection():
       >
         {start && <RouteDepartureControl />}
 
-        {inner && <RouteShapingToggle index={index} shaping={shaping} />}
+        {inner && (
+          <RouteShapingToggle
+            index={index}
+            shaping={shaping}
+            disabled={!shaping && !shapeable}
+          />
+        )}
 
         {inner && !shaping && (
           <RouteStopControl index={index} stop={point.stop} />

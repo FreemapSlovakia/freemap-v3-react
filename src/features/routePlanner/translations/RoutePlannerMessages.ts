@@ -83,6 +83,8 @@ export type RoutePlannerMessages = {
     label: string;
     hint: string;
     turnsBack: string;
+    /** Why a waypoint where the transport changes can't be one. */
+    transportChanges: string;
   };
   /** A waypoint's stop: a pause, or nights spent there. */
   waypointStop: {

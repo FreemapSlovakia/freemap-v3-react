@@ -82,6 +82,7 @@ const fr: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     label: 'Point auxiliaire',
     hint: 'Oriente seulement l’itinéraire : sans numéro, arrêt ni horaire.',
     turnsBack: 'L’itinéraire fait demi-tour ici.',
+    transportChanges: 'Pas là où le mode de transport change.',
   },
   waypointStop: {
     label: 'Arrêt',

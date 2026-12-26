@@ -49,6 +49,7 @@ const pl: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     label: 'Punkt pomocniczy',
     hint: 'Tylko kieruje trasą: bez numeru, postoju i czasu.',
     turnsBack: 'Trasa zawraca w tym miejscu.',
+    transportChanges: 'Nie w miejscu zmiany środka transportu.',
   },
   waypointStop: {
     label: 'Postój',

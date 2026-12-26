@@ -14,7 +14,7 @@ import {
   useFeatureDrag,
 } from '@features/map/maplibre/overlays/featureDrag.js';
 import { useLayerOrder } from '@features/map/maplibre/overlays/layerOrder.js';
-import { lineDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
+import { wholeDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
 import { MapTooltip } from '@features/map/maplibre/overlays/MapTooltip.js';
 import { markerImageId } from '@features/map/maplibre/overlays/markerImages.js';
 import { featuresAt } from '@features/map/maplibre/overlays/overlayInteraction.js';
@@ -679,7 +679,7 @@ export function RoutePlannerResult(): ReactElement {
             'line-dasharray': [
               'case',
               ['get', 'dotted'],
-              ['literal', lineDashArray([0, 10], lineWidth, 'round') ?? [1, 0]],
+              ['literal', wholeDashArray([0, 10 / lineWidth])],
               ['literal', [1, 0]],
             ],
           }}

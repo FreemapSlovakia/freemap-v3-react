@@ -90,6 +90,7 @@ const es: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     label: 'Punto de paso',
     hint: 'Solo orienta la ruta: sin número, parada ni hora.',
     turnsBack: 'La ruta da la vuelta aquí.',
+    transportChanges: 'No donde cambia el medio de transporte.',
   },
   waypointStop: {
     label: 'Parada',
