@@ -13,6 +13,12 @@ const PANO_HALF_W = 1.45;
 
 const PANO_HALF_H = 0.95;
 
+// How far its top and bottom edges bow inwards in the middle, as a panoramic frame.
+const PANO_BOW = 0.25;
+
+// Straight pieces standing for half of a bowed edge.
+const BOW_SEGMENTS = 8;
+
 // The view-direction wedge's radius, in CSS px.
 const WEDGE_RADIUS = 13.5;
 
@@ -57,20 +63,53 @@ export const wedgeImageExpression: ExpressionSpecification = [
 
 type Shape = keyof typeof MARBLE_IMAGES;
 
+/** The height of the panorama's bowed edge above its middle, in CSS px. */
+function panoramaEdge(x: number): number {
+  const t = x / (MARBLE_RADIUS * PANO_HALF_W);
+
+  return MARBLE_RADIUS * (PANO_HALF_H - PANO_BOW * (1 - t ** 2));
+}
+
+/** As `distance`, for the panorama's one quarter; the others mirror it. */
+function panoramaDistance(x: number, y: number): number {
+  const hw = MARBLE_RADIUS * PANO_HALF_W;
+
+  // To the straight side.
+  let d = Math.hypot(x - hw, Math.max(y - panoramaEdge(hw), 0));
+
+  for (let i = 0; i < BOW_SEGMENTS; i++) {
+    const ax = (hw * i) / BOW_SEGMENTS;
+
+    const ay = panoramaEdge(ax);
+
+    const dx = hw / BOW_SEGMENTS;
+
+    const dy = panoramaEdge(ax + dx) - ay;
+
+    const t = Math.min(
+      1,
+      Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx ** 2 + dy ** 2)),
+    );
+
+    d = Math.min(d, Math.hypot(x - ax - t * dx, y - ay - t * dy));
+  }
+
+  return x <= hw && y <= panoramaEdge(x) ? -d : d;
+}
+
 /** Signed distance from a point to the shape's edge, in CSS px, negative inside. */
 function distance(shape: Shape, x: number, y: number): number {
   if (shape === 'circle') {
     return Math.hypot(x, y) - MARBLE_RADIUS;
   }
 
-  const [hw, hh] =
-    shape === 'square'
-      ? [MARBLE_RADIUS, MARBLE_RADIUS]
-      : [MARBLE_RADIUS * PANO_HALF_W, MARBLE_RADIUS * PANO_HALF_H];
+  if (shape === 'panorama') {
+    return panoramaDistance(Math.abs(x), Math.abs(y));
+  }
 
-  const qx = Math.abs(x) - hw;
+  const qx = Math.abs(x) - MARBLE_RADIUS;
 
-  const qy = Math.abs(y) - hh;
+  const qy = Math.abs(y) - MARBLE_RADIUS;
 
   return (
     Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0)
