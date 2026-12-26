@@ -9,8 +9,8 @@ import { authLogoutProcessor } from '@features/auth/model/processors/authLogoutP
 import {
   browseCacheClearProcessor,
   browseCacheLayersProcessor,
-  browseCacheOpenProcessor,
   browseCacheSettingsProcessor,
+  browseCacheStatsProcessor,
 } from '@features/cachedMaps/model/browseCacheProcessor.js';
 import {
   cachedMapDeletedProcessor,
@@ -447,7 +447,7 @@ export const processors = [
   cacheTilesStopProcessor,
   browseCacheSettingsProcessor,
   browseCacheLayersProcessor,
-  browseCacheOpenProcessor,
+  browseCacheStatsProcessor,
   browseCacheClearProcessor,
   cachedMapDeletedProcessor,
   cachedMapEditedProcessor,

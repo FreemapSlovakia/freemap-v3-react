@@ -69,6 +69,11 @@ export const cachedMapsSetSettings = createAction<Partial<BrowseCacheConfig>>(
 /** Empties the browse cache, settings untouched. */
 export const browseCacheCleared = createAction('BROWSE_CACHE_CLEARED');
 
+/** Reads afresh what the browse cache holds; the service worker changes it unseen. */
+export const browseCacheStatsRequested = createAction(
+  'BROWSE_CACHE_STATS_REQUESTED',
+);
+
 /** What the browse cache holds; `null` while it has yet to be read. */
 export const browseCacheStatsLoaded = createAction<BrowseCacheStats | null>(
   'BROWSE_CACHE_STATS_LOADED',

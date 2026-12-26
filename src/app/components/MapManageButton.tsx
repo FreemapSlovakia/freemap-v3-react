@@ -1,3 +1,4 @@
+import { browseCacheStatsRequested } from '@features/cachedMaps/model/actions.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
 import { BRIGHTNESS_STEPS } from '@features/map/brightness.js';
@@ -56,6 +57,10 @@ export function MapManageButton(): ReactElement {
     0,
   );
 
+  const browseCacheSize = useAppSelector(
+    (state) => state.cachedMaps.browseStats?.bytes ?? 0,
+  );
+
   const brightness = useAppSelector((state) => state.map.brightness);
 
   const hidden = useAppSelector((state) => state.map.featuresHidden);
@@ -75,7 +80,13 @@ export function MapManageButton(): ReactElement {
       drop="up-centered"
       onSelect={handleSelect}
       autoClose="outside"
-      onToggle={handleMenuToggle}
+      onToggle={(nextShow) => {
+        if (nextShow) {
+          dispatch(browseCacheStatsRequested());
+        }
+
+        handleMenuToggle(nextShow);
+      }}
       as={ButtonGroup}
     >
       <LongPressTooltip label={m?.mapLayers.settings}>
@@ -130,6 +141,7 @@ export function MapManageButton(): ReactElement {
           <MenuLabel>
             <Text k="mapLayers.browseCache" />
           </MenuLabel>
+          {browseCacheSize > 0 && <span>· {formatSize(browseCacheSize)}</span>}
           <MenuGutter>
             <Chord modal="browse-cache" />
           </MenuGutter>

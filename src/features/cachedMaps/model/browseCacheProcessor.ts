@@ -18,7 +18,11 @@ import {
   writeBrowseTileTemplates,
 } from '../browseCache.js';
 import { notifyServiceWorker } from '../notifyServiceWorker.js';
-import { browseCacheCleared, browseCacheStatsLoaded } from './actions.js';
+import {
+  browseCacheCleared,
+  browseCacheStatsLoaded,
+  browseCacheStatsRequested,
+} from './actions.js';
 
 /**
  * The URL templates the service worker recognizes as map tiles. Only plain tile
@@ -147,11 +151,18 @@ export const browseCacheLayersProcessor: Processor = {
   },
 };
 
-export const browseCacheOpenProcessor: Processor<typeof setActiveModal> = {
-  actionCreator: setActiveModal,
-  actionPredicate: (action) => action.payload?.type === 'browse-cache',
+export const browseCacheStatsProcessor: Processor = {
+  actionCreator: [browseCacheStatsRequested, setActiveModal],
+  actionPredicate: (action) =>
+    browseCacheStatsRequested.match(action) ||
+    action.payload?.type === 'browse-cache',
   handle: async ({ dispatch }) => {
-    dispatch(browseCacheStatsLoaded(await readBrowseCacheStats()));
+    try {
+      dispatch(browseCacheStatsLoaded(await readBrowseCacheStats()));
+    } catch (err) {
+      // Only a size label is lost, which isn't worth an error toast.
+      console.warn('Reading browse cache stats failed', err);
+    }
   },
 };
 
