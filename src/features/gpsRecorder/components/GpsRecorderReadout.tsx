@@ -4,6 +4,7 @@ import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
 import { formatDistance } from '@shared/distanceFormatter.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
 import { usePersistentState } from '@shared/hooks/usePersistentState.js';
 import clsx from 'clsx';
 import { type ReactNode, useMemo } from 'react';
@@ -106,6 +107,8 @@ export function GpsRecorderReadout({ collapsedIcon }: Props): ReactNode {
   const stats = useAppSelector(selectRecorderStats);
 
   const latest = useAppSelector(selectLatestRecorderPoint);
+
+  const numberFormat = useNumberFormat();
 
   const speedFormat = useMemo(
     () =>
@@ -238,14 +241,14 @@ export function GpsRecorderReadout({ collapsedIcon }: Props): ReactNode {
   rows.push({
     id: 'points',
     label: m?.stats.points,
-    value: String(stats.points),
+    value: numberFormat.format(stats.points),
   });
 
   if (stats.segments > 1) {
     rows.push({
       id: 'segments',
       label: m?.stats.segments,
-      value: String(stats.segments),
+      value: numberFormat.format(stats.segments),
     });
   }
 
