@@ -69,6 +69,16 @@ const browserTargets = [
   'not dead',
 ];
 
+// For dependencies shipping class static blocks, a syntax error in Safari
+// < 16.4. Syntax only, no polyfills, and not `browserTargets`: those reach
+// Opera Mini, which would mean ES5. Safari 14 rather than 15, so that static
+// blocks don't become class fields, whose initializers Safari 15 mis-scopes
+// (webkit.org/b/236843).
+const syntaxLoweringOptions = {
+  env: { targets: { safari: '14', ios: '14' } },
+  jsc: { parser: { syntax: 'ecmascript' } },
+};
+
 // Both domains are served from the same directory, so each entry document is
 // emitted once per site with that site's portal name baked in.
 const sites: Site[] = ['sk', 'eu'];
@@ -464,8 +474,8 @@ const config: Configuration = {
     minimizer: [
       new TerserPlugin({
         minify: TerserPlugin.swcMinify,
-        // The maplibre worker asset is already minified; re-minifying buys
-        // nothing.
+        // An ES module worker, which this would parse as a script; its loader
+        // minifies it instead.
         exclude: /^maplibre-gl-worker\./,
       }),
       // LightningCSS (replaces cssnano) so it also downlevels native CSS
@@ -637,7 +647,28 @@ const config: Configuration = {
         test: /[\\/]maplibre-gl-worker\.mjs$/,
         type: 'asset/resource',
         generator: { filename: '[name].[contenthash].js' },
-        use: [{ loader: path.resolve('maplibreWorkerLoader.js') }],
+        use: [
+          { loader: path.resolve('maplibreWorkerLoader.js') },
+          {
+            loader: 'builtin:swc-loader',
+            options: {
+              ...syntaxLoweringOptions,
+              jsc: {
+                ...syntaxLoweringOptions.jsc,
+                minify: { compress: true, mangle: true },
+              },
+              minify: prod,
+            },
+          },
+        ],
+      },
+      {
+        test: /\.m?js$/,
+        include:
+          /[\\/]node_modules[\\/](maplibre-gl|@maplibre[\\/]maplibre-gl-style-spec|three)[\\/]/,
+        exclude: /[\\/]maplibre-gl-worker\.mjs$/,
+        loader: 'builtin:swc-loader',
+        options: syntaxLoweringOptions,
       },
     ],
   },
