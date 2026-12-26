@@ -123,9 +123,9 @@ class BrightnessLayer implements CustomLayerInterface {
 const brightnessLayers = new WeakMap<RawMap, BrightnessLayer>();
 
 /**
- * Keeps the layer over the maps and under the features at a brightness step,
- * and none at 0. To be called on each `styledata`, as a new style reorders or
- * drops it.
+ * Keeps the layer over the maps and under the features above them at a
+ * brightness step, and none at 0. To be called on each `styledata`, as a new
+ * style reorders or drops it.
  */
 export function syncBrightnessLayer(map: RawMap, step: number): void {
   // A style not parsed yet throws, and its `styledata` syncs again.
@@ -147,7 +147,9 @@ function sync(map: RawMap, step: number) {
 
   const order = map.getLayersOrder().filter((id) => id !== ID);
 
-  const before = order.find((id) => id.startsWith(OVERLAY_PREFIX));
+  // What follows the topmost map: a line under a map is dimmed with it.
+  const before =
+    order[order.findLastIndex((id) => !id.startsWith(OVERLAY_PREFIX)) + 1];
 
   let layer = brightnessLayers.get(map);
 

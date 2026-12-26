@@ -3,7 +3,7 @@ import {
   selectingModeSelector,
 } from '@app/store/selectors.js';
 import { areFeaturesHidden } from '@features/map/featuresOpacity.js';
-import type { MapFeatureId } from '@features/mapSettings/mapFeatureIds.js';
+import type { StackedFeatureId } from '@features/mapSettings/mapFeatureIds.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useBsTheme } from '@shared/hooks/useBsTheme.js';
 import type { LabelTooltipMode } from '@shared/labelVisibility.js';
@@ -98,9 +98,7 @@ type Props = {
   /** Markers stacked by their `order`, not with the lower one in front. */
   ordered?: boolean;
   /** The feature whose place among the others the markers take. */
-  band?: MapFeatureId;
-  /** Under the other overlays' markers. */
-  low?: boolean;
+  band?: StackedFeatureId;
 };
 
 const isPoint: ExpressionSpecification = ['==', ['geometry-type'], 'Point'];
@@ -156,7 +154,6 @@ export function PointsOverlay({
   onPointerMove,
   ordered,
   band,
-  low,
 }: Props): ReactElement {
   const map = useMap().current?.getMap();
 
@@ -215,11 +212,7 @@ export function PointsOverlay({
     onPointerMove,
   });
 
-  const pointsSlot = band
-    ? bandPointsSlot(band)
-    : low
-      ? SLOTS.lowPoints
-      : SLOTS.points;
+  const pointsSlot = band ? bandPointsSlot(band) : SLOTS.points;
 
   const keyed =
     shown.features.filter(({ properties }) => properties.icon).length <=

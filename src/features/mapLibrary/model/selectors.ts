@@ -6,7 +6,6 @@ import {
 } from '@features/cachedMaps/cachedTileMaps.js';
 import {
   canSwitchKind,
-  FEATURE_TECHNOLOGIES,
   kindOverrides,
   type LayerKind,
   withKind,
@@ -19,7 +18,11 @@ import {
   presetItem,
   presetKind,
 } from '@features/map/model/mapPreset.js';
-import { overlayStack } from '@features/map/model/overlayStack.js';
+import {
+  mergeFeatures,
+  overlayStack,
+} from '@features/map/model/overlayStack.js';
+import { isStackedFeature } from '@features/mapSettings/mapFeatureIds.js';
 import {
   type CustomLayerDef,
   type IntegratedLayerDef,
@@ -36,6 +39,7 @@ import {
   userShortcuts,
 } from '@shared/mapLibrary/installed.js';
 import { mapIndex, withBody } from '@shared/mapLibrary/mapIndex.js';
+import { shallowEqual } from 'react-redux';
 import { createSelector } from 'reselect';
 
 /** `userShortcuts`' answer, for `effectiveShortcut`. */
@@ -200,13 +204,6 @@ export const switchPresetsSelector = createSelector(
         })
       : presets,
 );
-
-/**
- * Whether an overlay of this technology stays on top, out of the reordering:
- * features, drawn above every map.
- */
-const isPinnedOverlay = (technology: string | undefined): boolean =>
-  technology !== undefined && FEATURE_TECHNOLOGIES.has(technology);
 
 /**
  * A named map as its source draws it, under its own id, name and icon; none
@@ -376,7 +373,8 @@ export type WmsLayerDef = LayerDef<IsWmsLayerDef, IsWmsLayerDef>;
  * The overlays a list may name — installed or on, and the user's own, and the
  * overlay presets on the map — top first: those on the map in their order
  * there, the rest slotted in by their default `zIndex` (see `overlayStack`);
- * and those on the map a drag may move, the pinned ones not.
+ * over them every feature (`STACKED_FEATURE_IDS`), shown or not, and the
+ * overlays the user put over any (see `mergeFeatures`).
  */
 export const overlayStackSelector = createSelector(
   integratedLayerDefsSelector,
@@ -384,21 +382,15 @@ export const overlayStackSelector = createSelector(
   (state: RootState) => state.map.cachedMaps,
   (state: RootState) => state.map.layers,
   presetKindsSelector,
-  (
-    defs,
-    customLayers,
-    cachedMaps,
-    layers,
-    presetKinds,
-  ): { stack: string[]; movable: ReadonlySet<string> } => {
+  (state: RootState) => state.mapFeaturesSettings.order,
+  (defs, customLayers, cachedMaps, layers, presetKinds, order): string[] => {
     const items = [
       ...[...defs, ...customLayers, ...cachedMaps].flatMap((def) =>
-        def.layer === 'overlay'
+        def.layer === 'overlay' && !isStackedFeature(def.type)
           ? [
               {
                 type: def.type,
                 zIndex: 'zIndex' in def ? def.zIndex : undefined,
-                pinned: isPinnedOverlay(def.technology),
               },
             ]
           : [],
@@ -407,29 +399,30 @@ export const overlayStackSelector = createSelector(
         const id = presetIdOf(item);
 
         return id !== undefined && presetKinds[id] === 'overlay'
-          ? [{ type: item, pinned: false }]
+          ? [{ type: item }]
           : [];
       }),
     ];
 
-    const onMap = new Set(layers);
-
-    const movable = new Set(
-      items
-        .filter((item) => !item.pinned && onMap.has(item.type))
-        .map((item) => item.type),
+    return mergeFeatures(
+      overlayStack(items, layers.toReversed()),
+      new Set(layers),
+      order,
     );
-
-    return {
-      stack: overlayStack(items, layers.toReversed()),
-      movable,
-    };
   },
 );
 
-/** Each overlay's z-index on the map: 1 for the bottom one, base maps at 0. */
+/**
+ * Each overlay's and feature's z-index on the map: 1 for the bottom one, base
+ * maps at 0.
+ */
 export const overlayZIndexSelector = createSelector(
   overlayStackSelector,
-  ({ stack }): Readonly<Record<string, number>> =>
+  (stack): Readonly<Record<string, number>> =>
     Object.fromEntries(stack.map((type, i) => [type, stack.length - i])),
+  {
+    // The map style is rebuilt on a new one, and its inputs change often (an
+    // offline map's download progress).
+    memoizeOptions: { resultEqualityCheck: shallowEqual },
+  },
 );

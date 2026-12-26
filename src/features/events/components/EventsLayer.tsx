@@ -133,11 +133,11 @@ export function EventsLayer(): ReactElement | null {
 
   return layerActive ? (
     <PointsOverlay
+      band="A"
       id="fm-events"
       data={data}
       onClick={handleClick}
       ordered
-      low
     />
   ) : null;
 }

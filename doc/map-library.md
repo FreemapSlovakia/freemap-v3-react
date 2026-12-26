@@ -196,23 +196,34 @@ the older ids are renamed to
   (`~<n>`), which the panel offers to save as the account's own.
 - **Overlay stack** — `map.layers` order (bottom first) is the stack.
   `overlayStackSelector` lists the overlays a list may name (installed or on,
-  the user's own, overlay presets on the map) and says which may move: the
-  non-pinned ones on the map.
-  `overlayStack` (`map/model/overlayStack.ts`) puts pinned ones
-  (`isPinnedOverlay`: photos, events, Wikipedia and OSM notes, drawn
-  above every map) on top, then the order, then any overlay not
-  on the map by its default `zIndex` (a custom map's, if set), the later one
-  above on a tie, on the map or not, so turning one on doesn't move its row
-  past an equal one. `overlayZIndexSelector` gives each its z-index, by which
-  `drawnLayers` orders the map's layers, the radar's pooled frames included.
-  The map menu, toolbar and the table list overlays in the same order.
+  the user's own, overlay presets on the map) with every feature among them.
+  `overlayStack` (`map/model/overlayStack.ts`) puts the overlays on the map in
+  their order, then any not on it by its default `zIndex` (a custom map's, if
+  set), the later one above on a tie, on the map or not, so turning one on
+  doesn't move its row past an equal one. `overlayZIndexSelector` gives each
+  its z-index, by which `drawnLayers` orders the map's layers, the radar's
+  pooled frames included, and `buildMapStyle` puts the features' slots among
+  them. The map menu, toolbar and the table list overlays in the same order.
+- **Features in the stack** — the tools' features and the feature layers
+  (photos, Wikipedia, events, OSM notes; `STACKED_FEATURE_IDS`) stack by
+  `mapFeaturesSettings.order`, kept in the browser and not in links; where the
+  feature layers are in `map.layers` means nothing. The order also names each
+  overlay put over a feature, turned off or not, and holds its place; every
+  other overlay goes under all the features (`mergeFeatures`). Among
+  themselves the maps are always in the order of `map.layers`, so one named
+  but under an unnamed one there, as a link may have it, goes under the
+  features too. An overlay or preset turned on is put under the named ones
+  (`overlayPlacementProcessor`). `mapStackReorder` writes both orders alike.
+  A link's preset is dropped from it once its id stands for another preset or
+  none (`linkPresetPlacesProcessor`), the ids being reused; a map replaced by another hands its place on, and maps saved as a
+  preset theirs, where all of them had one.
 - **The Map layers panel** (`mapSettings/components/MapLayersPanel.tsx`),
   opened by the toolbar button beside the map switcher, lists what is on the
   map: the tools' features (`useMapFeatureRows`: a row each that holds
   anything, opening its items page, `MapFeatureItems`, with its tool's
-  button in the header, and clearing it; not in embeds), then overlays
-  and overlay presets in `overlayStackSelector` order (dragged
-  with `mapOverlayMove`), then the base item, each with its opacity, and Save
+  button in the header, and clearing it; not in embeds), the overlays
+  and overlay presets, all in `overlayStackSelector` order (dragged
+  with `mapStackReorder`), then the base item, each with its opacity, and Save
   as preset (not in embeds). It drills down rather than expanding rows: a
   preset opens to its own layers, a map to a page of its settings (kind
   switch, opacity, WMS section, shading editor in its own chunk, colour,

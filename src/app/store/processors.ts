@@ -133,6 +133,7 @@ import {
   mailWatchToggleProcessor,
 } from '@features/mailWatch/model/processors.js';
 import { getCountriesProcessor } from '@features/map/model/processors/getCountriesProcessor.js';
+import { linkPresetPlacesProcessor } from '@features/map/model/processors/linkPresetPlacesProcessor.js';
 import { mapFitBboxProcessor } from '@features/map/model/processors/mapFitBboxProcessor.js';
 import { mapSettingsSaveProcessor } from '@features/map/model/processors/mapSettingsSaveProcessor.js';
 import { mapTypeGaProcessor } from '@features/map/model/processors/mapTypeGaProcessor.js';
@@ -315,6 +316,7 @@ export const processors = [
   objectsLookupProcessor,
   osmLoadProcessor,
   mapTypeGaProcessor,
+  linkPresetPlacesProcessor,
   overlayPlacementProcessor,
   toastsAddProcessor,
   toastsRemoveProcessor,

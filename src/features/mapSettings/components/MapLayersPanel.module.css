@@ -42,6 +42,11 @@
   }
 }
 
+/* On the map, but hidden there. */
+.row-hidden {
+  opacity: 0.4;
+}
+
 /* The name opens the row's page: the row lights up as a menu item would. */
 .row:has(.row-toggle:not(:disabled):hover) {
   background-color: var(--bs-tertiary-bg);

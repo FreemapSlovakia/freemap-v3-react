@@ -43,7 +43,41 @@ export const pickTop = <T extends { layer: { type: string } }>(
  * both.
  */
 export function hitsInteractiveOverlay(map: RawMap, point: PointLike): boolean {
-  return featuresAt(map, point, interactiveLayers).length > 0;
+  return uncoveredAt(map, point, interactiveLayers).length > 0;
+}
+
+/** The layers whose features a click on the map itself opens: the photos. */
+const mapClickLayers = new Set<string>();
+
+/** `featuresAt`, but none where a map click layer's feature is on top. */
+export function uncoveredAt(
+  map: RawMap,
+  point: PointLike,
+  among: ReadonlySet<string>,
+): MapGeoJSONFeature[] {
+  const features = featuresAt(map, point, among.union(mapClickLayers));
+
+  const isMapClicks = ({ layer }: MapGeoJSONFeature) =>
+    mapClickLayers.has(layer.id);
+
+  return features[0] && isMapClicks(features[0])
+    ? []
+    : features.filter((feature) => !isMapClicks(feature));
+}
+
+/** Leaves clicks on this layer to the map while `enabled`, where it is on top. */
+export function useMapClickLayer(id: string, enabled: boolean): void {
+  useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+
+    mapClickLayers.add(id);
+
+    return () => {
+      mapClickLayers.delete(id);
+    };
+  }, [id, enabled]);
 }
 
 type Options = {
@@ -121,7 +155,7 @@ export function useOverlayInteraction({
     // MapLibre fires each overlay's listener where layers overlap; only the
     // topmost counts. A click passes a hover-only overlay over a clickable one.
     const topFeature = (e: MapLayerMouseEvent, among: Set<string>) => {
-      const top = pickTop(featuresAt(map, e.point, among))?.layer.id;
+      const top = pickTop(uncoveredAt(map, e.point, among))?.layer.id;
 
       return e.features?.find((feature) => feature.layer.id === top);
     };

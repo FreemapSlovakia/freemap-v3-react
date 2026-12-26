@@ -97,11 +97,15 @@ export type ImageLayerSpec = {
   opacity: number;
 };
 
-export type DrawnLayer =
+export type DrawnLayer = (
   | RasterLayerSpec
   | VectorLayerSpec
   | ColorLayerSpec
-  | ImageLayerSpec;
+  | ImageLayerSpec
+) & {
+  /** Where it stacks among the maps and features: 0, the default, for a base. */
+  z?: number;
+};
 
 /** The drawing preferences and the state the maps are drawn by. */
 export type RasterOptions = {
@@ -628,5 +632,7 @@ export function drawnLayers(
     }
   });
 
-  return layers.toSorted(([a], [b]) => a - b).map(([, layer]) => layer);
+  return layers
+    .toSorted(([a], [b]) => a - b)
+    .map(([z, layer]) => (z ? { ...layer, z } : layer));
 }

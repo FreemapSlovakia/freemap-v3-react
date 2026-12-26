@@ -16,6 +16,7 @@ import {
   mapPresetLayerAdd,
   mapPresetLayerRemove,
   mapSetShadingDraft,
+  mapStackReorder,
   type SetupTarget,
 } from '@features/map/model/actions.js';
 import {
@@ -36,6 +37,7 @@ import {
   presetIdOf,
   presetItem,
 } from '@features/map/model/mapPreset.js';
+import { moveInStack } from '@features/map/model/overlayStack.js';
 import { layerKindsSelector } from '@features/map/model/selectors.js';
 import {
   installedLibraryIndexSelector,
@@ -106,9 +108,8 @@ import {
 import { MdDashboardCustomize } from 'react-icons/md';
 import { useDispatch } from 'react-redux';
 import { useTargetDef, useTargetSetup } from '../layerTarget.js';
-import type { MapFeatureId } from '../mapFeatureIds.js';
+import { isStackedFeature } from '../mapFeatureIds.js';
 import { type PanelPlace, useMapLayersPanel } from '../mapLayersPanelStore.js';
-import { mapFeatureMove } from '../model/actions.js';
 import { useMapSettingsMessages } from '../translations/useMapSettingsMessages.js';
 import { LayerKindButton } from './LayerKindButton.js';
 import { LayerKindSwitch } from './LayerKindSwitch.js';
@@ -376,17 +377,8 @@ function PresetName({
 }
 
 function FeatureRowLabel({ row }: { row: MapFeatureRow }): ReactElement {
-  const hidden = useAppSelector((state) =>
-    areFeaturesHidden(state.map.featuresOpacity),
-  );
-
   return (
-    <span
-      className={clsx(
-        'd-inline-flex align-items-center gap-2 mw-100',
-        hidden && 'text-muted',
-      )}
-    >
+    <span className="d-inline-flex align-items-center gap-2 mw-100">
       <span className="d-inline-flex flex-shrink-0">{row.icon}</span>
 
       <span className="d-flex flex-column min-w-0">
@@ -422,8 +414,16 @@ function TargetName({ target }: { target: SetupTarget }): ReactElement {
   );
 }
 
+/** Whether an item of the stack is on the map but hidden, its row muted. */
+const useItemHidden = (item: string) =>
+  useAppSelector(
+    (state) =>
+      isStackedFeature(item) && areFeaturesHidden(state.map.featuresOpacity),
+  );
+
 /** One row: what it is, its opacity, taking it off, and opening it. */
 function Row({
+  item,
   drag,
   label,
   onOpen,
@@ -432,6 +432,8 @@ function Row({
   onOpacity,
   onRemove,
 }: {
+  /** As the stack names it. */
+  item: string;
   drag?: Drag;
   label: ReactNode;
   /** Unset, the row has no page to open. */
@@ -442,6 +444,8 @@ function Row({
   onOpacity?: (opacity: number) => void;
   onRemove?: () => void;
 }): ReactElement {
+  const hidden = useItemHidden(item);
+
   return (
     // Across the list's padding to the panel's edges and padded as a menu
     // item is; the trash button reaches into that by its own padding, so its
@@ -458,6 +462,7 @@ function Row({
           type="button"
           className={clsx(
             classes.rowToggle,
+            hidden && classes.rowHidden,
             'flex-grow-1 d-flex align-items-center text-start overflow-hidden',
           )}
           disabled={!onOpen}
@@ -524,6 +529,7 @@ function MapRow({
   if (!def) {
     return target.preset === undefined ? null : (
       <Row
+        item={target.type}
         drag={drag}
         label={<span className="text-truncate text-muted">{target.type}</span>}
         onRemove={remove}
@@ -536,6 +542,7 @@ function MapRow({
 
   return (
     <Row
+      item={target.type}
       drag={drag}
       label={
         // The name gives way so the triangle stays in view.
@@ -608,6 +615,7 @@ function PresetRow({
 
   return (
     <Row
+      item={presetItem(id)}
       drag={drag}
       label={<PresetName id={id} noKindMark />}
       onOpen={() => onOpen({ preset: id })}
@@ -659,7 +667,10 @@ function mapHasPage(ref: MapRef | undefined): boolean {
   return hasOwnConfig(technology) || hasList(technology);
 }
 
-/** The stack: the overlays and overlay presets as they stack, then the base. */
+/**
+ * The stack: the tools' features, the overlays and the overlay presets as they
+ * stack, then the base.
+ */
 function Stack({
   onOpen,
   featureRows,
@@ -675,7 +686,7 @@ function Stack({
 
   const layers = useAppSelector((state) => state.map.layers);
 
-  const { stack, movable } = useAppSelector(overlayStackSelector);
+  const stack = useAppSelector(overlayStackSelector);
 
   const presetKinds = useAppSelector(presetKindsSelector);
 
@@ -687,13 +698,9 @@ function Stack({
     return id !== undefined ? presetKinds[id] : layerKinds.get(item);
   };
 
-  const overlays = stack.filter((item) => layers.includes(item));
+  const rowOf = (item: string) => featureRows.find((row) => row.id === item);
 
-  const featureIds = featureRows.map((row) => row.id);
-
-  const handleColumn =
-    featureIds.length > 1 ||
-    overlays.filter((item) => movable.has(item)).length > 1;
+  const items = stack.filter((item) => layers.includes(item) || rowOf(item));
 
   const base = layers.find((item) => kindOf(item) === 'base');
 
@@ -714,7 +721,37 @@ function Stack({
       presetIdOf(maps[0]!) === undefined &&
       !isEmptySetup(usageOf(layerSetups[maps[0]!])));
 
+  const handleMove = (item: string, to: string) => {
+    // Features with no row now keep their places too.
+    const all = stack.filter(
+      (other) => isStackedFeature(other) || layers.includes(other),
+    );
+
+    trackMatomo([
+      'trackEvent',
+      'MapSettings',
+      isStackedFeature(item) ? 'moveFeature' : 'moveOverlay',
+      item,
+    ]);
+
+    dispatch(mapStackReorder(moveInStack(all, new Set(items), item, to)));
+  };
+
   const render = (item: string, drag?: Drag) => {
+    const row = rowOf(item);
+
+    if (row) {
+      return (
+        <Row
+          item={item}
+          drag={drag}
+          label={<FeatureRowLabel row={row} />}
+          onOpen={() => onOpen({ feature: row.id })}
+          onRemove={row.onRemove}
+        />
+      );
+    }
+
     const id = presetIdOf(item);
 
     return id === undefined ? (
@@ -726,39 +763,10 @@ function Stack({
 
   return (
     <>
-      {/* The features only among each other: they draw over every map. */}
       <SortableRows
-        items={featureIds}
-        handleColumn={handleColumn}
-        onMove={(id, to) => {
-          trackMatomo(['trackEvent', 'MapSettings', 'moveFeature', id]);
-
-          dispatch(
-            mapFeatureMove({ id: id as MapFeatureId, to: to as MapFeatureId }),
-          );
-        }}
-        render={(id, drag) => {
-          const row = featureRows.find((row) => row.id === id);
-
-          return (
-            row && (
-              <Row
-                drag={drag}
-                label={<FeatureRowLabel row={row} />}
-                onOpen={() => onOpen({ feature: row.id })}
-                onRemove={row.onRemove}
-              />
-            )
-          );
-        }}
-      />
-
-      <SortableRows
-        items={overlays}
-        movable={movable}
-        handleColumn={handleColumn}
+        items={items}
         bottom={base && render(base)}
-        onMove={(type, to) => dispatch(mapOverlayMove({ type, to }))}
+        onMove={handleMove}
         render={render}
       />
 

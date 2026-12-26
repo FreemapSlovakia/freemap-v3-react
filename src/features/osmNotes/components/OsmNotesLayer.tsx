@@ -93,6 +93,7 @@ export function OsmNotesLayer(): ReactElement {
 
   return (
     <PointsOverlay
+      band="n"
       id="fm-osm-notes"
       data={data}
       interactive={inspecting}

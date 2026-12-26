@@ -1,6 +1,8 @@
 import { showGalleryPickerSelector } from '@app/store/selectors.js';
+import { areFeaturesHidden } from '@features/map/featuresOpacity.js';
 import { CursorCircle } from '@features/map/maplibre/overlays/CursorCircle.js';
-import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { useMapClickLayer } from '@features/map/maplibre/overlays/overlayInteraction.js';
+import { bandPointsSlot } from '@features/map/maplibre/overlays/slots.js';
 import { toMaplibreZoom } from '@features/map/maplibre/zoom.js';
 import { useMapClick } from '@features/map/useMapClick.js';
 import { zoomGridOffset } from '@features/map/zoomGrid.js';
@@ -28,6 +30,8 @@ import {
 } from './marbleImages.js';
 
 const SOURCE = 'fm-gallery';
+
+const MARBLES = `${SOURCE}/marbles`;
 
 const PICKER = 'fm-gallery-picker';
 
@@ -154,7 +158,7 @@ export function GalleryLayer({
             id={`${SOURCE}/direction`}
             type="symbol"
             source-layer="pictures"
-            beforeId={SLOTS.photos}
+            beforeId={bandPointsSlot('I')}
             // The store's zoom 14.
             minzoom={13}
             filter={['has', 'azimuth']}
@@ -170,10 +174,10 @@ export function GalleryLayer({
         )}
 
         <Layer
-          id={`${SOURCE}/marbles`}
+          id={MARBLES}
           type="symbol"
           source-layer="pictures"
-          beforeId={SLOTS.photos}
+          beforeId={bandPointsSlot('I')}
           minzoom={minZoom}
           layout={{
             // Round our own photo, square a Commons one, wide a panorama.
@@ -228,7 +232,7 @@ export function GalleryLayer({
         />
       )}
 
-      <GalleryPicker />
+      <GalleryPicker visible={!areFeaturesHidden(alpha)} />
     </>
   );
 }
@@ -237,7 +241,12 @@ export function GalleryLayer({
  * A map click asks for the photos around it: the circle under the pointer is
  * how far.
  */
-function GalleryPicker(): ReactElement | null {
+function GalleryPicker({
+  visible,
+}: {
+  /** Whether the markers can be seen, to take a click from what they cover. */
+  visible: boolean;
+}): ReactElement | null {
   const dispatch = useDispatch();
 
   const shows = useAppSelector(showGalleryPickerSelector);
@@ -247,6 +256,8 @@ function GalleryPicker(): ReactElement | null {
   useMapClick(({ at }) => {
     dispatch(galleryRequestImages(at));
   }, shows);
+
+  useMapClickLayer(MARBLES, shows && visible);
 
   return shows ? <CursorCircle id={PICKER} radius={5e6 / 2 ** zoom} /> : null;
 }

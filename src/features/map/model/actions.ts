@@ -83,15 +83,21 @@ export const mapLayerSetupReset = createAction<SetupTarget>(
   'MAP_LAYER_SETUP_RESET',
 );
 
-/**
- * Moves an item of the stack, or with `preset` a layer of that preset: `to` is
- * the one it takes the place of.
- */
+/** Moves a layer of a preset: `to` is the one it takes the place of. */
 export const mapOverlayMove = createAction<{
   type: string;
   to: string;
-  preset?: string;
+  preset: string;
 }>('MAP_OVERLAY_MOVE');
+
+/**
+ * The overlays on the map and all the features (`STACKED_FEATURE_IDS`) as they
+ * are to stack, top first.
+ */
+export const mapStackReorder = createAction<string[]>('MAP_STACK_REORDER');
+
+/** Drops the places these items were given among the features. */
+export const mapStackForget = createAction<string[]>('MAP_STACK_FORGET');
 
 /**
  * Adds or replaces a custom map, with its own settings when given. Like the

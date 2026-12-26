@@ -164,7 +164,21 @@ describe('buildMapStyle', () => {
 
     const ids = out.layers.map((l) => l.id);
 
-    expect(ids.slice(0, 2)).toEqual(['X', SLOTS.photos]);
+    // The photos the lowest, under every line.
+    expect(ids.slice(0, 2)).toEqual(['X', bandSlot('I', 'areas')]);
+
+    expect(ids.indexOf(bandPointsSlot('I'))).toBeLessThan(
+      ids.indexOf(bandSlot('route', 'areas')),
+    );
+
+    // Wikipedia over every line, under every pin.
+    expect(ids.indexOf(bandPointsSlot('w'))).toBeGreaterThan(
+      ids.indexOf(bandSlot('gps-recorder', 'over')),
+    );
+
+    expect(ids.indexOf(bandPointsSlot('w'))).toBeLessThan(
+      ids.indexOf(bandPointsSlot('A')),
+    );
 
     const route = ids.indexOf(bandSlot('route', 'casing'));
 
@@ -188,7 +202,7 @@ describe('buildMapStyle', () => {
       {},
       {
         ...options,
-        featureOrder: ['route', 'data'],
+        featureZ: { route: 2, data: 1 },
       },
     );
 
@@ -200,6 +214,35 @@ describe('buildMapStyle', () => {
 
     expect(ids.indexOf(bandPointsSlot('route'))).toBeGreaterThan(
       ids.indexOf(bandPointsSlot('data')),
+    );
+  });
+
+  it("puts a feature's lines under a map stacked over it, its pins over all", () => {
+    const out = buildMapStyle(
+      [raster('X'), { ...raster('h'), z: 1 }, { ...raster('t'), z: 3 }],
+      {},
+      { ...options, featureZ: { route: 2 } },
+    );
+
+    const ids = out.layers.map((l) => l.id);
+
+    expect(ids.slice(0, 2)).toEqual(['X', 'h']);
+
+    expect(ids.indexOf(bandSlot('route', 'areas'))).toBe(2);
+
+    expect(ids[ids.indexOf('t') - 1]).toBe(bandSlot('route', 'over'));
+
+    expect(ids.indexOf(bandPointsSlot('route'))).toBeGreaterThan(
+      ids.indexOf(bandSlot('gps-recorder', 'over')),
+    );
+
+    expect(ids.indexOf(bandSlot('data', 'areas'))).toBeGreaterThan(
+      ids.indexOf('t'),
+    );
+
+    // Each slot once.
+    expect(ids.filter((id) => slotIds.has(id)).toSorted()).toEqual(
+      [...slotIds].toSorted(),
     );
   });
 

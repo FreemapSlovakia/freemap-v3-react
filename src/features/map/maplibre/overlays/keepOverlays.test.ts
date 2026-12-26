@@ -1,7 +1,12 @@
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import { describe, expect, it } from 'vitest';
 import { keepOverlays } from './keepOverlays.js';
-import { bandSlot, SLOTS, slotLayers } from './slots.js';
+import { bandSlot, bandSlots, SLOTS, topSlots } from './slots.js';
+
+const slotLayers = () => [
+  ...bandSlots(['route', 'data']),
+  ...topSlots(['route', 'data']),
+];
 
 const raster = (id: string): LayerSpecification => ({
   id,
@@ -46,10 +51,8 @@ describe('keepOverlays', () => {
     },
     layers: [
       raster('X'),
-      slot(SLOTS.photos),
       slot(SLOTS.lines),
       slot(SLOTS.permanentLabels),
-      slot(SLOTS.lowPoints),
       symbol('fm-objects/markers'),
       slot(SLOTS.points),
       symbol('fm-objects/labels'),
@@ -93,12 +96,21 @@ describe('keepOverlays', () => {
         ...previous,
         layers: under(route, 'fm-r', under(data, 'fm-d', slotLayers())),
       },
-      { ...style([]), layers: slotLayers(['route', 'data']) },
+      {
+        ...style([]),
+        // The data under a map now.
+        layers: [
+          ...bandSlots(['data']),
+          raster('X'),
+          ...bandSlots(['route']),
+          ...topSlots(['data', 'route']),
+        ],
+      },
     );
 
     expect(
-      ids(out).filter((id) => ['fm-r', 'fm-d', route, data].includes(id)),
-    ).toEqual(['fm-d', data, 'fm-r', route]);
+      ids(out).filter((id) => ['fm-r', 'fm-d', 'X', route, data].includes(id)),
+    ).toEqual(['fm-d', data, 'X', 'fm-r', route]);
   });
 
   it('drops the maps the new style leaves out', () => {

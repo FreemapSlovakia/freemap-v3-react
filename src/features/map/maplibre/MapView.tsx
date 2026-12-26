@@ -439,10 +439,6 @@ export default function MapView(): ReactElement {
     [styleLayersKey],
   );
 
-  const featureOrder = useAppSelector(
-    (state) => state.mapFeaturesSettings.order,
-  );
-
   // The whole style, which react-maplibre hands to MapLibre to apply what
   // changed; a new object is diffed even when equal, so it is memoized.
   const mapStyle = useMemo(
@@ -467,7 +463,7 @@ export default function MapView(): ReactElement {
           exaggeration: terrain3dExaggeration,
         },
         globe,
-        featureOrder,
+        featureZ: overlayZIndex,
       }),
     [
       styleLayers,
@@ -485,7 +481,7 @@ export default function MapView(): ReactElement {
       terrain3dExaggeration,
       globe,
       premium,
-      featureOrder,
+      overlayZIndex,
     ],
   );
 

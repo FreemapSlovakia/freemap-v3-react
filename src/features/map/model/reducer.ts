@@ -50,6 +50,7 @@ import {
   mapSetLocalPrefs,
   mapSetShadingDraft,
   mapSetShadingRenderer,
+  mapStackReorder,
   mapSuppressLegacyMapWarning,
   mapToggleLayer,
   type SetupTarget,
@@ -621,13 +622,18 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
         setPresetSetup(state, payload.preset, payload.type, {});
       }
     })
+    .addCase(mapStackReorder, (state, { payload: stack }) => {
+      const reordered = stack
+        .toReversed()
+        .filter((item) => state.layers.includes(item))
+        .values();
+
+      // What isn't stacked, the base map, keeps its place.
+      state.layers = state.layers.map((item) =>
+        stack.includes(item) ? reordered.next().value! : item,
+      );
+    })
     .addCase(mapOverlayMove, (state, { payload: { type, to, preset } }) => {
-      if (preset === undefined) {
-        moveTo(state.layers, type, to);
-
-        return;
-      }
-
       const found = findPreset(state, preset);
 
       if (found) {
@@ -756,14 +762,17 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
             (p) => p.id !== replacing,
           );
         } else if (onMap) {
-          // It is a copy of every layer a preset can hold; the rest stay.
+          // It is a copy of every layer a preset can hold, at the topmost
+          // one's place; the rest stay.
+          const stays = (t: string) =>
+            presetIdOf(t) === undefined && !canJoinPreset(t, state.cachedMaps);
+
+          const top = state.layers.findLastIndex((t) => !stays(t));
+
           state.layers = [
+            ...state.layers.slice(0, Math.max(0, top)).filter(stays),
             item,
-            ...state.layers.filter(
-              (t) =>
-                presetIdOf(t) === undefined &&
-                !canJoinPreset(t, state.cachedMaps),
-            ),
+            ...state.layers.slice(Math.max(0, top)).filter(stays),
           ];
 
           settleBase(state);

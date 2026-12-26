@@ -168,6 +168,7 @@ export function WikiLayer(): ReactElement | null {
 
   return data ? (
     <PointsOverlay
+      band="w"
       id="fm-wiki"
       data={data}
       interactive={inspecting}

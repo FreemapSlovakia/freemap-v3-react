@@ -56,20 +56,17 @@ export type Drag = {
 };
 
 /**
- * Rows top first, the movable ones by a handle and only among each other;
- * `bottom` stays under them.
+ * Rows top first, moved by a handle and only among each other; `bottom` stays
+ * under them.
  */
 export function SortableRows({
   items,
-  movable,
   handleColumn,
   bottom,
   onMove,
   render,
 }: {
   items: string[];
-  /** Unset, all of them. */
-  movable?: ReadonlySet<string>;
   /** Keeps the handles' column, for rows beside another list with handles. */
   handleColumn?: boolean;
   bottom?: ReactNode;
@@ -78,7 +75,7 @@ export function SortableRows({
 }): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
 
-  // Up and down within the movable rows' box only.
+  // Up and down within the rows' box only.
   const within: Modifier = ({ transform, draggingNodeRect }) => {
     const box = ref.current?.getBoundingClientRect();
 
@@ -102,10 +99,8 @@ export function SortableRows({
     }),
   );
 
-  // A lone movable row has nowhere to go, so it gets no handle.
-  const movables = movable ? items.filter((item) => movable.has(item)) : items;
-
-  const sortable = movables.length > 1 ? movables : [];
+  // A lone row has nowhere to go, so it gets no handle.
+  const sortable = items.length > 1 ? items : [];
 
   const sortableSet = new Set(sortable);
 

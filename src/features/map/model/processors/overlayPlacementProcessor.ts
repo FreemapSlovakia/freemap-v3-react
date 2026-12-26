@@ -1,49 +1,80 @@
 import type { Processor } from '@app/store/middleware/processorMiddleware.js';
-import { overlayStackSelector } from '@features/mapLibrary/model/selectors.js';
-import { mapRefocus, mapToggleLayer } from '../actions.js';
+import {
+  overlayStackSelector,
+  presetKindsSelector,
+} from '@features/mapLibrary/model/selectors.js';
+import { isStackedFeature } from '@features/mapSettings/mapFeatureIds.js';
+import { mapPresetToggle, mapRefocus, mapToggleLayer } from '../actions.js';
+import { presetIdOf, presetItem } from '../mapPreset.js';
+import { layerKindsSelector } from '../selectors.js';
 
 /**
- * Moves an overlay just turned on from the top to its own place among those
- * on: by its default `zIndex`, which the reducer can't read, the library maps'
- * bodies living in their own slice.
+ * Moves an overlay or a preset just turned on from the top to its own place
+ * among those on: where the user put it over a feature, else under all such
+ * maps, an overlay by its default `zIndex`. The reducer can't read that, the
+ * library maps' bodies living in their own slice.
  */
-export const overlayPlacementProcessor: Processor<typeof mapToggleLayer> = {
-  actionCreator: mapToggleLayer,
+export const overlayPlacementProcessor: Processor<
+  typeof mapToggleLayer | typeof mapPresetToggle
+> = {
+  actionCreator: [mapToggleLayer, mapPresetToggle],
   handle({ action, prevState, getState, dispatch }) {
-    const { type } = action.payload;
+    const state = getState();
 
-    const { layers } = getState().map;
+    const { layers } = state.map;
 
-    if (prevState.map.layers.includes(type) || !layers.includes(type)) {
+    const item = mapPresetToggle.match(action)
+      ? presetItem(action.payload.id)
+      : action.payload.type;
+
+    const isBase = (other: string) => {
+      const id = presetIdOf(other);
+
+      return (
+        (id === undefined
+          ? layerKindsSelector(state).get(other)
+          : presetKindsSelector(state)[id]) === 'base'
+      );
+    };
+
+    if (
+      prevState.map.layers.includes(item) ||
+      !layers.includes(item) ||
+      isBase(item) ||
+      isStackedFeature(item)
+    ) {
       return;
     }
 
-    // Top first, the new one slotted in by its z-index among the others.
-    const { stack } = overlayStackSelector({
-      ...getState(),
-      map: { ...getState().map, layers: prevState.map.layers },
+    const { order } = state.mapFeaturesSettings;
+
+    // Top first, the new one slotted in by its z-index among the others; a
+    // preset, or an overlay whose body is still loading, isn't there.
+    const stack = overlayStackSelector({
+      ...state,
+      map: { ...state.map, layers: prevState.map.layers },
     });
 
-    const at = stack.indexOf(type);
+    const above = new Set(
+      order.includes(item)
+        ? order.slice(0, order.indexOf(item))
+        : [...stack.slice(0, Math.max(0, stack.indexOf(item))), ...order],
+    );
 
-    // A base map, or an overlay whose body is still loading, stays put.
-    if (at === -1) {
-      return;
-    }
-
-    const above = stack.slice(0, at).filter((t) => layers.includes(t));
-
-    // The lowest of those above it on the map; it goes right under that one.
-    const under = above.at(-1);
+    // Bottom first, so the lowest of those above it; it goes right under. The
+    // base may have kept a place from when it was an overlay.
+    const under = layers.find(
+      (other) => above.has(other) && !isStackedFeature(other) && !isBase(other),
+    );
 
     if (under === undefined) {
       return;
     }
 
-    const rest = layers.filter((t) => t !== type);
+    const rest = layers.filter((other) => other !== item);
 
-    rest.splice(rest.indexOf(under), 0, type);
-
-    dispatch(mapRefocus({ layers: rest }));
+    dispatch(
+      mapRefocus({ layers: rest.toSpliced(rest.indexOf(under), 0, item) }),
+    );
   },
 };

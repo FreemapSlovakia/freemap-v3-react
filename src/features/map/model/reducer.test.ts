@@ -23,6 +23,7 @@ import {
   mapSetCountries,
   mapSetEsriAttribution,
   mapSetLocalPrefs,
+  mapStackReorder,
   mapSuppressLegacyMapWarning,
   mapToggleLayer,
 } from './actions.js';
@@ -399,6 +400,18 @@ describe('mapReducer — presets', () => {
     expect(next.layers).toEqual(['off1', '@n']);
   });
 
+  it('a new one of the map takes the place of its topmost map', () => {
+    const next = mapReducer(
+      { ...state, layers: ['w', 'xh', 'I'] },
+      mapPresetSave({
+        preset: { id: 'n', name: 'N', layers: [{ type: 'xh', setup: {} }] },
+        onMap: true,
+      }),
+    );
+
+    expect(next.layers).toEqual(['w', '@n', 'I']);
+  });
+
   it('a link’s, saved as one’s own, takes its place', () => {
     const next = mapReducer(
       {
@@ -539,13 +552,13 @@ describe('mapReducer — layer setups', () => {
     expect(next.layerSetups).toEqual({});
   });
 
-  it('moves an overlay to the place of another', () => {
+  it('reorders the overlays as stacked, the base map staying', () => {
     const next = mapReducer(
-      { ...mapInitialState, layers: ['X', 'h', 'w', 'I'] },
-      mapOverlayMove({ type: 'I', to: 'h' }),
+      { ...mapInitialState, layers: ['X', 'h', 't', 'I'] },
+      mapStackReorder(['t', 'route', 'h', 'I']),
     );
 
-    expect(next.layers).toEqual(['X', 'I', 'h', 'w']);
+    expect(next.layers).toEqual(['X', 'I', 'h', 't']);
   });
 
   it('a link loads the setups it carries', () => {

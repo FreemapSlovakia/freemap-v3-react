@@ -1,4 +1,4 @@
-import type { MapFeatureId } from '@features/mapSettings/mapFeatureIds.js';
+import { STACKED_FEATURE_IDS } from '@features/mapSettings/mapFeatureIds.js';
 import type { LabelNames } from '@shared/localizedLabels.js';
 import type {
   LayerSpecification,
@@ -7,7 +7,7 @@ import type {
 } from 'maplibre-gl';
 import type { DrawnLayer } from './drawnLayers.js';
 import { GLYPHS_URL } from './glyphs.js';
-import { slotLayers } from './overlays/slots.js';
+import { bandSlots, topSlots } from './overlays/slots.js';
 import { type Sprite, vectorStyleParts } from './vectorStyle.js';
 import { toMaplibreZoom } from './zoom.js';
 
@@ -34,8 +34,11 @@ export type StyleOptions = {
   };
   /** The world as a globe at low zooms. */
   globe?: boolean;
-  /** How the features drawn over the maps stack, top first. */
-  featureOrder?: readonly MapFeatureId[];
+  /**
+   * Where each feature stacks, on the scale of the layers' `z`; over every map,
+   * in the default order, by default. See `overlayZIndexSelector`.
+   */
+  featureZ?: Readonly<Record<string, number>>;
 };
 
 const HAZE = '#dfe9f2';
@@ -60,9 +63,9 @@ const SKY: StyleSpecification['sky'] = {
 export const terrainSource = (model: string) => `#terrain/${model}`;
 
 /**
- * The map's whole style: every drawn layer in order, a vector map's as
- * `vectorStyleParts` has them. A vector map whose style hasn't arrived is left
- * out.
+ * The map's whole style: every drawn layer in order, bottom first by `z`, with
+ * the features' slots among them, a vector map's as `vectorStyleParts` has
+ * them. A vector map whose style hasn't arrived is left out.
  */
 export function buildMapStyle(
   layers: DrawnLayer[],
@@ -74,7 +77,7 @@ export function buildMapStyle(
     labels,
     terrain,
     globe,
-    featureOrder,
+    featureZ = {},
   }: StyleOptions,
 ): StyleSpecification {
   const sources: Record<string, SourceSpecification> = {};
@@ -94,7 +97,22 @@ export function buildMapStyle(
     return minzoom === undefined || minzoom <= 0 ? undefined : minzoom;
   };
 
+  const zOf = (id: string) => featureZ[id] ?? Number.POSITIVE_INFINITY;
+
+  // Bottom first; reversed before the sort, which keeps equal ones in place.
+  const features = STACKED_FEATURE_IDS.toReversed().sort((a, b) =>
+    zOf(a) === zOf(b) ? 0 : zOf(a) - zOf(b),
+  );
+
+  let placed = 0;
+
   for (const layer of layers) {
+    const under = features.filter((id) => zOf(id) <= (layer.z ?? 0)).length;
+
+    out.push(...bandSlots(features.slice(placed, under)));
+
+    placed = Math.max(placed, under);
+
     if (layer.kind === 'raster') {
       sources[layer.id] = {
         type: 'raster',
@@ -217,7 +235,11 @@ export function buildMapStyle(
     ...(hasGlyphs && { glyphs: GLYPHS_URL }),
     ...(sprites.length && { sprite: sprites }),
     sources,
-    layers: [...out, ...slotLayers(featureOrder)],
+    layers: [
+      ...out,
+      ...bandSlots(features.slice(placed)),
+      ...topSlots(features),
+    ],
     ...(terrain?.on && {
       terrain: {
         source: terrainSource(terrain.model),
