@@ -50,12 +50,27 @@ const positionFixerModifier: Modifier<'positionFixer', Obj> = {
   },
 };
 
+/** Repositions an open menu whose content changes size, such as by a late label. */
+const resizeModifier: Modifier<'resize', Obj> = {
+  name: 'resize',
+  enabled: true,
+  phase: 'main',
+  fn() {},
+  effect({ state, instance }) {
+    const observer = new ResizeObserver(() => void instance.update());
+
+    observer.observe(state.elements.popper);
+
+    return () => observer.disconnect();
+  },
+};
+
 export const fixedPopperConfig: UseDropdownMenuOptions['popperConfig'] = {
   strategy: 'fixed',
   onFirstUpdate: () => {
     window.dispatchEvent(new CustomEvent('scroll'));
   },
-  modifiers: [positionFixerModifier, availableHeightModifier],
+  modifiers: [positionFixerModifier, availableHeightModifier, resizeModifier],
 };
 
 // makes the dropdown menu at least as wide as its toggle
@@ -81,6 +96,7 @@ export const sameMinWidthPopperConfig: UseDropdownMenuOptions['popperConfig'] =
     modifiers: [
       positionFixerModifier,
       availableHeightModifier,
+      resizeModifier,
       sameMinWidthModifier,
     ],
   };
