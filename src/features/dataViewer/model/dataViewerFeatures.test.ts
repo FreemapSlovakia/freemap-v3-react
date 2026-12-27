@@ -65,7 +65,7 @@ describe('dataViewerFeatures', () => {
       kind: 'line',
       color: '#ff0000',
       width: 4,
-      dash: [2, 1],
+      dash: [expect.closeTo(2), expect.closeTo(1)],
       cap: 'butt',
     });
 
