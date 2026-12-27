@@ -17,6 +17,14 @@ export const availableHeightModifier: Modifier<'availableHeight', Obj> = {
   phase: 'beforeWrite',
   requiresIfExists: ['offset', 'preventOverflow', 'flip'],
   fn({ state }) {
+    // A hidden menu fits anywhere; a cap from its zero height would make the
+    // next opening measure a menu small enough not to flip.
+    if (state.rects.popper.height === 0) {
+      state.elements.popper.style.removeProperty('--fm-menu-available-height');
+
+      return;
+    }
+
     // Keep a gap to the viewport edge that also covers the menu's own padding,
     // which sits outside the scroller the height lands on.
     const overflow = detectOverflow(state, { padding: 8 });
