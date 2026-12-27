@@ -15,7 +15,12 @@ import { restingLowestZoom } from '../zoomGrid.js';
 import { onMapContextMenu } from './contextMenu.js';
 import { onFrontOfGlobe } from './globe.js';
 import { hitsInteractiveOverlay } from './overlays/overlayInteraction.js';
-import { lowestStoreZoom, toMaplibreZoom, toStoreZoom } from './zoom.js';
+import {
+  lowestStoreZoom,
+  toMaplibreZoom,
+  toStoreZoom,
+  withoutZoomSnap,
+} from './zoom.js';
 
 // How far a tilted view's bounds reach, in screen sizes around the center.
 const NEAR_SCREENS = 1.5;
@@ -84,12 +89,12 @@ export function viewBounds(map: RawMap): Bbox {
 
 /**
  * The controller of a MapLibre map; `offset()` as for `toStoreZoom`, `snap()`
- * the zoom step in force (`effectiveZoomSnap`).
+ * the zoom step in force at a zoom (`effectiveZoomSnap`).
  */
 export function maplibreController(
   map: RawMap,
   offset: () => number,
-  snap: () => number,
+  snap: (zoom: number) => number,
 ): MapController {
   // `panTo`'s movement runs; it ends, and the store syncs, at its `moveend`.
   let panning = false;
@@ -265,18 +270,20 @@ export function maplibreController(
         return centerAt(map.getZoom());
       }
 
-      const camera = map.cameraForBounds(
-        [
-          [bbox[0], bbox[1]],
-          [bbox[2], bbox[3]],
-        ],
-        {
-          padding: insets,
-          bearing: map.getBearing(),
-          ...(options?.maxZoom !== undefined && {
-            maxZoom: toMaplibreZoom(options.maxZoom, offset()),
-          }),
-        },
+      const camera = withoutZoomSnap(map, () =>
+        map.cameraForBounds(
+          [
+            [bbox[0], bbox[1]],
+            [bbox[2], bbox[3]],
+          ],
+          {
+            padding: insets,
+            bearing: map.getBearing(),
+            ...(options?.maxZoom !== undefined && {
+              maxZoom: toMaplibreZoom(options.maxZoom, offset()),
+            }),
+          },
+        ),
       );
 
       if (camera?.zoom === undefined) {
@@ -285,15 +292,17 @@ export function maplibreController(
 
       // Down onto the step: rounded to the nearer one by the store, the extent
       // might no longer fit.
-      const step = snap();
-
       const fitted = toStoreZoom(camera.zoom, offset());
+
+      const step = snap(fitted);
+
+      const lowest = lowestStoreZoom(map, offset());
 
       const zoom = Math.max(
         step ? Math.floor(fitted / step + 1e-6) * step : fitted,
         options?.minZoom ?? Number.NEGATIVE_INFINITY,
         // MapLibre would raise it anyway, off the center computed for this.
-        restingLowestZoom(lowestStoreZoom(map, offset()), step),
+        restingLowestZoom(lowest, snap(lowest)),
       );
 
       return { ...centerAt(toMaplibreZoom(zoom, offset())), zoom };
@@ -353,15 +362,18 @@ export function maplibreController(
     stepZoom: (direction) => {
       const from = zoomTarget ?? toStoreZoom(map.getZoom(), offset());
 
+      const lowest = lowestStoreZoom(map, offset());
+
       const zoom = Math.min(
         toStoreZoom(map.getMaxZoom(), offset()),
         Math.max(
-          restingLowestZoom(lowestStoreZoom(map, offset()), snap()),
+          restingLowestZoom(lowest, snap(lowest)),
           steppedZoom(from, direction),
         ),
       );
 
-      if (Math.abs(zoom - from) < 1e-6) {
+      // At a limit, which away from the equator the globe's wheel zooms past.
+      if ((zoom - from) * direction < 1e-6) {
         return false;
       }
 
@@ -375,10 +387,12 @@ export function maplibreController(
       // jumps back to the store's zoom, as during the wheel's.
       try {
         duringProgrammaticMove(() =>
-          map.easeTo({
-            zoom: toMaplibreZoom(zoom, offset()),
-            duration: STEP_ZOOM_MS,
-          }),
+          withoutZoomSnap(map, () =>
+            map.easeTo({
+              zoom: toMaplibreZoom(zoom, offset()),
+              duration: STEP_ZOOM_MS,
+            }),
+          ),
         );
       } finally {
         startingZoom = false;

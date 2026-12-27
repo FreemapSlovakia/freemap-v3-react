@@ -703,7 +703,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     zoomSnapHelp:
       'Nejmenší změna přiblížení kolečkem, gestem a obdélníkem: 1 drží celé úrovně, Volně zastaví kdekoli. + a – jdou vždy na nejbližší celou úroveň.',
     zoomSnapWhen:
-      'Jen pro rastrové mapy; vektorové mapy, 3D a glóbus se přibližují volně.',
+      'Jen pro rastrové mapy; vektorové mapy a 3D se přibližují volně.',
     resolutionScale: 'Škála rozlišení',
     resolutionScaleAuto: 'Automaticky (podle zařízení)',
     resolutionScaleHelp:

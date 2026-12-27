@@ -698,7 +698,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'A felszín erdővel és épületekkel Szlovákiában, máshol a csupasz terep.',
     globe: 'Földgömb',
     zoomSnapWhen:
-      'Csak raszteres térképeknél; a vektoros térképek, a 3D és a földgömb szabadon nagyítható.',
+      'Csak raszteres térképeknél; a vektoros térképek és a 3D szabadon nagyítható.',
     prefSections: {
       controls: 'Vezérlés',
       display: 'Megjelenítés',

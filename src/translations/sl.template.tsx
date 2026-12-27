@@ -700,7 +700,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Površje z gozdom in stavbami na Slovaškem, drugje gola tla.',
     globe: 'Globus',
     zoomSnapWhen:
-      'Samo za rastrske zemljevide; vektorski zemljevidi, 3D in globus se povečujejo prosto.',
+      'Samo za rastrske zemljevide; vektorski zemljevidi in 3D se povečujejo prosto.',
     prefSections: {
       controls: 'Upravljanje',
       display: 'Prikaz',

@@ -707,8 +707,7 @@ const messages: Messages = {
     },
     zoomSnapHelp:
       'The smallest zoom change scroll-wheel, pinch and box zoom can stop on: 1 keeps whole levels, Free stops anywhere. + and – always go to the next whole level.',
-    zoomSnapWhen:
-      'Only for raster maps; vector maps, 3D and the globe zoom freely.',
+    zoomSnapWhen: 'Only for raster maps; vector maps and 3D zoom freely.',
     resolutionScale: 'Resolution scale',
     resolutionScaleAuto: 'Auto (device default)',
     resolutionScaleHelp:

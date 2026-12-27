@@ -12,7 +12,8 @@ export function onFrontOfGlobe(
   map: MaplibreMap,
   [lon, lat]: [number, number],
 ): boolean {
-  if (map.getProjection()?.type !== 'globe') {
+  // An expression over the zoom while the globe is on; see `buildMapStyle`.
+  if ((map.getProjection()?.type ?? 'mercator') === 'mercator') {
     return true;
   }
 

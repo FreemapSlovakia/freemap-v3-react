@@ -107,9 +107,6 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
 
   const [pixelExact, setPixelExact] = useState(initialPixelExact);
 
-  // The globe zooms freely; set in the 3D button's menu.
-  const globe = useAppSelector((state) => state.map.globe);
-
   const initialBackground = useAppSelector(
     (state) => state.map.backgroundColor,
   );
@@ -403,8 +400,6 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
                     id={`zs-${value}`}
                     value={value}
                     variant="outline-primary"
-                    // The globe zooms freely.
-                    disabled={globe}
                   >
                     {label ?? m?.mapLayers.zoomSnapFree}
                   </ToggleButton>

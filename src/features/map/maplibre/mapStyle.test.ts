@@ -123,6 +123,27 @@ describe('buildMapStyle', () => {
     ).toEqual(['step', ['zoom'], 'nearest', 18.69, 'linear']);
   });
 
+  it('copies pixels on a globe only once it is drawn flat', () => {
+    const resampling = (maxzoom: number) =>
+      buildMapStyle(
+        [{ ...raster('O'), maxzoom }],
+        {},
+        { ...options, globe: true, resampling: 'nearest' },
+      ).layers.find((l) => l.id === 'O')?.paint?.['raster-resampling' as never];
+
+    expect(resampling(19)).toEqual([
+      'step',
+      ['zoom'],
+      'linear',
+      9.99,
+      'nearest',
+      18.5,
+      'linear',
+    ]);
+
+    expect(resampling(10)).toBe('linear');
+  });
+
   it("keeps every terrain model's source, the terrain on the chosen one", () => {
     const style = buildMapStyle(
       [raster('X')],
@@ -156,7 +177,17 @@ describe('buildMapStyle', () => {
 
     expect(
       buildMapStyle([raster('X')], {}, { ...options, globe: true }).projection,
-    ).toEqual({ type: 'globe' });
+    ).toEqual({
+      type: [
+        'interpolate',
+        ['linear'],
+        ['zoom'],
+        8.99,
+        'vertical-perspective',
+        9.99,
+        'mercator',
+      ],
+    });
   });
 
   it('ends with the slots features are drawn under, a band per feature', () => {

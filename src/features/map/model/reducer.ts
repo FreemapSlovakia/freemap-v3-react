@@ -208,7 +208,7 @@ export const mapInitialState: MapState = {
  * a link written under a finer setting, or a saved map.
  */
 function acceptZoom(state: MapState, zoom: number): number {
-  return snapZoom(zoom, effectiveZoomSnap(state));
+  return snapZoom(zoom, effectiveZoomSnap({ ...state, zoom }));
 }
 
 type AccountSettings = Pick<
@@ -1195,7 +1195,7 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
       if (payload.globe !== undefined) {
         state.globe = payload.globe;
 
-        // The globe zooms freely; off, the zoom goes back onto the step.
+        // Zoomed out, the globe zooms freely; off, the zoom goes back onto the step.
         state.zoom = acceptZoom(state, state.zoom);
       }
     })

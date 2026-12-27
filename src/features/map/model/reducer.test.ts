@@ -827,6 +827,17 @@ describe('mapReducer — mapRefocus', () => {
     expect(snapped(0, 13.7)).toBe(13.7);
   });
 
+  it('snaps on the globe by the zoom asked for, not the one it leaves', () => {
+    const zoomed = (from: number, zoom: number) =>
+      mapReducer(
+        { ...mapInitialState, zoomSnap: 1, globe: true, zoom: from },
+        mapRefocus({ zoom }),
+      ).zoom;
+
+    expect(zoomed(12.6, 15.2)).toBe(15);
+    expect(zoomed(15, 10.4)).toBe(10.4);
+  });
+
   it('keeps the zoom when asked for one that is not a number', () => {
     const state = { ...mapInitialState, zoom: 8 };
 

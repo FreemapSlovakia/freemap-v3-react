@@ -114,9 +114,13 @@ export function MapControls(): ReactElement | null {
   // The map's own limits, as the store keeps them.
   const maxZoom = useAppSelector((state) => state.map.maxZoom);
 
-  const zoomSnap = useAppSelector((state) => effectiveZoomSnap(state.map));
+  const lowestZoom = useLowestZoom();
 
-  const minZoom = restingLowestZoom(useLowestZoom(), zoomSnap);
+  const lowestZoomSnap = useAppSelector((state) =>
+    effectiveZoomSnap({ ...state.map, zoom: lowestZoom }),
+  );
+
+  const minZoom = restingLowestZoom(lowestZoom, lowestZoomSnap);
 
   const layersPanel = useMapLayersPanel();
 

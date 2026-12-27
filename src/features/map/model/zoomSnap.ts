@@ -50,13 +50,29 @@ export function drawsRaster(map: DrawnState): boolean {
   });
 }
 
+/** From this zoom on the globe is drawn flat, fading to it over one level. */
+export const GLOBE_FLAT_ZOOM = 11;
+
 /**
- * The zoom step in force: the preference while a raster map is drawn, unless
- * resampled anyway, as tilted or with the globe on (at every zoom: a step that
- * changed where the globe turns flat would flip mid-gesture).
+ * The step a zoom gesture settles on: the preference while a raster map is
+ * drawn, unless resampled anyway, as tilted.
+ */
+export function gestureZoomSnap(
+  map: DrawnState & Pick<MapState, 'zoomSnap' | 'pitch'>,
+): number {
+  return map.pitch > 0 || !drawsRaster(map) ? 0 : map.zoomSnap;
+}
+
+/**
+ * The step any zoom must be on at `zoom`: a gesture's, but none on the globe,
+ * where a pan to another latitude changes the zoom too. Where a zoom crosses
+ * `GLOBE_FLAT_ZOOM`, ask with the zoom it ends at; just short of it counts, as
+ * a zoom around a point ends a bit off.
  */
 export function effectiveZoomSnap(
-  map: DrawnState & Pick<MapState, 'zoomSnap' | 'pitch' | 'globe'>,
+  map: DrawnState & Pick<MapState, 'zoomSnap' | 'pitch' | 'globe' | 'zoom'>,
 ): number {
-  return map.pitch > 0 || map.globe || !drawsRaster(map) ? 0 : map.zoomSnap;
+  return map.globe && map.zoom < GLOBE_FLAT_ZOOM - 0.05
+    ? 0
+    : gestureZoomSnap(map);
 }

@@ -36,6 +36,42 @@ export function snapGestureZoom(
   return round(Math.round(zoom / (snap / 100)) / 100) * snap;
 }
 
+// Mercator's end, past which MapLibre keeps the zoom of a turned globe.
+const MAX_MERCATOR_LAT = 85.051129;
+
+/**
+ * The size the globe is drawn at, in zoom levels. Turned to another latitude,
+ * it keeps its size and MapLibre changes the zoom.
+ */
+export const globeSize = (zoom: number, lat: number): number =>
+  zoom -
+  Math.log2(
+    Math.cos((Math.min(Math.abs(lat), MAX_MERCATOR_LAT) * Math.PI) / 180),
+  );
+
+/**
+ * Where a gesture that changed the globe's size by `grown` levels settles: on
+ * the nearest step ahead, or at `zoom` where it only turned the globe. A zoom
+ * around a point turns it too, ending off the step it aimed for either way.
+ */
+export function settleOnGlobe(
+  zoom: number,
+  grown: number,
+  snap: number,
+): number {
+  const nearest = Math.round(zoom / snap) * snap;
+
+  if (Math.abs(zoom - nearest) < 0.1 * snap || Math.abs(grown) < 0.05) {
+    return zoom;
+  }
+
+  const from = zoom - grown;
+
+  return (nearest - from) * Math.sign(grown) > 0.1 * snap
+    ? nearest
+    : snapGestureZoom(zoom, from, snap);
+}
+
 export function toStoreZoom(maplibreZoom: number, offset = 0): number {
   // Rounded so float error can't read as a zoom change.
   return Math.round((maplibreZoom + 1 - offset) * 1e9) / 1e9;
@@ -55,6 +91,22 @@ export function setMaplibreZoomSnap(
   offset: number,
 ): void {
   map.setZoomSnap(zoomSnap).setZoomSnapOffset(toMaplibreZoom(0, offset));
+}
+
+/**
+ * Runs a camera call whose zoom is final: MapLibre would round it to the
+ * gestures' step, which on the globe and at the lowest zoom it may be off.
+ */
+export function withoutZoomSnap<T>(map: RawMap, call: () => T): T {
+  const snap = map.getZoomSnap();
+
+  map.setZoomSnap(0);
+
+  try {
+    return call();
+  } finally {
+    map.setZoomSnap(snap);
+  }
 }
 
 /** The least zoom the map can reach now: where the world fills the screen. */

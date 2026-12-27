@@ -697,8 +697,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     terrain3dModelSurfaceHint:
       'Die Oberfläche mit Wald und Gebäuden in der Slowakei, anderswo das bloße Gelände.',
     globe: 'Globus',
-    zoomSnapWhen:
-      'Nur für Rasterkarten; Vektorkarten, 3D und der Globus zoomen stufenlos.',
+    zoomSnapWhen: 'Nur für Rasterkarten; Vektorkarten und 3D zoomen stufenlos.',
     prefSections: {
       controls: 'Steuerung',
       display: 'Darstellung',

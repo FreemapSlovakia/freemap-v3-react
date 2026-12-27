@@ -5,6 +5,7 @@ import type {
   SourceSpecification,
   StyleSpecification,
 } from 'maplibre-gl';
+import { GLOBE_FLAT_ZOOM } from '../model/zoomSnap.js';
 import type { DrawnLayer } from './drawnLayers.js';
 import { GLYPHS_URL } from './glyphs.js';
 import { bandSlots, topSlots } from './overlays/slots.js';
@@ -84,6 +85,10 @@ export function buildMapStyle(
 
   const out: LayerSpecification[] = [];
 
+  // On the zoom grid, so the first flat step draws pixel-exact; a bit below it,
+  // as a float error there would leave the globe a trace round.
+  const globeFlatFrom = toMaplibreZoom(GLOBE_FLAT_ZOOM, offset) - 0.01;
+
   let hasGlyphs = false;
 
   const sprites: Sprite[] = [];
@@ -123,6 +128,13 @@ export function buildMapStyle(
 
       const minzoom = minZoomOf(layer.minZoom);
 
+      // Smooth where the last level's tiles are enlarged, which nearest would
+      // draw as blocks, and on the globe until it is flat.
+      const nearestTo = toMaplibreZoom(
+        layer.maxzoom - Math.log2(256 / layer.tileSize) + 0.5,
+        offset,
+      );
+
       out.push({
         id: layer.id,
         type: 'raster',
@@ -131,20 +143,17 @@ export function buildMapStyle(
         paint: {
           'raster-opacity': layer.opacity,
           'raster-resampling':
-            resampling === 'nearest'
-              ? // Smooth where the last level's tiles are enlarged, which
-                // nearest would draw as blocks.
-                [
+            resampling === 'linear' || (globe && nearestTo <= globeFlatFrom)
+              ? 'linear'
+              : [
                   'step',
                   ['zoom'],
-                  'nearest',
-                  toMaplibreZoom(
-                    layer.maxzoom - Math.log2(256 / layer.tileSize) + 0.5,
-                    offset,
-                  ),
+                  ...(globe
+                    ? (['linear', globeFlatFrom, 'nearest'] as const)
+                    : (['nearest'] as const)),
+                  nearestTo,
                   'linear',
-                ]
-              : resampling,
+                ],
         },
       });
 
@@ -247,7 +256,19 @@ export function buildMapStyle(
       },
     }),
     // Always given, so turning it off is a change the diff applies.
-    projection: { type: globe ? 'globe' : 'mercator' },
+    projection: {
+      type: globe
+        ? [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            globeFlatFrom - 1,
+            'vertical-perspective',
+            globeFlatFrom,
+            'mercator',
+          ]
+        : 'mercator',
+    },
     sky: SKY,
   };
 }

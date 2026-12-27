@@ -725,7 +725,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'La superficie con bosques y edificios en Eslovaquia; en otros lugares, el suelo desnudo.',
     globe: 'Globo',
     zoomSnapWhen:
-      'Solo para mapas ráster; los mapas vectoriales, el 3D y el globo hacen zoom libremente.',
+      'Solo para mapas ráster; los mapas vectoriales y el 3D hacen zoom libremente.',
     prefSections: {
       controls: 'Controles',
       display: 'Visualización',

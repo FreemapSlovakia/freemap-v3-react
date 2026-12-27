@@ -709,7 +709,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'La surface avec la forêt et les bâtiments en Slovaquie, le sol nu ailleurs.',
     globe: 'Globe',
     zoomSnapWhen:
-      'Uniquement pour les cartes raster ; les cartes vectorielles, la 3D et le globe zooment librement.',
+      'Uniquement pour les cartes raster ; les cartes vectorielles et la 3D zooment librement.',
     prefSections: {
       controls: 'Commandes',
       display: 'Affichage',

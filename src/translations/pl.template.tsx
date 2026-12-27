@@ -680,7 +680,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Powierzchnia z lasem i budynkami na Słowacji, gdzie indziej goły teren.',
     globe: 'Globus',
     zoomSnapWhen:
-      'Tylko dla map rastrowych; mapy wektorowe, 3D i globus powiększają się swobodnie.',
+      'Tylko dla map rastrowych; mapy wektorowe i 3D powiększają się swobodnie.',
     prefSections: {
       controls: 'Sterowanie',
       display: 'Wyświetlanie',
