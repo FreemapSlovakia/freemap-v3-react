@@ -18,6 +18,7 @@ export type FeedbackMessages = {
   addScreenshot: string;
   /** Asked only where the account has no confirmed address to answer at. */
   email: string;
+  noEmailHint: string;
   /** What goes along besides what the form shows. */
   attached: string;
   send: string;

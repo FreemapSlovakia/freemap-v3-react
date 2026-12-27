@@ -24,6 +24,7 @@ const en: FeedbackMessages = {
     'Up to 3 images. They can also be pasted (Ctrl+V) or dropped here.',
   addScreenshot: 'Add an image',
   email: 'Email for a reply',
+  noEmailHint: 'Without an email address, we cannot reply to you.',
   attached:
     'The message also includes the link to the current view of the map, the browser, the language and the screen size.',
   send: 'Send',

@@ -25,6 +25,7 @@ const sl: DeepPartialWithRequiredObjects<FeedbackMessages> = {
     'Največ 3 slike. Lahko jih tudi prilepite (Ctrl+V) ali povlečete sem.',
   addScreenshot: 'Dodaj sliko',
   email: 'E-pošta za odgovor',
+  noEmailHint: 'Brez e-poštnega naslova vam ne moremo odgovoriti.',
   attached:
     'Sporočilo vsebuje tudi povezavo do trenutnega pogleda na zemljevid, brskalnik, jezik in velikost zaslona.',
   send: 'Pošlji',

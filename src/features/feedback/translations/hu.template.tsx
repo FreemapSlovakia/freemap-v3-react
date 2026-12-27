@@ -25,6 +25,7 @@ const hu: DeepPartialWithRequiredObjects<FeedbackMessages> = {
     'Legfeljebb 3 kép. Beilleszthetők (Ctrl+V) vagy ide is húzhatók.',
   addScreenshot: 'Kép hozzáadása',
   email: 'E-mail a válaszhoz',
+  noEmailHint: 'E-mail-cím nélkül nem tudunk válaszolni Önnek.',
   attached:
     'Az üzenet tartalmazza a térkép aktuális nézetének hivatkozását, a böngészőt, a nyelvet és a képernyő méretét is.',
   send: 'Küldés',

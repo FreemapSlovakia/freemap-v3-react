@@ -338,6 +338,12 @@ export default function FeedbackModal({ show }: Props): ReactElement {
                   value={email}
                   onChange={(e) => setEmail(e.currentTarget.value)}
                 />
+
+                {email.trim() === '' && (
+                  <Form.Text className="d-block text-danger">
+                    {fm?.noEmailHint}
+                  </Form.Text>
+                )}
               </Form.Group>
             )}
 

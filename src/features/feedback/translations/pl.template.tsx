@@ -25,6 +25,7 @@ const pl: DeepPartialWithRequiredObjects<FeedbackMessages> = {
     'Do 3 obrazów. Można je też wkleić (Ctrl+V) lub przeciągnąć tutaj.',
   addScreenshot: 'Dodaj obraz',
   email: 'E-mail do odpowiedzi',
+  noEmailHint: 'Bez adresu e-mail nie możemy odpowiedzieć.',
   attached:
     'Wiadomość zawiera też link do bieżącego widoku mapy, przeglądarkę, język i rozmiar ekranu.',
   send: 'Wyślij',

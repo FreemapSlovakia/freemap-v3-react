@@ -25,6 +25,7 @@ const cs: DeepPartialWithRequiredObjects<FeedbackMessages> = {
     'Nejvýše 3 obrázky. Lze je sem také vložit (Ctrl+V) nebo přetáhnout.',
   addScreenshot: 'Přidat obrázek',
   email: 'E-mail pro odpověď',
+  noEmailHint: 'Bez e-mailové adresy vám nemůžeme odpovědět.',
   attached:
     'Ke zprávě se připojí také odkaz na aktuální pohled na mapu, prohlížeč, jazyk a velikost obrazovky.',
   send: 'Odeslat',

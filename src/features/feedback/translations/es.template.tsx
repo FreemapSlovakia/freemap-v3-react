@@ -25,6 +25,8 @@ const es: DeepPartialWithRequiredObjects<FeedbackMessages> = {
     'Hasta 3 imágenes. También se pueden pegar (Ctrl+V) o arrastrar aquí.',
   addScreenshot: 'Añadir una imagen',
   email: 'Correo electrónico para la respuesta',
+  noEmailHint:
+    'Sin una dirección de correo electrónico no podemos responderle.',
   attached:
     'El mensaje incluye también el enlace a la vista actual del mapa, el navegador, el idioma y el tamaño de la pantalla.',
   send: 'Enviar',
