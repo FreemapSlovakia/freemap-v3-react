@@ -353,7 +353,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Brak danych kompasu. Urządzenie może go nie mieć lub dostęp jest zablokowany.',
     resetNorth: 'Obróć na północ',
     layFlat: 'Wyłącz pochylenie',
-    showIn3d: 'Pokaż w 3D',
+    tilt: 'Pochyl mapę',
     compassDrag: 'Przeciąganie obraca i pochyla mapę',
     zoomIn: 'Powiększ',
     zoomOut: 'Pomniejsz',
@@ -564,7 +564,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'view-north':
           'kompas, obrót, obrócić, obracanie, azymut, resetuj obrót, rotate',
         'view-flat': 'pochylić, 2d, z góry, wyprostuj, tilt',
-        'view-3d':
+        'view-tilt':
           'pochylenie, perspektywa, rzeźba terenu, teren, góry, wysokość, przewyższenie, model 3d, tilt',
         'view-globe':
           'kula ziemska, świat, odwzorowanie, projekcja, płaska mapa, globe',

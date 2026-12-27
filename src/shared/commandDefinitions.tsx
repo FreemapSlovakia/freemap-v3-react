@@ -15,11 +15,10 @@ import {
   mapRefocus,
   mapSetLocalPrefs,
   mapToggleLayer,
-  type Terrain3dModel,
+  TILTED_PITCH,
 } from '@features/map/model/actions.js';
 import type { LayerKind } from '@features/map/model/layerKind.js';
 import type { MapPreset } from '@features/map/model/mapPreset.js';
-import { showIn3d } from '@features/map/showIn3d.js';
 import { weatherForecastSetPicking } from '@features/weatherForecast/model/actions.js';
 import type { UnknownAction } from '@reduxjs/toolkit';
 import { Chord } from '@shared/components/Chord.js';
@@ -47,7 +46,6 @@ import {
   FaHeart,
   FaLayerGroup,
   FaLocationArrow,
-  FaMountain,
   FaPrint,
   FaRegAddressCard,
   FaRegMap,
@@ -116,7 +114,6 @@ export type CommandContext = {
   bearing: number;
   pitch: number;
   globe: boolean;
-  terrain3dModel: Terrain3dModel;
 };
 
 type ModalCommand = {
@@ -324,23 +321,21 @@ export function getCommands(ctx: CommandContext): Command[] {
       });
     }
 
-    if (ctx.pitch !== 0) {
+    if (ctx.pitch === 0) {
+      add({
+        id: 'view-tilt',
+        kind: 'function',
+        icon: <FaLocationArrow />,
+        label: m.main.tilt,
+        action: mapRefocus({ pitch: TILTED_PITCH }),
+      });
+    } else {
       add({
         id: 'view-flat',
         kind: 'function',
         icon: <FaLocationArrow />,
         label: m.main.layFlat,
         action: mapRefocus({ pitch: 0 }),
-      });
-    }
-
-    if (ctx.pitch === 0 || ctx.terrain3dModel === 'none') {
-      add({
-        id: 'view-3d',
-        kind: 'function',
-        icon: <FaMountain />,
-        label: m.main.showIn3d,
-        action: showIn3d(ctx),
       });
     }
 

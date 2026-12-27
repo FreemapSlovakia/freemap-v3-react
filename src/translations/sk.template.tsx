@@ -358,7 +358,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Žiadne údaje z kompasu. Vaše zariadenie ho nemusí mať, alebo je prístup k nemu zablokovaný.',
     resetNorth: 'Natočiť na sever',
     layFlat: 'Zrušiť naklonenie',
-    showIn3d: 'Zobraziť v 3D',
+    tilt: 'Nakloniť mapu',
     compassDrag: 'Potiahnutím mapu otočíte a nakloníte',
     zoomIn: 'Priblížiť mapu',
     zoomOut: 'Oddialiť mapu',
@@ -552,7 +552,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'view-north':
           'sever, kompas, otočiť, otočenie, natočenie, azimut, zrušiť otočenie, rotate',
         'view-flat': 'naklonenie, nakloniť, 2d, zhora, vyrovnať, tilt',
-        'view-3d':
+        'view-tilt':
           'naklonenie, perspektíva, reliéf, terén, hory, výška, prevýšenie, zveličenie, 3d model, tilt',
         'view-globe': 'zemeguľa, glóbus, svet, projekcia, plochá mapa, globe',
         'layer-X': 'turistika, cyklo, bežky, jazdenie, freemap',

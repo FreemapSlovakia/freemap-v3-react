@@ -362,7 +362,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Nincsenek iránytűadatok. Lehet, hogy az eszközén nincs iránytű, vagy a hozzáférés blokkolva van.',
     resetNorth: 'Északra fordítás',
     layFlat: 'Döntés megszüntetése',
-    showIn3d: 'Megjelenítés 3D-ben',
+    tilt: 'Térkép döntése',
     compassDrag: 'Húzással forgathatja és döntheti a térképet',
     zoomIn: 'Nagyítás',
     zoomOut: 'Kicsinyítés',
@@ -579,7 +579,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'view-north':
           'iránytű, forgatás, elforgatás, tájolás, azimut, forgatás visszaállítása, rotate',
         'view-flat': 'dőlés, 2d, felülnézet, kiegyenesítés, tilt',
-        'view-3d':
+        'view-tilt':
           'döntés, perspektíva, domborzat, terep, hegyek, magasság, túlzás, 3d modell, tilt',
         'view-globe': 'glóbusz, világ, vetület, sík térkép, globe',
       },

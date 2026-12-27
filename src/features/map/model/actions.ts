@@ -273,6 +273,9 @@ export const TERRAIN_3D_MODELS = ['none', 'dtm', 'dsm-dtm'] as const;
 
 export type Terrain3dModel = (typeof TERRAIN_3D_MODELS)[number];
 
+/** Degrees of tilt a flat map is given by the compass and the finder. */
+export const TILTED_PITCH = 60;
+
 export const mapSetLocalPrefs = createAction<{
   resolutionScale?: number | null;
   featureScale?: number;

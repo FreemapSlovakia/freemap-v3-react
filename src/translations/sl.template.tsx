@@ -364,7 +364,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Ni podatkov kompasa. Vaša naprava ga morda nima ali pa je dostop do njega blokiran.',
     resetNorth: 'Obrni proti severu',
     layFlat: 'Odpravi nagib',
-    showIn3d: 'Prikaži v 3D',
+    tilt: 'Nagni zemljevid',
     compassDrag: 'Povlecite, da zasukate in nagnete zemljevid',
     zoomIn: 'Približaj',
     zoomOut: 'Oddalji',
@@ -571,7 +571,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'view-north':
           'kompas, zasuk, zasukati, vrtenje, azimut, ponastavi zasuk, rotate',
         'view-flat': 'nagniti, 2d, od zgoraj, poravnaj, tilt',
-        'view-3d':
+        'view-tilt':
           'nagib, perspektiva, relief, teren, gore, višina, povečanje višin, 3d model, tilt',
         'view-globe':
           'zemeljska obla, svet, projekcija, ploski zemljevid, globe',

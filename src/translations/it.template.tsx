@@ -369,7 +369,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Nessun dato dalla bussola. Il dispositivo potrebbe non averla, oppure l’accesso è bloccato.',
     resetNorth: 'Orienta a nord',
     layFlat: 'Annulla inclinazione',
-    showIn3d: 'Mostra in 3D',
+    tilt: 'Inclina la mappa',
     compassDrag: 'Trascini per ruotare e inclinare la mappa',
     zoomIn: 'Zoom avanti',
     zoomOut: 'Zoom indietro',
@@ -582,7 +582,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'view-north':
           'bussola, ruotare, rotazione, orientamento, azimut, annulla rotazione, rotate',
         'view-flat': 'inclinare, 2d, dall’alto, raddrizzare, tilt',
-        'view-3d':
+        'view-tilt':
           'inclinazione, prospettiva, rilievo, terreno, montagne, altitudine, quota, esagerazione, modello 3d, tilt',
         'view-globe': 'terra, sfera, mondo, proiezione, mappa piatta, globe',
       },

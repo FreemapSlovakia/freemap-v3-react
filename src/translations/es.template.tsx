@@ -361,7 +361,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'No hay datos de brújula. Puede que el dispositivo no tenga brújula o que el acceso esté bloqueado.',
     resetNorth: 'Orientar al norte',
     layFlat: 'Quitar la inclinación',
-    showIn3d: 'Mostrar en 3D',
+    tilt: 'Inclinar el mapa',
     compassDrag: 'Arrastre para girar e inclinar el mapa',
     zoomIn: 'Acercar',
     zoomOut: 'Alejar',
@@ -486,7 +486,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
           'brújula, girar, giro, rotación, orientación, rumbo, azimut, restablecer giro, rotate',
         'view-flat':
           'inclinar, 2d, vista cenital, desde arriba, enderezar, tilt',
-        'view-3d':
+        'view-tilt':
           'inclinación, perspectiva, relieve, terreno, montañas, altitud, exageración, modelo 3d, tilt',
         'view-globe':
           'tierra, esfera, mundo, globo terráqueo, proyección, mapa plano, globe',

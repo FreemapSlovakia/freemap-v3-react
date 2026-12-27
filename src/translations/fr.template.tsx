@@ -372,7 +372,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Aucune donnée de boussole. Votre appareil n’en a peut-être pas, ou l’accès est bloqué.',
     resetNorth: 'Orienter au nord',
     layFlat: 'Annuler l’inclinaison',
-    showIn3d: 'Afficher en 3D',
+    tilt: 'Incliner la carte',
     compassDrag: 'Faites glisser pour tourner et incliner la carte',
     zoomIn: 'Zoom avant',
     zoomOut: 'Zoom arrière',
@@ -565,7 +565,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'view-north':
           'boussole, rotation, tourner, orientation, azimut, cap, réinitialiser la rotation, rotate',
         'view-flat': 'incliner, 2d, vue de dessus, redresser, tilt',
-        'view-3d':
+        'view-tilt':
           'inclinaison, perspective, relief, terrain, montagnes, altitude, exagération, modèle 3d, tilt',
         'view-globe': 'terre, sphère, monde, projection, carte plate',
       },

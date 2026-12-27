@@ -14,8 +14,8 @@ import {
   mapRefocus,
   mapSetLocalPrefs,
   TERRAIN_3D_MODELS,
+  TILTED_PITCH,
 } from '@features/map/model/actions.js';
-import { showIn3d } from '@features/map/showIn3d.js';
 import { PremiumGem } from '@features/premium/components/PremiumGem.js';
 import { useBecomePremium } from '@features/premium/hooks/useBecomePremium.js';
 import { usePremiumMessages } from '@features/premium/translations/usePremiumMessages.js';
@@ -70,8 +70,8 @@ function compassRef(el: HTMLSpanElement | null) {
 }
 
 /**
- * The compass, turning north, laying the map flat and, once flat, tilting it
- * into 3D; and in its menu how the map is drawn: the globe, the relief a
+ * The compass, turning north, laying the map flat and, once flat, tilting it;
+ * and in its menu how the map is drawn: the globe, the relief a
  * tilted map stands on (none, the terrain or the surface) and how much its
  * heights are exaggerated, each applied as it is changed.
  */
@@ -127,7 +127,7 @@ export function MapViewButton(): ReactElement {
             ? m?.main.resetNorth
             : pitch !== 0
               ? m?.main.layFlat
-              : m?.main.showIn3d
+              : m?.main.tilt
         }
         hint={m?.main.compassDrag}
       >
@@ -141,7 +141,7 @@ export function MapViewButton(): ReactElement {
             onPointerUp={compassDrag.up}
             onPointerCancel={compassDrag.up}
             // North first, keeping the tilt; once north-up, flat; from there,
-            // 3D. Not after a drag, whose release clicks.
+            // tilted. Not after a drag, whose release clicks.
             onClick={() => {
               if (compassDrag.takeDragged()) {
                 return;
@@ -158,14 +158,9 @@ export function MapViewButton(): ReactElement {
 
                 dispatch(mapRefocus({ pitch: 0 }));
               } else {
-                trackMatomo(['trackEvent', 'Map', 'showIn3d']);
+                trackMatomo(['trackEvent', 'Map', 'tilt']);
 
-                for (const action of showIn3d({
-                  pitch,
-                  terrain3dModel: model,
-                })) {
-                  dispatch(action);
-                }
+                dispatch(mapRefocus({ pitch: TILTED_PITCH }));
               }
             }}
             {...props}

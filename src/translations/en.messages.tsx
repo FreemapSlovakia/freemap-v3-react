@@ -353,7 +353,7 @@ const messages: Messages = {
       'No compass data. Your device may have no compass, or access to it is blocked.',
     resetNorth: 'Point north',
     layFlat: 'Lay flat',
-    showIn3d: 'Show in 3D',
+    tilt: 'Tilt the map',
     compassDrag: 'Drag to turn and tilt the map',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
@@ -517,7 +517,7 @@ const messages: Messages = {
         'view-north':
           'compass, rotate, turn, bearing, north up, reset rotation',
         'view-flat': 'tilt, pitch, 2d, top down, untilt, reset tilt',
-        'view-3d':
+        'view-tilt':
           'tilt, pitch, perspective, relief, terrain, mountains, elevation, exaggeration, 3d model',
         'view-globe': 'earth, sphere, world, projection, flat map',
         'layer-X': 'hiking, cycling, skiing, riding, freemap',

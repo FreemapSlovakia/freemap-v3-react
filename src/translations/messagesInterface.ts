@@ -320,7 +320,7 @@ export type Messages = {
     compassUnavailable: string;
     resetNorth: string;
     layFlat: string;
-    showIn3d: string;
+    tilt: string;
     compassDrag: string;
     zoomIn: string;
     zoomOut: string;

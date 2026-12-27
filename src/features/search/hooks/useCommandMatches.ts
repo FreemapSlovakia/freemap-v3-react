@@ -58,8 +58,6 @@ export function useCommandMatches(query: string): CommandMatch[] {
 
   const globe = useAppSelector((state) => state.map.globe);
 
-  const terrain3dModel = useAppSelector((state) => state.map.terrain3dModel);
-
   const commands = useMemo(
     () =>
       m
@@ -80,14 +78,12 @@ export function useCommandMatches(query: string): CommandMatch[] {
             bearing,
             pitch,
             globe,
-            terrain3dModel,
           })
         : [],
     [
       bearing,
       pitch,
       globe,
-      terrain3dModel,
       m,
       language,
       loggedIn,

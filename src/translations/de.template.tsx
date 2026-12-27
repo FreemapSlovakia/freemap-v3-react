@@ -365,7 +365,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Keine Kompassdaten. Ihr Gerät hat möglicherweise keinen Kompass, oder der Zugriff darauf ist blockiert.',
     resetNorth: 'Nach Norden ausrichten',
     layFlat: 'Neigung aufheben',
-    showIn3d: 'In 3D anzeigen',
+    tilt: 'Karte neigen',
     compassDrag: 'Ziehen, um die Karte zu drehen und zu neigen',
     zoomIn: 'Vergrößern',
     zoomOut: 'Verkleinern',
@@ -580,7 +580,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
         'view-north':
           'kompass, drehen, drehung, ausrichtung, azimut, drehung aufheben, rotate',
         'view-flat': 'neigen, 2d, von oben, gerade, tilt',
-        'view-3d':
+        'view-tilt':
           'neigung, perspektive, relief, gelände, berge, höhe, überhöhung, 3d-modell, tilt',
         'view-globe': 'erdkugel, globus, welt, projektion, flache karte, globe',
       },
