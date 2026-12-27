@@ -160,6 +160,8 @@ const pl: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
   gpsError: 'Błąd podczas pobierania bieżącej lokalizacji.',
   routeNotFound:
     'Nie znaleziono trasy. Spróbuj zmienić parametry lub przesunąć punkty.',
+  isochroneTooLarge:
+    'Obszar jest zbyt duży do obliczenia. Należy zmniejszyć limit czasu lub dystansu.',
   routeOutOfArea:
     'Punkt trasy leży poza obszarem obsługiwanym przez planowanie tras.',
   fetchingError: ({ err }) =>

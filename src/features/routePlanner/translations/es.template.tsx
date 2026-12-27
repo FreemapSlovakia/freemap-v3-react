@@ -174,6 +174,8 @@ const es: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
   gpsError: 'Error al obtener su ubicación actual.',
   routeNotFound:
     'No se ha encontrado ninguna ruta. Pruebe a cambiar los parámetros o a mover los puntos de la ruta.',
+  isochroneTooLarge:
+    'El área es demasiado grande para calcularla. Reduzca el límite de tiempo o de distancia.',
   routeOutOfArea:
     'Un punto de la ruta está fuera del área que cubre la planificación de rutas.',
   fetchingError: ({ err }) =>

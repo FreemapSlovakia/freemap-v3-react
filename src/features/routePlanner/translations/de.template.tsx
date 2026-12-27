@@ -160,6 +160,8 @@ const de: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
   gpsError: 'Fehler beim Ermitteln Ihrer aktuellen Position.',
   routeNotFound:
     'Keine Route gefunden. Versuchen Sie, die Parameter zu ändern oder die Punkte zu verschieben.',
+  isochroneTooLarge:
+    'Das Gebiet ist für die Berechnung zu groß. Bitte verringern Sie das Zeit- oder Entfernungslimit.',
   routeOutOfArea:
     'Ein Routenpunkt liegt außerhalb des Gebiets, das die Routenplanung abdeckt.',
   fetchingError: ({ err }) =>

@@ -159,6 +159,8 @@ const hu: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
   gpsError: 'Hiba történt jelenlegi pozíciójának meghatározásakor.',
   routeNotFound:
     'Nem sikerült útvonalat találni. Próbálja meg módosítani a paramétereket vagy áthelyezni az út pontjait.',
+  isochroneTooLarge:
+    'A terület túl nagy a számításhoz. Kérjük, csökkentse az idő- vagy távolságkorlátot.',
   routeOutOfArea:
     'Egy útvonalpont kívül esik az útvonaltervezés által lefedett területen.',
   fetchingError: ({ err }) =>

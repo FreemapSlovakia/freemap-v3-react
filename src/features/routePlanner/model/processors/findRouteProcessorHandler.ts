@@ -362,8 +362,11 @@ const handle: ProcessorHandler = async ({ dispatch, getState, action }) => {
     if (response.status === 400) {
       const body = await response.text();
 
+      // The isochrone reached the server's `isochrone.max_visited_nodes`.
+      const tooLarge = body.includes('Area too large');
+
       // The point is off every road the profile can use.
-      if (!body.includes('Point not found')) {
+      if (!tooLarge && !body.includes('Point not found')) {
         throw new HttpError(400, body);
       }
 
@@ -380,7 +383,17 @@ const handle: ProcessorHandler = async ({ dispatch, getState, action }) => {
 
       dispatch(clearResultAction);
 
-      dispatch(rnfToastAction);
+      dispatch(
+        tooLarge
+          ? toastsAdd({
+              id: 'routePlanner',
+              messageKey: 'isochroneTooLarge',
+              messageLoader: loadRoutePlannerMessages,
+              style: 'warning',
+              timeout: 5000,
+            })
+          : rnfToastAction,
+      );
 
       return;
     }

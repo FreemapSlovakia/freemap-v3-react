@@ -125,6 +125,7 @@ export type RoutePlannerMessages = {
   duration: ({ value, diff }: { value: string; diff?: string }) => JSX.Element;
   gpsError: string;
   routeNotFound: string;
+  isochroneTooLarge: string;
   routeOutOfArea: string;
   fetchingError: (props: Err) => string;
 };

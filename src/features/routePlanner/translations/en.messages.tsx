@@ -172,6 +172,8 @@ const en: RoutePlannerMessages = {
   gpsError: 'Error getting your current location.',
   routeNotFound:
     'No route found. Try to change parameters or move the route points.',
+  isochroneTooLarge:
+    'The area is too large to compute. Please lower the time or distance limit.',
   routeOutOfArea: 'A route point lies outside the area route planning covers.',
   fetchingError: ({ err }) =>
     addError(getMessages()!, 'Error finding the route', err),

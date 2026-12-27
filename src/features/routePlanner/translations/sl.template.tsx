@@ -173,6 +173,8 @@ const sl: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
   gpsError: 'Napaka pri pridobivanju trenutnega položaja.',
   routeNotFound:
     'Poti ni bilo mogoče najti. Poskusite spremeniti parametre ali premakniti točke poti.',
+  isochroneTooLarge:
+    'Območje je preveliko za izračun. Zmanjšajte časovno omejitev ali omejitev razdalje.',
   routeOutOfArea:
     'Točka poti leži zunaj območja, ki ga pokriva načrtovanje poti.',
   fetchingError: ({ err }) =>
