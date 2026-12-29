@@ -63,6 +63,10 @@ const changesetInspectorFactory = () =>
     '@features/changesets/components/ChangesetInspector.js'
   );
 
+// Off the details' chunk: the parser is large, with every country's holidays.
+const openingHoursFactory = () =>
+  import(/* webpackChunkName: "opening-hours" */ './OpeningHours.js');
+
 type Props = {
   result: SearchResult;
   details: ObjectDetailsData;
@@ -318,6 +322,10 @@ export function ObjectDetails({ result, details }: Props): ReactElement {
 
   const tags = Object.fromEntries(properties);
 
+  const openingHours = parsedId.success ? tags['opening_hours'] : undefined;
+
+  const coords = openingHours ? resultCoords(result) : null;
+
   const history = useAppSelector((state) => state.changesetInspector.history);
 
   // What to select again to come back here from its history's changesets.
@@ -418,6 +426,15 @@ export function ObjectDetails({ result, details }: Props): ReactElement {
 
       {parsedId.success && geojson.properties?.['description'] && (
         <p>{geojson.properties['description']}</p>
+      )}
+
+      {openingHours && coords && (
+        <AsyncComponent
+          key={`${stringifyFeatureId(id)} ${openingHours}`}
+          factory={openingHoursFactory}
+          value={openingHours}
+          coords={coords}
+        />
       )}
 
       <WikiObjectImages tags={tags} />

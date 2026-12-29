@@ -353,7 +353,7 @@ export function LegendGradientBar({
 }
 
 /** Moves the tooltip with the marker, which popper does not watch. */
-function FollowMarker({
+export function FollowMarker({
   popper,
   at,
 }: {

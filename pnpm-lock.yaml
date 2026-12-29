@@ -33,6 +33,9 @@ importers:
       '@maplibre/maplibre-gl-style-spec':
         specifier: ^27.7.0
         version: 27.7.0
+      '@photostructure/tz-lookup':
+        specifier: ^11.8.0
+        version: 11.8.0
       '@polar-sh/checkout':
         specifier: ^0.6.2
         version: 0.6.2(@stripe/react-stripe-js@5.6.1(@stripe/stripe-js@8.11.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@stripe/stripe-js@8.11.0)(react@19.3.1)
@@ -162,6 +165,9 @@ importers:
       ohash:
         specifier: ^2.0.12
         version: 2.0.12
+      opening_hours:
+        specifier: ^3.17.0
+        version: 3.17.0(typescript@7.1.2)
       pannellum:
         specifier: ^2.5.7
         version: 2.5.7
@@ -1207,6 +1213,9 @@ packages:
   '@parcel/watcher@2.6.0':
     resolution: {integrity: sha512-7FNeNl8NCE7aINx7WXiKQrPYZWC/hvrTsmk6zmxbI7LTXE7hVek/n8AfVgpe2y82zl3w0HvCHN0bVKMBoJcC0w==}
     engines: {node: '>= 10.0.0'}
+
+  '@photostructure/tz-lookup@11.8.0':
+    resolution: {integrity: sha512-RvTkAjjWAfgvoaHVXugwi9XOw4rwyrL8wuqox4PwRLW9FZwpmPhNUY31MgY7k5avK6sbD9S7i1/rUtM4A310/g==}
 
   '@polar-sh/checkout@0.6.2':
     resolution: {integrity: sha512-BfbMTXlPtPn6CcAJAPh71rxfOf5O78Ro9NSpQMyiaCWzGd0pH4n6DVQDEjJvU+HxiVV4fZtqfp/9Eix+SZkiMw==}
@@ -2852,6 +2861,15 @@ packages:
   hyphenate-style-name@1.1.0:
     resolution: {integrity: sha512-WDC/ui2VVRrz3jOVi+XtjqkDjiVjTtFaAGiW37k6b+ohyQ5wYDOGkvCZa8+H0nx3gyvv0+BST9xuOgIyGQ00gw==}
 
+  i18next@27.2.17:
+    resolution: {integrity: sha512-VZAEDI25uGsPVmOAeYk8a29XSGmTrJEP83ajqUNXWO301xSAV7/tWMcobE3nkPnI74dZtyo+f7qBLxHCQJYF1w==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      typescript: ^5 || ^6 || ^7
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
   icss-utils@5.1.0:
     resolution: {integrity: sha512-soFhflCVWLfRNOPU3iv5Z9VUdT44xFRbzjLsEzSr5AQmgqPMTHdU3PMT1Cf1ssx8fLNJDA1juftYl+PUcv3MqA==}
     engines: {node: ^10 || ^12 || >= 14}
@@ -3246,6 +3264,10 @@ packages:
 
   ohash@2.0.12:
     resolution: {integrity: sha512-65S/5gk9YSsaRjcyf7Nfa6h/d3E8/1gslpXfI4W7Dxn/oap8IKRuNT5VXkLQ1YFKIEg4apRY4Pj6aiwFzrDdmw==}
+
+  opening_hours@3.17.0:
+    resolution: {integrity: sha512-DBpo5iGtlXgiMesRW/S6U9rtu1s8C8Z/J4SRJWjYB0Uz0Ed3oT2WH8+t1U0Hk+XgaGmKCiI9NKMeM69sHFgzIQ==}
+    engines: {node: '>=14'}
 
   optionator@0.9.4:
     resolution: {integrity: sha512-6IpQ7mKUxRcZNLIObR0hz7lxsapSSIYNZJwXPGeF0mTVqGKFIXj1DQcMoT22S3ROcLyY/rz0PWaWZ9ayWmad9g==}
@@ -3870,6 +3892,9 @@ packages:
     engines: {node: '>= 18.12.0'}
     peerDependencies:
       webpack: ^5.27.0
+
+  suncalc@2.1.4:
+    resolution: {integrity: sha512-V7oSdbSezigEpbqnNWKujDlZaE/QA/0w5IbP/vXX+eIF+EtiE8e9BkSapsOFZc84jJkI3QlklYTWtMqzj9tZQg==}
 
   supports-color@8.1.1:
     resolution: {integrity: sha512-MpUEN2OodtUzxvKQl72cUF7RQ5EiHsGvSsVG0ia9c5RbWGL2CI4C7EpPS8UTBIplnlzZiNuV56w+FuNxy3ty2Q==}
@@ -5073,6 +5098,8 @@ snapshots:
       '@parcel/watcher-win32-arm64': 2.6.0
       '@parcel/watcher-win32-x64': 2.6.0
     optional: true
+
+  '@photostructure/tz-lookup@11.8.0': {}
 
   '@polar-sh/checkout@0.6.2(@stripe/react-stripe-js@5.6.1(@stripe/stripe-js@8.11.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@stripe/stripe-js@8.11.0)(react@19.3.1)':
     dependencies:
@@ -6647,6 +6674,10 @@ snapshots:
 
   hyphenate-style-name@1.1.0: {}
 
+  i18next@27.2.17(typescript@7.1.2):
+    optionalDependencies:
+      typescript: 7.1.2
+
   icss-utils@5.1.0(postcss@8.5.35):
     dependencies:
       postcss: 8.5.35
@@ -6968,6 +6999,13 @@ snapshots:
   obug@3.0.0: {}
 
   ohash@2.0.12: {}
+
+  opening_hours@3.17.0(typescript@7.1.2):
+    dependencies:
+      i18next: 27.2.17(typescript@7.1.2)
+      suncalc: 2.1.4
+    transitivePeerDependencies:
+      - typescript
 
   optionator@0.9.4:
     dependencies:
@@ -7554,6 +7592,8 @@ snapshots:
   style-loader@4.0.0(webpack@5.112.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(esbuild@0.28.2)(postcss@8.5.35)(svgo@4.1.0)):
     dependencies:
       webpack: 5.112.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(esbuild@0.28.2)(postcss@8.5.35)(svgo@4.1.0)
+
+  suncalc@2.1.4: {}
 
   supports-color@8.1.1:
     dependencies:

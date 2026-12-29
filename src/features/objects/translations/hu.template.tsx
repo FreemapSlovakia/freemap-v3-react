@@ -31,6 +31,28 @@ const hu: DeepPartialWithRequiredObjects<ObjectsMessages> = {
   osmHistory: 'OpenStreetMap.org (előzmények)',
   history: 'Előzmények',
   rawTags: 'Nyers OSM-címkék',
+  openingHours: {
+    open: 'Nyitva',
+    closed: 'Zárva',
+    alwaysOpen: 'Éjjel-nappal nyitva',
+    allDay: '0–24',
+    probablyOpen: 'Valószínűleg nyitva',
+    noClosingTime: 'a zárás ideje nincs megadva',
+    conditional: 'Feltételes',
+    opens: ({ day, time }) => `nyitás: ${day}${time}`,
+    closes: ({ day, time }) => `zárás: ${day}${time}`,
+    now: ({ time }) => `Most ${time}`,
+    closedFrom: ({ time }) => `Zárva ettől: ${time}`,
+    closedUntil: ({ time }) => `Zárva eddig: ${time}`,
+    changes: ({ state, day, time }) => `${state} ettől: ${day}${time}`,
+    inTime: ({ duration }) => `${duration} múlva`,
+    mayDiffer: ({ holiday }) => `${holiday} – a nyitvatartás eltérhet`,
+    holidaysUnknown: 'A munkaszüneti napok nincsenek figyelembe véve.',
+    schoolHolidaysUnknown: 'Az iskolai szünetek nincsenek figyelembe véve.',
+    regionalHolidaysUnknown:
+      'A regionális ünnepnapok nincsenek figyelembe véve.',
+    localTime: ({ time, difference }) => `Helyi idő: ${time} (${difference})`,
+  },
   lowZoomAlert: {
     message: ({ minZoom }) =>
       `Ahhoz, hogy az objektumok típusok szerint látsszanak, legalább a ${minZoom}. szintre kell nagyítani.`,

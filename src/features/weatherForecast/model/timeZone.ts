@@ -68,6 +68,14 @@ export function zonedHour(date: Date, timeZone: string | null): number {
   return partsIn(date, timeZone).hour;
 }
 
+/** A `Date` whose browser-local fields read what the clock there does. */
+// TODO: a time the browser's own zone skips on switching DST reads an hour later.
+export function zonedWallClock(date: Date, timeZone: string | null): Date {
+  const { year, month, day, hour, minute, second } = partsIn(date, timeZone);
+
+  return new Date(year, month - 1, day, hour, minute, second);
+}
+
 /** The midnight starting the day `date` falls on there. */
 export function zonedDayStart(date: Date, timeZone: string | null): Date {
   const { year, month, day } = partsIn(date, timeZone);
@@ -92,7 +100,7 @@ export function isKnownZone(timeZone: string): boolean {
 }
 
 /** Minutes the zone is ahead of UTC at `date`. */
-function offsetMinutes(date: Date, timeZone: string | null): number {
+export function offsetMinutes(date: Date, timeZone: string | null): number {
   if (!timeZone) {
     return -date.getTimezoneOffset();
   }

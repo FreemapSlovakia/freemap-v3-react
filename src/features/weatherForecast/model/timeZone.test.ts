@@ -5,6 +5,7 @@ import {
   zonedDayKey,
   zonedDayStart,
   zonedHour,
+  zonedWallClock,
 } from './timeZone.js';
 
 // 23:30 UTC on 21 November: already the 22nd in Helsinki (UTC+2).
@@ -66,4 +67,15 @@ describe('time zone helpers', () => {
 
     expect(differ('Pacific/Pago_Pago')).toBe(-1);
   });
+});
+
+it("reads the zone's clock into browser-local fields", () => {
+  const wall = zonedWallClock(
+    new Date('2027-03-28T05:30:00Z'),
+    'America/New_York',
+  );
+
+  expect([wall.getDate(), wall.getHours(), wall.getMinutes()]).toEqual([
+    28, 1, 30,
+  ]);
 });

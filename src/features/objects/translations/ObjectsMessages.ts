@@ -28,6 +28,32 @@ export type ObjectsMessages = {
   history: string;
   /** Shows tags as raw OSM keys and values instead of readable names. */
   rawTags: string;
+  openingHours: {
+    open: string;
+    closed: string;
+    alwaysOpen: string;
+    /** Of one day in the week. */
+    allDay: string;
+    /** Past an opening time given without a closing one. */
+    probablyOpen: string;
+    noClosingTime: string;
+    /** Open only on a condition, which the tag's comment beside it tells. */
+    conditional: string;
+    /** `day` is empty for today, else a short weekday or date with a space. */
+    opens: (props: { day: string; time: string }) => string;
+    closes: (props: { day: string; time: string }) => string;
+    now: (props: { time: string }) => string;
+    closedFrom: (props: { time: string }) => string;
+    closedUntil: (props: { time: string }) => string;
+    /** To a state other than open and closed, named by its own label. */
+    changes: (props: { state: string; day: string; time: string }) => string;
+    inTime: (props: { duration: string }) => string;
+    mayDiffer: (props: { holiday: string }) => string;
+    holidaysUnknown: string;
+    schoolHolidaysUnknown: string;
+    regionalHolidaysUnknown: string;
+    localTime: (props: { time: string; difference: string }) => string;
+  };
   lowZoomAlert: {
     message: (props: { minZoom: number }) => string;
     zoom: string;
