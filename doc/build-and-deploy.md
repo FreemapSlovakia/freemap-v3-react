@@ -170,3 +170,18 @@ Live vhost configs are `etc/nginx/sites-available/www.freemap.sk` and `www.freem
 nginx `add_header` is replace-not-merge per level, and never put `immutable` on a mutable name (index.html, logos).
 
 Related: the SEO bot-prerender routing in the same vhost is documented in [seo-prerender.md](./seo-prerender.md).
+
+## HTTP/3 packet size (fm5, fm6)
+
+HTTP/3 packets are capped at 1450 bytes, IP header included, by policy routing; TCP is unaffected. nginx has no setting for it. Its path-MTU discovery settles on ~1471-byte UDP payloads because a lone probe of that size gets through, but some clients or networks lose such packets when they come in bursts, and nginx never lowers the size again: tiles stall for 10–30 s. It was measured on iOS 27 devices; other servers have the same failure with Chrome on some mobile networks. [nginx PR #1901](https://github.com/nginx/nginx/pull/1901) adds the missing detection, but a connection still stalls briefly before it recovers, so the cap stays useful with it.
+
+The cap is the `up ip …` lines in each server's `/etc/network/interfaces`, for IPv4 and IPv6 alike:
+
+```
+up ip route replace default via <gateway> dev <iface> onlink mtu 1450 table 443 || true
+up ip rule add from <server address> ipproto udp sport 443 lookup 443 priority 100 || true
+```
+
+- **Any server that serves HTTP/3 needs it**, and the lines carry the server's address, gateway and interface, so a change of any of those must reach them too. When they don't match, nothing fails visibly except on the affected clients.
+- **Check:** `ip rule`, `ip -6 rule` and `ip route show table 443`; `ip route get <client> from <server address> ipproto udp sport 443 dport 50000` must print `mtu 1450`.
+- **Trap: curl may not reproduce packet-size faults.** Debian's build (OpenSSL QUIC) announces a 1200-byte limit, so nginx never sends it anything larger. Test with a client that announces 65527, as iOS does (e.g. aioquic).
