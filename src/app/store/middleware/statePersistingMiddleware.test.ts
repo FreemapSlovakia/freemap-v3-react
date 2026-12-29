@@ -82,7 +82,6 @@ function makeState(): RootState {
       presets: [],
       linkPresets: [],
       maxZoom: 20,
-      resolutionScale: null,
       featureScale: 1,
       zoomSnap: 0.5,
       // Not saved: a reload must not open on features nobody can see.
@@ -251,7 +250,6 @@ describe('statePersistingMiddleware — what gets persisted', () => {
         presets: [],
         linkPresets: [],
         maxZoom: 20,
-        resolutionScale: null,
         featureScale: 1,
         zoomSnap: 0.5,
       },

@@ -14,7 +14,7 @@ import { ensureCompassPermission } from '@features/location/ensureCompassPermiss
 import { locationSettingsInitialState } from '@features/location/model/settingsReducer.js';
 import { mapSetLocalPrefs } from '@features/map/model/actions.js';
 import { mapInitialState } from '@features/map/model/reducer.js';
-import { rasterFeatureScale } from '@features/map/tileScale.js';
+import { drawnRasterScale } from '@features/map/zoomGrid.js';
 import {
   FitButtonGroup,
   FitToggleButtonGroup,
@@ -32,6 +32,7 @@ import { ResetToDefaultsButton } from '@shared/components/ResetToDefaultsButton.
 import { RgbaColorPicker } from '@shared/components/RgbaColorPicker.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useCanSaveSettings } from '@shared/hooks/useCanSaveSettings.js';
+import { useDevicePixelRatio } from '@shared/hooks/useDevicePixelRatio.js';
 import { useDirtyForm } from '@shared/hooks/useDirtyForm.js';
 import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
 import { LABEL_LANGUAGES } from '@shared/labelLanguages.js';
@@ -77,23 +78,17 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
 
   const initialMaxZoom = useAppSelector((state) => String(state.map.maxZoom));
 
-  const initialResolutionScale = useAppSelector((state) =>
-    state.map.resolutionScale === null ? '' : String(state.map.resolutionScale),
-  );
-
   const initialFeatureScale = useAppSelector((state) =>
     String(state.map.featureScale),
   );
 
   const [maxZoom, setMaxZoom] = useState(initialMaxZoom);
 
-  const [resolutionScale, setResolutionScale] = useState(
-    initialResolutionScale,
-  );
-
   const [featureScale, setFeatureScale] = useState(initialFeatureScale);
 
-  const nf = useNumberFormat({ maximumFractionDigits: 1 });
+  const dpr = useDevicePixelRatio();
+
+  const nf = useNumberFormat({ maximumFractionDigits: 2 });
 
   const initialZoomSnap = useAppSelector((state) => String(state.map.zoomSnap));
 
@@ -175,12 +170,6 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
       setMaxZoom(String(mapInitialState.maxZoom));
     }
 
-    setResolutionScale(
-      mapInitialState.resolutionScale === null
-        ? ''
-        : String(mapInitialState.resolutionScale),
-    );
-
     setFeatureScale(String(mapInitialState.featureScale));
 
     setZoomSnap(String(mapInitialState.zoomSnap));
@@ -206,7 +195,6 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
 
   // What `mapSetLocalPrefs` takes.
   const localPrefsChanged =
-    resolutionScale !== initialResolutionScale ||
     featureScale !== initialFeatureScale ||
     zoomSnap !== initialZoomSnap ||
     dragRotation !== initialDragRotation ||
@@ -231,8 +219,6 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
     if (localPrefsChanged) {
       dispatch(
         mapSetLocalPrefs({
-          resolutionScale:
-            resolutionScale === '' ? null : Number(resolutionScale),
           featureScale: Number(featureScale),
           zoomSnap: Number(zoomSnap),
           dragRotation,
@@ -321,10 +307,6 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
   // user's non-default value would keep the reset button alive forever.
   const atDefault =
     (!canSaveSettings || maxZoom === String(mapInitialState.maxZoom)) &&
-    resolutionScale ===
-      (mapInitialState.resolutionScale === null
-        ? ''
-        : String(mapInitialState.resolutionScale)) &&
     featureScale === String(mapInitialState.featureScale) &&
     zoomSnap === String(mapInitialState.zoomSnap) &&
     dragRotation === mapInitialState.dragRotation &&
@@ -336,6 +318,8 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
     labelLocal === mapInitialState.labelLocal &&
     headingSource === locationSettingsInitialState.headingSource &&
     showBearingLine === locationSettingsInitialState.showBearingLine;
+
+  const rasterScale = drawnRasterScale(pixelExact, Number(featureScale), dpr);
 
   return (
     <Modal
@@ -444,56 +428,31 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
             </legend>
 
             <Form.Group>
-              <Form.Label className="d-block">
-                <Text k="mapLayers.resolutionScale" />
-                <HintMark hint={m?.mapLayers.resolutionScaleHelp} />
-              </Form.Label>
+              <div className="d-flex flex-wrap justify-content-between column-gap-3 mb-2">
+                <Form.Label className="mb-0" htmlFor="feature-scale">
+                  <Text k="mapLayers.featureScale" />
+                  <HintMark hint={m?.mapLayers.featureScaleHelp} />
+                </Form.Label>
 
-              <FitToggleButtonGroup
-                type="radio"
-                name="resolutionScale"
-                value={resolutionScale}
-                onChange={setResolutionScale}
-              >
-                <ToggleButton
-                  id="rs-auto"
-                  value=""
-                  variant="outline-primary"
-                  disabled={pixelExact}
-                >
-                  <Text k="mapLayers.resolutionScaleAuto" />
-                </ToggleButton>
+                <div className="d-flex flex-wrap column-gap-3 ms-auto">
+                  {/* Both even where equal, or the slider would move as it is dragged. */}
+                  {pixelExact ? (
+                    <>
+                      <span>
+                        <Text k="mapLayers.featureScaleVector" />{' '}
+                        <strong>{nf.format(Number(featureScale))}×</strong>
+                      </span>
 
-                {['1', '2', '3', '4'].map((scale) => (
-                  <ToggleButton
-                    key={scale}
-                    id={`rs-${scale}`}
-                    value={scale}
-                    variant="outline-primary"
-                    disabled={pixelExact}
-                  >
-                    {scale}×
-                  </ToggleButton>
-                ))}
-              </FitToggleButtonGroup>
-
-              <div className="mt-2 d-flex">
-                <Form.Check
-                  id="chk-pixel-exact"
-                  label={m?.mapLayers.pixelExact}
-                  checked={pixelExact}
-                  onChange={(e) => setPixelExact(e.currentTarget.checked)}
-                />
-
-                <HintMark hint={m?.mapLayers.pixelExactHelp} />
+                      <span>
+                        <Text k="mapLayers.featureScaleRaster" />{' '}
+                        <strong>{nf.format(rasterScale)}×</strong>
+                      </span>
+                    </>
+                  ) : (
+                    <strong>{nf.format(Number(featureScale))}×</strong>
+                  )}
+                </div>
               </div>
-            </Form.Group>
-
-            <Form.Group className="mt-3">
-              <Form.Label className="d-block" htmlFor="feature-scale">
-                <Text k="mapLayers.featureScale" />
-                <HintMark hint={m?.mapLayers.featureScaleHelp} />
-              </Form.Label>
 
               <Form.Range
                 id="feature-scale"
@@ -504,18 +463,15 @@ export default function MapPreferencesModal({ show }: Props): ReactElement {
                 onChange={(e) => setFeatureScale(e.currentTarget.value)}
               />
 
-              <div className="d-flex flex-wrap column-gap-3">
-                <span>
-                  <Text k="mapLayers.featureScaleVector" />{' '}
-                  <strong>{nf.format(Number(featureScale))}×</strong>
-                </span>
+              <div className="mt-2 d-flex">
+                <Form.Check
+                  id="chk-pixel-exact"
+                  label={m?.mapLayers.pixelExact}
+                  checked={pixelExact}
+                  onChange={(e) => setPixelExact(e.currentTarget.checked)}
+                />
 
-                <span>
-                  <Text k="mapLayers.featureScaleRaster" />{' '}
-                  <strong>
-                    {nf.format(rasterFeatureScale(Number(featureScale)))}×
-                  </strong>
-                </span>
+                <HintMark hint={m?.mapLayers.pixelExactHelp} />
               </div>
             </Form.Group>
 

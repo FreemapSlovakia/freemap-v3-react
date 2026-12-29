@@ -442,9 +442,6 @@ export type Messages = {
     };
     zoomSnapHelp: string;
     zoomSnapWhen: string;
-    resolutionScale: string;
-    resolutionScaleAuto: string;
-    resolutionScaleHelp: string;
     pixelExact: string;
     pixelExactHelp: string;
     terrain3dModel: string;

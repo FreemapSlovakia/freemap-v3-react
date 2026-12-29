@@ -1,6 +1,8 @@
 import { protocolTiles } from '@features/map/maplibre/protocolTiles.js';
 import { onTileOutcome } from '@features/map/maplibre/tileOutcomes.js';
+import { globeMinZoomSlack } from '@features/map/maplibre/zoom.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { useDevicePixelRatio } from '@shared/hooks/useDevicePixelRatio.js';
 import { useMap } from '@vis.gl/react-maplibre';
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
@@ -340,14 +342,20 @@ export function RadarLayer(): null {
     live.current.reveal(frame.time);
   }, [frame]);
 
+  const rasterSlack = globeMinZoomSlack(
+    useAppSelector((state) => state.map.globe),
+    useAppSelector((state) => state.map.pixelExact),
+    useDevicePixelRatio(),
+  );
+
   // Below its feed's band a frame draws nothing and so has nothing to wait for.
   useEffect(() => {
     const entry = frame && entriesRef.current.get(frame.time);
 
-    if (entry && zoom < entry.minZoom) {
+    if (entry && zoom < entry.minZoom - rasterSlack) {
       live.current.settle(frame.time);
     }
-  }, [frame, zoom]);
+  }, [frame, zoom, rasterSlack]);
 
   // While playing, the next frame loads behind the current one.
   useEffect(() => {

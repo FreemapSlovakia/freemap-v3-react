@@ -24,9 +24,6 @@ import {
 
 const ID = 'fm-gallery-thumbnails';
 
-// The store's zoom 14; below, they would stand for too few of the photos.
-const MIN_ZOOM = 13;
-
 const MAX_THUMBNAILS = 150;
 
 type Thumbnails = FeatureCollection<Point, { id: string; icon: string }>;
@@ -36,6 +33,8 @@ const EMPTY: Thumbnails = { type: 'FeatureCollection', features: [] };
 type Props = {
   /** The photos' vector source, drawn already. */
   photosSource: string;
+  /** MapLibre's zoom they show from. */
+  minZoom: number;
   order: ReturnType<typeof thinOrder>;
   opacity: number;
   /** A click on one opens it. */
@@ -45,6 +44,7 @@ type Props = {
 /** Thumbnails over the dots of as many photos as fit, the better rated first. */
 export function GalleryThumbnails({
   photosSource,
+  minZoom,
   order,
   opacity,
   interactive,
@@ -133,7 +133,7 @@ export function GalleryThumbnails({
     const pick = () => {
       // Picked from part of the tiles, they would change as the rest comes.
       if (
-        map.getZoom() < MIN_ZOOM ||
+        map.getZoom() < minZoom ||
         !map.getSource(photosSource) ||
         !map.isSourceLoaded(photosSource)
       ) {
@@ -208,7 +208,7 @@ export function GalleryThumbnails({
 
       map.off('sourcedata', onSourceData);
     };
-  }, [map, images, photosSource, order, myUserId, savedRotations]);
+  }, [map, images, photosSource, minZoom, order, myUserId, savedRotations]);
 
   useOverlayInteraction({
     layers: [ID],
@@ -230,7 +230,7 @@ export function GalleryThumbnails({
         id={ID}
         type="symbol"
         beforeId={SLOTS.photoThumbnails}
-        minzoom={MIN_ZOOM}
+        minzoom={minZoom}
         layout={{
           'icon-image': ['get', 'icon'],
           'icon-anchor': 'bottom',

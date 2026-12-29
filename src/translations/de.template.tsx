@@ -720,16 +720,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     },
     zoomSnapHelp:
       'Die kleinste Zoomänderung, auf der Mausrad-, Pinch- und Rahmenzoom stehen bleiben können: 1 hält ganze Stufen, Stufenlos hält überall. + und – gehen immer zur nächsten ganzen Stufe.',
-    resolutionScale: 'Auflösungsskala',
-    resolutionScaleAuto: 'Automatisch (Gerätestandard)',
-    resolutionScaleHelp:
-      'Simuliert die Pixeldichte des Displays. Beeinflusst, welche Kachelvariante geladen wird. Wenn eine Ebene die angeforderte Variante nicht anbietet, wird stattdessen die höchste verfügbare verwendet.',
     pixelExact: 'Pixelgenaue Kacheln',
     pixelExactHelp:
-      'Legt jedes Kachelpixel auf genau ein Bildschirmpixel, sodass Kacheln auch bei einem gebrochenen Pixelverhältnis wie 1,25 oder 1,75 scharf bleiben. Die Karte wirkt dann etwas größer oder kleiner. Ersetzt die Auflösungsskala und ist auf den Zoomstufen exakt, auf denen der Zoomschritt landet.',
+      'Legt jedes Kachelpixel auf genau ein Bildschirmpixel, sodass Kacheln auch bei einem gebrochenen Pixelverhältnis wie 1,25 oder 1,75 scharf bleiben. Die Karte wirkt dann etwas größer oder kleiner. Exakt ist sie auf den Zoomstufen, auf denen der Zoomschritt landet.',
     featureScale: 'Objektgröße',
     featureScaleHelp:
-      'Vergrößert gerenderte Beschriftungen und Linien. Hat keine Auswirkung auf Satelliten-, Schattierungs- oder WMS-Ebenen.',
+      'Vergrößert gerenderte Beschriftungen und Linien. Rasterkarten können dabei an Schärfe verlieren. Hat keine Auswirkung auf Satelliten-, Schattierungs- oder WMS-Ebenen. Bei pixelgenauen Kacheln sind für Rasterkarten nur einige der Größen möglich.',
     featureScaleVector: 'Vektorkarten:',
     featureScaleRaster: 'Rasterkarten:',
     background: 'Kartenhintergrund',

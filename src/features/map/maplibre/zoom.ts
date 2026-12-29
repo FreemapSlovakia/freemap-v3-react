@@ -6,11 +6,18 @@ import { zoomGridOffset } from '../zoomGrid.js';
 /**
  * MapLibre counts zoom on a 512 px world, the store on a 256 px one (as tile
  * URLs do), so the same view is one level lower in MapLibre. Links keep the store's.
- * `offset` shifts MapLibre's zoom off whole levels, for pixel-exact tiles (see
- * `zoomGridOffset`).
+ * `offset` shifts MapLibre's zoom off whole levels (see `zoomGridOffset`).
  */
 export function toMaplibreZoom(storeZoom: number, offset = 0): number {
   return storeZoom - 1 + offset;
+}
+
+/**
+ * A style layer's `minzoom` for the store's zoom. A bit under on a shifted grid:
+ * MapLibre hides a layer below it, and its snapped zoom has float error.
+ */
+export function layerMinZoom(storeZoom: number, offset: number): number {
+  return toMaplibreZoom(storeZoom, offset) - (offset ? 1e-6 : 0);
 }
 
 /**
@@ -37,7 +44,7 @@ export function snapGestureZoom(
 }
 
 // Mercator's end, past which MapLibre keeps the zoom of a turned globe.
-const MAX_MERCATOR_LAT = 85.051129;
+export const MAX_MERCATOR_LAT = 85.051129;
 
 /**
  * The size the globe is drawn at, in zoom levels. Turned to another latitude,
@@ -48,6 +55,21 @@ export const globeSize = (zoom: number, lat: number): number =>
   Math.log2(
     Math.cos((Math.min(Math.abs(lat), MAX_MERCATOR_LAT) * Math.PI) / 180),
   );
+
+/**
+ * How far under its min zoom a raster layer still draws on the globe, whose zoom
+ * is off the steps: its tile level rounds up to the lowest one that far, less
+ * where pixel-exact tiles are of a level lower by their shift of the grid.
+ */
+export function globeMinZoomSlack(
+  globe: boolean,
+  pixelExact: boolean,
+  dpr: number,
+): number {
+  return globe
+    ? Math.max(0, 0.49 + Math.min(0, zoomGridOffset(pixelExact, 1, dpr)))
+    : 0;
+}
 
 /**
  * Where a gesture that changed the globe's size by `grown` levels settles: on
@@ -81,8 +103,11 @@ export function toStoreZoom(maplibreZoom: number, offset = 0): number {
  * The zoom offset now, read from the store where an effect or a handler can't
  * wait for a render.
  */
-export const offsetNow = (store: Store<RootState>): number =>
-  zoomGridOffset(store.getState().map.pixelExact);
+export function offsetNow(store: Store<RootState>): number {
+  const { pixelExact, featureScale } = store.getState().map;
+
+  return zoomGridOffset(pixelExact, featureScale);
+}
 
 /** Has MapLibre snap to the store's grid of `zoomSnap` steps, `offset` shifted. */
 export function setMaplibreZoomSnap(

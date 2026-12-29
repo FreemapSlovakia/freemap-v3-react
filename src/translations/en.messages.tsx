@@ -708,13 +708,9 @@ const messages: Messages = {
     zoomSnapHelp:
       'The smallest zoom change scroll-wheel, pinch and box zoom can stop on: 1 keeps whole levels, Free stops anywhere. + and – always go to the next whole level.',
     zoomSnapWhen: 'Only for raster maps; vector maps and 3D zoom freely.',
-    resolutionScale: 'Resolution scale',
-    resolutionScaleAuto: 'Auto (device default)',
-    resolutionScaleHelp:
-      "Simulates display pixel density. Affects which tile variant is fetched. If a layer doesn't offer the requested variant, the highest available one is used instead.",
     pixelExact: 'Pixel-exact tiles',
     pixelExactHelp:
-      'Puts each tile pixel on exactly one screen pixel, so tiles stay sharp on a display with a fractional pixel ratio such as 1.25 or 1.75. The map then looks slightly larger or smaller. Replaces the resolution scale, and is exact on the zoom levels the zoom step lands on.',
+      'Puts each tile pixel on exactly one screen pixel, so tiles stay sharp on a display with a fractional pixel ratio such as 1.25 or 1.75. The map then looks slightly larger or smaller. It is exact on the zoom levels the zoom step lands on.',
     terrain3dModel: '3D model',
     terrain3dModelNone: 'None',
     terrain3dModelNoneHint: 'No relief: the tilted map stays flat.',
@@ -727,7 +723,7 @@ const messages: Messages = {
     globe: 'Globe',
     featureScale: 'Feature size',
     featureScaleHelp:
-      'Enlarges rendered labels and lines. Has no effect on satellite, shading, or WMS layers.',
+      'Enlarges rendered labels and lines. Raster maps may get less sharp. Has no effect on satellite, shading, or WMS layers. With pixel-exact tiles on, raster maps take only some of the sizes.',
     featureScaleVector: 'Vector maps:',
     featureScaleRaster: 'Raster maps:',
     background: 'Map background',

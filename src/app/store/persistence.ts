@@ -186,7 +186,6 @@ export const PersistedMapSchema = z
       .optional()
       .catch(undefined),
     maxZoom: MaxZoomCompatSchema.optional().catch(undefined),
-    resolutionScale: z.number().nullable(),
     featureScale: z.number(),
     zoomSnap: z.number(),
     dragRotation: z
@@ -758,7 +757,6 @@ const PERSIST: PersistEntry[] = [
       legacyMapWarningSuppressions: m.legacyMapWarningSuppressions,
       shadingRenderer: m.shadingRenderer,
       maxZoom: m.maxZoom,
-      resolutionScale: m.resolutionScale,
       featureScale: m.featureScale,
       zoomSnap: m.zoomSnap,
       dragRotation: m.dragRotation,

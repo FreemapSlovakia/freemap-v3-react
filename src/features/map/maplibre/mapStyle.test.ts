@@ -123,6 +123,22 @@ describe('buildMapStyle', () => {
     ).toEqual(['step', ['zoom'], 'nearest', 18.69, 'linear']);
   });
 
+  it('gives a raster source its lowest tiles, never past its deepest', () => {
+    const minzoom = (minTileZoom: number | undefined) => {
+      const { sources } = buildMapStyle(
+        [{ ...raster('O'), minTileZoom }],
+        {},
+        options,
+      );
+
+      return (sources['O'] as { minzoom?: number }).minzoom;
+    };
+
+    expect(minzoom(undefined)).toBeUndefined();
+    expect(minzoom(5)).toBe(5);
+    expect(minzoom(20)).toBe(19);
+  });
+
   it('copies pixels on a globe only once it is drawn flat', () => {
     const resampling = (maxzoom: number) =>
       buildMapStyle(

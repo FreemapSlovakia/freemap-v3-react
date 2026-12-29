@@ -1,5 +1,50 @@
 import { describe, expect, it } from 'vitest';
-import { globeSize, settleOnGlobe, snapGestureZoom } from './zoom.js';
+import { zoomGridOffset } from '../zoomGrid.js';
+import {
+  globeMinZoomSlack,
+  globeSize,
+  layerMinZoom,
+  settleOnGlobe,
+  snapGestureZoom,
+  toMaplibreZoom,
+} from './zoom.js';
+
+describe('globeMinZoomSlack', () => {
+  it('leaves the lowest tile level the nearest one', () => {
+    for (const dpr of [1, 1.1, 1.25, 1.4, 1.75, 2, 2.25]) {
+      const lowest = 5 - globeMinZoomSlack(true, true, dpr);
+
+      expect(
+        Math.round(lowest + zoomGridOffset(true, 1, dpr)),
+      ).toBeGreaterThanOrEqual(5);
+    }
+
+    expect(globeMinZoomSlack(true, false, 1.25)).toBe(0.49);
+    expect(globeMinZoomSlack(false, false, 1)).toBe(0);
+  });
+});
+
+describe('layerMinZoom', () => {
+  it('is not above the zoom MapLibre snaps to', () => {
+    for (let scale = 5; scale <= 40; scale++) {
+      const offset = zoomGridOffset(false, scale / 10);
+
+      const snapOffset = toMaplibreZoom(0, offset);
+
+      for (let zoom = 1; zoom <= 22; zoom++) {
+        const near = toMaplibreZoom(zoom, offset);
+
+        const snapped = Math.round(near - snapOffset) + snapOffset;
+
+        expect(layerMinZoom(zoom, offset)).toBeLessThanOrEqual(snapped);
+      }
+    }
+  });
+
+  it('is exact on an unshifted grid', () => {
+    expect(layerMinZoom(10, 0)).toBe(9);
+  });
+});
 
 describe('snapGestureZoom', () => {
   it('takes a whole step for a small zoom in or out', () => {

@@ -16,7 +16,11 @@ import {
   presetItem,
 } from '@features/map/model/mapPreset.js';
 import type { LayerInstance } from '@features/map/model/selectors.js';
-import { forcedTileScale } from '@features/map/tileScale.js';
+import {
+  drawnMinZoom,
+  forcedTileScale,
+  wholeFeatureScale,
+} from '@features/map/tileScale.js';
 import type { MapRef } from '@features/mapLibrary/model/selectors.js';
 import type { Shading } from '@features/parameterizedShading/model/Shading.js';
 import { colorToHexa } from '@features/parameterizedShading/model/Shading.js';
@@ -30,6 +34,7 @@ import {
   resolveLayerOpacity,
   serverShadingUrl,
 } from '@shared/mapDefinitions.js';
+import { mapIndexById } from '@shared/mapLibrary/mapIndex.js';
 import {
   isDenseScreen,
   pickTileScale,
@@ -48,6 +53,8 @@ export type RasterLayerSpec = {
   /** The store's zoom the layer shows from. */
   minZoom: number | undefined;
   /** The deepest tile zoom, as the URL counts it. */
+  /** The lowest tile level there is, where known; a WMS has any. */
+  minTileZoom?: number | undefined;
   maxzoom: number;
   opacity: number;
   /** The map type its tiles name their datasets for, in the credit. */
@@ -112,7 +119,7 @@ export type RasterOptions = {
   dpr: number;
   /** The density raster tiles are fetched for; see `tileDensity`. */
   effectiveDpr: number;
-  resolutionScale: number | null;
+  /** As `rasterFeatureScale` gives it. */
   featureScale: number;
   /** Pixel-exact where it applies, i.e. on a screen of fractional density. */
   pixelExact: boolean;
@@ -247,7 +254,7 @@ function tileLayers(
 
   const tiles = tileTemplates(def.url, def.subdomains, scale, effectiveDpr);
 
-  const tileSize = isHdpi ? 128 : 256 * layerFeatureScale;
+  const tileSize = isHdpi ? 128 : 256 * wholeFeatureScale(layerFeatureScale);
 
   // A TMS map's rows as `{-y}`, which the protocol fills, so MapLibre, the
   // coverage and the credit's tile keys count rows from the north.
@@ -307,7 +314,9 @@ function tileLayers(
       }),
     }),
     tileSize,
-    minZoom: def.minZoom,
+    minZoom: drawnMinZoom(def, layerFeatureScale, effectiveDpr),
+    // A custom map's is where its user wants it shown from, not what it has.
+    minTileZoom: mapIndexById[def.type] && def.minZoom,
     maxzoom: maxzoomOf(def.maxNativeZoom),
     opacity,
     attribution,
@@ -383,7 +392,7 @@ function wmsLayer(
 
   const wmsLayers = picked ?? def.layers;
 
-  const hdpi = isDenseScreen(effectiveDpr / featureScale);
+  const hdpi = isDenseScreen(effectiveDpr / wholeFeatureScale(featureScale));
 
   const proxy = wmsProxyOf(def);
 
@@ -632,7 +641,21 @@ export function drawnLayers(
     }
   });
 
+  // MapLibre picks the tile zoom by its own zoom, which `zoomGridOffset` shifts
+  // by this much: tiles larger by the same keep the store's zoom deciding. A bit
+  // under, so that float error doesn't round a half step down.
+  const stretch =
+    options.featureScale / wholeFeatureScale(options.featureScale);
+
+  const tileStretch = stretch === 1 ? 1 : stretch * (1 - 1e-6);
+
   return layers
     .toSorted(([a], [b]) => a - b)
-    .map(([z, layer]) => (z ? { ...layer, z } : layer));
+    .map(([z, layer]) => ({
+      ...layer,
+      ...(layer.kind === 'raster' && {
+        tileSize: layer.tileSize * tileStretch,
+      }),
+      ...(z && { z }),
+    }));
 }

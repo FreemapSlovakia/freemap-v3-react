@@ -1,3 +1,5 @@
+import { wholeFeatureScale } from './tileScale.js';
+
 /**
  * The tile density pixel-exact drawing fetches: of the two whole densities
  * around the screen's, the one fewer zoom-levels away from it.
@@ -15,27 +17,41 @@ function exactOffset(dpr: number): number | null {
   return Math.abs(offset) < 0.5 ? offset : null;
 }
 
+/** Whether pixel-exact has an effect, i.e. on a screen of fractional density. */
+export const pixelExactApplies = (pixelExact: boolean, dpr: number): boolean =>
+  pixelExact && Boolean(exactOffset(dpr));
+
 /**
  * How far the zoom grid sits off whole levels. Pixel-exact shifts it so that a
  * tile level is shown at `pixelExactScale / dpr`, one tile pixel per device
- * pixel.
+ * pixel; else it stretches the tiles by what `wholeFeatureScale` leaves of the
+ * feature scale, under half a level.
  */
 export function zoomGridOffset(
   pixelExact: boolean,
+  featureScale: number,
   dpr = window.devicePixelRatio || 1,
 ): number {
-  return (pixelExact && exactOffset(dpr)) || 0;
+  return pixelExact
+    ? (exactOffset(dpr) ?? 0)
+    : Math.log2(featureScale / wholeFeatureScale(featureScale));
 }
 
-/** The density raster tiles are fetched for. */
-export function tileDensity(
+/**
+ * The size raster maps are drawn at: pixel-exact also makes them larger or
+ * smaller by how far the screen's density is from a whole one.
+ */
+export const drawnRasterScale = (
   pixelExact: boolean,
-  resolutionScale: number | null,
+  featureScale: number,
   dpr: number,
-): number {
-  return pixelExact && exactOffset(dpr) !== null
-    ? pixelExactScale(dpr)
-    : (resolutionScale ?? dpr);
+): number =>
+  wholeFeatureScale(featureScale) *
+  2 ** zoomGridOffset(pixelExact, featureScale, dpr);
+
+/** The density raster tiles are fetched for. */
+export function tileDensity(pixelExact: boolean, dpr: number): number {
+  return pixelExact && exactOffset(dpr) !== null ? pixelExactScale(dpr) : dpr;
 }
 
 /**

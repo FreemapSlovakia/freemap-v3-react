@@ -748,16 +748,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     },
     zoomSnapHelp:
       'El cambio de zoom más pequeño en el que pueden detenerse la rueda del ratón, el gesto de pellizcar y el zoom de recuadro: 1 mantiene niveles enteros; Libre se detiene en cualquier punto. + y – siempre van al siguiente nivel entero.',
-    resolutionScale: 'Escala de resolución',
-    resolutionScaleAuto: 'Automática (predeterminada del dispositivo)',
-    resolutionScaleHelp:
-      'Simula la densidad de píxeles de la pantalla. Determina qué variante de teselas se descarga. Si una capa no ofrece la variante solicitada, se usa la más alta disponible.',
     pixelExact: 'Teselas exactas al píxel',
     pixelExactHelp:
-      'Coloca cada píxel de tesela exactamente sobre un píxel de la pantalla, para que las teselas se vean nítidas en una pantalla con una relación de píxeles fraccionaria, como 1,25 o 1,75. El mapa se ve entonces un poco más grande o más pequeño. Sustituye a la escala de resolución y es exacto en los niveles de zoom en los que se detiene el paso del zoom.',
+      'Coloca cada píxel de tesela exactamente sobre un píxel de la pantalla, para que las teselas se vean nítidas en una pantalla con una relación de píxeles fraccionaria, como 1,25 o 1,75. El mapa se ve entonces un poco más grande o más pequeño. Es exacto en los niveles de zoom en los que se detiene el paso del zoom.',
     featureScale: 'Tamaño de los elementos',
     featureScaleHelp:
-      'Agranda las etiquetas y las líneas representadas. No afecta a las capas de satélite, de sombreado ni WMS.',
+      'Agranda las etiquetas y las líneas representadas. Los mapas ráster pueden perder nitidez. No afecta a las capas de satélite, de sombreado ni WMS. Con las teselas exactas al píxel, los mapas ráster solo admiten algunos de los tamaños.',
     featureScaleVector: 'Mapas vectoriales:',
     featureScaleRaster: 'Mapas ráster:',
     background: 'Fondo del mapa',

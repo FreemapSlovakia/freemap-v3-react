@@ -722,16 +722,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     },
     zoomSnapHelp:
       'Najmanjša sprememba povečave, na kateri se lahko ustavi povečevanje s kolescem, ščipom in pravokotnikom: 1 ohranja cele stopnje, Prosto se ustavi kjer koli. + in – vedno preskočita na naslednjo celo stopnjo.',
-    resolutionScale: 'Lestvica ločljivosti',
-    resolutionScaleAuto: 'Samodejno (privzeto za napravo)',
-    resolutionScaleHelp:
-      'Simulira gostoto pikslov zaslona. Vpliva na to, kateri variant ploščic se naloži. Če sloj ne ponuja zahtevanega varianta, se uporabi najvišji razpoložljivi.',
     pixelExact: 'Ploščice natančno na piksle',
     pixelExactHelp:
-      'Vsak piksel ploščice pade na natanko en piksel zaslona, zato ploščice ostanejo ostre tudi na zaslonu z neceloštevilskim razmerjem pikslov, npr. 1,25 ali 1,75. Zemljevid je nato videti nekoliko večji ali manjši. Nadomesti lestvico ločljivosti in je natančen na ravneh povečave, na katerih se ustavi korak povečave.',
+      'Vsak piksel ploščice pade na natanko en piksel zaslona, zato ploščice ostanejo ostre tudi na zaslonu z neceloštevilskim razmerjem pikslov, npr. 1,25 ali 1,75. Zemljevid je nato videti nekoliko večji ali manjši. Natančen je na ravneh povečave, na katerih se ustavi korak povečave.',
     featureScale: 'Velikost elementov',
     featureScaleHelp:
-      'Poveča izrisane oznake in črte. Ne vpliva na satelitske, senčene ali WMS sloje.',
+      'Poveča izrisane oznake in črte. Rastrski zemljevidi so lahko manj ostri. Ne vpliva na satelitske, senčene ali WMS sloje. Pri ploščicah natančno na piksle so za rastrske zemljevide na voljo le nekatere velikosti.',
     featureScaleVector: 'Vektorski zemljevidi:',
     featureScaleRaster: 'Rastrski zemljevidi:',
     background: 'Ozadje zemljevida',

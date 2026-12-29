@@ -7,13 +7,17 @@ import { isFilterEmpty } from '@features/events/model/filter.js';
 import { GALLERY_LAYER } from '@features/gallery/model/actions.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
+import { globeMinZoomSlack } from '@features/map/maplibre/zoom.js';
 import {
   mapFitBbox,
   mapPresetToggle,
   mapRefocus,
   mapToggleLayer,
 } from '@features/map/model/actions.js';
+import { FEATURE_TECHNOLOGIES } from '@features/map/model/layerKind.js';
 import { type MapPreset, presetItem } from '@features/map/model/mapPreset.js';
+import { drawnMinZoom } from '@features/map/tileScale.js';
+import { tileDensity } from '@features/map/zoomGrid.js';
 import {
   installEntry,
   makeKnown,
@@ -58,6 +62,7 @@ import { formatShortcut } from '@shared/components/ShortcutRecorder.js';
 import { TruncatedText } from '@shared/components/TruncatedText.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useCanSaveSettings } from '@shared/hooks/useCanSaveSettings.js';
+import { useDevicePixelRatio } from '@shared/hooks/useDevicePixelRatio.js';
 import { useMenuHandler } from '@shared/hooks/useMenuHandler.js';
 import { useRegionNames } from '@shared/hooks/useRegionNames.js';
 import { layerLabel, layerName } from '@shared/layerName.js';
@@ -471,6 +476,18 @@ export function MapSwitchButton(): ReactElement {
 
   const countriesSet = countries && new Set(countries);
 
+  const featureScale = useAppSelector((state) => state.map.featureScale);
+
+  const globe = useAppSelector((state) => state.map.globe);
+
+  const pixelExact = useAppSelector((state) => state.map.pixelExact);
+
+  const dpr = useDevicePixelRatio();
+
+  const effectiveDpr = tileDensity(pixelExact, dpr);
+
+  const rasterSlack = globeMinZoomSlack(globe, pixelExact, dpr);
+
   // Base maps: the built-in ones in the registry's order, the user's own by
   // name, each kind among itself. Overlays: as they stack, top first.
   const byName = makeLabelComparator(language);
@@ -496,15 +513,29 @@ export function MapSwitchButton(): ReactElement {
       .filter(isCachedMapComplete)
       .sort((a, b) => byName(a.name || undefined, b.name || undefined))
       .map((cm) => ({ ...cm, custom: true as const, cached: true })),
-  ].map((def) => ({
-    scaleWithDpi: false,
-    ...def,
-    countryOk:
-      !countriesSet ||
-      def.custom ||
-      (coverageCountries(def)?.some((c) => countriesSet.has(c)) ?? true),
-    zoomOk: def.minZoom === undefined || exactZoom >= def.minZoom,
-  }));
+  ]
+    .map((def) => ({
+      scaleWithDpi: false,
+      ...def,
+      minZoom: drawnMinZoom(def, featureScale, effectiveDpr),
+    }))
+    .map((def) => ({
+      ...def,
+      countryOk:
+        !countriesSet ||
+        def.custom ||
+        (coverageCountries(def)?.some((c) => countriesSet.has(c)) ?? true),
+      // On the globe, raster maps draw from a bit lower.
+      zoomOk:
+        def.minZoom === undefined ||
+        exactZoom >=
+          def.minZoom -
+            (def.technology === 'maplibre' ||
+            def.technology === 'color' ||
+            FEATURE_TECHNOLOGIES.has(def.technology)
+              ? 0
+              : rasterSlack),
+    }));
 
   const bounds = useAppSelector((state) => state.map.bounds);
 

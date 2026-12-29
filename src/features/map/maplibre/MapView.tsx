@@ -20,6 +20,7 @@ import {
 } from '@features/map/moveOrigin.js';
 import { rasterFeatureScale } from '@features/map/tileScale.js';
 import {
+  pixelExactApplies,
   restingLowestZoom,
   snapZoom,
   tileDensity,
@@ -47,7 +48,11 @@ import {
   type MapStyleDataEvent,
   type ViewStateChangeEvent,
 } from '@vis.gl/react-maplibre';
-import { GPUInitializationError, type Map as RawMap } from 'maplibre-gl';
+import {
+  GPUInitializationError,
+  LngLat,
+  type Map as RawMap,
+} from 'maplibre-gl';
 import { usePremiumTiles } from './premiumTileClick.js';
 import { syncShadingLayers } from './shadingLayer.js';
 // Imported for its side effect: answers the `fmtile://` tiles of `protocolTiles`.
@@ -87,8 +92,10 @@ import { useTileCredits } from './useTileCredits.js';
 import { useVectorStyles } from './useVectorStyles.js';
 import { useWmsFailureToast } from './useWmsFailureToast.js';
 import {
+  globeMinZoomSlack,
   globeSize,
   lowestStoreZoom,
+  MAX_MERCATOR_LAT,
   offsetNow,
   setMaplibreZoomSnap,
   settleOnGlobe,
@@ -235,17 +242,15 @@ export default function MapView(): ReactElement {
 
   const pitch = useAppSelector((state) => state.map.pitch);
 
+  const globe = useAppSelector((state) => state.map.globe);
+
   const maxZoom = useAppSelector((state) => state.map.maxZoom);
 
   const dragRotation = useAppSelector((state) =>
     effectiveDragRotation(state.map),
   );
 
-  const resolutionScale = useAppSelector((state) => state.map.resolutionScale);
-
   const featureScale = useAppSelector((state) => state.map.featureScale);
-
-  const rasterScale = rasterFeatureScale(featureScale);
 
   const brightness = useAppSelector((state) => state.map.brightness);
 
@@ -261,15 +266,14 @@ export default function MapView(): ReactElement {
 
   const dpr = useDevicePixelRatio();
 
-  // MapLibre's zoom sits this far off whole levels, so that a tile level is
-  // drawn one tile pixel per device pixel.
-  const offset = zoomGridOffset(
-    useAppSelector((state) => state.map.pixelExact),
-    dpr,
-  );
+  const pixelExactPref = useAppSelector((state) => state.map.pixelExact);
 
-  // Where it applies: on a screen of fractional density.
-  const pixelExact = offset !== 0;
+  const rasterScale = rasterFeatureScale(featureScale, pixelExactPref);
+
+  // MapLibre's zoom sits this far off whole levels.
+  const offset = zoomGridOffset(pixelExactPref, featureScale, dpr);
+
+  const pixelExact = pixelExactApplies(pixelExactPref, dpr);
 
   const canPreview = useAppSelector((state) =>
     hasRole(state.auth.user, 'layerPreview'),
@@ -323,8 +327,7 @@ export default function MapView(): ReactElement {
     () =>
       drawnLayers(instances, mapById, {
         dpr,
-        effectiveDpr: tileDensity(pixelExact, resolutionScale, dpr),
-        resolutionScale,
+        effectiveDpr: tileDensity(pixelExact, dpr),
         featureScale: rasterScale,
         pixelExact,
         canPreview,
@@ -346,7 +349,6 @@ export default function MapView(): ReactElement {
       mapById,
       dpr,
       pixelExact,
-      resolutionScale,
       rasterScale,
       canPreview,
       overlayZIndex,
@@ -366,6 +368,8 @@ export default function MapView(): ReactElement {
 
   useWmsFailureToast(layers, mapById);
 
+  const rasterSlack = globeMinZoomSlack(globe, pixelExactPref, dpr);
+
   // As Leaflet did: no zooming out past where every drawn map is blank.
   // Clamped: MapLibre throws on a min zoom past the max (a custom map's may be).
   const minZoom = layers.length
@@ -373,7 +377,11 @@ export default function MapView(): ReactElement {
         0,
         Math.min(
           maxZoom,
-          ...layers.map((layer) => ('minZoom' in layer && layer.minZoom) || 0),
+          ...layers.map((layer) => {
+            const lowest = ('minZoom' in layer && layer.minZoom) || 0;
+
+            return layer.kind === 'raster' ? lowest - rasterSlack : lowest;
+          }),
         ),
       )
     : 0;
@@ -428,8 +436,6 @@ export default function MapView(): ReactElement {
     (state) => state.map.terrain3dExaggeration,
   );
 
-  const globe = useAppSelector((state) => state.map.globe);
-
   // The layers as the style reads them, new only as they differ: not by a
   // shading edit, nor by radar frames published again.
   const styleLayersKey = useMemo(
@@ -470,6 +476,7 @@ export default function MapView(): ReactElement {
           exaggeration: terrain3dExaggeration,
         },
         globe,
+        rasterSlack,
         featureZ: overlayZIndex,
       }),
     [
@@ -487,6 +494,7 @@ export default function MapView(): ReactElement {
       terrain3dModel,
       terrain3dExaggeration,
       globe,
+      rasterSlack,
       premium,
       overlayZIndex,
     ],
@@ -584,9 +592,10 @@ export default function MapView(): ReactElement {
 
   const [contextRestores, setContextRestores] = useState(0);
 
-  // `pixelRatio` is fixed at creation, so a change takes a new map. So does a
-  // restored context: MapLibre's own restore misses what changed meanwhile.
-  const mapKey = `${pixelExact ? `exact-${dpr}` : (resolutionScale ?? 'auto')}/${contextRestores}`;
+  // A change of the offset takes a new map: moving a live one's zoom limits may
+  // clamp its zoom, which would be stored. So does a restored context, as
+  // MapLibre's own restore misses what changed meanwhile.
+  const mapKey = `${pixelExact ? `exact-${dpr}` : 'auto'}/${offset}/${contextRestores}`;
 
   // The old map goes with its key, and with it the controller, so what awaits
   // the map waits for the new one rather than reaching the removed one.
@@ -677,6 +686,53 @@ export default function MapView(): ReactElement {
 
     return () => setMapController(undefined);
   }, [loadedMap, store]);
+
+  // MapLibre takes the limit as the equator's, and a pan towards a pole lowers
+  // the zoom: held at any latitude, such a pan enlarges the globe.
+  useEffect(() => {
+    if (!loadedMap) {
+      return;
+    }
+
+    const lowest = toMaplibreZoom(minZoom, offset);
+
+    const before = loadedMap.getZoom();
+
+    loadedMap.setTransformConstrain(
+      // The whole world's (0) needs no lower tiles.
+      globe && minZoom > 0
+        ? // Replaces the whole of MapLibre's own, so the center's latitude too.
+          (center, zoom) => ({
+            center: new LngLat(
+              center.lng,
+              Math.max(
+                -MAX_MERCATOR_LAT,
+                Math.min(MAX_MERCATOR_LAT, center.lat),
+              ),
+            ),
+            zoom: Math.max(lowest, Math.min(loadedMap.getMaxZoom(), zoom)),
+          })
+        : null,
+    );
+
+    const zoom = loadedMap.getZoom();
+
+    if (zoom === before || loadedMap.isMoving()) {
+      return;
+    }
+
+    // It moves the map without an event. A store already ahead keeps its zoom.
+    if (
+      Math.abs(store.getState().map.zoom - toStoreZoom(before, offset)) <=
+      EPSILON
+    ) {
+      replacingEntry(() =>
+        store.dispatch(mapRefocus({ zoom: toStoreZoom(zoom, offset) })),
+      );
+    }
+
+    duringProgrammaticMove(() => loadedMap.fire('moveend'));
+  }, [loadedMap, globe, minZoom, offset, store]);
 
   // For the zoom-out button. `idle` comes after a new projection is in.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `minZoom` and `offset` move the limit
@@ -1065,9 +1121,6 @@ export default function MapView(): ReactElement {
         transformRequest={(url: string) =>
           authorizeRequest(url, store.getState().auth.user)
         }
-        // Pixel-exact draws at the screen's own density, as it ignores the
-        // resolution scale.
-        pixelRatio={pixelExact ? dpr : (resolutionScale ?? undefined)}
         attributionControl={false}
         style={{
           position: 'absolute',

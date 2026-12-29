@@ -6,6 +6,8 @@ import {
   mapRefocus,
   mapToggleLayer,
 } from '@features/map/model/actions.js';
+import { drawnMinZoom } from '@features/map/tileScale.js';
+import { tileDensity } from '@features/map/zoomGrid.js';
 import { getCountriesBbox, getLayerBbox } from '@shared/mapDefinitions.js';
 import {
   coverageBoxes,
@@ -47,9 +49,22 @@ export const mapLibraryPreviewStartProcessor: Processor<
         ? await loadIntegratedLayerDef(type).catch(() => undefined)
         : undefined);
 
-    const minZoom = def?.minZoom;
+    const {
+      lat,
+      lon,
+      zoom,
+      countries: inView,
+      featureScale,
+      pixelExact,
+    } = getState().map;
 
-    const { lat, lon, zoom, countries: inView } = getState().map;
+    const minZoom =
+      def &&
+      drawnMinZoom(
+        def,
+        featureScale,
+        tileDensity(pixelExact, window.devicePixelRatio || 1),
+      );
 
     // The user's own: an offline map has its downloaded area, a custom one none.
     const box =

@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { wholeFeatureScale } from '../tileScale.js';
+import { zoomGridOffset } from '../zoomGrid.js';
 import {
   drawnLayers,
   type RasterOptions,
   tileTemplates,
 } from './drawnLayers.js';
+import { toMaplibreZoom } from './zoom.js';
 
 describe('tileTemplates', () => {
   it('expands `{s}` into one URL per host', () => {
@@ -40,12 +43,79 @@ describe('drawnLayers', () => {
   const options = {
     dpr: 1,
     effectiveDpr: 1,
-    resolutionScale: null,
     featureScale: 1,
     pixelExact: false,
     canPreview: false,
     overlayZIndex: {},
   };
+
+  it.each([1, 1.2, 1.4, 1.5, 1.9, 2.5])(
+    'keeps the tile zoom to the zoom shown at feature size %d',
+    (featureScale) => {
+      const def = {
+        type: 'X',
+        layer: 'base',
+        technology: 'tile',
+        url: 'https://x/{z}/{x}/{y}',
+      };
+
+      const [layer] = drawnLayers(
+        [{ key: 'X', type: 'X', setup: {} }],
+        { X: { origin: 'custom', def } } as unknown as Parameters<
+          typeof drawnLayers
+        >[1],
+        { ...options, featureScale },
+      );
+
+      const tileSize = layer?.kind === 'raster' ? layer.tileSize : NaN;
+
+      for (const zoom of [13, 13.25, 13.5, 13.75, 14]) {
+        const mapZoom = toMaplibreZoom(
+          zoom,
+          zoomGridOffset(false, featureScale),
+        );
+
+        // As MapLibre rounds it.
+        expect(Math.round(mapZoom + Math.log2(512 / tileSize))).toBe(
+          Math.round(zoom) - Math.log2(wholeFeatureScale(featureScale)),
+        );
+      }
+    },
+  );
+
+  it.each([1, 1.4, 1.5, 3, 4])(
+    'stops zooming out at the lowest tiles at %s×',
+    (featureScale) => {
+      const def = {
+        type: 'X',
+        layer: 'base',
+        technology: 'tile',
+        url: 'https://x/{z}/{x}/{y}',
+        minZoom: 5,
+      };
+
+      const [layer] = drawnLayers(
+        [{ key: 'X', type: 'X', setup: {} }],
+        { X: { origin: 'custom', def } } as unknown as Parameters<
+          typeof drawnLayers
+        >[1],
+        { ...options, featureScale },
+      );
+
+      if (layer?.kind !== 'raster') {
+        throw new Error('no raster layer');
+      }
+
+      expect(layer.minTileZoom).toBe(5);
+
+      const mapZoom = toMaplibreZoom(
+        layer.minZoom!,
+        zoomGridOffset(false, featureScale),
+      );
+
+      expect(Math.round(mapZoom + Math.log2(512 / layer.tileSize))).toBe(5);
+    },
+  );
 
   it("draws a layer's detail right over its own tiles", () => {
     const def = {

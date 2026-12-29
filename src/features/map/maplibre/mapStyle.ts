@@ -10,7 +10,7 @@ import type { DrawnLayer } from './drawnLayers.js';
 import { GLYPHS_URL } from './glyphs.js';
 import { bandSlots, topSlots } from './overlays/slots.js';
 import { type Sprite, vectorStyleParts } from './vectorStyle.js';
-import { toMaplibreZoom } from './zoom.js';
+import { layerMinZoom, toMaplibreZoom } from './zoom.js';
 
 export type StyleOptions = {
   /** As for `toMaplibreZoom`. */
@@ -35,6 +35,8 @@ export type StyleOptions = {
   };
   /** The world as a globe at low zooms. */
   globe?: boolean;
+  /** How far under its min zoom a raster layer draws (`globeMinZoomSlack`). */
+  rasterSlack?: number;
   /**
    * Where each feature stacks, on the scale of the layers' `z`; over every map,
    * in the default order, by default. See `overlayZIndexSelector`.
@@ -78,6 +80,7 @@ export function buildMapStyle(
     labels,
     terrain,
     globe,
+    rasterSlack = 0,
     featureZ = {},
   }: StyleOptions,
 ): StyleSpecification {
@@ -96,11 +99,13 @@ export function buildMapStyle(
   // None at or below 0: MapLibre refuses a negative one, and 0 would hide the
   // layer at the store's lowest zooms.
   const minZoomOf = (zoom: number | undefined) => {
-    const minzoom =
-      zoom === undefined ? undefined : toMaplibreZoom(zoom, offset);
+    const minzoom = zoom === undefined ? undefined : layerMinZoom(zoom, offset);
 
     return minzoom === undefined || minzoom <= 0 ? undefined : minzoom;
   };
+
+  const rasterMinZoomOf = (zoom: number | undefined) =>
+    minZoomOf(zoom && zoom - rasterSlack);
 
   const zOf = (id: string) => featureZ[id] ?? Number.POSITIVE_INFINITY;
 
@@ -123,10 +128,14 @@ export function buildMapStyle(
         type: 'raster',
         tiles: layer.tiles,
         tileSize: layer.tileSize,
+        // Never past `maxzoom`, or nothing would draw.
+        ...(layer.minTileZoom && {
+          minzoom: Math.min(layer.minTileZoom, layer.maxzoom),
+        }),
         maxzoom: layer.maxzoom,
       };
 
-      const minzoom = minZoomOf(layer.minZoom);
+      const minzoom = rasterMinZoomOf(layer.minZoom);
 
       // Smooth where the last level's tiles are enlarged, which nearest would
       // draw as blocks, and on the globe until it is flat.

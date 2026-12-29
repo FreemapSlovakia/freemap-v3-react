@@ -1,4 +1,4 @@
-import { rasterFeatureScale } from '@features/map/tileScale.js';
+import { wholeFeatureScale } from '@features/map/tileScale.js';
 import { tileDensity, zoomGridOffset } from '@features/map/zoomGrid.js';
 import { tileZoomOffset } from '../tileUrl.js';
 import { useAppSelector } from './useAppSelector.js';
@@ -16,21 +16,22 @@ export function useTileZoom(): (
 
   const pixelExact = useAppSelector((state) => state.map.pixelExact);
 
-  // The store's zoom shifted onto the tile grid, rounded to a whole level.
+  const featureScale = useAppSelector((state) => state.map.featureScale);
+
+  // The store's zoom rounded to a whole level, on the shifted grid if
+  // pixel-exact; the feature size's shift doesn't change it (`drawnLayers`).
   const zoom = useAppSelector((state) =>
-    Math.round(state.map.zoom + zoomGridOffset(pixelExact, screenDpr)),
+    Math.round(state.map.zoom + zoomGridOffset(pixelExact, 1, screenDpr)),
   );
 
-  const resolutionScale = useAppSelector((state) => state.map.resolutionScale);
-
-  const dpr = tileDensity(pixelExact, resolutionScale, screenDpr);
-
-  const featureScale = useAppSelector((state) =>
-    rasterFeatureScale(state.map.featureScale),
-  );
+  const dpr = tileDensity(pixelExact, screenDpr);
 
   return (scaleWithDpi, maxNativeZoom = Infinity) => {
-    const offset = tileZoomOffset(Boolean(scaleWithDpi), dpr, featureScale);
+    const offset = tileZoomOffset(
+      Boolean(scaleWithDpi),
+      dpr,
+      wholeFeatureScale(featureScale),
+    );
 
     // a dense screen's layer is given a native zoom one lower (`toNativeZoom`)
     const cap = offset === 1 ? maxNativeZoom - 1 : maxNativeZoom;

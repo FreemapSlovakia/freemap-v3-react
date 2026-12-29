@@ -277,7 +277,6 @@ export type Terrain3dModel = (typeof TERRAIN_3D_MODELS)[number];
 export const TILTED_PITCH = 60;
 
 export const mapSetLocalPrefs = createAction<{
-  resolutionScale?: number | null;
   featureScale?: number;
   zoomSnap?: number;
   dragRotation?: DragRotation;

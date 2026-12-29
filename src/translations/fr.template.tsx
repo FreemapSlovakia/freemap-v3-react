@@ -732,16 +732,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     },
     zoomSnapHelp:
       'Le plus petit changement de zoom sur lequel le zoom à la molette, au pincement et au rectangle peut s’arrêter : 1 garde des niveaux entiers, Libre s’arrête n’importe où. + et – vont toujours au niveau entier suivant.',
-    resolutionScale: 'Échelle de résolution',
-    resolutionScaleAuto: 'Auto (valeur par défaut de l’appareil)',
-    resolutionScaleHelp:
-      'Simule la densité de pixels de l’écran. Détermine quelle variante de tuiles est chargée. Si une couche n’offre pas la variante demandée, la plus élevée disponible est utilisée à la place.',
     pixelExact: 'Tuiles au pixel près',
     pixelExactHelp:
-      'Place chaque pixel de tuile sur exactement un pixel de l’écran, pour que les tuiles restent nettes sur un écran au rapport de pixels fractionnaire, comme 1,25 ou 1,75. La carte paraît alors un peu plus grande ou plus petite. Remplace l’échelle de résolution, et n’est exact qu’aux niveaux de zoom où s’arrête le pas du zoom.',
+      'Place chaque pixel de tuile sur exactement un pixel de l’écran, pour que les tuiles restent nettes sur un écran au rapport de pixels fractionnaire, comme 1,25 ou 1,75. La carte paraît alors un peu plus grande ou plus petite. Le résultat n’est exact qu’aux niveaux de zoom où s’arrête le pas du zoom.',
     featureScale: 'Taille des éléments',
     featureScaleHelp:
-      'Agrandit les étiquettes et les lignes affichées. N’a aucun effet sur les couches satellite, d’ombrage ou WMS.',
+      'Agrandit les étiquettes et les lignes affichées. Les cartes raster peuvent perdre en netteté. N’a aucun effet sur les couches satellite, d’ombrage ou WMS. Avec les tuiles au pixel près, les cartes raster n’acceptent que certaines des tailles.',
     featureScaleVector: 'Cartes vectorielles :',
     featureScaleRaster: 'Cartes raster :',
     background: 'Fond de carte',

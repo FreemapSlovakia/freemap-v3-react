@@ -1,4 +1,5 @@
 import { onMapController } from '@features/map/mapController.js';
+import { useZoomGridOffset } from '@features/map/useZoomGridOffset.js';
 import { metersPerPixel } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { type ReactElement, useEffect, useState } from 'react';
@@ -38,9 +39,12 @@ export function MapScale({ className }: { className?: string }): ReactElement {
     [],
   );
 
+  // What the ground is drawn at, not the zoom the user sees.
+  const offset = useZoomGridOffset();
+
   const { lat, zoom } = live ?? { lat: storeLat, zoom: storeZoom };
 
-  const maxMeters = MAX_WIDTH * metersPerPixel(zoom, lat);
+  const maxMeters = MAX_WIDTH * metersPerPixel(zoom + offset, lat);
 
   const meters = roundScale(maxMeters);
 

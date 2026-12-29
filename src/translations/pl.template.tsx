@@ -703,16 +703,12 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     },
     zoomSnapHelp:
       'Najmniejsza zmiana powiększenia, na której może zatrzymać się powiększanie kółkiem, gestem i prostokątem: 1 trzyma pełne poziomy, Swobodnie zatrzymuje się w dowolnym miejscu. + i – zawsze przechodzą do następnego pełnego poziomu.',
-    resolutionScale: 'Skala rozdzielczości',
-    resolutionScaleAuto: 'Automatycznie (domyślna urządzenia)',
-    resolutionScaleHelp:
-      'Symuluje gęstość pikseli wyświetlacza. Wpływa na to, który wariant kafelków jest pobierany. Jeśli warstwa nie oferuje żądanego wariantu, używany jest najwyższy dostępny.',
     pixelExact: 'Kafelki co do piksela',
     pixelExactHelp:
-      'Każdy piksel kafelka trafia dokładnie na jeden piksel ekranu, dzięki czemu kafelki pozostają ostre także na wyświetlaczu o ułamkowym współczynniku pikseli, np. 1,25 lub 1,75. Mapa wygląda wtedy nieco większa lub mniejsza. Zastępuje skalę rozdzielczości i jest dokładne na poziomach powiększenia, na których zatrzymuje się krok powiększenia.',
+      'Każdy piksel kafelka trafia dokładnie na jeden piksel ekranu, dzięki czemu kafelki pozostają ostre także na wyświetlaczu o ułamkowym współczynniku pikseli, np. 1,25 lub 1,75. Mapa wygląda wtedy nieco większa lub mniejsza. Jest dokładne na poziomach powiększenia, na których zatrzymuje się krok powiększenia.',
     featureScale: 'Rozmiar elementów',
     featureScaleHelp:
-      'Powiększa renderowane etykiety i linie. Nie ma wpływu na warstwy satelitarne, cieniowania ani WMS.',
+      'Powiększa renderowane etykiety i linie. Mapy rastrowe mogą być mniej ostre. Nie ma wpływu na warstwy satelitarne, cieniowania ani WMS. Przy kafelkach co do piksela mapy rastrowe mają tylko niektóre z rozmiarów.',
     featureScaleVector: 'Mapy wektorowe:',
     featureScaleRaster: 'Mapy rastrowe:',
     background: 'Tło mapy',

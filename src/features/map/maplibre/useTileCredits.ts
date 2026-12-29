@@ -65,10 +65,17 @@ export function useTileCredits(
       for (const layer of creditedLayersRef.current) {
         const type = layer.attribution;
 
-        // Not drawn below its min zoom.
+        if (!type) {
+          continue;
+        }
+
+        const drawn = drawnTileKeys(map, layer.id, type);
+
+        // Below its min zoom, drawn only just under it on the globe.
         if (
-          !type ||
-          (layer.minZoom !== undefined && storeZoom < layer.minZoom)
+          !drawn &&
+          layer.minZoom !== undefined &&
+          storeZoom < layer.minZoom
         ) {
           continue;
         }
@@ -79,7 +86,7 @@ export function useTileCredits(
         // before it draws any, which a tilted view's coarser far tiles miss.
         setViewTiles(
           type,
-          drawnTileKeys(map, layer.id, type) ??
+          drawn ??
             tileKeysInView(
               type,
               bounds,

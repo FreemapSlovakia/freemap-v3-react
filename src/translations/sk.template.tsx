@@ -736,13 +736,9 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       'Najmenšia zmena priblíženia kolieskom, gestom a obdĺžnikom: 1 drží celé úrovne, Voľne zastaví kdekoľvek. + a – idú vždy na najbližšiu celú úroveň.',
     zoomSnapWhen:
       'Len pre rastrové mapy; vektorové mapy a 3D sa približujú voľne.',
-    resolutionScale: 'Škála rozlíšenia',
-    resolutionScaleAuto: 'Automaticky (podľa zariadenia)',
-    resolutionScaleHelp:
-      'Simuluje hustotu pixelov displeja. Ovplyvňuje, ktorý variant dlaždíc sa načíta. Ak vrstva neponúka požadovaný variant, použije sa najvyšší dostupný.',
     pixelExact: 'Dlaždice presne na pixely',
     pixelExactHelp:
-      'Každý pixel dlaždice pripadne práve na jeden pixel obrazovky, takže dlaždice ostanú ostré aj na displeji s neceločíselným pomerom pixelov, napr. 1,25 alebo 1,75. Mapa potom vyzerá o niečo väčšia alebo menšia. Nahrádza škálu rozlíšenia a presná je na úrovniach priblíženia, na ktorých končí krok priblíženia.',
+      'Každý pixel dlaždice pripadne práve na jeden pixel obrazovky, takže dlaždice ostanú ostré aj na displeji s neceločíselným pomerom pixelov, napr. 1,25 alebo 1,75. Mapa potom vyzerá o niečo väčšia alebo menšia. Presná je na úrovniach priblíženia, na ktorých končí krok priblíženia.',
     terrain3dModel: '3D model',
     terrain3dModelNone: 'Žiadny',
     terrain3dModelNoneHint: 'Bez reliéfu: naklonená mapa zostane rovná.',
@@ -755,7 +751,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     globe: 'Glóbus',
     featureScale: 'Veľkosť prvkov',
     featureScaleHelp:
-      'Zväčšuje vykreslené popisy a čiary. Nemá vplyv na satelitné, tieňované ani WMS vrstvy.',
+      'Zväčšuje vykreslené popisy a čiary. Rastrové mapy môžu byť menej ostré. Nemá vplyv na satelitné, tieňované ani WMS vrstvy. Pri dlaždiciach presne na pixely majú rastrové mapy len niektoré z veľkostí.',
     featureScaleVector: 'Vektorové mapy:',
     featureScaleRaster: 'Rastrové mapy:',
     background: 'Pozadie mapy',

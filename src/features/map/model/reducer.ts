@@ -94,7 +94,6 @@ export interface MapState extends MapStateBase {
   tempLegacyMapWarningSuppressions: string[];
   esriAttribution: string[];
   maxZoom: number;
-  resolutionScale: number | null;
   featureScale: number;
   zoomSnap: number;
   dragRotation: DragRotation;
@@ -176,7 +175,6 @@ export const mapInitialState: MapState = {
   tempLegacyMapWarningSuppressions: [],
   esriAttribution: [],
   maxZoom: 20,
-  resolutionScale: null,
   featureScale: 1,
   zoomSnap: 1,
   dragRotation: 'linear',
@@ -1136,10 +1134,6 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
       }
     })
     .addCase(mapSetLocalPrefs, (state, { payload }) => {
-      if (payload.resolutionScale !== undefined) {
-        state.resolutionScale = payload.resolutionScale;
-      }
-
       if (payload.featureScale !== undefined) {
         state.featureScale = payload.featureScale;
       }

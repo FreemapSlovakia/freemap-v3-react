@@ -2,12 +2,11 @@ import { showGalleryPickerSelector } from '@app/store/selectors.js';
 import { CursorCircle } from '@features/map/maplibre/overlays/CursorCircle.js';
 import { useMapClickLayer } from '@features/map/maplibre/overlays/overlayInteraction.js';
 import { bandPointsSlot } from '@features/map/maplibre/overlays/slots.js';
-import { toMaplibreZoom } from '@features/map/maplibre/zoom.js';
+import { layerMinZoom } from '@features/map/maplibre/zoom.js';
 import { useMapClick } from '@features/map/useMapClick.js';
-import { zoomGridOffset } from '@features/map/zoomGrid.js';
+import { useZoomGridOffset } from '@features/map/useZoomGridOffset.js';
 import { useFeatureOpacity } from '@features/mapSettings/featureOpacity.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
-import { useDevicePixelRatio } from '@shared/hooks/useDevicePixelRatio.js';
 import photosBody from '@shared/mapLibrary/defs/photos.js';
 import { objectToURLSearchParams } from '@shared/stringUtils.js';
 import { Layer, Source, useMap } from '@vis.gl/react-maplibre';
@@ -117,15 +116,15 @@ export function GalleryLayer(): ReactElement | null {
     [colorizeBy, myUserId],
   );
 
-  const offset = zoomGridOffset(
-    useAppSelector((state) => state.map.pixelExact),
-    useDevicePixelRatio(),
-  );
+  const offset = useZoomGridOffset();
 
-  const minZoom = toMaplibreZoom(photosBody.minZoom ?? 0, offset);
+  const minZoom = layerMinZoom(photosBody.minZoom ?? 0, offset);
+
+  // The store's zoom 14; below, thumbnails would stand for too few of the photos.
+  const detailMinZoom = layerMinZoom(14, offset);
 
   // A vector tile is 512 px, so its zoom is the map's: 9 at the store's 10, or 8
-  // where pixel-exact shifts it down. Not 8 always, or a tilted map would fetch
+  // where the zoom grid is shifted down. Not 8 always, or a tilted map would fetch
   // it for its far tiles.
   const sourceMinZoom = Math.floor(minZoom);
 
@@ -153,8 +152,7 @@ export function GalleryLayer(): ReactElement | null {
             type="symbol"
             source-layer="pictures"
             beforeId={bandPointsSlot('I')}
-            // The store's zoom 14.
-            minzoom={13}
+            minzoom={detailMinZoom}
             filter={['has', 'azimuth']}
             layout={{
               'icon-image': wedgeImageExpression,
@@ -220,6 +218,7 @@ export function GalleryLayer(): ReactElement | null {
       {showThumbnails && (
         <GalleryThumbnails
           photosSource={SOURCE}
+          minZoom={detailMinZoom}
           order={thinOrder(colorizeBy)}
           opacity={opacity}
           interactive={opensThumbnails}
