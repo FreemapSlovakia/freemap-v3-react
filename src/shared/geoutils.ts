@@ -243,7 +243,10 @@ export const DEM_RESOLUTION_METERS = 30;
  * pixels and converted to the metric span the colorizers work in.
  */
 export function metersPerPixel(zoom: number, lat: number): number {
-  return (156543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
+  // Past Web Mercator's end, a globe turned to a pole keeps its zoom and size.
+  const mercatorLat = Math.min(Math.abs(lat), 85.051129);
+
+  return (156543.03392 * Math.cos((mercatorLat * Math.PI) / 180)) / 2 ** zoom;
 }
 
 /**

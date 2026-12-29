@@ -527,7 +527,8 @@ export function MapSwitchButton(): ReactElement {
         (coverageCountries(def)?.some((c) => countriesSet.has(c)) ?? true),
       // On the globe, raster maps draw from a bit lower.
       zoomOk:
-        def.minZoom === undefined ||
+        // Not the whole world's (0): a globe turned to a pole goes under it.
+        !def.minZoom ||
         exactZoom >=
           def.minZoom -
             (def.technology === 'maplibre' ||

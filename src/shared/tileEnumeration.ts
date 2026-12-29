@@ -11,6 +11,39 @@ export type TileRange = {
   count: number;
 };
 
+const MAX_LAT = 85.0511;
+
+/**
+ * `bounds` within the tiled world, or as good as: a pole's row is infinite, and
+ * a loop from it never ends; 180° east counts as the first column.
+ * TODO an area wholly past the end is taken for the last row.
+ */
+export function boundsWithinTiles([west, south, east, north]: [
+  number,
+  number,
+  number,
+  number,
+]): [number, number, number, number] {
+  const clampLat = (lat: number) => Math.max(-MAX_LAT, Math.min(MAX_LAT, lat));
+
+  return [
+    west,
+    clampLat(south),
+    east === 180 ? 180 - 1e-9 : east,
+    clampLat(north),
+  ];
+}
+
+/** The south-west and the north-east tile of `bounds`. */
+function cornerTiles(bounds: [number, number, number, number], zoom: number) {
+  const [west, south, east, north] = boundsWithinTiles(bounds);
+
+  return [
+    pointToTile(west, south, zoom),
+    pointToTile(east, north, zoom),
+  ] as const;
+}
+
 /** The tile rectangle covering `bounds` at every zoom of the range. */
 export function tileRangesInBbox(
   bounds: [number, number, number, number],
@@ -20,8 +53,7 @@ export function tileRangesInBbox(
   const ranges: TileRange[] = [];
 
   for (let zoom = minZoom; zoom <= maxZoom; zoom++) {
-    const from = pointToTile(bounds[0], bounds[1], zoom);
-    const to = pointToTile(bounds[2], bounds[3], zoom);
+    const [from, to] = cornerTiles(bounds, zoom);
 
     ranges.push({
       zoom,
@@ -180,8 +212,7 @@ export function* enumerateTilesInBbox(
   maxZoom: number,
 ): Generator<TileCoord> {
   for (let zoom = minZoom; zoom <= maxZoom; zoom++) {
-    const from = pointToTile(bounds[0], bounds[1], zoom);
-    const to = pointToTile(bounds[2], bounds[3], zoom);
+    const [from, to] = cornerTiles(bounds, zoom);
 
     for (let x = from[0]; x <= to[0]; x++) {
       for (let y = to[1]; y <= from[1]; y++) {

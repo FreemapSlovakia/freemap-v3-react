@@ -7,6 +7,7 @@ import {
   formatLocationLines,
   lineSegments,
   mergeLines,
+  metersPerPixel,
   stitchLines,
   trackTimeSegments,
   wrapLon,
@@ -312,5 +313,13 @@ describe('formatAzimuth', () => {
   it('wraps a bearing that rounds up to a full turn', () => {
     expect(formatAzimuth(359.7, 'en')).toBe('0°');
     expect(formatAzimuth(360, 'en')).toBe('0°');
+  });
+});
+
+describe('metersPerPixel', () => {
+  it('stays at what the map ends at up to a pole', () => {
+    expect(metersPerPixel(2, 90)).toBe(metersPerPixel(2, 85.051129));
+    expect(metersPerPixel(2, -90)).toBe(metersPerPixel(2, 90));
+    expect(metersPerPixel(0, 0)).toBeCloseTo(156543.03);
   });
 });

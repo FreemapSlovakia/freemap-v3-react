@@ -33,10 +33,12 @@ import { useOnline } from '@shared/hooks/useOnline.js';
 import { useTilesSizeEstimate } from '@shared/hooks/useTilesSizeEstimate.js';
 import { layerName } from '@shared/layerName.js';
 import { isInvalidInt } from '@shared/numberValidator.js';
-import { countTilesInBbox } from '@shared/tileEnumeration.js';
+import {
+  boundsWithinTiles,
+  countTilesInBbox,
+} from '@shared/tileEnumeration.js';
 import { upgradeToHttps } from '@shared/tileUrl.js';
 import { bboxPolygon } from '@turf/bbox-polygon';
-import type { BBox } from 'geojson';
 import {
   type ReactElement,
   type SubmitEvent,
@@ -212,7 +214,7 @@ export default function OfflineMapExportModal({
     event.preventDefault();
 
     // Enter in a field submits the form whatever the button says.
-    if (!online || !verifiedEmail) {
+    if (!online || !verifiedEmail || !bbox) {
       return;
     }
 
@@ -224,7 +226,8 @@ export default function OfflineMapExportModal({
         maxZoom: parseInt(maxZoom, 10),
         minZoom: parseInt(minZoom, 10),
         scale: parseInt(scale, 10),
-        boundary: bboxPolygon(bbox as BBox),
+        // The server counts tiles off it as it is.
+        boundary: bboxPolygon(boundsWithinTiles(bbox)),
         shading: mapDef?.shading,
       }),
     );
