@@ -1051,33 +1051,6 @@
       }
     },
     {
-      "type": "14DBL",
-      "layer": "base",
-      "name": "KyFromAbove Aerial Imagery (2012-2014)",
-      "countries": ["us"],
-      "bbox": [-86.2754, 37.4401, -83.9694, 39.1476],
-      "bboxes": [
-        [-86.2754, 37.4401, -83.9694, 39.1476],
-        [-89.4173, 36.4971, -87.2957, 37.6479],
-        [-89.5716, 36.4974, -89.4654, 36.5802]
-      ],
-      "category": "historicphoto",
-      "technology": "wms",
-      "body": {
-        "url": "https://kyraster.ky.gov/arcgis/services/ImageServices/Ky_KYAPED_Imagery_WGS84WM/ImageServer/WMSServer",
-        "layers": ["0"],
-        "minZoom": 3,
-        "maxNativeZoom": 20,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "KyFromAbove",
-            "url": "https://kyfromabove.ky.gov/"
-          }
-        ]
-      }
-    },
-    {
       "type": "14DGX",
       "layer": "base",
       "name": "Baden-Württemberg DOP20",
@@ -1289,6 +1262,7 @@
       "body": {
         "url": "https://ags.geology.sk/arcgis/services/WebServices/SBD/MapServer/WMSServer",
         "layers": ["0", "1"],
+        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -1952,6 +1926,7 @@
         "layers": ["Raster"],
         "minZoom": 5,
         "maxNativeZoom": 19,
+        "proxy": true,
         "attribution": [
           {
             "type": "map",
@@ -6399,28 +6374,6 @@
             "type": "map",
             "name": "National Library of Scotland Historic Maps",
             "url": "https://maps.nls.uk/"
-          }
-        ]
-      }
-    },
-    {
-      "type": "6QYQK",
-      "layer": "base",
-      "name": "Miami-Dade County Orthoimagery (2021)",
-      "countries": ["us"],
-      "bbox": [-80.9429, 25.1309, -80.1055, 26.0249],
-      "category": "historicphoto",
-      "technology": "wms",
-      "body": {
-        "url": "https://imageserverintra.miamidade.gov/arcgis/services/Woolpert2021/ImageServer/WMSServer",
-        "layers": ["0"],
-        "minZoom": 5,
-        "maxNativeZoom": 19,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "Miami-Dade County",
-            "url": "https://gis-mdc.opendata.arcgis.com/pages/imagery"
           }
         ]
       }
@@ -25835,27 +25788,6 @@
       }
     },
     {
-      "type": "U3E51",
-      "layer": "base",
-      "name": "DC From Above Orthophoto 2023",
-      "countries": ["us"],
-      "bbox": [-77.1198, 38.7971, -76.9092, 38.996],
-      "category": "historicphoto",
-      "technology": "wms",
-      "body": {
-        "url": "https://imagery.dcgis.dc.gov/dcgis/services/Ortho/Ortho_2023/ImageServer/WMSServer",
-        "layers": ["Ortho_2023"],
-        "maxNativeZoom": 21,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "OCTO, DCGIS",
-            "url": "https://opendata.dc.gov/datasets/DCGIS::aerial-photography-orthophoto-2023/about"
-          }
-        ]
-      }
-    },
-    {
       "type": "U3GDH",
       "layer": "base",
       "name": "Kanton Aargau 20cm (AGIS 2020)",
@@ -29356,27 +29288,6 @@
       }
     },
     {
-      "type": "Y0NP1",
-      "layer": "base",
-      "name": "DC From Above Orthophoto 2025",
-      "countries": ["us"],
-      "bbox": [-77.1198, 38.7971, -76.9092, 38.996],
-      "category": "photo",
-      "technology": "wms",
-      "body": {
-        "url": "https://imagery.dcgis.dc.gov/dcgis/services/Ortho/Ortho_2025/ImageServer/WMSServer",
-        "layers": ["Ortho_2025"],
-        "maxNativeZoom": 21,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "OCTO, DCGIS",
-            "url": "https://opendata.dc.gov/datasets/DCGIS::aerial-photography-orthophoto-2025/about"
-          }
-        ]
-      }
-    },
-    {
       "type": "Y0YDQ",
       "layer": "base",
       "name": "Saarland DOP20",
@@ -30579,27 +30490,6 @@
             "type": "map",
             "name": "Delaware Valley Regional Planning Commission",
             "url": "https://www.pasda.psu.edu/uci/DataSummary.aspx?dataset=3214"
-          }
-        ]
-      }
-    },
-    {
-      "type": "ZM06L",
-      "layer": "base",
-      "name": "DC From Above Orthophoto 2021",
-      "countries": ["us"],
-      "bbox": [-77.1198, 38.7971, -76.9092, 38.996],
-      "category": "historicphoto",
-      "technology": "wms",
-      "body": {
-        "url": "https://imagery.dcgis.dc.gov/dcgis/services/Ortho/Ortho_2021/ImageServer/WMSServer",
-        "layers": ["Ortho_2021"],
-        "maxNativeZoom": 21,
-        "attribution": [
-          {
-            "type": "map",
-            "name": "OCTO, DCGIS",
-            "url": "https://opendata.dc.gov/datasets/DCGIS::aerial-photography-orthophoto-2021/about"
           }
         ]
       }
