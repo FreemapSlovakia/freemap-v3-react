@@ -53,6 +53,7 @@ export type OsmTagToNameMapping = {
     bicycle_rental: string;
     bicycle_repair_station: string;
     biergarten: string;
+    binoculars: string;
     brothel: string;
     bureau_de_change: string;
     bus_station: string;
@@ -104,6 +105,7 @@ export type OsmTagToNameMapping = {
     grit_bin: string;
     hospital: string;
     hunting_stand: string;
+    hydrant: string;
     ice_cream: string;
     kindergarten: string;
     language_school: string;
