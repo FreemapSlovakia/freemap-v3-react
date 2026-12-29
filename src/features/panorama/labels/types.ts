@@ -42,6 +42,8 @@ export interface PanoramaLabel {
   prominence?: number;
   /** How far off the summit that prominence was matched from, metres. */
   promDistM?: number;
+  /** The summit is known to be that far off, so the distance is no doubt. */
+  summitMoved?: boolean;
   /** Metres to the nearest higher ground, where known. */
   isolation?: number;
   /**

@@ -122,6 +122,11 @@ describe('panorama label ranking', () => {
     // the service sends both or neither.
     expect(ids(rankLabels([far, near], halfway))).toEqual(['near', 'far']);
 
+    // Known to be that far off, it is believed in full.
+    const moved = { ...far, prominence: 310, summitMoved: true };
+
+    expect(ids(rankLabels([near, moved], halfway))).toEqual(['far', 'near']);
+
     expect(
       ids(
         rankLabels(

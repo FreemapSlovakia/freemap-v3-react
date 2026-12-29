@@ -342,6 +342,8 @@ const CUT_STATURE: PeakRankExpression = [
       'case',
       ['<=', ['coalesce', ['get', 'prom_dist_m'], 1e9], PROM_TRUSTED_M],
       1,
+      ['==', ['get', 'summit_moved'], 1],
+      1,
       PROM_DOUBTED_TRUST,
     ],
   ],

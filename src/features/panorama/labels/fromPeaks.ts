@@ -59,8 +59,11 @@ function matchTrust(label: PanoramaLabel): number {
  * Whether the summit's prominence and isolation come from a match far enough
  * off to doubt — discounted in the rank, marked `~` on the label.
  */
-export function matchDoubted({ promDistM }: PanoramaLabel): boolean {
-  return (promDistM ?? Infinity) > PROM_TRUSTED_M;
+export function matchDoubted({
+  promDistM,
+  summitMoved,
+}: PanoramaLabel): boolean {
+  return !summitMoved && (promDistM ?? Infinity) > PROM_TRUSTED_M;
 }
 
 /**
@@ -178,6 +181,7 @@ export function labelsFromPeaks(peaks: Peak[]): PanoramaLabel[] {
       // "unknown", and a mountain nobody could match is not a flat one.
       ...(peak.prominence == null ? {} : { prominence: peak.prominence }),
       ...(peak.prom_dist_m == null ? {} : { promDistM: peak.prom_dist_m }),
+      ...(peak.summit_moved ? { summitMoved: true } : {}),
       ...(peak.isolation_m == null ? {} : { isolation: peak.isolation_m }),
       revealed: peak.revealed,
     }));
