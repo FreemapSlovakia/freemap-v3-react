@@ -24,6 +24,12 @@ const en: DataViewerMessages = {
     endArea: 'End polygon here',
     deletePoint: 'Delete point',
     join: 'Join with this line',
+    splitLine: 'Split line here',
+    deleteLine: 'Delete line',
+    deleteArea: 'Delete polygon',
+    insertPoint: 'Insert point here',
+    cutHole: 'Start drawing a hole here',
+    deleteHole: 'Delete hole',
   },
   vertex: {
     menuItem: 'Point data',

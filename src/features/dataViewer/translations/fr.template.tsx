@@ -21,6 +21,12 @@ const fr: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     endArea: 'Terminer le polygone ici',
     deletePoint: 'Supprimer le point',
     join: 'Fusionner avec cette ligne',
+    splitLine: 'Diviser la ligne ici',
+    deleteLine: 'Supprimer la ligne',
+    deleteArea: 'Supprimer le polygone',
+    insertPoint: 'Insérer un point ici',
+    cutHole: 'Commencer à dessiner un trou ici',
+    deleteHole: 'Supprimer le trou',
   },
   vertex: {
     channels: {

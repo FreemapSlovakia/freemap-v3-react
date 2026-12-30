@@ -1,9 +1,12 @@
+import { nearLon } from '@shared/geoutils.js';
+import type { LatLon } from '@shared/types/common.js';
 import { useMap } from '@vis.gl/react-maplibre';
 import type {
   MapGeoJSONFeature,
   MapLayerMouseEvent,
   PointLike,
   Map as RawMap,
+  SourceSpecification,
 } from 'maplibre-gl';
 import { useEffect, useRef } from 'react';
 import { isClickThrough } from '../../clickThrough.js';
@@ -57,7 +60,60 @@ function mapFeatureAt(
 
   const id = featureIdOf(feature);
 
-  return feature && id !== null ? { source: feature.source, id } : undefined;
+  if (!feature || id === null) {
+    return undefined;
+  }
+
+  const at = positionOf(map, feature, id);
+
+  return { source: feature.source, id, ...(at && { at }) };
+}
+
+/**
+ * Where a point feature stands, from its source's data: the rendered geometry
+ * is rounded to the tile's grid, metres off when zoomed out. The nearest to
+ * that of the points with the `id`, which markers of one feature share.
+ */
+export function positionOf(
+  map: Pick<RawMap, 'getSource'>,
+  { source, geometry }: Pick<MapGeoJSONFeature, 'source' | 'geometry'>,
+  id: string,
+): LatLon | undefined {
+  if (geometry.type !== 'Point') {
+    return undefined;
+  }
+
+  const spec = map.getSource(source)?.serialize() as
+    | SourceSpecification
+    | undefined;
+
+  const data = spec?.type === 'geojson' ? spec.data : undefined;
+
+  if (typeof data !== 'object' || data.type !== 'FeatureCollection') {
+    return undefined;
+  }
+
+  const [x, y] = geometry.coordinates as [number, number];
+
+  let best: LatLon | undefined;
+
+  let bestDistance = Number.POSITIVE_INFINITY;
+
+  for (const { properties, geometry } of data.features) {
+    if (properties?.['id'] === id && geometry?.type === 'Point') {
+      const [lon, lat] = geometry.coordinates as [number, number];
+
+      const distance = Math.hypot(nearLon(lon, x) - x, lat - y);
+
+      if (distance < bestDistance) {
+        bestDistance = distance;
+
+        best = { lat, lon };
+      }
+    }
+  }
+
+  return best;
 }
 
 /** The feature a click here would go to, if any. */

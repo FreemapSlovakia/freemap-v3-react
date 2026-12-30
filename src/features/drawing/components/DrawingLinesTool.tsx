@@ -7,7 +7,6 @@ import {
   dataViewerDrawAppend,
   dataViewerDrawStart,
 } from '@features/dataViewer/model/actions.js';
-import { useClickThrough } from '@features/map/clickThrough.js';
 import { useMapClick } from '@features/map/useMapClick.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { isEventOnMap } from '@shared/mapUtils.js';
@@ -34,9 +33,6 @@ export default function DrawingLinesTool(): null {
   const drawn = useDrawnPart();
 
   const vertexPosition = useVertexPosition();
-
-  // Mounted only while a click draws.
-  useClickThrough(true);
 
   useMapClick(({ unwrapped, event, feature }) => {
     if (!isEventOnMap(event)) {

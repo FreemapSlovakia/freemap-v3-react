@@ -6,10 +6,14 @@ import {
 } from '@shared/colorizers/colorize.js';
 import {
   cumulativeDistances,
+  distanceTo,
+  firstTrackTime,
   lineSegments,
   nearLon,
   segmentDistances,
 } from '@shared/geoutils.js';
+import type { LatLon } from '@shared/types/common.js';
+import { project, unproject } from '@shared/webMercator.js';
 import type {
   Feature,
   Geometry,
@@ -18,7 +22,7 @@ import type {
   Position,
 } from 'geojson';
 import { type Channel, readChannels, writeChannels } from './trackChannels.js';
-import type { TrackLine } from './trackSelection.js';
+import { isTrackLine, type TrackLine } from './trackSelection.js';
 
 /**
  * Where a track is cut. Always an existing vertex: the per-point channels run
@@ -284,6 +288,14 @@ export function breakApart(feature: Feature): Feature[] | null {
     : null;
 }
 
+/** Whether `dataViewerExplodeTrack` would make more than one feature of it. */
+export const isBreakable = (feature: Feature): boolean =>
+  isTrackLine(feature)
+    ? isExplodable(feature)
+    : feature.geometry.type === 'Polygon'
+      ? feature.geometry.coordinates.length > 1
+      : breakApart(feature) !== null;
+
 /**
  * A multi-segment recording as one feature per segment — the cut a paused
  * recording asks for. `null` when there is only one segment to give.
@@ -292,6 +304,108 @@ export function explodeTrackFeature(feature: TrackLine): TrackLine[] | null {
   return drawableSegments(lineSegments(feature.geometry)) < 2
     ? null
     : trackSegmentFeatures(feature);
+}
+
+/** Where to cut, `insert` being the vertex to add there first. */
+export type CutSpot = {
+  segmentIndex: number;
+  pointIndex: number;
+  insert?: Position;
+};
+
+/**
+ * Where a cut aimed at this place on the line lands: its vertex within
+ * `tolerance` metres, else a new one. Null too farther than `lineTolerance`
+ * from the line, as inside one drawn as an area. A recorded track is cut only at its own
+ * vertices, as a new one would have no time. Null where no cut is possible.
+ */
+export function cutSpotAt(
+  feature: TrackLine,
+  { lat, lon }: LatLon,
+  tolerance: number,
+  lineTolerance: number,
+): CutSpot | null {
+  const nearest = nearestTrackVertex(feature, lat, lon);
+
+  const spot = nearestOnSegments(lineSegments(feature.geometry), { lat, lon });
+
+  const distance = ([x, y]: Position) =>
+    distanceTo({ lat, lon }, { lat: y!, lon: x! });
+
+  if (!nearest || !spot || distance(spot.insert) > lineTolerance) {
+    return null;
+  }
+
+  const { segmentIndex, pointIndex } = nearest;
+
+  if (
+    firstTrackTime(feature) ||
+    distance(vertexAt(feature, segmentIndex, pointIndex)!) <= tolerance
+  ) {
+    return isCutVertex(feature, segmentIndex, pointIndex) ? nearest : null;
+  }
+
+  return spot;
+}
+
+/**
+ * The place on these lines nearest the given one, as a vertex to insert, its
+ * elevation between its neighbours'.
+ */
+export function nearestOnSegments(
+  segments: readonly Position[][],
+  { lat, lon }: LatLon,
+): Required<CutSpot> | null {
+  let best: Required<CutSpot> | null = null;
+
+  let bestDistance = Number.POSITIVE_INFINITY;
+
+  for (const [segmentIndex, segment] of segments.entries()) {
+    for (let i = 1; i < segment.length; i++) {
+      const [lonA, latA, eleA] = segment[i - 1]! as [number, number, number?];
+
+      const [lonB, latB, eleB] = segment[i]! as [number, number, number?];
+
+      // In Mercator, where the map draws a segment straight.
+      const a = project({ lat: latA, lon: lonA });
+
+      const b = project({ lat: latB, lon: lonB });
+
+      const p = project({ lat, lon: nearLon(lon, lonA) });
+
+      const dx = b.x - a.x;
+
+      const dy = b.y - a.y;
+
+      const t = Math.min(
+        1,
+        Math.max(
+          0,
+          ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1),
+        ),
+      );
+
+      const distance = (p.x - a.x - t * dx) ** 2 + (p.y - a.y - t * dy) ** 2;
+
+      if (distance < bestDistance) {
+        bestDistance = distance;
+
+        best = {
+          segmentIndex,
+          pointIndex: i,
+          insert: [
+            lonA + t * (lonB - lonA),
+            unproject({ x: 0, y: a.y + t * dy }).lat,
+            ...(eleA === undefined || eleB === undefined
+              ? []
+              : [eleA + t * (eleB - eleA)]),
+          ],
+        };
+      }
+    }
+  }
+
+  return best;
 }
 
 /**

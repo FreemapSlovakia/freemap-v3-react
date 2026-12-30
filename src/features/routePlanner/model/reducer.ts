@@ -347,7 +347,10 @@ export const routePlannerReducer = createReducer(
         departure: payload,
       }))
       .addCase(selectFeature, selectedPickMode)
-      .addCase(selectionRenumbered, selectedPickMode)
+      // Without points it follows the last one's deletion, which armed the start.
+      .addCase(selectionRenumbered, (state, action) =>
+        state.points.length ? selectedPickMode(state, action) : state,
+      )
       // Arm point-picking when route-planner is opened (or restored): fall back
       // to finishing an existing route, or starting a new one. Only when nothing
       // is already armed.
@@ -530,6 +533,10 @@ export const routePlannerReducer = createReducer(
       })
       .addCase(routePlannerRemovePoint, (state, action) => {
         state.points.splice(action.payload, 1);
+
+        if (state.points.length === 0) {
+          state.pickMode = 'start';
+        }
 
         // A finish starts no leg and holds nothing up; an end shapes nothing.
         delete state.points.at(-1)?.transport;

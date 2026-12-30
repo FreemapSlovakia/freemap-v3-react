@@ -41,6 +41,7 @@ import { Fragment, type ReactElement, useMemo, useState } from 'react';
 import { FaCrosshairs, FaUser } from 'react-icons/fa';
 import { useDispatch, useStore } from 'react-redux';
 import { hasElevation } from '../chartTrack.js';
+import { deviceId, TRACKING_SOURCE, tokenOfFeatureId } from '../mapSources.js';
 import { trackingActions } from '../model/actions.js';
 import type { Track, TrackPoint } from '../model/types.js';
 import { trackPointsToFeature } from '../trackGeojson.js';
@@ -52,7 +53,7 @@ import {
 } from '../tracks.js';
 import { tooltipText } from './trackPointTooltip.js';
 
-const SOURCE = 'fm-tracking';
+const SOURCE = TRACKING_SOURCE;
 
 const COLORIZE = 'fm-tracking-colorize';
 
@@ -274,7 +275,7 @@ export function TrackingResult(): ReactElement | null {
   const [hovered, setHovered] = useState<string | null>(null);
 
   const handleClick = (id: string, event: MouseEvent) => {
-    const token = decodeURIComponent(id.split(/[/#]/)[0] ?? '');
+    const token = tokenOfFeatureId(id);
 
     if (!event.shiftKey) {
       dispatch(selectFeature({ type: 'tracking', id: token }));
@@ -527,9 +528,6 @@ export function TrackingResult(): ReactElement | null {
     </>
   );
 }
-
-/** A device's feature id: its token, free text, without `/` and `#`. */
-const deviceId = (token: string) => encodeURIComponent(token);
 
 /**
  * A device's last fix, or (`<device id>/<point id>`) one of its points; nothing

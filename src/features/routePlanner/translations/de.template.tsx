@@ -67,6 +67,9 @@ const de: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     end: 'Route hier beenden',
     setStart: 'Als Start festlegen',
     deletePoint: 'Punkt löschen',
+    deleteRoutePoint: 'Routenpunkt löschen',
+    deleteRoute: 'Route löschen',
+    insertPoint: 'Routenpunkt hier einfügen',
   },
   point: {
     pick: 'Auf der Karte auswählen',

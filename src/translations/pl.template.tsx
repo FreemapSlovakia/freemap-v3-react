@@ -810,9 +810,11 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     measurePosition: 'Sprawdź współrzędne i wysokość',
     addPoint: 'Dodaj tutaj punkt',
     startLine: 'Zacznij rysować linię lub mierzyć stąd',
+    startArea: 'Zacznij rysować wielokąt lub mierzyć powierzchnię stąd',
     queryFeatures: 'Szukaj obiektów w pobliżu',
     showPhotos: 'Pokaż zdjęcia w pobliżu',
     weatherForecast: 'Prognoza pogody',
+    removeFromMap: 'Usuń z mapy',
   },
 
   errorStatus: {

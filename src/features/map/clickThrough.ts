@@ -1,26 +1,10 @@
-import { useEffect } from 'react';
-
-let active = 0;
+import { isMac } from '@shared/platform.js';
 
 /**
- * Whether a click with these keys is the map's even over a feature: Ctrl or
- * Cmd, held as a mouse or key event says.
+ * Whether a click with these keys, of either button, is the map's even over a
+ * feature: Ctrl or Cmd, held as a mouse or key event says. Not Ctrl on a Mac,
+ * where it makes a right click.
  */
 export const isClickThrough = (
   event: Pick<MouseEvent, 'ctrlKey' | 'metaKey'>,
-): boolean => active > 0 && (event.ctrlKey || event.metaKey);
-
-/** Hands Ctrl/Cmd+clicks on features to the map while `enabled`. */
-export function useClickThrough(enabled: boolean): void {
-  useEffect(() => {
-    if (!enabled) {
-      return;
-    }
-
-    active += 1;
-
-    return () => {
-      active -= 1;
-    };
-  }, [enabled]);
-}
+): boolean => event.metaKey || (event.ctrlKey && !isMac);

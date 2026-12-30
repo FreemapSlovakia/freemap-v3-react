@@ -13,6 +13,7 @@ import type { ReactElement } from 'react';
 import { Dropdown } from 'react-bootstrap';
 import {
   FaChevronRight,
+  FaMapMarkerAlt,
   FaPlay,
   FaRegStopCircle,
   FaRoute,
@@ -20,32 +21,30 @@ import {
 } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 import { useSetRoutePoint } from '../hooks/useSetRoutePoint.js';
-import { type PickMode, routePlannerSetPickMode } from '../model/actions.js';
+import { routeLegOf, routePointOf } from '../mapSources.js';
+import {
+  type PickMode,
+  routePlannerAddPoint,
+  routePlannerSetPickMode,
+} from '../model/actions.js';
 import {
   directLegsSelector,
   isStartOnly,
   multimodalEditingSelector,
 } from '../model/reducer.js';
-import { ROUTE_POINTS_SOURCE } from '../pointsSource.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
-
-/** The route point this map feature is, by its index. */
-export const routePointOf = (
-  feature: MapFeature | undefined,
-): number | undefined =>
-  feature?.source === ROUTE_POINTS_SOURCE ? Number(feature.id) : undefined;
 
 type Props = {
   at: LatLon;
-  /** The route point the menu is for, by its index. */
-  point: number | undefined;
+  /** The feature the menu was opened on. */
+  feature: MapFeature | undefined;
   onAct: () => void;
 };
 
 /** What the map's context menu offers while a route is being planned. */
 export function RoutePlanMenuItems({
   at,
-  point: index,
+  feature,
   onAct,
 }: Props): ReactElement {
   const rpm = useRoutePlannerMessages();
@@ -55,6 +54,8 @@ export function RoutePlanMenuItems({
   const setRoutePoint = useSetRoutePoint();
 
   const points = useAppSelector((state) => state.routePlanner.points);
+
+  const mode = useAppSelector((state) => state.routePlanner.mode);
 
   const pickMode = useAppSelector((state) => state.routePlanner.pickMode);
 
@@ -69,6 +70,10 @@ export function RoutePlanMenuItems({
   const directLegs = useAppSelector(directLegsSelector);
 
   const multimodal = useAppSelector(multimodalEditingSelector);
+
+  const index = routePointOf(feature);
+
+  const leg = routeLegOf(feature);
 
   const point = index === undefined ? undefined : points[index];
 
@@ -94,6 +99,30 @@ export function RoutePlanMenuItems({
 
   return (
     <>
+      {leg !== undefined && !onlyStart && (
+        <Dropdown.Item
+          as="button"
+          onClick={() => {
+            trackMatomo(['trackEvent', 'RoutePlanner', 'insertHere']);
+
+            dispatch(
+              routePlannerAddPoint({
+                // As dragging the line there would add it.
+                point: { ...at, ...(mode === 'route' && { shaping: true }) },
+                position: leg,
+              }),
+            );
+
+            onAct();
+          }}
+        >
+          <FaMapMarkerAlt />
+          <MenuLabel>
+            <Text m={rpm} k="menu.insertPoint" />
+          </MenuLabel>
+        </Dropdown.Item>
+      )}
+
       {extendable && (
         <Dropdown.Item as="button" onClick={() => set('finish')}>
           {transportTypeDefs[transportType].icon}
@@ -168,10 +197,6 @@ export function RoutePlanMenuItems({
           as="button"
           onClick={() => {
             dispatch(deleteFeature({ type: 'route-point', id: index }));
-
-            if (points.length === 1) {
-              dispatch(routePlannerSetPickMode('start'));
-            }
 
             onAct();
           }}

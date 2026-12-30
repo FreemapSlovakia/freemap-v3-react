@@ -818,9 +818,11 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     measurePosition: 'Poišči koordinate in nadmorsko višino',
     addPoint: 'Dodaj sem točko',
     startLine: 'Začni tukaj risati črto ali meriti',
+    startArea: 'Začni tukaj risati poligon ali meriti površino',
     queryFeatures: 'Poizvedi po bližnjih objektih',
     showPhotos: 'Pokaži bližnje fotografije',
     weatherForecast: 'Vremenska napoved',
+    removeFromMap: 'Odstrani z zemljevida',
   },
 
   errorStatus: {

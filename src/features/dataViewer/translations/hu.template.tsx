@@ -12,6 +12,12 @@ const hu: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     endArea: 'Sokszög befejezése itt',
     deletePoint: 'Pont törlése',
     join: 'Összefűzés ezzel a vonallal',
+    splitLine: 'Vonal felosztása itt',
+    deleteLine: 'Vonal törlése',
+    deleteArea: 'Sokszög törlése',
+    insertPoint: 'Pont beszúrása ide',
+    cutHole: 'Lyuk rajzolásának indítása innen',
+    deleteHole: 'Lyuk törlése',
   },
   vertex: {
     channels: {

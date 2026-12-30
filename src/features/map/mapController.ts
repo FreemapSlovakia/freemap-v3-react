@@ -5,7 +5,12 @@ export type Bbox = [west: number, south: number, east: number, north: number];
 export type Point = { x: number; y: number };
 
 /** A feature drawn on the map, by its source and `id` property. */
-export type MapFeature = { source: string; id: string };
+export type MapFeature = {
+  source: string;
+  id: string;
+  /** Where it stands, if it is a point. */
+  at?: LatLon;
+};
 
 export type MapClick = {
   point: Point;
@@ -13,17 +18,18 @@ export type MapClick = {
   /** `at` with its longitude past ±180° across the antimeridian, for lines. */
   unwrapped: LatLon;
   event: MouseEvent;
-  /** What a Ctrl/Cmd+click went through (`useClickThrough`), if anything. */
+  /** What a Ctrl/Cmd+click went through (`isClickThrough`), if anything. */
   feature?: MapFeature;
 };
 
 export type MapContextMenuEvent = {
+  /** The place of the point feature under it, if any, else of the click. */
   point: Point;
   at: LatLon;
   /** As `MapClick`'s. */
   unwrapped: LatLon;
   event: Event;
-  /** The feature under it that takes clicks, if any. */
+  /** The feature under it that takes clicks, if any; none with Ctrl/Cmd. */
   feature?: MapFeature;
 };
 

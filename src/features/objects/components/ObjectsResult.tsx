@@ -10,7 +10,7 @@ import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
 import { stringifyFeatureId } from '@shared/types/featureId.js';
 import { type ReactElement, useCallback, useMemo } from 'react';
 import { useDispatch } from 'react-redux';
-import { objectFeatures } from '../model/objectFeatures.js';
+import { OBJECTS_SOURCE, objectFeatures } from '../model/objectFeatures.js';
 
 export function ObjectsResult(): ReactElement | null {
   const m = useMessages();
@@ -93,7 +93,7 @@ export function ObjectsResult(): ReactElement | null {
   return data ? (
     <PointsOverlay
       band="objects"
-      id="fm-objects"
+      id={OBJECTS_SOURCE}
       data={data}
       interactive={inspecting}
       onClick={handleClick}

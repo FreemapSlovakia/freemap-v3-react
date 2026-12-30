@@ -21,6 +21,12 @@ const sl: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     endArea: 'Končaj poligon tukaj',
     deletePoint: 'Izbriši točko',
     join: 'Združi s to črto',
+    splitLine: 'Razdeli črto tukaj',
+    deleteLine: 'Izbriši črto',
+    deleteArea: 'Izbriši poligon',
+    insertPoint: 'Vstavi točko sem',
+    cutHole: 'Začni tukaj risati luknjo',
+    deleteHole: 'Izbriši luknjo',
   },
   vertex: {
     channels: {

@@ -829,9 +829,11 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     measurePosition: 'Koordináták és magasság lekérdezése',
     addPoint: 'Pont hozzáadása ide',
     startLine: 'Vonal vagy mérés indítása innen',
+    startArea: 'Sokszög vagy területmérés indítása innen',
     queryFeatures: 'Részletek lekérdezése a közelben',
     showPhotos: 'Közeli fotók megjelenítése',
     weatherForecast: 'Időjárás-előrejelzés',
+    removeFromMap: 'Eltávolítás a térképről',
   },
 
   errorStatus: {

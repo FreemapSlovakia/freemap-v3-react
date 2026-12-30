@@ -1,3 +1,4 @@
+import { selectionRenumbered } from '@app/store/actions.js';
 import { authSetUser } from '@features/auth/model/actions.js';
 import { elevationSetSettings } from '@features/elevationChart/model/actions.js';
 import { mapsLoaded } from '@features/myMaps/model/actions.js';
@@ -213,6 +214,29 @@ describe('routePlannerReducer — point editing', () => {
       'manual',
       undefined,
     ]);
+  });
+});
+
+describe('routePlannerReducer — removing the only point', () => {
+  it('picks a start next', () => {
+    const state = routePlannerReducer(
+      undefined,
+      routePlannerSetStart(pt(1, 1)),
+    );
+
+    expect(state.pickMode).toBe('finish');
+
+    const removed = routePlannerReducer(state, routePlannerRemovePoint(0));
+
+    expect(removed.pickMode).toBe('start');
+
+    // As the deletion does for what else is selected.
+    expect(
+      routePlannerReducer(
+        removed,
+        selectionRenumbered({ type: 'feature', id: 0 }),
+      ).pickMode,
+    ).toBe('start');
   });
 });
 

@@ -49,6 +49,7 @@ import {
   pointStyleFromProperties,
 } from '@shared/styleFromProperties.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
+import { featureIdsEqual } from '@shared/types/featureId.js';
 import type { Feature, FeatureCollection, Position } from 'geojson';
 import type { Dispatch } from 'redux';
 
@@ -462,7 +463,11 @@ export const convertToDrawingProcessor: Processor<typeof convertToDrawing> = {
       batch.flush(dispatch);
     } else if (payload.type === 'search-result') {
       // The result acted upon becomes a drawing; the others stay results.
-      const result = activeSearchResultSelector(state);
+      const { id } = payload;
+
+      const result = id
+        ? state.search.selectedResults.find((r) => featureIdsEqual(r.id, id))
+        : activeSearchResultSelector(state);
 
       if (!result || !hasGeometry(result)) {
         return;

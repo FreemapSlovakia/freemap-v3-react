@@ -1,18 +1,13 @@
-import { convertToDrawing } from '@app/store/actions.js';
-import type { RootState } from '@app/store/store.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
-import { fetchOsmFullGeojson } from '@features/osm/model/fetchOsmFullGeojson.js';
 import type { SelectCallback } from '@restart/ui/types';
 import {
   Action,
   ResponsiveActions,
 } from '@shared/components/ResponsiveActions.js';
-import { geometryKind, useConvertPrompt } from '@shared/convertDialog.js';
-import { convertibleLines } from '@shared/simplifyTolerance.js';
-import type { Feature } from 'geojson';
 import type { ReactElement, ReactNode } from 'react';
 import { FaPencilAlt, FaSearch } from 'react-icons/fa';
-import { useDispatch, useStore } from 'react-redux';
+import { useDispatch } from 'react-redux';
+import { useObjectsToDrawing } from '../hooks/useObjectsToDrawing.js';
 import type { ObjectsResult } from '../model/actions.js';
 import { objectsShowAsLookup } from '../model/actions.js';
 import { useObjectsMessages } from '../translations/useObjectsMessages.js';
@@ -50,60 +45,11 @@ export function ObjectsConvertMenu({
 
   const dispatch = useDispatch();
 
-  const store = useStore<RootState>();
-
-  const askConversion = useConvertPrompt();
-
-  const id = object?.id;
-
-  // A node is the geometry it is drawn at, so there is nothing to choose.
-  const geometry = id !== undefined && id.elementType !== 'node';
-
   const drawingLabel = object
     ? m?.general.copyToDrawing
     : m?.general.convertAllToDrawing;
 
-  const convertToDrawingWithChoices = () => {
-    const targets = object ? [object] : store.getState().objects.objects;
-
-    // Kept from the probe so the conversion doesn't fetch the element a second
-    // time — and so the tolerance answers for the geometry it will thin.
-    let fetched: Feature | undefined;
-
-    void askConversion({
-      title: drawingLabel,
-      props: targets.map((target) => target.tags ?? {}),
-      geometry,
-      osm: true,
-      probeGeometry:
-        geometry && id
-          ? async () => {
-              fetched = await fetchOsmFullGeojson(id, store.getState);
-
-              return {
-                lines: convertibleLines(fetched),
-                kind: geometryKind(fetched),
-              };
-            }
-          : undefined,
-    }).then((choices) => {
-      if (!choices) {
-        return;
-      }
-
-      dispatch(
-        choices.geometry === 'full' && id
-          ? convertToDrawing({
-              type: 'objects-geometry',
-              id,
-              carry: choices.carry,
-              geojson: fetched,
-              tolerance: choices.tolerance,
-            })
-          : convertToDrawing({ type: 'objects', id, carry: choices.carry }),
-      );
-    });
-  };
+  const convertToDrawingWithChoices = useObjectsToDrawing(object);
 
   return (
     <ResponsiveActions
@@ -122,7 +68,7 @@ export function ObjectsConvertMenu({
         icon={<FaSearch />}
         label={object ? om?.showAsLookup : om?.showAllAsLookup}
         onClick={() => {
-          dispatch(objectsShowAsLookup({ id }));
+          dispatch(objectsShowAsLookup({ id: object?.id }));
         }}
         showFrom="never"
       />

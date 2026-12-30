@@ -7,7 +7,7 @@ import {
 import { DATA_VIEWER_SOURCE } from '@features/dataViewer/model/dataViewerFeatures.js';
 import { RANGE_LAYER } from '@features/elevationChart/rangeLayer.js';
 import { Text } from '@features/l10n/Text.js';
-import { isClickThrough, useClickThrough } from '@features/map/clickThrough.js';
+import { isClickThrough } from '@features/map/clickThrough.js';
 import { ColorizedNoDataLayer } from '@features/map/maplibre/overlays/ColorizedNoDataLayer.js';
 import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
 import { isMapDragging } from '@features/map/maplibre/overlays/dragState.js';
@@ -59,6 +59,12 @@ import { useSetRoutePoint } from '../hooks/useSetRoutePoint.js';
 import { useTurnBacks } from '../hooks/useTurnBacks.js';
 import { useHoverSpot } from '../hoverSpot.js';
 import {
+  parseRouteLineId,
+  ROUTE_LINES_SOURCE,
+  ROUTE_POINTS_SOURCE,
+  routePointOf,
+} from '../mapSources.js';
+import {
   routePlannerAddPoint,
   routePlannerSetActiveAlternativeIndex,
   routePlannerSetPoint,
@@ -69,15 +75,13 @@ import { WAYPOINT_COLORS } from '../model/routeColors.js';
 import { pointFigures, summaryFigures } from '../model/routeFigures.js';
 import { routeLines, routePointMarkers } from '../model/routeMapFeatures.js';
 import { isShaping, stretchBounds } from '../model/shaping.js';
-import { ROUTE_POINTS_SOURCE } from '../pointsSource.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
 import { maneuverIcon } from './maneuverIcon.js';
 import { RouteIsochrones } from './RouteIsochrones.js';
 import { RouteMilestones } from './RouteMilestones.js';
-import { routePointOf } from './RoutePlanMenuItems.js';
 import { RouteLabel, RouteSummary } from './RouteSummary.js';
 
-const LINES = 'fm-route';
+const LINES = ROUTE_LINES_SOURCE;
 
 const POINTS = ROUTE_POINTS_SOURCE;
 
@@ -275,8 +279,6 @@ export function RoutePlannerResult(): ReactElement {
 
   const picking = tool === 'route-planner' && !drawing && !window.fmEmbedded;
 
-  useClickThrough(picking);
-
   useMapClick(({ at, event, feature }) => {
     // With Ctrl it adds a point even while none is being picked.
     const picked =
@@ -442,7 +444,7 @@ export function RoutePlannerResult(): ReactElement {
       setLineGhost(null);
     },
     onDrop: (id, at) => {
-      const [, leg = 0] = id.split('/').map(Number);
+      const { leg } = parseRouteLineId(id);
 
       dispatch(
         routePlannerAddPoint({
@@ -542,7 +544,7 @@ export function RoutePlannerResult(): ReactElement {
   );
 
   const handleLineClick = (id: string) => {
-    const [alt = 0, leg = 0] = id.split('/').map(Number);
+    const { alt, leg } = parseRouteLineId(id);
 
     if (alt !== activeAlternativeIndex) {
       dispatch(routePlannerSetActiveAlternativeIndex(alt));

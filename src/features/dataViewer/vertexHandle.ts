@@ -2,6 +2,13 @@ import type { MapFeature } from '@features/map/mapController.js';
 
 export const VERTEX_HANDLES_SOURCE = 'fm-vertex-handles';
 
+/** How near a right click counts as on a vertex. */
+export const VERTEX_REACH_PX = 10;
+
+/** How near one counts as on a line of this width: anywhere its clicks land. */
+export const lineReachPx = (width: number): number =>
+  Math.max(VERTEX_REACH_PX, width / 2 + 4);
+
 /** A vertex's handle (`v`), or the one on the segment after that vertex (`m`). */
 export type Handle = {
   kind: 'v' | 'm';
@@ -24,15 +31,25 @@ export function parseHandleId(id: string): Handle {
   };
 }
 
+/** The handle this map feature is, if it is one. */
+export const handleOf = (
+  feature: MapFeature | undefined,
+): Handle | undefined =>
+  feature?.source === VERTEX_HANDLES_SOURCE
+    ? parseHandleId(feature.id)
+    : undefined;
+
 /** The vertex whose handle this map feature is, if it is one. */
 export function vertexOfHandle(
   feature: MapFeature | undefined,
 ): Omit<Handle, 'kind'> | undefined {
-  if (feature?.source !== VERTEX_HANDLES_SOURCE) {
+  const handle = handleOf(feature);
+
+  if (!handle) {
     return undefined;
   }
 
-  const { kind, ...vertex } = parseHandleId(feature.id);
+  const { kind, ...vertex } = handle;
 
   return kind === 'v' ? vertex : undefined;
 }

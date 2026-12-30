@@ -30,6 +30,8 @@ import {
   sourceNamedSearchSources,
 } from './actions.js';
 
+export const SEARCH_SOURCE = 'fm-search';
+
 export type SearchFeatureProps = PointProps & {
   /** Wears the selection halo, a line's or an area's; a marker's is its image. */
   active?: boolean;

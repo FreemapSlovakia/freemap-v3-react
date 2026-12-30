@@ -30,6 +30,13 @@ export type DataViewerMessages = {
     deletePoint: string;
     /** On another line: joins the drawn or selected one to it, end to end. */
     join: string;
+    splitLine: string;
+    deleteLine: string;
+    deleteArea: string;
+    /** On the line being drawn, between its points. */
+    insertPoint: string;
+    cutHole: string;
+    deleteHole: string;
   };
   vertex: {
     menuItem: string;

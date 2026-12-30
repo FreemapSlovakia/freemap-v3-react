@@ -25,6 +25,12 @@ const es: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     endArea: 'Terminar el polígono aquí',
     deletePoint: 'Eliminar el punto',
     join: 'Unir con esta línea',
+    splitLine: 'Dividir la línea aquí',
+    deleteLine: 'Eliminar la línea',
+    deleteArea: 'Eliminar el polígono',
+    insertPoint: 'Insertar un punto aquí',
+    cutHole: 'Empezar a dibujar un hueco aquí',
+    deleteHole: 'Eliminar el hueco',
   },
   vertex: {
     menuItem: 'Datos del punto',

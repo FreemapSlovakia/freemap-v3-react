@@ -841,9 +841,11 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     measurePosition: 'Zistiť súradnice a výšku bodu',
     addPoint: 'Pridať sem bod',
     startLine: 'Začať tu kresliť čiaru, merať dĺžku',
+    startArea: 'Začať tu kresliť polygón, merať plochu',
     queryFeatures: 'Zistiť detaily v okolí',
     showPhotos: 'Ukázať fotky v okolí',
     weatherForecast: 'Predpoveď počasia',
+    removeFromMap: 'Odstrániť z mapy',
   },
 
   errorStatus: {

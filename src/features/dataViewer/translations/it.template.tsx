@@ -12,6 +12,12 @@ const it: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     endArea: 'Termina il poligono qui',
     deletePoint: 'Elimina il punto',
     join: 'Unisci a questa linea',
+    splitLine: 'Dividi la linea qui',
+    deleteLine: 'Elimina la linea',
+    deleteArea: 'Elimina il poligono',
+    insertPoint: 'Inserisci un punto qui',
+    cutHole: 'Inizia qui a disegnare un buco',
+    deleteHole: 'Elimina il buco',
   },
   vertex: {
     channels: {

@@ -110,6 +110,12 @@ const cs: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     endArea: 'Ukončit zde polygon',
     deletePoint: 'Smazat bod',
     join: 'Spojit s touto čárou',
+    splitLine: 'Rozdělit zde čáru',
+    deleteLine: 'Smazat čáru',
+    deleteArea: 'Smazat polygon',
+    insertPoint: 'Vložit sem bod',
+    cutHole: 'Začít zde kreslit díru',
+    deleteHole: 'Smazat díru',
   },
   vertex: {
     menuItem: 'Údaje bodu',

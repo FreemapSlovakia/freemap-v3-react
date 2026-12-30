@@ -87,6 +87,9 @@ const cs: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     end: 'Ukončit zde trasu',
     setStart: 'Nastavit jako start',
     deletePoint: 'Smazat bod',
+    deleteRoutePoint: 'Smazat bod trasy',
+    deleteRoute: 'Smazat trasu',
+    insertPoint: 'Vložit sem bod trasy',
   },
   point: {
     pick: 'Vybrat na mapě',

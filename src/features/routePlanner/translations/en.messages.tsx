@@ -55,6 +55,9 @@ const en: RoutePlannerMessages = {
     end: 'End route here',
     setStart: 'Set as start',
     deletePoint: 'Delete point',
+    deleteRoutePoint: 'Delete route point',
+    deleteRoute: 'Delete route',
+    insertPoint: 'Insert route point here',
   },
   point: {
     point: 'Route point',

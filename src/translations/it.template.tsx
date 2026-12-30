@@ -831,9 +831,11 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     measurePosition: 'Trova coordinate e altitudine',
     addPoint: 'Aggiungi un punto qui',
     startLine: 'Inizia qui a disegnare una linea o misurazione',
+    startArea: 'Inizia qui a disegnare un poligono o a misurare un’area',
     queryFeatures: 'Interroga le caratteristiche nelle vicinanze',
     showPhotos: 'Mostra le foto vicine',
     weatherForecast: 'Previsioni meteo',
+    removeFromMap: 'Rimuovi dalla mappa',
   },
 
   errorStatus: {

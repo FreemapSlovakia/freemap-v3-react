@@ -1,8 +1,4 @@
-import {
-  convertToDrawing,
-  deleteFeature,
-  selectFeature,
-} from '@app/store/actions.js';
+import { deleteFeature, selectFeature } from '@app/store/actions.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
 import {
@@ -27,21 +23,13 @@ import {
   Action,
   ResponsiveActions,
 } from '@shared/components/ResponsiveActions.js';
-import {
-  conversionSeed,
-  featuresOf,
-  useConvertPrompt,
-} from '@shared/convertDialog.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
-import { convertibleLines } from '@shared/simplifyTolerance.js';
-import {
-  featureIdsEqual,
-  OsmFeatureIdSchema,
-} from '@shared/types/featureId.js';
+import { featureIdsEqual } from '@shared/types/featureId.js';
 import { type ReactElement, useMemo } from 'react';
 import { ButtonToolbar } from 'react-bootstrap';
 import { FaPencilAlt, FaSearch, FaThumbtack, FaTrash } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
+import { useResultToDrawing } from '../hooks/useResultToDrawing.js';
 import { type SearchResult, searchKeepResult } from '../model/actions.js';
 import { resultCoords } from '../model/resultUtils.js';
 import {
@@ -113,7 +101,7 @@ function Actions({ result }: { result: SearchResult }): ReactElement {
 
   const dispatch = useDispatch();
 
-  const askConversion = useConvertPrompt();
+  const resultToDrawing = useResultToDrawing();
 
   const kept = useAppSelector(activeSearchResultKeptSelector);
 
@@ -149,27 +137,7 @@ function Actions({ result }: { result: SearchResult }): ReactElement {
         <Action
           icon={<FaPencilAlt />}
           label={m?.general.convertToDrawing}
-          onClick={() => {
-            const { geojson } = result;
-
-            void askConversion({
-              lines: geojson ? convertibleLines(geojson) : [],
-              osm: OsmFeatureIdSchema.safeParse(result.id).success,
-              ...conversionSeed(featuresOf(geojson)),
-            }).then((choices) => {
-              if (!choices) {
-                return;
-              }
-
-              dispatch(
-                convertToDrawing({
-                  type: 'search-result',
-                  tolerance: choices.tolerance,
-                  carry: choices.carry,
-                }),
-              );
-            });
-          }}
+          onClick={() => resultToDrawing(result)}
           showFrom="never"
         />
 

@@ -99,6 +99,9 @@ const sl: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     end: 'Končaj pot tukaj',
     setStart: 'Nastavi kot začetek',
     deletePoint: 'Izbriši točko',
+    deleteRoutePoint: 'Izbriši točko poti',
+    deleteRoute: 'Izbriši pot',
+    insertPoint: 'Vstavi točko poti sem',
   },
   point: {
     point: 'Točka poti',

@@ -21,6 +21,8 @@ import {
 } from '@shared/types/featureId.js';
 import type { MarkerType, ObjectsResult } from './actions.js';
 
+export const OBJECTS_SOURCE = 'fm-objects';
+
 type Options = {
   osmMapping: OsmMapping;
   language: string;

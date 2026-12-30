@@ -5,12 +5,20 @@ import type { MapFeature } from '@features/map/mapController.js';
 import { ClickKbd } from '@shared/components/ClickKbd.js';
 import { MenuGutter } from '@shared/components/MenuGutter.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
+import { distanceTo, metersPerPixel } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { lineStyleFromProperties } from '@shared/styleFromProperties.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import type { LatLon } from '@shared/types/common.js';
+import type { Position } from 'geojson';
 import type { ReactElement } from 'react';
 import { Dropdown } from 'react-bootstrap';
-import { FaRegPlayCircle, FaRegStopCircle, FaTrash } from 'react-icons/fa';
+import {
+  FaMapMarkerAlt,
+  FaRegPlayCircle,
+  FaRegStopCircle,
+  FaTrash,
+} from 'react-icons/fa';
 import { TbArrowsJoin } from 'react-icons/tb';
 import { useDispatch } from 'react-redux';
 import { useDrawnPart, useVertexPosition } from '../hooks/useDrawnPart.js';
@@ -18,18 +26,24 @@ import { canJoinTracks, nearerLineEnd } from '../joinTracks.js';
 import {
   dataViewerDrawAppend,
   dataViewerDrawStop,
+  dataViewerInsertVertex,
   dataViewerJoinTracks,
   dataViewerSetJoining,
 } from '../model/actions.js';
 import { loadedFeatureOf } from '../model/dataViewerFeatures.js';
+import { nearestOnSegments } from '../splitTrack.js';
 import { isTrackLine } from '../trackSelection.js';
 import { useDataViewerMessages } from '../translations/useDataViewerMessages.js';
-import { vertexOfHandle } from '../vertexHandle.js';
+import {
+  lineReachPx,
+  VERTEX_REACH_PX,
+  vertexOfHandle,
+} from '../vertexHandle.js';
 
 type Props = {
   /** Unwrapped, on the world copy the line is drawn on. */
   at: LatLon;
-  /** The feature the menu was opened on; only a vertex's handle counts. */
+  /** The feature the menu was opened on. */
   feature: MapFeature | undefined;
   onAct: () => void;
 };
@@ -48,8 +62,14 @@ export function DrawMenuItems({
 
   const vertexPosition = useVertexPosition();
 
-  const drawnIndex = useAppSelector(
-    (state) => state.trackViewer.drawing?.index,
+  const drawing = useAppSelector((state) => state.trackViewer.drawing);
+
+  const drawnIndex = drawing?.index;
+
+  const zoom = useAppSelector((state) => state.map.zoom);
+
+  const defaultWidth = useAppSelector(
+    (state) => state.drawingSettings.style.width,
   );
 
   const features = useAppSelector(
@@ -80,6 +100,31 @@ export function DrawMenuItems({
     drawn.vertices.length >= drawn.needed &&
     canJoinTracks(features, drawnIndex, other);
 
+  // A ring's closing side too, a point of which comes last.
+  const sides =
+    drawn.ring && drawn.vertices.length > 2
+      ? [...drawn.vertices, drawn.vertices[0]!]
+      : drawn.vertices;
+
+  const spot = vertex ? null : nearestOnSegments([sides], at);
+
+  const width =
+    (drawnIndex === undefined
+      ? undefined
+      : lineStyleFromProperties(features?.[drawnIndex]?.properties, false)
+          .width) ?? defaultWidth;
+
+  const within = ([lon, lat]: Position, px: number) =>
+    distanceTo(at, { lat: lat!, lon: lon! }) <=
+    px * metersPerPixel(zoom, at.lat);
+
+  // By distance: an area is under the pointer anywhere inside it, and a line of
+  // many vertices shows no handles.
+  const onLine =
+    spot &&
+    within(spot.insert, lineReachPx(width)) &&
+    !drawn.vertices.some((position) => within(position, VERTEX_REACH_PX));
+
   const add = () => {
     if (extendable) {
       dispatch(dataViewerDrawAppend(position));
@@ -90,6 +135,32 @@ export function DrawMenuItems({
 
   return (
     <>
+      {drawing && onLine && (
+        <Dropdown.Item
+          as="button"
+          onClick={() => {
+            trackMatomo(['trackEvent', 'Drawing', 'insertHere']);
+
+            dispatch(
+              dataViewerInsertVertex({
+                ...drawing,
+                vertex: spot.pointIndex,
+                position: spot.insert,
+              }),
+            );
+
+            dispatch(drawingMeasure({}));
+
+            onAct();
+          }}
+        >
+          <FaMapMarkerAlt />
+          <MenuLabel>
+            <Text m={dm} k="drawMenu.insertPoint" />
+          </MenuLabel>
+        </Dropdown.Item>
+      )}
+
       {extendable && (
         <Dropdown.Item
           as="button"

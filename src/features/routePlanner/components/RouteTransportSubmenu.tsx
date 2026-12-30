@@ -1,4 +1,5 @@
 import { Text } from '@features/l10n/Text.js';
+import type { MapFeature } from '@features/map/mapController.js';
 import { SubmenuHeader } from '@shared/components/SubmenuHeader.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
@@ -7,14 +8,15 @@ import type { LatLon } from '@shared/types/common.js';
 import type { ReactElement } from 'react';
 import { useDispatch } from 'react-redux';
 import { useSetRoutePoint } from '../hooks/useSetRoutePoint.js';
+import { routePointOf } from '../mapSources.js';
 import { routePlannerChangeTransport } from '../model/actions.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
 import { TransportTypeItems } from './TransportTypeItems.js';
 
 type Props = {
   at: LatLon;
-  /** The route point the menu is for, by its index. */
-  point: number | undefined;
+  /** The feature the menu was opened on. */
+  feature: MapFeature | undefined;
   onAct: () => void;
 };
 
@@ -24,7 +26,7 @@ type Props = {
  */
 export function RouteTransportSubmenu({
   at,
-  point,
+  feature,
   onAct,
 }: Props): ReactElement {
   const rpm = useRoutePlannerMessages();
@@ -33,7 +35,11 @@ export function RouteTransportSubmenu({
 
   const setRoutePoint = useSetRoutePoint();
 
-  const points = useAppSelector((state) => state.routePlanner.points);
+  const index = routePointOf(feature);
+
+  const point = useAppSelector((state) =>
+    index === undefined ? undefined : state.routePlanner.points[index],
+  );
 
   const transportType = useAppSelector(
     (state) => state.routePlanner.transportType,
@@ -55,10 +61,7 @@ export function RouteTransportSubmenu({
             routePlannerChangeTransport({ transport, scope: { type: 'next' } }),
           );
 
-          setRoutePoint(
-            'finish',
-            (point === undefined ? undefined : points[point]) ?? at,
-          );
+          setRoutePoint('finish', point ?? at);
 
           onAct();
         }}

@@ -6,6 +6,7 @@ import { Dropdown } from 'react-bootstrap';
 import { createRoot, type Root } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ROUTE_LINES_SOURCE, ROUTE_POINTS_SOURCE } from '../mapSources.js';
 import {
   type RoutingMode,
   routePlannerSetFinish,
@@ -25,6 +26,7 @@ vi.mock('../translations/useRoutePlannerMessages.js', () => ({
       end: 'end',
       setStart: 'start',
       deletePoint: 'delete',
+      insertPoint: 'insert',
     },
   }),
 }));
@@ -53,7 +55,8 @@ afterEach(() => {
 
 function show(
   premium: boolean,
-  point?: number,
+  /** A route point's index, or a line's id. */
+  on?: number | string,
   mode: RoutingMode = 'route',
   Items:
     | typeof RoutePlanMenuItems
@@ -81,7 +84,13 @@ function show(
         <Dropdown.Menu show>
           <Items
             at={{ lat: 3, lon: 3 }}
-            point={point}
+            feature={
+              typeof on === 'number'
+                ? { source: ROUTE_POINTS_SOURCE, id: String(on) }
+                : on === undefined
+                  ? undefined
+                  : { source: ROUTE_LINES_SOURCE, id: on }
+            }
             onAct={() => undefined}
           />
         </Dropdown.Menu>
@@ -155,6 +164,20 @@ describe('RoutePlanMenuItems', () => {
     expect(
       [...host.querySelectorAll('button')].map((i) => i.textContent),
     ).toEqual(['delete']);
+  });
+
+  it('inserts a point into the leg under the pointer, as a drag does', () => {
+    const { store, items, labels } = show(false, '0/0');
+
+    expect(labels).toEqual(['insert', 'add', 'end']);
+
+    act(() => items[0]!.click());
+
+    expect(store.getState().routePlanner.points).toMatchObject([
+      { lat: 1, lon: 1 },
+      { lat: 3, lon: 3, shaping: true },
+      { lat: 2, lon: 2 },
+    ]);
   });
 
   it('offers no leg from the finish to itself', () => {

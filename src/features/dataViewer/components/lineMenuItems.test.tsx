@@ -20,6 +20,7 @@ vi.mock('../translations/useDataViewerMessages.js', () => ({
       endLine: 'end',
       continueLine: 'continue',
       join: 'as line',
+      insertPoint: 'insert',
     },
     join: { asSegments: 'as segments' },
   }),
@@ -58,6 +59,8 @@ function show(lon: number, on?: number, drawing = false) {
   const store = configureStore({
     reducer: {
       trackViewer: dataViewerReducer,
+      map: () => ({ zoom: 14 }),
+      drawingSettings: () => ({ style: { width: 4 } }),
       main: () => ({ selection: { type: 'feature', id: 0 } }),
     },
     middleware: (get) =>
@@ -204,6 +207,31 @@ describe('line menu items', () => {
         ],
       },
     ]);
+  });
+
+  it('inserts a point into the line being drawn, only on the line', () => {
+    const drawn = show(0.5, 0, true);
+
+    expect(drawn.items.map((i) => i.textContent)).toEqual([
+      'insert',
+      'continue',
+      'end',
+    ]);
+
+    act(() => drawn.items[0]!.click());
+
+    expect(drawn.geometries()[0]).toMatchObject({
+      coordinates: [
+        [0, 0],
+        [0.5, 0],
+        [1, 0],
+      ],
+    });
+
+    expect(drawn.drawing()).toEqual({ index: 0, part: 0 });
+
+    // On a vertex, though not on its handle.
+    expect(show(0, 0, true).items[0]!.textContent).toBe('continue');
   });
 
   it('meets the end of the other line the menu was opened by', () => {

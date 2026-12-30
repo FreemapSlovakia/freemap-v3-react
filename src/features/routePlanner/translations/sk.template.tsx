@@ -56,6 +56,9 @@ const sk: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     end: 'Ukončiť tu trasu',
     setStart: 'Nastaviť ako štart',
     deletePoint: 'Zmazať bod',
+    deleteRoutePoint: 'Zmazať bod trasy',
+    deleteRoute: 'Zmazať trasu',
+    insertPoint: 'Vložiť sem bod trasy',
   },
   point: {
     point: 'Bod trasy',

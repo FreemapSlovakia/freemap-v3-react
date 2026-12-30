@@ -1,5 +1,6 @@
-import { wrapLon } from '@shared/geoutils.js';
+import { nearLon, wrapLon } from '@shared/geoutils.js';
 import type { MapMouseEvent, MapTouchEvent, Map as RawMap } from 'maplibre-gl';
+import { isClickThrough } from '../clickThrough.js';
 import type { MapController, Point } from '../mapController.js';
 import { pointerFeatureAt } from './overlays/overlayInteraction.js';
 
@@ -30,16 +31,24 @@ export function onMapContextMenu(
   const call = (
     point: Point,
     { lat, lng }: { lat: number; lng: number },
-    event: Event,
+    event: MouseEvent | TouchEvent,
   ) => {
-    const unwrapped = { lat, lon: lng };
+    const feature = isClickThrough(event)
+      ? undefined
+      : pointerFeatureAt(map, [point.x, point.y]);
+
+    // A marker stands for its own place, which its pin's head is well above; on
+    // the world copy clicked.
+    const unwrapped = feature?.at
+      ? { lat: feature.at.lat, lon: nearLon(feature.at.lon, lng) }
+      : { lat, lon: lng };
 
     fn({
-      point,
+      point: feature?.at ? map.project(unwrapped) : point,
       at: wrapLon(unwrapped),
       unwrapped,
       event,
-      feature: pointerFeatureAt(map, [point.x, point.y]),
+      feature,
     });
   };
 

@@ -809,9 +809,11 @@ const messages: Messages = {
     measurePosition: 'Find coordinates and elevation',
     addPoint: 'Add here a point',
     startLine: 'Start here drawing a line or measurement',
+    startArea: 'Start here drawing a polygon or measuring an area',
     queryFeatures: 'Query nearby features',
     showPhotos: 'Show nearby photos',
     weatherForecast: 'Weather forecast',
+    removeFromMap: 'Remove from map',
   },
 
   errorStatus: {

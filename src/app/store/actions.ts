@@ -274,7 +274,13 @@ export const convertToDrawing = createAction<
       tolerance?: number;
     }
   | { type: 'planned-route'; tolerance: number }
-  | { type: 'search-result'; tolerance: number; carry?: ConvertCarry }
+  // search-result: `id` omitted → the selected one
+  | {
+      type: 'search-result';
+      id?: FeatureId;
+      tolerance: number;
+      carry?: ConvertCarry;
+    }
   | { type: 'changesets' }
   // geojson: features built by the caller, copied as they are
   | { type: 'geojson'; geojson: FeatureCollection }

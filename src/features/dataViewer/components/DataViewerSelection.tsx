@@ -36,10 +36,8 @@ import {
   pointStyleToProperties,
 } from '@shared/styleFromProperties.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
-import { area } from '@turf/area';
-import { booleanContains } from '@turf/boolean-contains';
 import { destination } from '@turf/destination';
-import type { Feature, Polygon } from 'geojson';
+import type { Feature } from 'geojson';
 import { type ReactElement, useMemo, useState } from 'react';
 import { Button, ButtonGroup, Dropdown } from 'react-bootstrap';
 import {
@@ -76,6 +74,7 @@ import {
   TbTimeline,
 } from 'react-icons/tb';
 import { useDispatch } from 'react-redux';
+import { enclosingPolygon } from '../enclosingPolygon.js';
 import { isPoint, lineKindOf } from '../featureEditing.js';
 import { useSimplifyData } from '../hooks/useSimplifyData.js';
 import { useTraceKinds } from '../hooks/useTraceKinds.js';
@@ -103,7 +102,7 @@ import {
   TRACK_INFO_TOAST_ID,
 } from '../model/trackInfoToast.js';
 import { isSimplifiable } from '../simplifyTrack.js';
-import { breakApart, isExplodable, isSplittable } from '../splitTrack.js';
+import { isBreakable, isSplittable } from '../splitTrack.js';
 import type { TraceKind } from '../traceServices.js';
 import { isTrackLine, trackLineFeatures } from '../trackSelection.js';
 import {
@@ -128,51 +127,6 @@ const TRACE_ITEMS: { kind: TraceKind; icon: ReactElement; flag?: string }[] = [
   { kind: 'streams', icon: <FaWater /> },
   { kind: 'forests', icon: <FaTree />, flag: 'sk' },
 ];
-
-/**
- * The polygon a "make this a hole" would attach `inner` to: the smallest one
- * that fully contains it, so a ring inside nested polygons joins the one it
- * visually sits in.
- */
-function enclosingPolygon(
-  features: readonly Feature[],
-  index: number,
-): number | undefined {
-  const inner = features[index];
-
-  if (inner?.geometry.type !== 'Polygon') {
-    return undefined;
-  }
-
-  let best: number | undefined;
-
-  let bestArea = Number.POSITIVE_INFINITY;
-
-  for (const [i, other] of features.entries()) {
-    if (i === index || other.geometry.type !== 'Polygon') {
-      continue;
-    }
-
-    const outer: Polygon = {
-      type: 'Polygon',
-      coordinates: [other.geometry.coordinates[0] ?? []],
-    };
-
-    if (!booleanContains(outer, inner.geometry)) {
-      continue;
-    }
-
-    const a = area(outer);
-
-    if (a < bestArea) {
-      bestArea = a;
-
-      best = i;
-    }
-  }
-
-  return best;
-}
 
 export default function DataViewerSelection(): ReactElement | null {
   const m = useMessages();
@@ -380,11 +334,7 @@ export default function DataViewerSelection(): ReactElement | null {
   // A gapped line, a polygon with holes, a multi-point, multi-polygon or
   // collection, into a feature per segment, ring or member.
   // A picked hole is offered Detach hole instead.
-  const breakable = line
-    ? isExplodable(line)
-    : feature.geometry.type === 'Polygon'
-      ? hole === undefined && feature.geometry.coordinates.length > 1
-      : breakApart(feature) !== null;
+  const breakable = hole === undefined && isBreakable(feature);
 
   const doBreakApart = () => {
     trackMatomo([

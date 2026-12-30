@@ -27,7 +27,11 @@ import { FaMapPin } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 import { type SearchResult, searchSelectResult } from '../model/actions.js';
 import { hasGeometry } from '../model/resultUtils.js';
-import { type ShownResult, searchFeatures } from '../model/searchFeatures.js';
+import {
+  SEARCH_SOURCE,
+  type ShownResult,
+  searchFeatures,
+} from '../model/searchFeatures.js';
 
 const PLACE_ICON = <FaMapPin />;
 
@@ -167,14 +171,14 @@ export function SearchResults(): ReactElement | null {
   return (
     <>
       <PointsOverlay
-        id="fm-search"
+        id={SEARCH_SOURCE}
         band="search"
         data={data}
         interactive={inspecting}
         onClick={handleClick}
-        hitLayers={['fm-search/fill', 'fm-search/hit']}
+        hitLayers={[`${SEARCH_SOURCE}/fill`, `${SEARCH_SOURCE}/hit`]}
       >
-        <ShapeLayers id="fm-search" style={style} hit />
+        <ShapeLayers id={SEARCH_SOURCE} style={style} hit />
       </PointsOverlay>
 
       {/* Pointed at in the list, it takes no clicks, and the row says what it is. */}

@@ -507,9 +507,12 @@ export type Messages = {
     measurePosition: string;
     addPoint: string;
     startLine: string;
+    startArea: string;
     queryFeatures: string;
     showPhotos: string;
     weatherForecast: string;
+    /** A search or lookup result. */
+    removeFromMap: string;
   };
   errorStatus: Record<number, string>;
 };

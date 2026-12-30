@@ -12,6 +12,12 @@ const de: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     endArea: 'Polygon hier beenden',
     deletePoint: 'Punkt löschen',
     join: 'Mit dieser Linie verbinden',
+    splitLine: 'Linie hier teilen',
+    deleteLine: 'Linie löschen',
+    deleteArea: 'Polygon löschen',
+    insertPoint: 'Punkt hier einfügen',
+    cutHole: 'Hier ein Loch zeichnen',
+    deleteHole: 'Loch löschen',
   },
   vertex: {
     menuItem: 'Punktdaten',

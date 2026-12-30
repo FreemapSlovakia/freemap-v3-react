@@ -4,6 +4,7 @@ import {
   selectFeature,
 } from '@app/store/actions.js';
 import { embedShowsSelector } from '@app/store/embedPolicy.js';
+import { activeMapToolSelector } from '@app/store/selectors.js';
 import type { RootState } from '@app/store/store.js';
 import { pointToFeature } from '@features/dataViewer/drawingWire.js';
 import {
@@ -35,6 +36,7 @@ import { Dropdown } from 'react-bootstrap';
 import {
   FaCamera,
   FaCloudSun,
+  FaDrawPolygon,
   FaLink,
   FaMapMarkerAlt,
   FaRegDotCircle,
@@ -80,6 +82,10 @@ export function LocationActionItems({
   const searchShown = useAppSelector(embedShowsSelector('search'));
 
   const mapSwitchShown = useAppSelector(embedShowsSelector('mapSwitch'));
+
+  const area = useAppSelector(
+    (state) => activeMapToolSelector(state) === 'draw-polygons',
+  );
 
   // Read as the click comes: the drawing style and how much is already drawn
   // are nothing a menu carrying these should re-render for.
@@ -210,7 +216,9 @@ export function LocationActionItems({
           <Dropdown.Item
             as="button"
             onClick={() => {
-              dispatch(openTool('draw-lines'));
+              const type = area ? 'polygon' : 'line';
+
+              dispatch(openTool(area ? 'draw-polygons' : 'draw-lines'));
 
               // After the tool opens, which ends a drawing and can drop its line.
               const { drawingSettings, trackViewer } = store.getState();
@@ -224,12 +232,12 @@ export function LocationActionItems({
 
               dispatch(
                 dataViewerDrawStart({
-                  type: 'line',
+                  type,
                   position: [nearLon(lon, center?.lon ?? lon), lat],
                   index: trackViewer.trackGeojson?.features.length ?? 0,
                   properties: lineStyleToProperties(
                     {},
-                    { ...drawingSettings.style, type: 'line' },
+                    { ...drawingSettings.style, type },
                   ),
                 }),
               );
@@ -237,9 +245,11 @@ export function LocationActionItems({
               onAct?.();
             }}
           >
-            <MdTimeline />
+            {area ? <FaDrawPolygon /> : <MdTimeline />}
             <MenuLabel>
-              <Text k="mapCtxMenu.startLine" />
+              <Text
+                k={area ? 'mapCtxMenu.startArea' : 'mapCtxMenu.startLine'}
+              />
             </MenuLabel>
           </Dropdown.Item>
 

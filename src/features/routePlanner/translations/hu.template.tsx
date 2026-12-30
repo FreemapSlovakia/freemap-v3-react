@@ -87,6 +87,9 @@ const hu: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     end: 'Útvonal befejezése itt',
     setStart: 'Beállítás kiindulásként',
     deletePoint: 'Pont törlése',
+    deleteRoutePoint: 'Útvonalpont törlése',
+    deleteRoute: 'Útvonal törlése',
+    insertPoint: 'Útvonalpont beszúrása ide',
   },
   point: {
     pick: 'Kijelölés a térképen',
