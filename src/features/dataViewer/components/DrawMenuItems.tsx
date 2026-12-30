@@ -113,6 +113,9 @@ export function DrawMenuItems({
               deleteFeature({ type: 'vertex', id: index, part, vertex: at }),
             );
 
+            // The deletion closes the area's panel.
+            dispatch(drawingMeasure({}));
+
             onAct();
           }}
         >
