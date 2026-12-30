@@ -472,6 +472,9 @@ export function VertexHandles({
     return { type: 'FeatureCollection', features };
   }, [parts, drag, map, viewKey, pointerMode, near, showAll]);
 
+  // A click on a handle is the handle's, so it would draw no next segment.
+  const previewEnd = drag || hovered ? null : cursor;
+
   // The segments a drag moves, dotted, and the drawn part's next segment.
   const lines = useMemo((): FeatureCollection<LineString> => {
     const features: Feature<LineString>[] = [];
@@ -510,14 +513,14 @@ export function VertexHandles({
 
       const last = vertices.at(-1);
 
-      if (part.drawing && last && cursor && !window.preventMapClick) {
+      if (part.drawing && last && previewEnd && !window.preventMapClick) {
         features.push({
           type: 'Feature',
           geometry: {
             type: 'LineString',
             coordinates: [
               last,
-              cursor,
+              previewEnd,
               ...(ring && n > 1 ? [vertices[0]!] : []),
             ],
           },
@@ -531,7 +534,7 @@ export function VertexHandles({
     }
 
     return { type: 'FeatureCollection', features };
-  }, [parts, drag, cursor]);
+  }, [parts, drag, previewEnd]);
 
   const insertAfter = ({ index, part, vertex }: Handle, position: Position) => {
     dispatch(
@@ -563,6 +566,9 @@ export function VertexHandles({
     },
     onEnd: () => {
       setNear(null);
+
+      // The pointer rests on the dropped handle, not hovered until it moves.
+      setCursor(null);
 
       setUrlUpdatingEnabled(true);
 
@@ -685,12 +691,11 @@ export function VertexHandles({
       drawn &&
       !drawn.ring &&
       last &&
-      cursor &&
-      !drag &&
-      distance(last, cursor) > 0
+      previewEnd &&
+      distance(last, previewEnd) > 0
     ) {
       return {
-        at: midpoint(last, cursor),
+        at: midpoint(last, previewEnd),
         content: (
           <Measurement
             before={
@@ -699,7 +704,7 @@ export function VertexHandles({
                 : undefined
             }
             from={last}
-            to={cursor}
+            to={previewEnd}
             language={language}
           />
         ),
