@@ -71,9 +71,7 @@ export function tourCost(
 /* ---------------------------------------------------------------- Held–Karp */
 
 type EndPolicy =
-  | { type: 'fixed'; end: number }
-  | { type: 'free' }
-  | { type: 'roundtrip' };
+  { type: 'fixed'; end: number } | { type: 'free' } | { type: 'roundtrip' };
 
 function heldKarp(matrix: CostMatrix, options: TspOptions): TspResult {
   const n = matrix.length;
