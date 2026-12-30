@@ -15,10 +15,12 @@ const sl: DeepPartialWithRequiredObjects<DataViewerMessages> = {
   loginToSaveMap:
     'Za shranjevanje sledi med vaše zemljevide se najprej prijavite.',
   drawMenu: {
-    addPoint: 'Dodaj sem točko',
+    continueLine: 'Nadaljuj črto do sem',
+    continueArea: 'Nadaljuj poligon do sem',
     endLine: 'Končaj črto tukaj',
     endArea: 'Končaj poligon tukaj',
     deletePoint: 'Izbriši točko',
+    join: 'Združi s to črto',
   },
   vertex: {
     channels: {

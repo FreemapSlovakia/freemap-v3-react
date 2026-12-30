@@ -175,6 +175,24 @@ function gap(from: Position | undefined, to: Position | undefined): number {
 /** Which end of a line: where it starts, or where it ends. */
 export type LineEnd = 'start' | 'end';
 
+/** The end of the line nearer to a place; none of a loop, whose ends are one. */
+export function nearerLineEnd(
+  line: TrackLine,
+  at: Position,
+): LineEnd | undefined {
+  const segments = lineSegments(line.geometry);
+
+  const start = segments[0]?.[0];
+
+  const end = segments.at(-1)?.at(-1);
+
+  return !start || !end || positionsEqual(start, end)
+    ? undefined
+    : gap(at, start) < gap(at, end)
+      ? 'start'
+      : 'end';
+}
+
 /** The ends the user picked to meet at the seam; either may be left open. */
 export type JoinEnds = { a?: LineEnd; b?: LineEnd };
 

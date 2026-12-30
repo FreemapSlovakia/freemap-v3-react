@@ -6,10 +6,12 @@ import type { DataViewerMessages } from './DataViewerMessages.js';
 
 const it: DeepPartialWithRequiredObjects<DataViewerMessages> = {
   drawMenu: {
-    addPoint: 'Aggiungi un punto qui',
+    continueLine: 'Continua la linea fino a qui',
+    continueArea: 'Continua il poligono fino a qui',
     endLine: 'Termina la linea qui',
     endArea: 'Termina il poligono qui',
     deletePoint: 'Elimina il punto',
+    join: 'Unisci a questa linea',
   },
   vertex: {
     channels: {

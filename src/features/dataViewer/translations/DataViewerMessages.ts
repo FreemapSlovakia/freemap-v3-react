@@ -21,11 +21,15 @@ export type DataViewerMessages = {
   /** The dialog of one vertex's position and recorded values. */
   /** The map's context menu while drawing. */
   drawMenu: {
-    addPoint: string;
+    /** Adds a point to the line drawn, or to the selected one, drawing on. */
+    continueLine: string;
+    continueArea: string;
     /** Adds the last point and ends the drawing. */
     endLine: string;
     endArea: string;
     deletePoint: string;
+    /** On another line: joins the drawn or selected one to it, end to end. */
+    join: string;
   };
   vertex: {
     menuItem: string;

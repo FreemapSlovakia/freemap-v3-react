@@ -48,17 +48,30 @@ export function hitsInteractiveOverlay(map: RawMap, point: PointLike): boolean {
   return uncoveredAt(map, point, interactiveLayers).length > 0;
 }
 
-/** The feature a click here would go to, if any. */
-export function interactiveFeatureAt(
+function mapFeatureAt(
   map: RawMap,
   point: PointLike,
+  among: ReadonlySet<string>,
 ): MapFeature | undefined {
-  const feature = pickTop(uncoveredAt(map, point, interactiveLayers));
+  const feature = pickTop(uncoveredAt(map, point, among));
 
   const id = featureIdOf(feature);
 
   return feature && id !== null ? { source: feature.source, id } : undefined;
 }
+
+/** The feature a click here would go to, if any. */
+export const interactiveFeatureAt = (
+  map: RawMap,
+  point: PointLike,
+): MapFeature | undefined => mapFeatureAt(map, point, interactiveLayers);
+
+/** The same, else the one hovered here while a tool takes the clicks. */
+export const pointerFeatureAt = (
+  map: RawMap,
+  point: PointLike,
+): MapFeature | undefined =>
+  interactiveFeatureAt(map, point) ?? mapFeatureAt(map, point, pointerLayers);
 
 /** The layers whose features a click on the map itself opens: the photos. */
 const mapClickLayers = new Set<string>();

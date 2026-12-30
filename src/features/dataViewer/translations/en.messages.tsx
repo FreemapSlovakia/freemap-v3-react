@@ -18,10 +18,12 @@ const en: DataViewerMessages = {
   snapshotFailed:
     'The data could not be stored in the browser, so reloading the page will lose it. Save it to your maps to keep it.',
   drawMenu: {
-    addPoint: 'Add point here',
+    continueLine: 'Continue line to here',
+    continueArea: 'Continue polygon to here',
     endLine: 'End line here',
     endArea: 'End polygon here',
     deletePoint: 'Delete point',
+    join: 'Join with this line',
   },
   vertex: {
     menuItem: 'Point data',

@@ -15,10 +15,12 @@ const fr: DeepPartialWithRequiredObjects<DataViewerMessages> = {
   loginToSaveMap:
     'Connectez-vous d’abord pour enregistrer la trace dans vos cartes.',
   drawMenu: {
-    addPoint: 'Ajouter un point ici',
+    continueLine: 'Continuer la ligne jusqu’ici',
+    continueArea: 'Continuer le polygone jusqu’ici',
     endLine: 'Terminer la ligne ici',
     endArea: 'Terminer le polygone ici',
     deletePoint: 'Supprimer le point',
+    join: 'Fusionner avec cette ligne',
   },
   vertex: {
     channels: {

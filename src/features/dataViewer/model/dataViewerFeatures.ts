@@ -1,3 +1,4 @@
+import type { MapFeature } from '@features/map/mapController.js';
 import { labelPoint } from '@features/map/maplibre/overlays/labelPoint.js';
 import {
   lineDashArray,
@@ -62,6 +63,14 @@ export function parseFeatureId(id: string): {
     ...(part !== undefined && { part: Number(part) }),
   };
 }
+
+/** The index of the loaded feature this map feature draws, if it is one. */
+export const loadedFeatureOf = (
+  feature: MapFeature | undefined,
+): number | undefined =>
+  feature?.source === DATA_VIEWER_SOURCE
+    ? parseFeatureId(feature.id).featureIndex
+    : undefined;
 
 const shapeProps = (style: ShapeStyle): ShapeProps => {
   const dash = lineDashArray(style.dashArray, style.width, style.lineCap);

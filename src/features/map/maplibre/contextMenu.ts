@@ -1,7 +1,7 @@
 import { wrapLon } from '@shared/geoutils.js';
 import type { MapMouseEvent, MapTouchEvent, Map as RawMap } from 'maplibre-gl';
 import type { MapController, Point } from '../mapController.js';
-import { interactiveFeatureAt } from './overlays/overlayInteraction.js';
+import { pointerFeatureAt } from './overlays/overlayInteraction.js';
 
 // How long a press is held to count as long, and how far the finger may move.
 const LONG_PRESS_MS = 600;
@@ -39,7 +39,7 @@ export function onMapContextMenu(
       at: wrapLon(unwrapped),
       unwrapped,
       event,
-      feature: interactiveFeatureAt(map, [point.x, point.y]),
+      feature: pointerFeatureAt(map, [point.x, point.y]),
     });
   };
 

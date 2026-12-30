@@ -5,14 +5,24 @@ import type { MapFeature } from '@features/map/mapController.js';
 import { ClickKbd } from '@shared/components/ClickKbd.js';
 import { MenuGutter } from '@shared/components/MenuGutter.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
+import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import type { LatLon } from '@shared/types/common.js';
 import type { ReactElement } from 'react';
 import { Dropdown } from 'react-bootstrap';
-import { FaMapMarkerAlt, FaRegStopCircle, FaTrash } from 'react-icons/fa';
+import { FaRegPlayCircle, FaRegStopCircle, FaTrash } from 'react-icons/fa';
+import { TbArrowsJoin } from 'react-icons/tb';
 import { useDispatch } from 'react-redux';
 import { useDrawnPart, useVertexPosition } from '../hooks/useDrawnPart.js';
-import { dataViewerDrawAppend, dataViewerDrawStop } from '../model/actions.js';
+import { canJoinTracks, nearerLineEnd } from '../joinTracks.js';
+import {
+  dataViewerDrawAppend,
+  dataViewerDrawStop,
+  dataViewerJoinTracks,
+  dataViewerSetJoining,
+} from '../model/actions.js';
+import { loadedFeatureOf } from '../model/dataViewerFeatures.js';
+import { isTrackLine } from '../trackSelection.js';
 import { useDataViewerMessages } from '../translations/useDataViewerMessages.js';
 import { vertexOfHandle } from '../vertexHandle.js';
 
@@ -38,6 +48,14 @@ export function DrawMenuItems({
 
   const vertexPosition = useVertexPosition();
 
+  const drawnIndex = useAppSelector(
+    (state) => state.trackViewer.drawing?.index,
+  );
+
+  const features = useAppSelector(
+    (state) => state.trackViewer.trackGeojson?.features,
+  );
+
   if (!drawn) {
     return null;
   }
@@ -47,6 +65,20 @@ export function DrawMenuItems({
   const position = vertexPosition(feature) ?? [at.lon, at.lat];
 
   const extendable = drawn.extends(position);
+
+  const other = loadedFeatureOf(feature);
+
+  const otherLine = other === undefined ? undefined : features?.[other];
+
+  // Of a single vertex there is no line to join yet.
+  const joinable =
+    features !== undefined &&
+    drawnIndex !== undefined &&
+    other !== undefined &&
+    otherLine !== undefined &&
+    isTrackLine(otherLine) &&
+    drawn.vertices.length >= drawn.needed &&
+    canJoinTracks(features, drawnIndex, other);
 
   const add = () => {
     if (extendable) {
@@ -67,15 +99,52 @@ export function DrawMenuItems({
             onAct();
           }}
         >
-          <FaMapMarkerAlt />
+          <FaRegPlayCircle />
           <MenuLabel>
-            <Text m={dm} k="drawMenu.addPoint" />
+            <Text
+              m={dm}
+              k={drawn.ring ? 'drawMenu.continueArea' : 'drawMenu.continueLine'}
+            />
           </MenuLabel>
           {vertex && (
             <MenuGutter>
               <ClickKbd ctrl />
             </MenuGutter>
           )}
+        </Dropdown.Item>
+      )}
+
+      {joinable && (
+        <Dropdown.Item
+          as="button"
+          onClick={() => {
+            trackMatomo(['trackEvent', 'Drawing', 'joinHere', 'drawn']);
+
+            // Ended first: the join renumbers the features.
+            dispatch(dataViewerDrawStop());
+
+            dispatch(
+              dataViewerSetJoining({
+                featureIndex: drawnIndex,
+                mode: 'line',
+                end: 'end',
+              }),
+            );
+
+            dispatch(
+              dataViewerJoinTracks(
+                other,
+                nearerLineEnd(otherLine, [at.lon, at.lat]),
+              ),
+            );
+
+            onAct();
+          }}
+        >
+          <TbArrowsJoin />
+          <MenuLabel>
+            <Text m={dm} k="drawMenu.join" />
+          </MenuLabel>
         </Dropdown.Item>
       )}
 

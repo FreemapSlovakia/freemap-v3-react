@@ -104,10 +104,12 @@ const cs: DeepPartialWithRequiredObjects<DataViewerMessages> = {
   snapshotFailed:
     'Data se nepodařilo uložit do paměti prohlížeče, takže po opětovném načtení stránky se ztratí. Nechcete-li o ně přijít, uložte je do svých map.',
   drawMenu: {
-    addPoint: 'Přidat sem bod',
+    continueLine: 'Pokračovat v čáře sem',
+    continueArea: 'Pokračovat v polygonu sem',
     endLine: 'Ukončit zde čáru',
     endArea: 'Ukončit zde polygon',
     deletePoint: 'Smazat bod',
+    join: 'Spojit s touto čárou',
   },
   vertex: {
     menuItem: 'Údaje bodu',

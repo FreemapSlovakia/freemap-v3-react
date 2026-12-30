@@ -1,4 +1,5 @@
 import { DrawMenuItems } from '@features/dataViewer/components/DrawMenuItems.js';
+import { SelectedLineMenuItems } from '@features/dataViewer/components/SelectedLineMenuItems.js';
 import { vertexOfHandle } from '@features/dataViewer/vertexHandle.js';
 import { Text } from '@features/l10n/Text.js';
 import {
@@ -348,6 +349,14 @@ export function MapContextMenu(): ReactElement {
                   <RoutePlanMenuItems
                     at={{ lat, lon }}
                     point={routePoint}
+                    onAct={closeMenu}
+                  />
+                )}
+
+                {!drawing && !planning && !window.fmEmbedded && (
+                  <SelectedLineMenuItems
+                    at={contextMenu.unwrapped}
+                    feature={contextMenu.feature}
                     onAct={closeMenu}
                   />
                 )}
