@@ -2,6 +2,7 @@ import { selectFeature } from '@app/store/actions.js';
 import { pointerOwnedSelector } from '@app/store/selectors.js';
 import { setUrlUpdatingEnabled } from '@app/url/urlUpdating.js';
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
+import { isClickThrough } from '@features/map/clickThrough.js';
 import type { Point as ScreenPoint } from '@features/map/mapController.js';
 import { isMapDragging } from '@features/map/maplibre/overlays/dragState.js';
 import {
@@ -48,9 +49,15 @@ import {
   dataViewerMoveVertex,
 } from '../model/actions.js';
 import { setVertexDragPreview } from '../vertexDragPreview.js';
+import {
+  type Handle,
+  handleId,
+  parseHandleId,
+  VERTEX_HANDLES_SOURCE,
+} from '../vertexHandle.js';
 import { shownVertexValues, VertexValues } from './VertexValues.js';
 
-const SOURCE = 'fm-vertex-handles';
+const SOURCE = VERTEX_HANDLES_SOURCE;
 
 const HIT = `${SOURCE}/hit`;
 
@@ -90,29 +97,7 @@ const HIT_RADIUS = 16;
 
 const ABOVE = VERTEX_RADIUS + 4;
 
-/** A vertex's handle (`v`), or the one on the segment after that vertex (`m`). */
-type Handle = {
-  kind: 'v' | 'm';
-  index: number;
-  part: number;
-  vertex: number;
-};
-
 type PlacedHandle = Handle & { at: Position };
-
-const handleId = ({ kind, index, part, vertex }: Handle) =>
-  `${kind}:${index}:${part}:${vertex}`;
-
-function parseId(id: string): Handle {
-  const [kind, index, part, vertex] = id.split(':');
-
-  return {
-    kind: kind as Handle['kind'],
-    index: Number(index),
-    part: Number(part),
-    vertex: Number(vertex),
-  };
-}
 
 const isOf = (handle: Handle | null, { index, part }: EditedPart) =>
   handle?.index === index && handle.part === part;
@@ -249,6 +234,9 @@ export function VertexHandles({
 
   const [cursor, setCursor] = useState<Position | null>(null);
 
+  // Ctrl or Cmd is held, whose click draws on over a handle too.
+  const [through, setThrough] = useState(false);
+
   // The view, which decides which segments are long enough for a midpoint.
   const [viewKey, setViewKey] = useState(0);
 
@@ -353,16 +341,29 @@ export function VertexHandles({
       return;
     }
 
-    const onMove = ({ lngLat, originalEvent }: MapMouseEvent) =>
+    const onMove = ({ lngLat, originalEvent }: MapMouseEvent) => {
       setCursor(isEventOnMap(originalEvent) ? lngLat.toArray() : null);
 
+      setThrough(isClickThrough(originalEvent));
+    };
+
     const onOut = () => setCursor(null);
+
+    const onKey = (e: KeyboardEvent) => setThrough(isClickThrough(e));
 
     map.on('mousemove', onMove);
 
     map.on('mouseout', onOut);
 
+    window.addEventListener('keydown', onKey);
+
+    window.addEventListener('keyup', onKey);
+
     return () => {
+      window.removeEventListener('keydown', onKey);
+
+      window.removeEventListener('keyup', onKey);
+
       map.off('mousemove', onMove);
 
       map.off('mouseout', onOut);
@@ -473,7 +474,7 @@ export function VertexHandles({
   }, [parts, drag, map, viewKey, pointerMode, near, showAll]);
 
   // A click on a handle is the handle's, so it would draw no next segment.
-  const previewEnd = drag || hovered ? null : cursor;
+  const previewEnd = drag || (hovered && !through) ? null : cursor;
 
   // The segments a drag moves, dotted, and the drawn part's next segment.
   const lines = useMemo((): FeatureCollection<LineString> => {
@@ -552,7 +553,7 @@ export function VertexHandles({
       setUrlUpdatingEnabled(false);
     },
     onMove: (id, at) => {
-      const handle = parseId(id);
+      const handle = parseHandleId(id);
 
       const position = lonLat(at);
 
@@ -577,7 +578,7 @@ export function VertexHandles({
       setDrag(null);
     },
     onDrop: (id, at) => {
-      const handle = parseId(id);
+      const handle = parseHandleId(id);
 
       const { kind, ...address } = handle;
 
@@ -597,7 +598,7 @@ export function VertexHandles({
     hoverable: !pointerOwned,
     clickable: !pointerOwned,
     onClick: (id) => {
-      const handle = parseId(id);
+      const handle = parseHandleId(id);
 
       const { kind, index, part, vertex } = handle;
 
@@ -624,7 +625,8 @@ export function VertexHandles({
 
   // Distances, bearings and the vertex's own values: on a vertex under the
   // pointer or dragged, and on the next segment while it is drawn.
-  const shown = drag?.kind === 'v' ? drag : hovered ? parseId(hovered) : null;
+  const shown =
+    drag?.kind === 'v' ? drag : hovered ? parseHandleId(hovered) : null;
 
   const shownVertex = shown?.kind === 'v' ? shown : undefined;
 

@@ -60,6 +60,14 @@ const de: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     continueAt: 'Weiter um',
     nights: 'Nächte',
   },
+  menu: {
+    addPoint: 'Bis hierher fortsetzen',
+    addPointBy: 'Mit gewähltem Verkehrsmittel bis hierher fortsetzen',
+    straightLine: 'Per Luftlinie hierher',
+    end: 'Route hier beenden',
+    setStart: 'Als Start festlegen',
+    deletePoint: 'Punkt löschen',
+  },
   point: {
     pick: 'Auf der Karte auswählen',
     inactive: 'Inaktiv',

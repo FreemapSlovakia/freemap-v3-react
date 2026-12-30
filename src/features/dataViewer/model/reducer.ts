@@ -506,13 +506,53 @@ export const dataViewerReducer = createReducer(
         }
       })
       .addCase(dataViewerDeleteVertex, (state, { payload }) => {
-        const feature = baseFeature(state, payload.index);
+        let feature = baseFeature(state, payload.index);
 
         if (!feature) {
           return;
         }
 
-        const deleted = deleteVertex(feature, payload.part, payload.vertex);
+        let deleted = deleteVertex(feature, payload.part, payload.vertex);
+
+        const { drawing } = state;
+
+        if (drawing?.index === payload.index) {
+          const { type } = feature.geometry;
+
+          const own = drawing.part === payload.part;
+
+          // What is drawn may be short of a line or a ring; not a segment, as
+          // one left with a lone vertex passes for data.
+          const needed =
+            own && type !== 'MultiLineString'
+              ? 1
+              : type === 'Polygon' || type === 'MultiPolygon'
+                ? 3
+                : 2;
+
+          const left = editableParts(deleted.geometry)?.[payload.part]?.length;
+
+          if (left !== undefined && left >= needed) {
+            setFeature(state, payload.index, deleted);
+
+            return;
+          }
+
+          // The part goes, renumbering the one drawn, which is the last.
+          if (own) {
+            state.drawing = null;
+          } else {
+            endDrawing(state);
+
+            feature = baseFeature(state, payload.index);
+
+            if (!feature) {
+              return;
+            }
+
+            deleted = deleteVertex(feature, payload.part, payload.vertex);
+          }
+        }
 
         // The last vertex of a hole takes the hole along; of a segment, that
         // segment alone; of a line, the line.

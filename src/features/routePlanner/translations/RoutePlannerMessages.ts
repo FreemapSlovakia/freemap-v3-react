@@ -58,6 +58,18 @@ export type RoutePlannerMessages = {
   stop: string;
   finish: string;
   swap: string;
+  /** The map's context menu while planning. */
+  menu: {
+    addPoint: string;
+    /** Opens the transports, one of which the new leg then takes. */
+    addPointBy: string;
+    /** Adds a point joined by a straight leg. */
+    straightLine: string;
+    /** Adds the last point; clicks on the map then add no more. */
+    end: string;
+    setStart: string;
+    deletePoint: string;
+  };
   point: {
     point: string;
     pick: string;

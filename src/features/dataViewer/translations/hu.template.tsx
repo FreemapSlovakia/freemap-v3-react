@@ -5,6 +5,12 @@ import { DataViewerDetails } from '../components/DataViewerDetails.js';
 import type { DataViewerMessages } from './DataViewerMessages.js';
 
 const hu: DeepPartialWithRequiredObjects<DataViewerMessages> = {
+  drawMenu: {
+    addPoint: 'Pont hozzáadása ide',
+    endLine: 'Vonal befejezése itt',
+    endArea: 'Sokszög befejezése itt',
+    deletePoint: 'Pont törlése',
+  },
   vertex: {
     channels: {
       heart: 'Pulzus',

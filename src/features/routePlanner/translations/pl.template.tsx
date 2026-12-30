@@ -60,6 +60,14 @@ const pl: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     continueAt: 'Wymarsz o',
     nights: 'Noce',
   },
+  menu: {
+    addPoint: 'Kontynuuj tutaj',
+    addPointBy: 'Kontynuuj tutaj wybranym środkiem transportu',
+    straightLine: 'Linią prostą tutaj',
+    end: 'Zakończ trasę tutaj',
+    setStart: 'Ustaw jako start',
+    deletePoint: 'Usuń punkt',
+  },
   point: {
     pick: 'Wybierz na mapie',
     inactive: 'Nieaktywne',

@@ -1,28 +1,16 @@
 import { Text } from '@features/l10n/Text.js';
-import { PremiumGem } from '@features/premium/components/PremiumGem.js';
-import { useBecomePremium } from '@features/premium/hooks/useBecomePremium.js';
-import { ExperimentalFunction } from '@shared/components/ExperimentalFunction.js';
-import { ExternalService } from '@shared/components/ExternalService.js';
 import { FitToggleButtonGroup } from '@shared/components/FitButtonGroup.js';
 import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
-import { MenuGutter } from '@shared/components/MenuGutter.js';
-import { MenuLabel } from '@shared/components/MenuLabel.js';
 import {
   type TransportType,
   transportTypeDefs,
 } from '@shared/transportTypeDefs.js';
-import {
-  Fragment,
-  type ReactElement,
-  type ReactNode,
-  useId,
-  useState,
-} from 'react';
+import { type ReactElement, type ReactNode, useId, useState } from 'react';
 import { Dropdown, ToggleButton } from 'react-bootstrap';
 import { FaHistory, FaMoneyBill } from 'react-icons/fa';
-import { PiMouseLeftClickFill } from 'react-icons/pi';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
+import { TransportTypeItems } from './TransportTypeItems.js';
 
 type Props<S extends string> = {
   value: TransportType;
@@ -49,8 +37,6 @@ export function RoutePlannerTransportType<S extends string>({
 
   const activeTTDef = transportTypeDefs[value];
 
-  const becomePremium = useBecomePremium();
-
   const [pickedScope, setPickedScope] = useState<S>();
 
   // The toolbar's and a selected leg's menus can both be mounted.
@@ -69,9 +55,6 @@ export function RoutePlannerTransportType<S extends string>({
       onToggle={() => {
         setPickedScope(undefined);
       }}
-      onSelect={(transportType) =>
-        onChange(transportType as TransportType, offeredScopes && scope)
-      }
     >
       <LongPressTooltip
         priority={4}
@@ -140,51 +123,12 @@ export function RoutePlannerTransportType<S extends string>({
           </>
         )}
 
-        {(['manual', 'gh', 'osrm'] as const).map((api) => (
-          <Fragment key={api}>
-            {api !== 'manual' && (
-              <Dropdown.Header>
-                {api === 'osrm' ? 'OSRM' : 'GraphHopper '}
-              </Dropdown.Header>
-            )}
-
-            {Object.entries(transportTypeDefs)
-              .filter(([, def]) => !def.hidden && def.api === api)
-              .map(([type, { icon, msgKey: key, experimental }]) => (
-                <Dropdown.Item
-                  as="button"
-                  eventKey={type}
-                  key={type}
-                  title={rpm?.transportType[key]}
-                  active={value === type}
-                  disabled={premiumOnly && Boolean(becomePremium)}
-                >
-                  {icon}
-                  {['car', 'car-toll', 'bikesharing'].includes(type) && (
-                    <FaMoneyBill />
-                  )}
-                  <MenuLabel>
-                    <Text m={rpm} k={`transportType.${key}`} />
-                  </MenuLabel>
-                  {(experimental ||
-                    premiumOnly ||
-                    api === 'osrm' ||
-                    (shiftForManual && api === 'manual')) && (
-                    <MenuGutter>
-                      {shiftForManual && api === 'manual' && (
-                        <kbd>
-                          ⇧<PiMouseLeftClickFill />
-                        </kbd>
-                      )}
-                      {experimental && <ExperimentalFunction />}
-                      {api === 'osrm' && <ExternalService />}
-                      {premiumOnly && <PremiumGem nested />}
-                    </MenuGutter>
-                  )}
-                </Dropdown.Item>
-              ))}
-          </Fragment>
-        ))}
+        <TransportTypeItems
+          value={value}
+          onPick={(type) => onChange(type, offeredScopes && scope)}
+          premiumOnly={premiumOnly}
+          shiftForManual={shiftForManual}
+        />
       </FmDropdownMenu>
     </Dropdown>
   );

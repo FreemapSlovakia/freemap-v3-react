@@ -5,6 +5,12 @@ import { DataViewerDetails } from '../components/DataViewerDetails.js';
 import type { DataViewerMessages } from './DataViewerMessages.js';
 
 const it: DeepPartialWithRequiredObjects<DataViewerMessages> = {
+  drawMenu: {
+    addPoint: 'Aggiungi un punto qui',
+    endLine: 'Termina la linea qui',
+    endArea: 'Termina il poligono qui',
+    deletePoint: 'Elimina il punto',
+  },
   vertex: {
     channels: {
       heart: 'Frequenza cardiaca',

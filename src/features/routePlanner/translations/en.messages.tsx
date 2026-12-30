@@ -48,6 +48,14 @@ const en: RoutePlannerMessages = {
   finish: 'Finish',
   stop: 'Stop',
   swap: 'Swap start and finish',
+  menu: {
+    addPoint: 'Continue to here',
+    addPointBy: 'Continue to here by chosen transport',
+    straightLine: 'By straight line to here',
+    end: 'End route here',
+    setStart: 'Set as start',
+    deletePoint: 'Delete point',
+  },
   point: {
     point: 'Route point',
     pick: 'Select on the map',

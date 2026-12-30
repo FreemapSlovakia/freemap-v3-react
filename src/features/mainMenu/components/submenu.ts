@@ -1,1 +1,2 @@
-export type Submenu = 'openExternally' | 'help' | 'language' | null;
+export type Submenu =
+  'openExternally' | 'help' | 'language' | 'transport' | null;

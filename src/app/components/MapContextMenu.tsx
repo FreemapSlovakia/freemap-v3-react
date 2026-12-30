@@ -1,7 +1,18 @@
+import { DrawMenuItems } from '@features/dataViewer/components/DrawMenuItems.js';
+import { vertexOfHandle } from '@features/dataViewer/vertexHandle.js';
 import { Text } from '@features/l10n/Text.js';
-import { onMapController } from '@features/map/mapController.js';
+import {
+  type MapContextMenuEvent,
+  type MapFeature,
+  onMapController,
+} from '@features/map/mapController.js';
 import { OpenInExternalAppDropdownItems } from '@features/openInExternalApp/components/OpenInExternalAppMenuItems.js';
 import { useOpenInExternalAppMessages } from '@features/openInExternalApp/translations/useOpenInExternalAppMessages.js';
+import {
+  RoutePlanMenuItems,
+  routePointOf,
+} from '@features/routePlanner/components/RoutePlanMenuItems.js';
+import { RouteTransportSubmenu } from '@features/routePlanner/components/RouteTransportSubmenu.js';
 import type { Modifier, Obj } from '@popperjs/core';
 import type { UseDropdownMenuOptions } from '@restart/ui/DropdownMenu';
 import { LocationActionItems } from '@shared/components/LocationActionItems.js';
@@ -22,7 +33,11 @@ import {
 } from 'react';
 import { Dropdown } from 'react-bootstrap';
 import { FaChevronRight, FaExternalLinkAlt } from 'react-icons/fa';
-import { mapModeSelector } from '../store/selectors.js';
+import {
+  activeMapToolSelector,
+  drawingLineSelector,
+  mapModeSelector,
+} from '../store/selectors.js';
 import classes from './MapContextMenu.module.css';
 
 const initialState = {
@@ -30,6 +45,8 @@ const initialState = {
   y: 0,
   lat: 0,
   lon: 0,
+  unwrapped: { lat: 0, lon: 0 },
+  feature: undefined as MapFeature | undefined,
 };
 
 // this modifier somehow fixes menu
@@ -164,12 +181,10 @@ export function MapContextMenu(): ReactElement {
     function handleContextMenu({
       point,
       at,
+      unwrapped,
       event,
-    }: {
-      point: { x: number; y: number };
-      at: { lat: number; lon: number };
-      event: Event;
-    }) {
+      feature,
+    }: MapContextMenuEvent) {
       // Also in a map mode, or the browser's own menu shows.
       event.preventDefault();
 
@@ -189,7 +204,14 @@ export function MapContextMenu(): ReactElement {
 
       handleMenuToggle(true);
 
-      setContextMenu({ x: point.x, y: point.y, lat: at.lat, lon: at.lon });
+      setContextMenu({
+        x: point.x,
+        y: point.y,
+        lat: at.lat,
+        lon: at.lon,
+        unwrapped,
+        feature,
+      });
     }
 
     return onMapController((controller) =>
@@ -215,7 +237,7 @@ export function MapContextMenu(): ReactElement {
 
         const { x, y } = controller.toPoint({ lat, lon });
 
-        setContextMenu({ x, y, lat, lon });
+        setContextMenu((prev) => ({ ...prev, x, y }));
       }),
     );
   }, [menuShown, closeMenu, lat, lon]);
@@ -234,6 +256,20 @@ export function MapContextMenu(): ReactElement {
   }, [menuShown]);
 
   const zoom = useAppSelector((state) => state.map.zoom);
+
+  const drawing = useAppSelector(drawingLineSelector) && !window.fmEmbedded;
+
+  const planning =
+    useAppSelector(activeMapToolSelector) === 'route-planner' &&
+    !drawing &&
+    !window.fmEmbedded;
+
+  const routePoint = planning ? routePointOf(contextMenu.feature) : undefined;
+
+  // On a point of the route or the line, only what concerns it.
+  const onPoint =
+    routePoint !== undefined ||
+    (drawing && vertexOfHandle(contextMenu.feature) !== undefined);
 
   const sc = useScrollClasses('vertical');
 
@@ -276,7 +312,13 @@ export function MapContextMenu(): ReactElement {
           >
             <div />
 
-            {submenu === 'openExternally' ? (
+            {submenu === 'transport' && planning ? (
+              <RouteTransportSubmenu
+                at={{ lat, lon }}
+                point={routePoint}
+                onAct={closeMenu}
+              />
+            ) : submenu === 'openExternally' ? (
               <>
                 <SubmenuHeader
                   icon={<FaExternalLinkAlt />}
@@ -294,13 +336,34 @@ export function MapContextMenu(): ReactElement {
               </>
             ) : (
               <>
-                <LocationActionItems
-                  lat={contextMenu.lat}
-                  lon={contextMenu.lon}
-                  onAct={closeMenu}
-                />
+                {drawing && (
+                  <DrawMenuItems
+                    at={contextMenu.unwrapped}
+                    feature={contextMenu.feature}
+                    onAct={closeMenu}
+                  />
+                )}
 
-                {!window.fmEmbedded && (
+                {planning && (
+                  <RoutePlanMenuItems
+                    at={{ lat, lon }}
+                    point={routePoint}
+                    onAct={closeMenu}
+                  />
+                )}
+
+                {(drawing || planning) && !onPoint && <Dropdown.Divider />}
+
+                {!onPoint && (
+                  <LocationActionItems
+                    lat={contextMenu.lat}
+                    lon={contextMenu.lon}
+                    onAct={closeMenu}
+                    brief={drawing || planning}
+                  />
+                )}
+
+                {!onPoint && !window.fmEmbedded && (
                   <>
                     <Dropdown.Divider />
 

@@ -6,6 +6,8 @@ import type {
   Map as RawMap,
 } from 'maplibre-gl';
 import { useEffect, useRef } from 'react';
+import { isClickThrough } from '../../clickThrough.js';
+import type { MapFeature } from '../../mapController.js';
 import { isMapDragging } from './dragState.js';
 
 /** The overlay layers that take clicks now. */
@@ -44,6 +46,18 @@ export const pickTop = <T extends { layer: { type: string } }>(
  */
 export function hitsInteractiveOverlay(map: RawMap, point: PointLike): boolean {
   return uncoveredAt(map, point, interactiveLayers).length > 0;
+}
+
+/** The feature a click here would go to, if any. */
+export function interactiveFeatureAt(
+  map: RawMap,
+  point: PointLike,
+): MapFeature | undefined {
+  const feature = pickTop(uncoveredAt(map, point, interactiveLayers));
+
+  const id = featureIdOf(feature);
+
+  return feature && id !== null ? { source: feature.source, id } : undefined;
 }
 
 /** The layers whose features a click on the map itself opens: the photos. */
@@ -174,7 +188,18 @@ export function useOverlayInteraction({
       // The hand only where the click is the feature's, not a tool's; left to
       // the overlay on top where another lies over this one.
       if (clickable && feature) {
-        map.getCanvas().style.cursor = 'pointer';
+        showHand(e.originalEvent);
+      }
+    };
+
+    const showHand = (event: MouseEvent | KeyboardEvent) => {
+      map.getCanvas().style.cursor = isClickThrough(event) ? '' : 'pointer';
+    };
+
+    // Ctrl or Cmd going down or up under a resting pointer.
+    const onKey = (e: KeyboardEvent) => {
+      if (clickable && hovered !== undefined) {
+        showHand(e);
       }
     };
 
@@ -192,6 +217,10 @@ export function useOverlayInteraction({
 
     // Hovered by the tap too, so a touch screen shows its label.
     const onLayerClick = (e: MapLayerMouseEvent) => {
+      if (isClickThrough(e.originalEvent)) {
+        return;
+      }
+
       const feature = topFeature(
         e,
         clickable ? interactiveLayers : pointerLayers,
@@ -224,7 +253,15 @@ export function useOverlayInteraction({
 
     map.on('click', ids, onLayerClick);
 
+    window.addEventListener('keydown', onKey);
+
+    window.addEventListener('keyup', onKey);
+
     return () => {
+      window.removeEventListener('keydown', onKey);
+
+      window.removeEventListener('keyup', onKey);
+
       for (const id of ids) {
         interactiveLayers.delete(id);
 

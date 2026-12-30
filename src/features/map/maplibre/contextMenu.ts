@@ -1,6 +1,7 @@
 import { wrapLon } from '@shared/geoutils.js';
 import type { MapMouseEvent, MapTouchEvent, Map as RawMap } from 'maplibre-gl';
-import type { MapController } from '../mapController.js';
+import type { MapController, Point } from '../mapController.js';
+import { interactiveFeatureAt } from './overlays/overlayInteraction.js';
 
 // How long a press is held to count as long, and how far the finger may move.
 const LONG_PRESS_MS = 600;
@@ -26,6 +27,22 @@ export function onMapContextMenu(
   // The held finger's press, which a feature's drag may have taken.
   let press: MapTouchEvent | undefined;
 
+  const call = (
+    point: Point,
+    { lat, lng }: { lat: number; lng: number },
+    event: Event,
+  ) => {
+    const unwrapped = { lat, lon: lng };
+
+    fn({
+      point,
+      at: wrapLon(unwrapped),
+      unwrapped,
+      event,
+      feature: interactiveFeatureAt(map, [point.x, point.y]),
+    });
+  };
+
   const cancel = () => {
     window.clearTimeout(timer);
 
@@ -43,11 +60,7 @@ export function onMapContextMenu(
       return;
     }
 
-    fn({
-      point: e.point,
-      at: wrapLon({ lat: e.lngLat.lat, lon: e.lngLat.lng }),
-      event: e.originalEvent,
-    });
+    call(e.point, e.lngLat, e.originalEvent);
   };
 
   const onTouchStart = (e: MapTouchEvent) => {
@@ -77,11 +90,7 @@ export function onMapContextMenu(
 
       tookUntil = Date.now() + 1000;
 
-      fn({
-        point,
-        at: wrapLon({ lat: lngLat.lat, lon: lngLat.lng }),
-        event: originalEvent,
-      });
+      call(point, lngLat, originalEvent);
     }, LONG_PRESS_MS);
   };
 

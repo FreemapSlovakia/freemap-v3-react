@@ -4,12 +4,27 @@ export type Bbox = [west: number, south: number, east: number, north: number];
 
 export type Point = { x: number; y: number };
 
+/** A feature drawn on the map, by its source and `id` property. */
+export type MapFeature = { source: string; id: string };
+
 export type MapClick = {
   point: Point;
   at: LatLon;
   /** `at` with its longitude past ±180° across the antimeridian, for lines. */
   unwrapped: LatLon;
   event: MouseEvent;
+  /** What a Ctrl/Cmd+click went through (`useClickThrough`), if anything. */
+  feature?: MapFeature;
+};
+
+export type MapContextMenuEvent = {
+  point: Point;
+  at: LatLon;
+  /** As `MapClick`'s. */
+  unwrapped: LatLon;
+  event: Event;
+  /** The feature under it that takes clicks, if any. */
+  feature?: MapFeature;
 };
 
 export type FitOptions = {
@@ -75,9 +90,7 @@ export interface MapController {
    * Calls `fn` on a right-click or a long press on the map, with where (in the
    * container's pixels) and the event; returns the undo.
    */
-  onContextMenu(
-    fn: (e: { point: Point; at: LatLon; event: Event }) => void,
-  ): () => void;
+  onContextMenu(fn: (e: MapContextMenuEvent) => void): () => void;
   /** Turns and tilts the map at once, as a hand on the compass does. */
   turn(view: { bearing?: number; pitch?: number }): void;
   /** Stops a running pan or zoom animation where it is. */

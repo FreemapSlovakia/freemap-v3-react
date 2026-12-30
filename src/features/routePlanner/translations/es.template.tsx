@@ -49,6 +49,14 @@ const es: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
   finish: 'Final',
   stop: 'Parada',
   swap: 'Intercambiar inicio y final',
+  menu: {
+    addPoint: 'Continuar hasta aquí',
+    addPointBy: 'Continuar hasta aquí con el transporte elegido',
+    straightLine: 'En línea recta hasta aquí',
+    end: 'Terminar la ruta aquí',
+    setStart: 'Establecer como inicio',
+    deletePoint: 'Eliminar el punto',
+  },
   point: {
     point: 'Punto de la ruta',
     pick: 'Seleccionar en el mapa',

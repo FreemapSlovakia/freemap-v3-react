@@ -8,6 +8,7 @@ import { mapsLoaded } from '@features/myMaps/model/actions.js';
 import type { Feature, FeatureCollection, Polygon } from 'geojson';
 import { describe, expect, it } from 'vitest';
 import {
+  dataViewerAddFeatures,
   dataViewerColorizeByProperty,
   dataViewerColorizeTrackBy,
   dataViewerCutHole,
@@ -810,6 +811,110 @@ describe('dataViewerReducer — drawing', () => {
         [1, 1],
       ],
     });
+  });
+
+  it('draws on after a vertex deletion leaves a single one', () => {
+    const state = draw(
+      start('line'),
+      dataViewerDrawAppend([1, 0]),
+      dataViewerDeleteVertex({ index: 0, part: 0, vertex: 0 }),
+      dataViewerDrawAppend([2, 0]),
+    );
+
+    expect(state.drawing).not.toBeNull();
+
+    expect(state.trackGeojson?.features[0]?.geometry).toMatchObject({
+      coordinates: [
+        [1, 0],
+        [2, 0],
+      ],
+    });
+  });
+
+  it('ends a hole being cut as another hole goes with its vertex', () => {
+    const cutting = draw(
+      start('polygon'),
+      dataViewerDrawAppend([9, 0]),
+      dataViewerDrawAppend([9, 9]),
+      dataViewerDrawAppend([0, 9]),
+      dataViewerDrawStop(),
+      dataViewerDrawStart({ ring: 0, position: [1, 1] }),
+      dataViewerDrawAppend([2, 1]),
+      dataViewerDrawAppend([2, 2]),
+      dataViewerDrawStop(),
+      dataViewerDrawStart({ ring: 0, position: [5, 5] }),
+    );
+
+    const rings = (state: typeof cutting) =>
+      (state.trackGeojson!.features[0]!.geometry as Polygon).coordinates;
+
+    // An outer vertex to spare leaves the drawing be.
+    const outer = dataViewerReducer(
+      cutting,
+      dataViewerDeleteVertex({ index: 0, part: 0, vertex: 3 }),
+    );
+
+    expect(outer.drawing).toEqual({ index: 0, part: 2 });
+
+    expect(rings(outer)).toHaveLength(3);
+
+    const hole = dataViewerReducer(
+      cutting,
+      dataViewerDeleteVertex({ index: 0, part: 1, vertex: 0 }),
+    );
+
+    expect(hole.drawing).toBeNull();
+
+    expect(rings(hole)).toHaveLength(1);
+  });
+
+  it('leaves no lone vertex of a segment being drawn', () => {
+    const gapped = draw(
+      dataViewerAddFeatures({
+        features: [
+          {
+            type: 'Feature',
+            properties: {},
+            geometry: {
+              type: 'MultiLineString',
+              coordinates: [
+                [
+                  [0, 0],
+                  [1, 0],
+                ],
+                [
+                  [2, 0],
+                  [3, 0],
+                ],
+              ],
+            },
+          },
+        ],
+      }),
+      dataViewerDrawContinue({ index: 0, part: 1, vertex: 1 }),
+      dataViewerDeleteVertex({ index: 0, part: 1, vertex: 1 }),
+    );
+
+    expect(gapped.drawing).toBeNull();
+
+    expect(gapped.trackGeojson?.features[0]?.geometry).toEqual({
+      type: 'LineString',
+      coordinates: [
+        [0, 0],
+        [1, 0],
+      ],
+    });
+  });
+
+  it('ends the drawing with the deletion of its only vertex', () => {
+    const state = draw(
+      start('line'),
+      dataViewerDeleteVertex({ index: 0, part: 0, vertex: 0 }),
+    );
+
+    expect(state.drawing).toBeNull();
+
+    expect(state.trackGeojson).toBeNull();
   });
 
   it('deletes a vertex, and the line with its last but one', () => {

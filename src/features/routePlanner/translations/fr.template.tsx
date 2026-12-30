@@ -93,6 +93,14 @@ const fr: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     continueAt: 'Reprise à',
     nights: 'Nuits',
   },
+  menu: {
+    addPoint: 'Continuer jusqu’ici',
+    addPointBy: 'Continuer jusqu’ici avec le transport choisi',
+    straightLine: 'En ligne droite jusqu’ici',
+    end: 'Terminer l’itinéraire ici',
+    setStart: 'Définir comme départ',
+    deletePoint: 'Supprimer le point',
+  },
   point: {
     point: 'Point de l’itinéraire',
     pick: 'Sélectionner sur la carte',

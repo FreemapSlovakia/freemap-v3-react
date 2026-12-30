@@ -17,6 +17,12 @@ const en: DataViewerMessages = {
     'The data shown at this step is no longer kept in this browser.',
   snapshotFailed:
     'The data could not be stored in the browser, so reloading the page will lose it. Save it to your maps to keep it.',
+  drawMenu: {
+    addPoint: 'Add point here',
+    endLine: 'End line here',
+    endArea: 'End polygon here',
+    deletePoint: 'Delete point',
+  },
   vertex: {
     menuItem: 'Point data',
     latitude: 'Latitude',

@@ -80,6 +80,14 @@ const hu: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     continueAt: 'Továbbindulás',
     nights: 'Éjszakák',
   },
+  menu: {
+    addPoint: 'Folytatás idáig',
+    addPointBy: 'Folytatás idáig a választott közlekedéssel',
+    straightLine: 'Egyenes vonalban ide',
+    end: 'Útvonal befejezése itt',
+    setStart: 'Beállítás kiindulásként',
+    deletePoint: 'Pont törlése',
+  },
   point: {
     pick: 'Kijelölés a térképen',
     inactive: 'Inaktív',

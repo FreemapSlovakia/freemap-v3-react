@@ -14,6 +14,12 @@ const fr: DeepPartialWithRequiredObjects<DataViewerMessages> = {
   saveAsMap: 'Enregistrer dans mes cartes',
   loginToSaveMap:
     'Connectez-vous d’abord pour enregistrer la trace dans vos cartes.',
+  drawMenu: {
+    addPoint: 'Ajouter un point ici',
+    endLine: 'Terminer la ligne ici',
+    endArea: 'Terminer le polygone ici',
+    deletePoint: 'Supprimer le point',
+  },
   vertex: {
     channels: {
       heart: 'Fréquence cardiaque',

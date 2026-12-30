@@ -18,6 +18,12 @@ const es: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     'Los datos mostrados en este paso ya no se conservan en este navegador.',
   snapshotFailed:
     'No se han podido almacenar los datos en el navegador, por lo que se perderán al recargar la página. Guárdelos en sus mapas para conservarlos.',
+  drawMenu: {
+    addPoint: 'Añadir un punto aquí',
+    endLine: 'Terminar la línea aquí',
+    endArea: 'Terminar el polígono aquí',
+    deletePoint: 'Eliminar el punto',
+  },
   vertex: {
     menuItem: 'Datos del punto',
     latitude: 'Latitud',

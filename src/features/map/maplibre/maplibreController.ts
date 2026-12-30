@@ -10,11 +10,15 @@ import {
   MercatorCoordinate,
   type Map as RawMap,
 } from 'maplibre-gl';
+import { isClickThrough } from '../clickThrough.js';
 import type { Bbox, MapController } from '../mapController.js';
 import { restingLowestZoom } from '../zoomGrid.js';
 import { onMapContextMenu } from './contextMenu.js';
 import { onFrontOfGlobe } from './globe.js';
-import { hitsInteractiveOverlay } from './overlays/overlayInteraction.js';
+import {
+  hitsInteractiveOverlay,
+  interactiveFeatureAt,
+} from './overlays/overlayInteraction.js';
 import {
   lowestStoreZoom,
   toMaplibreZoom,
@@ -315,7 +319,9 @@ export function maplibreController(
     onClick: (fn) => {
       // On the map itself: not on a feature taking the click.
       const onMapClick = (e: MapMouseEvent) => {
-        if (!hitsInteractiveOverlay(map, e.point)) {
+        const through = isClickThrough(e.originalEvent);
+
+        if (through || !hitsInteractiveOverlay(map, e.point)) {
           const unwrapped = { lat: e.lngLat.lat, lon: e.lngLat.lng };
 
           fn({
@@ -323,6 +329,7 @@ export function maplibreController(
             at: wrapLon(unwrapped),
             unwrapped,
             event: e.originalEvent,
+            feature: through ? interactiveFeatureAt(map, e.point) : undefined,
           });
         }
       };

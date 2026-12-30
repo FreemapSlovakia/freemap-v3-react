@@ -5,6 +5,12 @@ import { DataViewerDetails } from '../components/DataViewerDetails.js';
 import type { DataViewerMessages } from './DataViewerMessages.js';
 
 const de: DeepPartialWithRequiredObjects<DataViewerMessages> = {
+  drawMenu: {
+    addPoint: 'Punkt hier hinzufügen',
+    endLine: 'Linie hier beenden',
+    endArea: 'Polygon hier beenden',
+    deletePoint: 'Punkt löschen',
+  },
   vertex: {
     menuItem: 'Punktdaten',
     latitude: 'Breitengrad',

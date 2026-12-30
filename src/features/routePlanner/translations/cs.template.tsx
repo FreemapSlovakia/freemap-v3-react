@@ -80,6 +80,14 @@ const cs: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     continueAt: 'Pokračovat v',
     nights: 'Noci',
   },
+  menu: {
+    addPoint: 'Pokračovat sem',
+    addPointBy: 'Pokračovat sem zvolenou dopravou',
+    straightLine: 'Přímou čárou sem',
+    end: 'Ukončit zde trasu',
+    setStart: 'Nastavit jako start',
+    deletePoint: 'Smazat bod',
+  },
   point: {
     pick: 'Vybrat na mapě',
     inactive: 'Neaktivní',

@@ -92,6 +92,14 @@ const sl: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     continueAt: 'Nadaljevanje ob',
     nights: 'Noči',
   },
+  menu: {
+    addPoint: 'Nadaljuj do sem',
+    addPointBy: 'Nadaljuj do sem z izbranim prevozom',
+    straightLine: 'Z ravno črto do sem',
+    end: 'Končaj pot tukaj',
+    setStart: 'Nastavi kot začetek',
+    deletePoint: 'Izbriši točko',
+  },
   point: {
     point: 'Točka poti',
     pick: 'Izberi na zemljevidu',

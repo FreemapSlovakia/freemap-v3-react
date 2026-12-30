@@ -14,6 +14,12 @@ const sl: DeepPartialWithRequiredObjects<DataViewerMessages> = {
   saveAsMap: 'Shrani med moje zemljevide',
   loginToSaveMap:
     'Za shranjevanje sledi med vaše zemljevide se najprej prijavite.',
+  drawMenu: {
+    addPoint: 'Dodaj sem točko',
+    endLine: 'Končaj črto tukaj',
+    endArea: 'Končaj poligon tukaj',
+    deletePoint: 'Izbriši točko',
+  },
   vertex: {
     channels: {
       heart: 'Srčni utrip',

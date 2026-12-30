@@ -19,6 +19,14 @@ export type DataViewerMessages = {
   /** This browser refused to keep the data, so a reload will not find it. */
   snapshotFailed: string;
   /** The dialog of one vertex's position and recorded values. */
+  /** The map's context menu while drawing. */
+  drawMenu: {
+    addPoint: string;
+    /** Adds the last point and ends the drawing. */
+    endLine: string;
+    endArea: string;
+    deletePoint: string;
+  };
   vertex: {
     menuItem: string;
     latitude: string;

@@ -1,11 +1,13 @@
 import { selectFeature } from '@app/store/actions.js';
 import {
   activeMapToolSelector,
+  drawingLineSelector,
   inspectingSelector,
 } from '@app/store/selectors.js';
 import { DATA_VIEWER_SOURCE } from '@features/dataViewer/model/dataViewerFeatures.js';
 import { RANGE_LAYER } from '@features/elevationChart/rangeLayer.js';
 import { Text } from '@features/l10n/Text.js';
+import { isClickThrough, useClickThrough } from '@features/map/clickThrough.js';
 import { ColorizedNoDataLayer } from '@features/map/maplibre/overlays/ColorizedNoDataLayer.js';
 import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
 import { isMapDragging } from '@features/map/maplibre/overlays/dragState.js';
@@ -53,30 +55,31 @@ import { useDispatch } from 'react-redux';
 import { useRouteColorizeMode } from '../hooks/useRouteColorizeMode.js';
 import { useOpenRoutePanel } from '../hooks/useRoutePanel.js';
 import { useRouteSchedule } from '../hooks/useRouteSchedule.js';
+import { useSetRoutePoint } from '../hooks/useSetRoutePoint.js';
 import { useTurnBacks } from '../hooks/useTurnBacks.js';
 import { useHoverSpot } from '../hoverSpot.js';
 import {
   routePlannerAddPoint,
   routePlannerSetActiveAlternativeIndex,
-  routePlannerSetFinish,
   routePlannerSetPoint,
-  routePlannerSetStart,
 } from '../model/actions.js';
 import { routeColorizeFeatures } from '../model/pathDetails.js';
-import { directLegsSelector, isStartOnly } from '../model/reducer.js';
+import { isStartOnly } from '../model/reducer.js';
 import { WAYPOINT_COLORS } from '../model/routeColors.js';
 import { pointFigures, summaryFigures } from '../model/routeFigures.js';
 import { routeLines, routePointMarkers } from '../model/routeMapFeatures.js';
 import { isShaping, stretchBounds } from '../model/shaping.js';
+import { ROUTE_POINTS_SOURCE } from '../pointsSource.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
 import { maneuverIcon } from './maneuverIcon.js';
 import { RouteIsochrones } from './RouteIsochrones.js';
 import { RouteMilestones } from './RouteMilestones.js';
+import { routePointOf } from './RoutePlanMenuItems.js';
 import { RouteLabel, RouteSummary } from './RouteSummary.js';
 
 const LINES = 'fm-route';
 
-const POINTS = 'fm-route-points';
+const POINTS = ROUTE_POINTS_SOURCE;
 
 const COLORIZE = 'fm-route-colorize';
 
@@ -199,7 +202,7 @@ export function RoutePlannerResult(): ReactElement {
 
   const inspecting = useAppSelector(inspectingSelector);
 
-  const directLegs = useAppSelector(directLegsSelector);
+  const setRoutePoint = useSetRoutePoint();
 
   const schedule = useRouteSchedule();
 
@@ -266,34 +269,47 @@ export function RoutePlannerResult(): ReactElement {
   );
 
   // A map click sets the point being picked.
-  useMapClick(
-    ({ at, event }) => {
-      // In route mode a new start or finish joins the route with a new leg.
-      const direct =
-        directLegs && event.shiftKey && points.length > 0 && pickMode !== null;
+  // The pointer is then the drawing's, its clicks and the figures under it: a
+  // line continued leaves the planner open.
+  const drawing = useAppSelector(drawingLineSelector);
 
-      if (direct) {
-        trackMatomo(['trackEvent', 'RoutePlanner', 'directLeg']);
+  const picking = tool === 'route-planner' && !drawing && !window.fmEmbedded;
+
+  useClickThrough(picking);
+
+  useMapClick(({ at, event, feature }) => {
+    // With Ctrl it adds a point even while none is being picked.
+    const picked =
+      pickMode ??
+      (isClickThrough(event)
+        ? points.length > 0 && !finishOnly
+          ? 'finish'
+          : 'start'
+        : null);
+
+    if (!picked) {
+      return;
+    }
+
+    const end = onlyStart ? 'start' : picked;
+
+    const over = routePointOf(feature);
+
+    if (over !== undefined) {
+      // The point the new leg would start from.
+      if (over === (end === 'start' ? 0 : points.length - 1)) {
+        return;
       }
 
-      if (pickMode === 'start' || (onlyStart && pickMode !== null)) {
-        dispatch(
-          routePlannerSetStart({
-            ...at,
-            ...(direct ? { transport: 'manual' } : {}),
-          }),
-        );
-      } else if (pickMode === 'finish') {
-        dispatch(
-          routePlannerSetFinish({
-            ...at,
-            legTransport: direct ? 'manual' : undefined,
-          }),
-        );
-      }
-    },
-    tool === 'route-planner' && !window.fmEmbedded,
-  );
+      trackMatomo(['trackEvent', 'RoutePlanner', 'addOverPoint']);
+    }
+
+    setRoutePoint(
+      end,
+      (over === undefined ? undefined : points[over]) ?? at,
+      event.shiftKey,
+    );
+  }, picking);
 
   // A leg is selected with the legs it shares a stretch with.
   const [firstLeg, lastLeg] =
@@ -573,14 +589,14 @@ export function RoutePlannerResult(): ReactElement {
   const labelPoint =
     pointDrag?.index === labelAt ? pointDrag.at : points[labelAt];
 
-  const showsSummary = labelHovered || hoveredPoint === labelAt;
+  const showsSummary = !drawing && (labelHovered || hoveredPoint === labelAt);
 
   const hovered = hoveredPoint === undefined ? undefined : points[hoveredPoint];
 
   const route = { alternative, points, mode, waypoints };
 
   const pointTooltip = (i: number): ReactElement | null => {
-    if (i === labelAt || pointDrag) {
+    if (i === labelAt || pointDrag || drawing) {
       return null;
     }
 

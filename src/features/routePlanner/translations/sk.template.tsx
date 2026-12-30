@@ -49,6 +49,14 @@ const sk: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
   finish: 'Cieľ',
   stop: 'Zastávka',
   swap: 'Prehodiť štart a cieľ',
+  menu: {
+    addPoint: 'Pokračovať sem',
+    addPointBy: 'Pokračovať sem zvolenou dopravou',
+    straightLine: 'Priamou čiarou sem',
+    end: 'Ukončiť tu trasu',
+    setStart: 'Nastaviť ako štart',
+    deletePoint: 'Zmazať bod',
+  },
   point: {
     point: 'Bod trasy',
     pick: 'Vybrať na mape',

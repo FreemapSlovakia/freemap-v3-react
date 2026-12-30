@@ -54,6 +54,8 @@ type Props = LatLon & {
   pointDescription?: string;
   /** The page "Share location" hands on; without one it shares the page in view. */
   url?: string;
+  /** Only what tells about the place, leaving a drawing or a planned route be. */
+  brief?: boolean;
 };
 
 /**
@@ -69,6 +71,7 @@ export function LocationActionItems({
   pointTitle,
   pointDescription,
   url,
+  brief = false,
 }: Props): ReactElement {
   const oeam = useOpenInExternalAppMessages();
 
@@ -134,7 +137,7 @@ export function LocationActionItems({
         </OnlineOnlyItem>
       )}
 
-      {!window.fmEmbedded && (
+      {!brief && !window.fmEmbedded && (
         <OnlineOnlyItem
           as="button"
           onClick={() => {
@@ -158,21 +161,23 @@ export function LocationActionItems({
         </OnlineOnlyItem>
       )}
 
-      <Dropdown.Item
-        as="button"
-        onClick={() => {
-          dispatch(mapRefocus({ lat, lon }));
+      {!brief && (
+        <Dropdown.Item
+          as="button"
+          onClick={() => {
+            dispatch(mapRefocus({ lat, lon }));
 
-          onAct?.();
-        }}
-      >
-        <FaRegDotCircle />
-        <MenuLabel>
-          <Text k="mapCtxMenu.centerMap" />
-        </MenuLabel>
-      </Dropdown.Item>
+            onAct?.();
+          }}
+        >
+          <FaRegDotCircle />
+          <MenuLabel>
+            <Text k="mapCtxMenu.centerMap" />
+          </MenuLabel>
+        </Dropdown.Item>
+      )}
 
-      {!window.fmEmbedded && (
+      {!brief && !window.fmEmbedded && (
         <>
           <Dropdown.Divider />
 
@@ -250,7 +255,7 @@ export function LocationActionItems({
         </>
       )}
 
-      {'share' in window.navigator && (
+      {!brief && 'share' in window.navigator && (
         <>
           <Dropdown.Divider />
 
