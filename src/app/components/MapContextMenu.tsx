@@ -1,6 +1,6 @@
 import { DrawMenuItems } from '@features/dataViewer/components/DrawMenuItems.js';
 import { LoadedFeatureMenuItems } from '@features/dataViewer/components/LoadedFeatureMenuItems.js';
-import { SelectedLineMenuItems } from '@features/dataViewer/components/SelectedLineMenuItems.js';
+import { SelectedShapeMenuItems } from '@features/dataViewer/components/SelectedShapeMenuItems.js';
 import { Text } from '@features/l10n/Text.js';
 import {
   type MapContextMenuEvent,
@@ -8,7 +8,7 @@ import {
   onMapController,
 } from '@features/map/mapController.js';
 import { ObjectMenuItems } from '@features/objects/components/ObjectMenuItems.js';
-import { OpenInExternalAppDropdownItems } from '@features/openInExternalApp/components/OpenInExternalAppMenuItems.js';
+import { OpenHereItems } from '@features/objects/components/OpenHereItems.js';
 import { useOpenInExternalAppMessages } from '@features/openInExternalApp/translations/useOpenInExternalAppMessages.js';
 import { RouteFeatureMenuItems } from '@features/routePlanner/components/RouteFeatureMenuItems.js';
 import { RoutePlanMenuItems } from '@features/routePlanner/components/RoutePlanMenuItems.js';
@@ -22,6 +22,7 @@ import { MenuGutter } from '@shared/components/MenuGutter.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
 import { MenuPortal } from '@shared/components/MenuPortal.js';
 import { SubmenuHeader } from '@shared/components/SubmenuHeader.js';
+import { SELECTION_COLOR } from '@shared/halo.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useMenuHandler } from '@shared/hooks/useMenuHandler.js';
 import { useScrollClasses } from '@shared/hooks/useScrollClasses.js';
@@ -46,7 +47,14 @@ import {
   type MenuSection,
   menuSections,
   menuTargetOf,
+  onShape,
 } from './mapMenu.js';
+
+const PLACE_EXTENT = {
+  place: 'whole',
+  'place-shape': 'shape',
+  'place-brief': 'brief',
+} as const;
 
 const initialState = {
   x: 0,
@@ -66,16 +74,19 @@ const fixFlashingModifier: Partial<Modifier<'fixFlashing', Obj>> = {
 };
 
 // center the menu vertically on the clicked point and leave an 8px gap for the
-// arrow "ear"
-const offsetModifier: Partial<Modifier<'offset', Obj>> = {
+// arrow "ear", and `gap` more for a dot at the point
+const offsetModifier = (gap: number): Partial<Modifier<'offset', Obj>> => ({
   name: 'offset',
   options: {
     offset: ({ popper }: { popper: { height: number } }) => [
       -popper.height / 2,
-      8,
+      8 + gap,
     ],
   },
-};
+});
+
+/** Of the dot shown where the menu is snapped to a line. */
+const SNAP_RADIUS = 7;
 
 // right, else left; where neither has room, it stays right and
 // preventOverflow pushes it over the point
@@ -157,6 +168,10 @@ export function MapContextMenu(): ReactElement {
 
   const arrowRef = useRef<HTMLSpanElement>(null);
 
+  const { lat, lon, unwrapped, feature } = contextMenu;
+
+  const snapped = Boolean(feature?.onLine);
+
   // Rebuilt every render so its identity changes: right-clicking elsewhere while
   // the menu stays open fires no show-transition, so popper only re-reads the
   // moved toggle when the config (a fresh arrow-modifier closure) changes,
@@ -164,15 +179,13 @@ export function MapContextMenu(): ReactElement {
   const popperConfig: UseDropdownMenuOptions['popperConfig'] = {
     modifiers: [
       fixFlashingModifier,
-      offsetModifier,
+      offsetModifier(snapped ? SNAP_RADIUS : 0),
       preventOverflowModifier,
       resizeModifier,
       flipModifier,
       createArrowModifier(arrowRef),
     ],
   };
-
-  const { lat, lon, unwrapped, feature } = contextMenu;
 
   const toggleRef = useRef<HTMLButtonElement>(null);
 
@@ -263,8 +276,6 @@ export function MapContextMenu(): ReactElement {
     }
   }, [menuShown]);
 
-  const zoom = useAppSelector((state) => state.map.zoom);
-
   const drawing = useAppSelector(drawingLineSelector);
 
   const planning = useAppSelector(activeMapToolSelector) === 'route-planner';
@@ -277,7 +288,13 @@ export function MapContextMenu(): ReactElement {
         ? 'planning'
         : 'free';
 
-  const sections = menuSections(mode, menuTargetOf(feature));
+  const target = menuTargetOf(feature);
+
+  const sections = menuSections(mode, target, onShape(feature, target));
+
+  const place = (['place', 'place-shape', 'place-brief'] as const).find(
+    (section) => sections.includes(section),
+  );
 
   const has = (section: MenuSection) => sections.includes(section);
 
@@ -286,124 +303,132 @@ export function MapContextMenu(): ReactElement {
   const sc = useScrollClasses('vertical');
 
   return (
-    <Dropdown
-      drop="end"
-      show={menuShown}
-      onToggle={handleMenuToggle}
-      onSelect={handleSelect}
-      autoClose="outside"
-    >
-      <Dropdown.Toggle
-        bsPrefix="fm-dropdown-toggle-nocaret"
-        ref={toggleRef}
-        style={{
-          width: 0,
-          height: 0,
-          margin: 0,
-          padding: 0,
-          border: 0,
-          position: 'absolute',
-          left: contextMenu.x,
-          top: contextMenu.y,
-          pointerEvents: 'none',
-        }}
-      />
+    <>
+      {menuShown && snapped && (
+        <span
+          className={classes.snap}
+          style={{
+            left: contextMenu.x,
+            top: contextMenu.y,
+            width: 2 * SNAP_RADIUS,
+            height: 2 * SNAP_RADIUS,
+            backgroundColor: SELECTION_COLOR,
+          }}
+        />
+      )}
 
-      <MenuPortal>
-        <Dropdown.Menu
-          className={clsx('fm-dropdown-with-scroller', classes.menu)}
-          popperConfig={popperConfig}
-        >
-          <span ref={arrowRef} className={classes.arrow} />
+      <Dropdown
+        drop="end"
+        show={menuShown}
+        onToggle={handleMenuToggle}
+        onSelect={handleSelect}
+        autoClose="outside"
+      >
+        <Dropdown.Toggle
+          bsPrefix="fm-dropdown-toggle-nocaret"
+          ref={toggleRef}
+          style={{
+            width: 0,
+            height: 0,
+            margin: 0,
+            padding: 0,
+            border: 0,
+            position: 'absolute',
+            left: contextMenu.x,
+            top: contextMenu.y,
+            pointerEvents: 'none',
+          }}
+        />
 
-          {/* the viewport less the 8px margins and the menu's border */}
-          <div
-            className="fm-menu-scroller"
-            ref={sc}
-            style={{ maxHeight: 'calc(100dvh - 18px)' }}
+        <MenuPortal>
+          <Dropdown.Menu
+            className={clsx('fm-dropdown-with-scroller', classes.menu)}
+            popperConfig={popperConfig}
           >
-            <div />
+            <span ref={arrowRef} className={classes.arrow} />
 
-            {submenu === 'transport' && mode === 'planning' ? (
-              <RouteTransportSubmenu
-                at={{ lat, lon }}
-                feature={feature}
-                onAct={closeMenu}
-              />
-            ) : submenu === 'openExternally' ? (
-              <>
-                <SubmenuHeader
-                  icon={<FaExternalLinkAlt />}
-                  title={oeam?.openIn}
+            {/* the viewport less the 8px margins and the menu's border */}
+            <div
+              className="fm-menu-scroller"
+              ref={sc}
+              style={{ maxHeight: 'calc(100dvh - 18px)' }}
+            >
+              <div />
+
+              {submenu === 'transport' && mode === 'planning' ? (
+                <RouteTransportSubmenu
+                  at={{ lat, lon }}
+                  feature={feature}
+                  onAct={closeMenu}
                 />
-
-                <OpenInExternalAppDropdownItems
-                  lat={contextMenu.lat}
-                  lon={contextMenu.lon}
-                  zoom={zoom}
-                  includePoint
-                  copy={false}
-                  share={false}
-                />
-              </>
-            ) : (
-              <>
-                {has('draw') && <DrawMenuItems at={unwrapped} {...on} />}
-
-                {has('plan') && (
-                  <RoutePlanMenuItems at={{ lat, lon }} {...on} />
-                )}
-
-                {has('selected-line') && (
-                  <SelectedLineMenuItems at={unwrapped} {...on} />
-                )}
-
-                {has('loaded') && (
-                  <LoadedFeatureMenuItems at={{ lat, lon }} {...on} />
-                )}
-
-                {has('route') && <RouteFeatureMenuItems {...on} />}
-
-                {has('result') && <ResultMenuItems {...on} />}
-
-                {has('object') && <ObjectMenuItems {...on} />}
-
-                {has('device') && <DeviceMenuItems {...on} />}
-
-                {has('place-brief') && <Dropdown.Divider />}
-
-                {(has('place') || has('place-brief')) && (
-                  <LocationActionItems
-                    lat={lat}
-                    lon={lon}
-                    onAct={closeMenu}
-                    brief={has('place-brief')}
+              ) : submenu === 'openExternally' ? (
+                <>
+                  <SubmenuHeader
+                    icon={<FaExternalLinkAlt />}
+                    title={oeam?.openIn}
                   />
-                )}
 
-                {has('open-in') && (
-                  <>
-                    <Dropdown.Divider />
+                  <OpenHereItems at={{ lat, lon }} {...on} />
+                </>
+              ) : (
+                <>
+                  {has('draw') && <DrawMenuItems at={unwrapped} {...on} />}
 
-                    <Dropdown.Item
-                      as="button"
-                      eventKey="submenu-openExternally"
-                    >
-                      <FaExternalLinkAlt />
-                      <MenuLabel>
-                        <Text m={oeam} k="openIn" />
-                      </MenuLabel>
-                      <MenuGutter>
-                        <FaChevronRight />
-                      </MenuGutter>
-                    </Dropdown.Item>
-                  </>
-                )}
-              </>
-            )}
-          </div>
-        </Dropdown.Menu>
-      </MenuPortal>
-    </Dropdown>
+                  {has('plan') && (
+                    <RoutePlanMenuItems at={{ lat, lon }} {...on} />
+                  )}
+
+                  {has('selected-shape') && (
+                    <SelectedShapeMenuItems at={unwrapped} {...on} />
+                  )}
+
+                  {has('loaded') && (
+                    <LoadedFeatureMenuItems at={{ lat, lon }} {...on} />
+                  )}
+
+                  {has('route') && <RouteFeatureMenuItems {...on} />}
+
+                  {has('result') && <ResultMenuItems {...on} />}
+
+                  {has('object') && <ObjectMenuItems {...on} />}
+
+                  {has('device') && <DeviceMenuItems {...on} />}
+
+                  {has('place-brief') && <Dropdown.Divider />}
+
+                  {place && (
+                    <LocationActionItems
+                      lat={lat}
+                      lon={lon}
+                      onAct={closeMenu}
+                      extent={PLACE_EXTENT[place]}
+                    />
+                  )}
+
+                  {has('open-in') && (
+                    <>
+                      <Dropdown.Divider />
+
+                      <Dropdown.Item
+                        as="button"
+                        eventKey="submenu-openExternally"
+                      >
+                        <FaExternalLinkAlt />
+                        <MenuLabel>
+                          <Text m={oeam} k="openIn" />
+                        </MenuLabel>
+                        <MenuGutter>
+                          <FaChevronRight />
+                        </MenuGutter>
+                      </Dropdown.Item>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+          </Dropdown.Menu>
+        </MenuPortal>
+      </Dropdown>
+    </>
   );
 }

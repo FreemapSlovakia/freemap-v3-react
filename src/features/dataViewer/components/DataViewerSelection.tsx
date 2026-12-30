@@ -75,7 +75,8 @@ import {
 } from 'react-icons/tb';
 import { useDispatch } from 'react-redux';
 import { enclosingPolygon } from '../enclosingPolygon.js';
-import { isPoint, lineKindOf } from '../featureEditing.js';
+import { isMovable, isPoint, lineKindOf } from '../featureEditing.js';
+import { useDuplicateFeature } from '../hooks/useDuplicateFeature.js';
 import { useSimplifyData } from '../hooks/useSimplifyData.js';
 import { useTraceKinds } from '../hooks/useTraceKinds.js';
 import {
@@ -108,20 +109,15 @@ import { isTrackLine, trackLineFeatures } from '../trackSelection.js';
 import {
   type Affine,
   featureCentre,
-  mercatorPerPixel,
   mirroring,
   rotationScaling,
   shiftByDistance,
   type TransformOp,
-  transformFeature,
 } from '../transformFeature.js';
 import { useDataViewerMessages } from '../translations/useDataViewerMessages.js';
 import { editableParts } from '../vertexEditing.js';
 import { DataViewerToggleButton } from './DataViewerToggleButton.js';
 import { RotateScaleModal } from './RotateScaleModal.js';
-
-// How far from the original a duplicate lands, right and down.
-const DUPLICATE_SHIFT_PX = 24;
 
 const TRACE_ITEMS: { kind: TraceKind; icon: ReactElement; flag?: string }[] = [
   { kind: 'streams', icon: <FaWater /> },
@@ -140,6 +136,8 @@ export default function DataViewerSelection(): ReactElement | null {
   const dispatch = useDispatch();
 
   const simplify = useSimplifyData();
+
+  const duplicateFeature = useDuplicateFeature();
 
   const selection = useAppSelector((state) => state.main.selection);
 
@@ -177,8 +175,6 @@ export default function DataViewerSelection(): ReactElement | null {
   const transforming = useAppSelector(
     (state) => state.trackViewer.transforming,
   );
-
-  const zoom = useAppSelector((state) => state.map.zoom);
 
   const splitPoint = useAppSelector((state) => state.trackViewer.splitPoint);
 
@@ -284,43 +280,10 @@ export default function DataViewerSelection(): ReactElement | null {
 
   const lines = trackLineFeatures(trackGeojson);
 
-  // Whole lines and polygons; a point drags by itself.
   const movable =
-    !window.fmEmbedded &&
-    hole === undefined &&
-    (feature.geometry.type === 'LineString' ||
-      feature.geometry.type === 'MultiLineString' ||
-      feature.geometry.type === 'Polygon' ||
-      feature.geometry.type === 'MultiPolygon');
+    !window.fmEmbedded && hole === undefined && isMovable(feature.geometry);
 
-  const duplicate = () => {
-    // A little down and right of the original, so both stay in sight.
-    const shift = DUPLICATE_SHIFT_PX * mercatorPerPixel(zoom);
-
-    // Without the original's id, which two features must not share.
-    const { id: _id, ...copy } = transformFeature(feature, [
-      1,
-      0,
-      0,
-      1,
-      shift,
-      -shift,
-    ]);
-
-    dispatch(dataViewerAddFeatures({ features: [copy], select: true }));
-
-    // Most copies are wanted somewhere else.
-    if (movable) {
-      dispatch(dataViewerSetTransforming('move'));
-    }
-
-    trackMatomo([
-      'trackEvent',
-      'DataViewer',
-      'duplicate',
-      feature.geometry.type,
-    ]);
-  };
+  const duplicate = () => duplicateFeature(feature);
 
   // A join needs a second line to aim at.
   const joinable = line !== undefined && lines.length > 1;

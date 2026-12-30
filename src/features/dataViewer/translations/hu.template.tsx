@@ -16,6 +16,7 @@ const hu: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     deleteLine: 'Vonal törlése',
     deleteArea: 'Sokszög törlése',
     insertPoint: 'Pont beszúrása ide',
+    movePoint: 'Kijelölt pont áthelyezése ide',
     cutHole: 'Lyuk rajzolásának indítása innen',
     deleteHole: 'Lyuk törlése',
   },

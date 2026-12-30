@@ -35,6 +35,8 @@ export type DataViewerMessages = {
     deleteArea: string;
     /** On the line being drawn, between its points. */
     insertPoint: string;
+    /** The line's or polygon's selected point, to the place of the menu. */
+    movePoint: string;
     cutHole: string;
     deleteHole: string;
   };

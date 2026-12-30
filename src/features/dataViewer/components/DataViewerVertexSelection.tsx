@@ -11,7 +11,7 @@ import { MdTimeline } from 'react-icons/md';
 import { RiScissorsFill } from 'react-icons/ri';
 import { TbArrowsJoin } from 'react-icons/tb';
 import { useDispatch } from 'react-redux';
-import type { LineEnd } from '../joinTracks.js';
+import { lineEndAt } from '../joinTracks.js';
 import {
   dataViewerDrawContinue,
   dataViewerSetJoining,
@@ -66,17 +66,7 @@ export default function DataViewerVertexSelection(): ReactElement | null {
 
   const line = isTrackLine(feature) ? feature : undefined;
 
-  // A line's own ends: of a gapped one, the first segment's start and the last
-  // one's end, not the ends of a gap.
-  const lastPart = (editableParts(feature.geometry)?.length ?? 1) - 1;
-
-  const lineEnd: LineEnd | undefined = !line
-    ? undefined
-    : part === 0 && vertex === 0
-      ? 'start'
-      : part === lastPart && vertex === vertices.length - 1
-        ? 'end'
-        : undefined;
+  const lineEnd = line && lineEndAt(line, part, vertex);
 
   return (
     <Selection

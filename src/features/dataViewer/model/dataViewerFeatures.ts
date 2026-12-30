@@ -15,7 +15,9 @@ import type {
 import type { MarkerIconProps } from '@shared/components/MarkerIcon.js';
 import { SELECTION_COLOR } from '@shared/halo.js';
 import type { LabelTooltipMode } from '@shared/labelVisibility.js';
+import type { LatLon } from '@shared/types/common.js';
 import type { Feature, Geometry } from 'geojson';
+import { handleOf } from '../vertexHandle.js';
 import type {
   LineEntry,
   PointEntry,
@@ -71,6 +73,20 @@ export const loadedFeatureOf = (
   feature?.source === DATA_VIEWER_SOURCE
     ? parseFeatureId(feature.id).featureIndex
     : undefined;
+
+/**
+ * Where the context menu puts a point of this feature: the place clicked where
+ * the menu is snapped to the very same feature.
+ */
+export const placeForPointOf = (
+  index: number | undefined,
+  feature: MapFeature | undefined,
+  at: LatLon,
+): LatLon =>
+  index !== undefined &&
+  (handleOf(feature)?.index ?? loadedFeatureOf(feature)) === index
+    ? (feature?.clicked ?? at)
+    : at;
 
 const shapeProps = (style: ShapeStyle): ShapeProps => {
   const dash = lineDashArray(style.dashArray, style.width, style.lineCap);

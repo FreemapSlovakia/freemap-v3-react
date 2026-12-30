@@ -8,8 +8,12 @@ export type Point = { x: number; y: number };
 export type MapFeature = {
   source: string;
   id: string;
-  /** Where it stands, if it is a point. */
+  /** Where it stands, if it is a point; on a line, the place nearest the pointer. */
   at?: LatLon;
+  /** `at` is on a line or an outline. */
+  onLine?: boolean;
+  /** The place clicked, where the context menu took `at` instead. */
+  clicked?: LatLon;
 };
 
 export type MapClick = {
@@ -23,7 +27,7 @@ export type MapClick = {
 };
 
 export type MapContextMenuEvent = {
-  /** The place of the point feature under it, if any, else of the click. */
+  /** The place on the marker or line under it, if any, else of the click. */
   point: Point;
   at: LatLon;
   /** As `MapClick`'s. */

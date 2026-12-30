@@ -62,3 +62,13 @@
   border-width: 8px 0 8px 8px;
   border-color: transparent transparent transparent var(--bs-body-bg);
 }
+
+/* Marks the place on a line the menu is snapped to, like a line's point. */
+.snap {
+  position: absolute;
+  z-index: 3; /* over the map and its tooltips, under the toolbars */
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 75%);
+  pointer-events: none;
+}

@@ -4,7 +4,6 @@ import {
   selectFeature,
 } from '@app/store/actions.js';
 import { embedShowsSelector } from '@app/store/embedPolicy.js';
-import { activeMapToolSelector } from '@app/store/selectors.js';
 import type { RootState } from '@app/store/store.js';
 import { pointToFeature } from '@features/dataViewer/drawingWire.js';
 import {
@@ -56,8 +55,11 @@ type Props = LatLon & {
   pointDescription?: string;
   /** The page "Share location" hands on; without one it shares the page in view. */
   url?: string;
-  /** Only what tells about the place, leaving a drawing or a planned route be. */
-  brief?: boolean;
+  /**
+   * `shape` leaves out what makes little sense of a spot on a line or polygon;
+   * `brief` is only what tells about the place, for while something is drawn.
+   */
+  extent?: 'whole' | 'shape' | 'brief';
 };
 
 /**
@@ -73,23 +75,49 @@ export function LocationActionItems({
   pointTitle,
   pointDescription,
   url,
-  brief = false,
+  extent = 'whole',
 }: Props): ReactElement {
   const oeam = useOpenInExternalAppMessages();
 
   const dispatch = useDispatch();
 
+  const whole = extent === 'whole';
+
   const searchShown = useAppSelector(embedShowsSelector('search'));
 
   const mapSwitchShown = useAppSelector(embedShowsSelector('mapSwitch'));
 
-  const area = useAppSelector(
-    (state) => activeMapToolSelector(state) === 'draw-polygons',
-  );
-
   // Read as the click comes: the drawing style and how much is already drawn
   // are nothing a menu carrying these should re-render for.
   const store = useStore<RootState>();
+
+  const startDrawing = (type: 'line' | 'polygon') => {
+    dispatch(openTool(type === 'polygon' ? 'draw-polygons' : 'draw-lines'));
+
+    // After the tool opens, which ends a drawing and can drop its line.
+    const { drawingSettings, trackViewer } = store.getState();
+
+    const controller = getMapController();
+
+    // On the world copy in view, as the next vertices clicked are.
+    const { x, y } = controller?.size() ?? { x: 0, y: 0 };
+
+    const center = controller?.toLatLon({ x: x / 2, y: y / 2 });
+
+    dispatch(
+      dataViewerDrawStart({
+        type,
+        position: [nearLon(lon, center?.lon ?? lon), lat],
+        index: trackViewer.trackGeojson?.features.length ?? 0,
+        properties: lineStyleToProperties(
+          {},
+          { ...drawingSettings.style, type },
+        ),
+      }),
+    );
+
+    onAct?.();
+  };
 
   return (
     <>
@@ -143,7 +171,7 @@ export function LocationActionItems({
         </OnlineOnlyItem>
       )}
 
-      {!brief && !window.fmEmbedded && (
+      {whole && !window.fmEmbedded && (
         <OnlineOnlyItem
           as="button"
           onClick={() => {
@@ -167,7 +195,7 @@ export function LocationActionItems({
         </OnlineOnlyItem>
       )}
 
-      {!brief && (
+      {whole && (
         <Dropdown.Item
           as="button"
           onClick={() => {
@@ -183,7 +211,7 @@ export function LocationActionItems({
         </Dropdown.Item>
       )}
 
-      {!brief && !window.fmEmbedded && (
+      {extent !== 'brief' && !window.fmEmbedded && (
         <>
           <Dropdown.Divider />
 
@@ -213,59 +241,35 @@ export function LocationActionItems({
             </MenuLabel>
           </Dropdown.Item>
 
-          <Dropdown.Item
-            as="button"
-            onClick={() => {
-              const type = area ? 'polygon' : 'line';
-
-              dispatch(openTool(area ? 'draw-polygons' : 'draw-lines'));
-
-              // After the tool opens, which ends a drawing and can drop its line.
-              const { drawingSettings, trackViewer } = store.getState();
-
-              const controller = getMapController();
-
-              // On the world copy in view, as the next vertices clicked are.
-              const { x, y } = controller?.size() ?? { x: 0, y: 0 };
-
-              const center = controller?.toLatLon({ x: x / 2, y: y / 2 });
-
-              dispatch(
-                dataViewerDrawStart({
-                  type,
-                  position: [nearLon(lon, center?.lon ?? lon), lat],
-                  index: trackViewer.trackGeojson?.features.length ?? 0,
-                  properties: lineStyleToProperties(
-                    {},
-                    { ...drawingSettings.style, type },
-                  ),
-                }),
-              );
-
-              onAct?.();
-            }}
-          >
-            {area ? <FaDrawPolygon /> : <MdTimeline />}
+          <Dropdown.Item as="button" onClick={() => startDrawing('line')}>
+            <MdTimeline />
             <MenuLabel>
-              <Text
-                k={area ? 'mapCtxMenu.startArea' : 'mapCtxMenu.startLine'}
-              />
+              <Text k="mapCtxMenu.startLine" />
+            </MenuLabel>
+          </Dropdown.Item>
+
+          <Dropdown.Item as="button" onClick={() => startDrawing('polygon')}>
+            <FaDrawPolygon />
+            <MenuLabel>
+              <Text k="mapCtxMenu.startArea" />
             </MenuLabel>
           </Dropdown.Item>
 
           <RouteEndpointItems divider lat={lat} lon={lon} onAct={onAct} />
 
-          <ViewFromHereItems
-            divider
-            lat={lat}
-            lon={lon}
-            omit={omit}
-            onAct={onAct}
-          />
+          {whole && (
+            <ViewFromHereItems
+              divider
+              lat={lat}
+              lon={lon}
+              omit={omit}
+              onAct={onAct}
+            />
+          )}
         </>
       )}
 
-      {!brief && 'share' in window.navigator && (
+      {whole && 'share' in window.navigator && (
         <>
           <Dropdown.Divider />
 

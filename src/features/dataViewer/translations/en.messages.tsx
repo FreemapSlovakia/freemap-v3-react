@@ -28,6 +28,7 @@ const en: DataViewerMessages = {
     deleteLine: 'Delete line',
     deleteArea: 'Delete polygon',
     insertPoint: 'Insert point here',
+    movePoint: 'Move selected point here',
     cutHole: 'Start drawing a hole here',
     deleteHole: 'Delete hole',
   },

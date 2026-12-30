@@ -1,4 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
+import type { LatLon } from '@shared/types/common.js';
 import type { Feature, Position } from 'geojson';
 import { act } from 'react';
 import { Dropdown } from 'react-bootstrap';
@@ -18,6 +19,9 @@ vi.mock('../translations/useDataViewerMessages.js', () => ({
       deleteArea: 'delete area',
     },
     breakApart: 'break apart',
+    vertex: { menuItem: 'point data' },
+    duplicate: 'duplicate',
+    move: { action: 'move' },
   }),
 }));
 
@@ -25,6 +29,8 @@ vi.mock('@features/drawing/translations/useDrawingMessages.js', () => ({
   useDrawingMessages: () => ({
     makeHole: 'make hole',
     detachHole: 'detach hole',
+    modify: 'properties',
+    continue: 'continue',
   }),
 }));
 
@@ -68,11 +74,18 @@ const OUTER = square(0, 10);
 
 const INNER = square(2, 4);
 
-function show(features: Feature[], id: string, lon = 6) {
+function show(
+  features: Feature[],
+  id: string,
+  lon = 6,
+  /** Where the click was, the menu being snapped to the outline. */
+  clicked?: LatLon,
+) {
   const store = configureStore({
     reducer: {
       trackViewer: dataViewerReducer,
       map: () => ({ zoom: 14 }),
+      elevationChart: () => ({ target: null }),
       drawingSettings: () => ({ style: { width: 4 } }),
     },
     middleware: (get) =>
@@ -87,7 +100,11 @@ function show(features: Feature[], id: string, lon = 6) {
         <Dropdown show>
           <LoadedFeatureMenuItems
             at={{ lat: 6, lon }}
-            feature={{ source: DATA_VIEWER_SOURCE, id }}
+            feature={{
+              source: DATA_VIEWER_SOURCE,
+              id,
+              ...(clicked && { clicked, onLine: true }),
+            }}
             onAct={() => undefined}
           />
         </Dropdown>
@@ -115,13 +132,35 @@ describe('polygon menu items', () => {
   it('starts a hole at the place, on the polygon’s own world copy', () => {
     const menu = show([polygon(OUTER)], featureId(0), 366);
 
-    expect(menu.names).toEqual(['cut hole', 'delete area']);
+    expect(menu.names).toEqual([
+      'properties',
+      'duplicate',
+      'move',
+      'cut hole',
+      'delete area',
+    ]);
 
     menu.click('cut hole');
 
     expect(menu.state().drawing).toEqual({ index: 0, part: 1 });
 
     expect(menu.rings()[0]?.[1]?.[0]).toEqual([6, 6]);
+  });
+
+  it('starts a hole off the outline, and only inside', () => {
+    const at = (lon: number, rings = [OUTER]) =>
+      show([polygon(...rings)], featureId(0), 10, { lat: 6, lon });
+
+    const inside = at(9.9);
+
+    inside.click('cut hole');
+
+    expect(inside.rings()[0]?.[1]?.[0]).toEqual([9.9, 6]);
+
+    expect(at(10.1).names).not.toContain('cut hole');
+
+    // In a hole already.
+    expect(at(6, [OUTER, square(5, 7)]).names).not.toContain('cut hole');
   });
 
   it('makes an enclosed polygon a hole of the enclosing one', () => {
@@ -139,7 +178,14 @@ describe('polygon menu items', () => {
   it('breaks a polygon with holes apart', () => {
     const menu = show([polygon(OUTER, INNER)], featureId(0));
 
-    expect(menu.names).toEqual(['cut hole', 'break apart', 'delete area']);
+    expect(menu.names).toEqual([
+      'properties',
+      'duplicate',
+      'move',
+      'cut hole',
+      'break apart',
+      'delete area',
+    ]);
 
     menu.click('break apart');
 

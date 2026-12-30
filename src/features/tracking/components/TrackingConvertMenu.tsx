@@ -18,29 +18,34 @@ type Props = {
 
 /**
  * Copies a live track into the map's drawing and data, where it can be edited
- * and exported; the feed goes on. An `Action` for a ⋮ menu, as occasional.
+ * and exported; the feed goes on.
  */
-export function useTrackingCopyAction(token?: string): ReactElement {
-  const m = useMessages();
-
+export function useTrackingCopy(token?: string): () => Promise<void> {
   const dispatch = useDispatch();
 
   const askMergeMode = useDataMergeMode();
 
-  async function copyToDataViewer() {
+  return async () => {
     const mode = await askMergeMode();
 
     if (mode !== 'cancel') {
       dispatch(trackingActions.copyToDataViewer({ token, mode }));
     }
-  }
+  };
+}
+
+/** The copying as an `Action` for a ⋮ menu, as occasional. */
+export function useTrackingCopyAction(token?: string): ReactElement {
+  const m = useMessages();
+
+  const copy = useTrackingCopy(token);
 
   return (
     <Action
       icon={<MdShapeLine />}
       label={m?.general.copyTo({ tool: m?.tools.dataViewer })}
       onClick={() => {
-        void copyToDataViewer();
+        void copy();
       }}
       showFrom="never"
     />

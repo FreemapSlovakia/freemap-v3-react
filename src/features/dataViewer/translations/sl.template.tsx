@@ -25,6 +25,7 @@ const sl: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     deleteLine: 'Izbriši črto',
     deleteArea: 'Izbriši poligon',
     insertPoint: 'Vstavi točko sem',
+    movePoint: 'Premakni izbrano točko sem',
     cutHole: 'Začni tukaj risati luknjo',
     deleteHole: 'Izbriši luknjo',
   },

@@ -28,6 +28,7 @@ const sk: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     deleteLine: 'Zmazať čiaru',
     deleteArea: 'Zmazať polygón',
     insertPoint: 'Vložiť sem bod',
+    movePoint: 'Presunúť sem vybraný bod',
     cutHole: 'Začať tu kresliť dieru',
     deleteHole: 'Zmazať dieru',
   },

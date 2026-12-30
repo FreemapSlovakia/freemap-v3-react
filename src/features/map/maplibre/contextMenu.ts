@@ -35,10 +35,10 @@ export function onMapContextMenu(
   ) => {
     const feature = isClickThrough(event)
       ? undefined
-      : pointerFeatureAt(map, [point.x, point.y]);
+      : pointerFeatureAt(map, point);
 
-    // A marker stands for its own place, which its pin's head is well above; on
-    // the world copy clicked.
+    // A marker stands for its own place, which its pin's head is well above, and
+    // a line for the place on it; on the world copy clicked.
     const unwrapped = feature?.at
       ? { lat: feature.at.lat, lon: nearLon(feature.at.lon, lng) }
       : { lat, lon: lng };
@@ -48,7 +48,9 @@ export function onMapContextMenu(
       at: wrapLon(unwrapped),
       unwrapped,
       event,
-      feature,
+      feature: feature?.at
+        ? { ...feature, clicked: { lat, lon: lng } }
+        : feature,
     });
   };
 

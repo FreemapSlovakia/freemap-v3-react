@@ -3,7 +3,7 @@ import { Selection } from '@shared/components/Selection.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import type { ReactElement } from 'react';
 import { FaMapMarkerAlt } from 'react-icons/fa';
-import { canShape } from '../model/shaping.js';
+import { useShaping } from '../hooks/useShaping.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
 import { RouteDepartureControl } from './RouteDepartureControl.js';
 import { RoutePlannerToggleButton } from './RoutePlannerToggleButton.js';
@@ -24,15 +24,8 @@ export default function RoutePointSelection():
     index === undefined ? undefined : state.routePlanner.points[index],
   );
 
-  // A stop or shaping holds between two legs: only on an inner waypoint of a
-  // route through the points in order.
-  const inner = useAppSelector(
-    (state) =>
-      index !== undefined &&
-      index > 0 &&
-      index < state.routePlanner.points.length - 1 &&
-      state.routePlanner.mode === 'route',
-  );
+  // A stop or shaping holds only between two legs.
+  const { inner, shaping, shapeable } = useShaping(index);
 
   // A lone finish has no departure, and an isochrone takes no time of day.
   const start = useAppSelector(
@@ -42,19 +35,7 @@ export default function RoutePointSelection():
       state.routePlanner.mode !== 'isochrone',
   );
 
-  const shapeable = useAppSelector(
-    (state) =>
-      index !== undefined &&
-      canShape(
-        state.routePlanner.points,
-        index,
-        state.routePlanner.transportType,
-      ),
-  );
-
   const rpm = useRoutePlannerMessages();
-
-  const shaping = inner && Boolean(point?.shaping);
 
   return (
     point &&

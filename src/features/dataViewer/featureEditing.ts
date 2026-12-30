@@ -41,6 +41,13 @@ import { toLocalInput } from './vertexValues.js';
 export const isPoint = (geometry: Geometry) =>
   geometry.type === 'Point' || geometry.type === 'MultiPoint';
 
+/** Whole lines and polygons; a point drags by itself. */
+export const isMovable = ({ type }: Geometry): boolean =>
+  type === 'LineString' ||
+  type === 'MultiLineString' ||
+  type === 'Polygon' ||
+  type === 'MultiPolygon';
+
 /**
  * Whether the line↔polygon switch has anything to switch: a closed line, which
  * `freemap:type` then decides for. A GeoJSON polygon says so in its geometry.

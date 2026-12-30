@@ -1,3 +1,4 @@
+import { selectFeature } from '@app/store/actions.js';
 import { configureStore, type Middleware } from '@reduxjs/toolkit';
 import { metersPerPixel } from '@shared/geoutils.js';
 import { project, unproject } from '@shared/webMercator.js';
@@ -7,7 +8,11 @@ import { Dropdown } from 'react-bootstrap';
 import { createRoot, type Root } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { dataViewerAddFeatures } from '../model/actions.js';
+import {
+  dataViewerAddFeatures,
+  dataViewerSetTransforming,
+  dataViewerToggleElevationChart,
+} from '../model/actions.js';
 import { DATA_VIEWER_SOURCE, featureId } from '../model/dataViewerFeatures.js';
 import { dataViewerReducer } from '../model/reducer.js';
 import { handleId, VERTEX_HANDLES_SOURCE } from '../vertexHandle.js';
@@ -24,6 +29,9 @@ vi.mock('../translations/useDataViewerMessages.js', () => ({
       deleteHole: 'delete hole',
     },
     breakApart: 'break apart',
+    vertex: { menuItem: 'point data' },
+    duplicate: 'duplicate',
+    move: { action: 'move' },
   }),
 }));
 
@@ -31,6 +39,8 @@ vi.mock('@features/drawing/translations/useDrawingMessages.js', () => ({
   useDrawingMessages: () => ({
     makeHole: 'make hole',
     detachHole: 'detach hole',
+    modify: 'properties',
+    continue: 'continue',
   }),
 }));
 
@@ -90,6 +100,7 @@ function show(
     reducer: {
       trackViewer: dataViewerReducer,
       map: () => ({ zoom: 14 }),
+      elevationChart: () => ({ target: null }),
       drawingSettings: () => ({ style: { width: 4 } }),
     },
     middleware: (get) =>
@@ -140,6 +151,7 @@ function show(
         .trackViewer.trackGeojson!.features.map((f) =>
           f.geometry.type === 'LineString' ? f.geometry.coordinates : null,
         ),
+    types: () => actions.map(({ type }) => type),
     deleted: () =>
       actions.find(({ type }) => type === 'DELETE_FEATURE')?.payload,
   };
@@ -149,24 +161,30 @@ describe('LoadedFeatureMenuItems', () => {
   it('names what it deletes', () => {
     expect(show(LINE, 1, 1).names).toEqual([
       'split',
+      'point data',
       'delete point',
       'delete line',
     ]);
 
-    expect(show(LINE, 0, 0).names).toEqual(['delete point', 'delete line']);
+    expect(show(LINE, 0, 0).names).toEqual([
+      'point data',
+      'continue',
+      'delete point',
+      'delete line',
+    ]);
 
     // Three vertices are the least a polygon can have.
-    expect(show(POLYGON, 0, 0).names).toEqual(['delete area']);
+    expect(show(POLYGON, 0, 0).names).toEqual(['point data', 'delete area']);
 
     const point = show({ type: 'Point', coordinates: [0, 0] }, 0);
 
-    expect(point.names).toEqual(['delete point']);
+    expect(point.names).toEqual(['properties', 'duplicate', 'delete point']);
   });
 
   it('deletes the vertex, or the whole line', () => {
     const vertex = show(LINE, 1, 1);
 
-    act(() => vertex.items[1]!.click());
+    act(() => vertex.items[2]!.click());
 
     expect(vertex.deleted()).toEqual({
       type: 'vertex',
@@ -177,9 +195,44 @@ describe('LoadedFeatureMenuItems', () => {
 
     const whole = show(LINE, 1, 1);
 
-    act(() => whole.items[2]!.click());
+    act(() => whole.items[3]!.click());
 
     expect(whole.deleted()).toEqual({ type: 'feature', id: 0 });
+  });
+
+  it('selects the line for what acts on the selection', () => {
+    const menu = show(LINE, 0.5);
+
+    expect(menu.names).toEqual([
+      'split',
+      'properties',
+      // The global messages aren't loaded: the elevation profile.
+      '',
+      'duplicate',
+      'move',
+      'delete line',
+    ]);
+
+    act(() => menu.items[2]!.click());
+
+    act(() => menu.items[4]!.click());
+
+    expect(menu.types().slice(1)).toEqual([
+      selectFeature.type,
+      dataViewerToggleElevationChart.type,
+      selectFeature.type,
+      dataViewerSetTransforming.type,
+    ]);
+  });
+
+  it('moves the copy a duplicate makes', () => {
+    const menu = show(LINE, 0.5);
+
+    act(() => menu.items[3]!.click());
+
+    expect(menu.lines()).toHaveLength(2);
+
+    expect(menu.types().at(-1)).toBe(dataViewerSetTransforming.type);
   });
 
   it('splits between vertices at the place itself', () => {

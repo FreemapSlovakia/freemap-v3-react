@@ -1,27 +1,50 @@
-import { deleteFeature, openTool, type Selection } from '@app/store/actions.js';
+import {
+  deleteFeature,
+  openTool,
+  type Selection,
+  selectFeature,
+  setActiveModal,
+} from '@app/store/actions.js';
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
 import { useDrawingMessages } from '@features/drawing/translations/useDrawingMessages.js';
+import { elevationChartClose } from '@features/elevationChart/model/actions.js';
 import { Text } from '@features/l10n/Text.js';
 import type { MapFeature } from '@features/map/mapController.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
-import { metersPerPixel, nearLon } from '@shared/geoutils.js';
+import { metersPerPixel } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { lineStyleFromProperties } from '@shared/styleFromProperties.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import type { LatLon } from '@shared/types/common.js';
 import type { ReactElement } from 'react';
 import { Dropdown } from 'react-bootstrap';
-import { FaObjectGroup, FaObjectUngroup, FaTrash } from 'react-icons/fa';
+import {
+  FaArrowsAlt,
+  FaChartArea,
+  FaClone,
+  FaObjectGroup,
+  FaObjectUngroup,
+  FaRegPlayCircle,
+  FaTable,
+  FaTag,
+  FaTrash,
+} from 'react-icons/fa';
 import { RiScissorsFill } from 'react-icons/ri';
 import { useDispatch } from 'react-redux';
-import { enclosingPolygon } from '../enclosingPolygon.js';
+import { enclosingPolygon, holeStartAt } from '../enclosingPolygon.js';
+import { isMovable } from '../featureEditing.js';
+import { useDuplicateFeature } from '../hooks/useDuplicateFeature.js';
+import { lineEndAt } from '../joinTracks.js';
 import {
   dataViewerDetachHole,
+  dataViewerDrawContinue,
   dataViewerDrawStart,
   dataViewerExplodeTrack,
   dataViewerInsertVertex,
   dataViewerMakeHole,
+  dataViewerSetTransforming,
   dataViewerSplitTrack,
+  dataViewerToggleElevationChart,
 } from '../model/actions.js';
 import {
   loadedFeatureOf,
@@ -66,6 +89,16 @@ export function LoadedFeatureMenuItems({
   const features = useAppSelector(
     (state) => state.trackViewer.trackGeojson?.features,
   );
+
+  const chartOpen = useAppSelector(
+    (state) => state.elevationChart.target?.type === 'track-viewer',
+  );
+
+  const activeTrackIndex = useAppSelector(
+    (state) => state.trackViewer.activeTrackIndex,
+  );
+
+  const duplicate = useDuplicateFeature();
 
   const handle = handleOf(feature);
 
@@ -121,6 +154,13 @@ export function LoadedFeatureMenuItems({
       ? enclosingPolygon(features!, index)
       : undefined;
 
+  // The feature itself, rather than a vertex or a hole of it.
+  const whole = !vertex && hole === undefined;
+
+  const charted = chartOpen && activeTrackIndex === index;
+
+  const select = () => dispatch(selectFeature({ type: 'feature', id: index }));
+
   const remove = (target: Selection) => {
     trackMatomo(['trackEvent', 'Drawing', 'deleteHere', target.type]);
 
@@ -131,6 +171,12 @@ export function LoadedFeatureMenuItems({
 
     onAct();
   };
+
+  // Off the outline the menu may be snapped to, and inside.
+  const holeStart =
+    geometry.type === 'Polygon' && !handle && hole === undefined
+      ? holeStartAt(geometry, feature?.clicked ?? at)
+      : undefined;
 
   return (
     <>
@@ -173,6 +219,141 @@ export function LoadedFeatureMenuItems({
         </Dropdown.Item>
       )}
 
+      {vertex && (
+        <Dropdown.Item
+          as="button"
+          onClick={() => {
+            trackMatomo(['trackEvent', 'Drawing', 'pointDataHere']);
+
+            dispatch(
+              selectFeature({
+                type: 'vertex',
+                id: index,
+                part: vertex.part,
+                vertex: vertex.vertex,
+              }),
+            );
+
+            dispatch(setActiveModal({ type: 'data-viewer-vertex' }));
+
+            onAct();
+          }}
+        >
+          <FaTable />
+          <MenuLabel>
+            <Text m={dm} k="vertex.menuItem" />
+          </MenuLabel>
+        </Dropdown.Item>
+      )}
+
+      {vertex && line && lineEndAt(line, vertex.part, vertex.vertex) && (
+        <Dropdown.Item
+          as="button"
+          onClick={() => {
+            trackMatomo(['trackEvent', 'Drawing', 'continueFromHere']);
+
+            dispatch(
+              dataViewerDrawContinue({
+                index,
+                part: vertex.part,
+                vertex: vertex.vertex,
+              }),
+            );
+
+            onAct();
+          }}
+        >
+          <FaRegPlayCircle />
+          <MenuLabel>
+            <Text m={drm} k="continue" />
+          </MenuLabel>
+        </Dropdown.Item>
+      )}
+
+      {whole && (
+        <Dropdown.Item
+          as="button"
+          onClick={() => {
+            trackMatomo(['trackEvent', 'Drawing', 'propertiesHere']);
+
+            select();
+
+            dispatch(setActiveModal({ type: 'data-viewer-properties' }));
+
+            onAct();
+          }}
+        >
+          <FaTag />
+          <MenuLabel>
+            <Text m={drm} k="modify" />
+          </MenuLabel>
+        </Dropdown.Item>
+      )}
+
+      {whole && line && (
+        <Dropdown.Item
+          as="button"
+          active={charted}
+          onClick={() => {
+            if (charted) {
+              dispatch(elevationChartClose());
+            } else {
+              trackMatomo(['trackEvent', 'Drawing', 'elevationHere']);
+
+              // An open chart follows the selected line.
+              select();
+
+              if (!chartOpen) {
+                dispatch(dataViewerToggleElevationChart());
+              }
+            }
+
+            onAct();
+          }}
+        >
+          <FaChartArea />
+          <MenuLabel>
+            <Text k="general.elevationProfile" />
+          </MenuLabel>
+        </Dropdown.Item>
+      )}
+
+      {whole && (
+        <Dropdown.Item
+          as="button"
+          onClick={() => {
+            duplicate(loaded);
+
+            onAct();
+          }}
+        >
+          <FaClone />
+          <MenuLabel>
+            <Text m={dm} k="duplicate" />
+          </MenuLabel>
+        </Dropdown.Item>
+      )}
+
+      {whole && isMovable(geometry) && (
+        <Dropdown.Item
+          as="button"
+          onClick={() => {
+            trackMatomo(['trackEvent', 'Drawing', 'moveHere']);
+
+            select();
+
+            dispatch(dataViewerSetTransforming('move'));
+
+            onAct();
+          }}
+        >
+          <FaArrowsAlt />
+          <MenuLabel>
+            <Text m={dm} k="move.action" />
+          </MenuLabel>
+        </Dropdown.Item>
+      )}
+
       {vertex && vertices && vertices.length > (area ? 3 : 2) && (
         <Dropdown.Item
           as="button"
@@ -192,7 +373,7 @@ export function LoadedFeatureMenuItems({
         </Dropdown.Item>
       )}
 
-      {geometry.type === 'Polygon' && !handle && hole === undefined && (
+      {holeStart && (
         <Dropdown.Item
           as="button"
           onClick={() => {
@@ -200,15 +381,7 @@ export function LoadedFeatureMenuItems({
 
             dispatch(openTool('draw-polygons'));
 
-            const [lon] = geometry.coordinates[0]![0]!;
-
-            // The map may show another world copy than the polygon's own.
-            dispatch(
-              dataViewerDrawStart({
-                ring: index,
-                position: [nearLon(at.lon, lon!), at.lat],
-              }),
-            );
+            dispatch(dataViewerDrawStart({ ring: index, position: holeStart }));
 
             dispatch(drawingMeasure({}));
 

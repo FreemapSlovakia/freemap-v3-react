@@ -42,7 +42,7 @@ describe('the place of the context menu', () => {
     feature = undefined;
   });
 
-  it('is the clicked one, on a line too', () => {
+  it('is the clicked one, inside an area too', () => {
     feature = { source: 's', id: '0' };
 
     expect(rightClick(2)).toMatchObject({
@@ -61,13 +61,14 @@ describe('the place of the context menu', () => {
     expect(event.feature).toBeUndefined();
   });
 
-  it('is the marker’s own, on the world copy clicked', () => {
+  it('is the feature’s own, on the world copy clicked', () => {
     feature = { source: 's', id: '0', at: { lat: 1.5, lon: 2.5 } };
 
     expect(rightClick(362)).toMatchObject({
       point: { x: 362.5, y: 1.5 },
       at: { lat: 1.5, lon: 2.5 },
       unwrapped: { lat: 1.5, lon: 362.5 },
+      feature: { clicked: { lat: 1, lon: 362 } },
     });
   });
 });

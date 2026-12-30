@@ -7,6 +7,7 @@ import { MenuGutter } from '@shared/components/MenuGutter.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
 import { distanceTo, metersPerPixel } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { nearestOnSegments } from '@shared/nearestOnSegments.js';
 import { lineStyleFromProperties } from '@shared/styleFromProperties.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import type { LatLon } from '@shared/types/common.js';
@@ -30,8 +31,10 @@ import {
   dataViewerJoinTracks,
   dataViewerSetJoining,
 } from '../model/actions.js';
-import { loadedFeatureOf } from '../model/dataViewerFeatures.js';
-import { nearestOnSegments } from '../splitTrack.js';
+import {
+  loadedFeatureOf,
+  placeForPointOf,
+} from '../model/dataViewerFeatures.js';
 import { isTrackLine } from '../trackSelection.js';
 import { useDataViewerMessages } from '../translations/useDataViewerMessages.js';
 import {
@@ -82,7 +85,9 @@ export function DrawMenuItems({
 
   const vertex = vertexOfHandle(feature);
 
-  const position = vertexPosition(feature) ?? [at.lon, at.lat];
+  const place = placeForPointOf(drawnIndex, feature, at);
+
+  const position = vertexPosition(feature) ?? [place.lon, place.lat];
 
   const extendable = drawn.extends(position);
 

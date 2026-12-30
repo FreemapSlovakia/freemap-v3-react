@@ -175,6 +175,24 @@ function gap(from: Position | undefined, to: Position | undefined): number {
 /** Which end of a line: where it starts, or where it ends. */
 export type LineEnd = 'start' | 'end';
 
+/**
+ * The end of the line this vertex is: of a gapped one, the first segment's
+ * start and the last one's end, not the ends of a gap.
+ */
+export function lineEndAt(
+  line: TrackLine,
+  part: number,
+  vertex: number,
+): LineEnd | undefined {
+  const segments = lineSegments(line.geometry);
+
+  return part === 0 && vertex === 0
+    ? 'start'
+    : part === segments.length - 1 && vertex === segments[part]!.length - 1
+      ? 'end'
+      : undefined;
+}
+
 /** The end of the line nearer to a place; none of a loop, whose ends are one. */
 export function nearerLineEnd(
   line: TrackLine,

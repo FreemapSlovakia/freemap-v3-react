@@ -114,6 +114,7 @@ const cs: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     deleteLine: 'Smazat čáru',
     deleteArea: 'Smazat polygon',
     insertPoint: 'Vložit sem bod',
+    movePoint: 'Přesunout sem vybraný bod',
     cutHole: 'Začít zde kreslit díru',
     deleteHole: 'Smazat díru',
   },

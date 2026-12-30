@@ -1,6 +1,8 @@
+import { nearLon } from '@shared/geoutils.js';
+import type { LatLon } from '@shared/types/common.js';
 import { area } from '@turf/area';
 import { booleanContains } from '@turf/boolean-contains';
-import type { Feature, Polygon } from 'geojson';
+import type { Feature, Polygon, Position } from 'geojson';
 
 /**
  * The polygon a "make this a hole" would attach `inner` to: the smallest one
@@ -45,4 +47,16 @@ export function enclosingPolygon(
   }
 
   return best;
+}
+
+/** This place on the polygon's own world copy, if a hole can start there. */
+export function holeStartAt(
+  polygon: Polygon,
+  { lat, lon }: LatLon,
+): Position | undefined {
+  const start = [nearLon(lon, polygon.coordinates[0]![0]![0]!), lat];
+
+  return booleanContains(polygon, { type: 'Point', coordinates: start })
+    ? start
+    : undefined;
 }

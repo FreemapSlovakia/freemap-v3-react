@@ -1,6 +1,6 @@
 import type { Map as RawMap } from 'maplibre-gl';
 import { describe, expect, it } from 'vitest';
-import { pickTop, positionOf } from './overlayInteraction.js';
+import { pickTop, placeOnLine, positionOf } from './overlayInteraction.js';
 
 const hit = (id: string, type: string) => ({ layer: { id, type } });
 
@@ -52,5 +52,66 @@ describe('positionOf', () => {
       lat: 48.7,
       lon: 21.234567,
     });
+  });
+});
+
+describe('placeOnLine', () => {
+  it('is the nearest place on the lines and outlines with the id', () => {
+    const shape = (id: string, geometry: object) => ({
+      type: 'Feature',
+      properties: { id },
+      geometry,
+    });
+
+    // A hundred pixels to a degree.
+    const map = {
+      project: ([x, y]: [number, number]) => ({ x: x * 100, y: y * 100 }),
+      unproject: ([x, y]: [number, number]) => ({ lng: x / 100, lat: y / 100 }),
+      getSource: () => ({
+        serialize: () => ({
+          type: 'geojson',
+          data: {
+            type: 'FeatureCollection',
+            features: [
+              shape('0', {
+                type: 'LineString',
+                coordinates: [
+                  [0, 0],
+                  [2, 0],
+                ],
+              }),
+              shape('1', {
+                type: 'Polygon',
+                coordinates: [
+                  [
+                    [0, 1],
+                    [2, 1],
+                    [2, 3],
+                    [0, 1],
+                  ],
+                ],
+              }),
+            ],
+          },
+        }),
+      }),
+    } as unknown as RawMap;
+
+    const at = (id: string, x: number, y: number, reach = Infinity) =>
+      placeOnLine(map, { source: 's' }, id, { x, y }, reach);
+
+    expect(at('0', 100, 90)).toEqual({ lat: 0, lon: 1 });
+
+    expect(at('1', 100, 90)?.lat).toBeCloseTo(1, 9);
+
+    expect(at('2', 100, 90)).toBeUndefined();
+
+    // Too far from the outline, inside the area.
+    expect(at('1', 160, 120, 8)).toBeUndefined();
+
+    // Near a corner, the corner itself.
+    expect(at('1', 194, 104, 8)).toEqual({ lat: 1, lon: 2 });
+
+    expect(at('1', 180, 104, 8)?.lon).toBeCloseTo(1.8, 9);
   });
 });

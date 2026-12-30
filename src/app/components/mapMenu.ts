@@ -20,17 +20,21 @@ export type MenuTarget =
   | 'device'
   | 'map';
 
-/** The menu's groups of items; the place ones, `brief` or whole, come last. */
+/**
+ * The menu's groups of items. The place ones come last: whole, without the
+ * views and the forecast on a line or polygon (`shape`), or `brief`.
+ */
 export type MenuSection =
   | 'draw'
   | 'plan'
-  | 'selected-line'
+  | 'selected-shape'
   | 'loaded'
   | 'route'
   | 'result'
   | 'object'
   | 'device'
   | 'place'
+  | 'place-shape'
   | 'place-brief'
   | 'open-in';
 
@@ -67,6 +71,17 @@ const OWN_SECTION: Record<MenuTarget, MenuSection[]> = {
   map: [],
 };
 
+/** Whether the menu is on a line or polygon, not on a marker standing somewhere. */
+export function onShape(
+  feature: MapFeature | undefined,
+  target: MenuTarget,
+): boolean {
+  return (
+    target !== 'map' &&
+    (handleOf(feature) !== undefined || !feature?.at || Boolean(feature.onLine))
+  );
+}
+
 /**
  * The mode's own items come first, or outside one those of what is under the
  * pointer; on a point of what is being made there is nothing else.
@@ -74,6 +89,7 @@ const OWN_SECTION: Record<MenuTarget, MenuSection[]> = {
 export function menuSections(
   mode: MenuMode,
   target: MenuTarget,
+  shape = false,
 ): MenuSection[] {
   switch (mode) {
     case 'embedded':
@@ -90,6 +106,11 @@ export function menuSections(
         : ['plan', 'place-brief', 'open-in'];
 
     case 'free':
-      return ['selected-line', ...OWN_SECTION[target], 'place', 'open-in'];
+      return [
+        'selected-shape',
+        ...OWN_SECTION[target],
+        shape ? 'place-shape' : 'place',
+        'open-in',
+      ];
   }
 }

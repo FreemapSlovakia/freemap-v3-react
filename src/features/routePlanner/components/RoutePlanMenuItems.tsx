@@ -33,6 +33,7 @@ import {
   multimodalEditingSelector,
 } from '../model/reducer.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
+import { ShapingMenuItem } from './ShapingMenuItem.js';
 
 type Props = {
   at: LatLon;
@@ -191,6 +192,8 @@ export function RoutePlanMenuItems({
           </MenuLabel>
         </Dropdown.Item>
       )}
+
+      <ShapingMenuItem index={index} onAct={onAct} />
 
       {point && index !== undefined && (
         <Dropdown.Item

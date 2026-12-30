@@ -1,4 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
+import type { LatLon } from '@shared/types/common.js';
 import type { LineString, Position } from 'geojson';
 import { act } from 'react';
 import { Dropdown } from 'react-bootstrap';
@@ -12,7 +13,7 @@ import {
 import { DATA_VIEWER_SOURCE, featureId } from '../model/dataViewerFeatures.js';
 import { dataViewerReducer } from '../model/reducer.js';
 import { DrawMenuItems } from './DrawMenuItems.js';
-import { SelectedLineMenuItems } from './SelectedLineMenuItems.js';
+import { SelectedShapeMenuItems } from './SelectedShapeMenuItems.js';
 
 vi.mock('../translations/useDataViewerMessages.js', () => ({
   useDataViewerMessages: () => ({
@@ -21,6 +22,7 @@ vi.mock('../translations/useDataViewerMessages.js', () => ({
       continueLine: 'continue',
       join: 'as line',
       insertPoint: 'insert',
+      movePoint: 'move',
     },
     join: { asSegments: 'as segments' },
   }),
@@ -55,13 +57,27 @@ const line = (...coordinates: Position[]) => ({
 });
 
 /** The menu with the first of two lines selected. */
-function show(lon: number, on?: number, drawing = false) {
+function show(
+  lon: number,
+  on?: number,
+  drawing = false,
+  /** The selected vertex, rather than the whole line. */
+  vertex?: number,
+  /** Where the click was, the menu being snapped to `lon`. */
+  clicked?: LatLon,
+) {
   const store = configureStore({
     reducer: {
       trackViewer: dataViewerReducer,
       map: () => ({ zoom: 14 }),
+      elevationChart: () => ({ target: null }),
       drawingSettings: () => ({ style: { width: 4 } }),
-      main: () => ({ selection: { type: 'feature', id: 0 } }),
+      main: () => ({
+        selection:
+          vertex === undefined
+            ? { type: 'feature', id: 0 }
+            : { type: 'vertex', id: 0, part: 0, vertex },
+      }),
     },
     middleware: (get) =>
       get({ serializableCheck: false, immutableCheck: false }),
@@ -77,7 +93,7 @@ function show(lon: number, on?: number, drawing = false) {
     store.dispatch(dataViewerDrawContinue({ index: 0, part: 0, vertex: 1 }));
   }
 
-  const Items = drawing ? DrawMenuItems : SelectedLineMenuItems;
+  const Items = drawing ? DrawMenuItems : SelectedShapeMenuItems;
 
   act(() =>
     root.render(
@@ -88,7 +104,11 @@ function show(lon: number, on?: number, drawing = false) {
             feature={
               on === undefined
                 ? undefined
-                : { source: DATA_VIEWER_SOURCE, id: featureId(on) }
+                : {
+                    source: DATA_VIEWER_SOURCE,
+                    id: featureId(on),
+                    ...(clicked && { clicked }),
+                  }
             }
             onAct={() => undefined}
           />
@@ -108,10 +128,39 @@ function show(lon: number, on?: number, drawing = false) {
 }
 
 describe('line menu items', () => {
-  it('continues the line from its nearer end', () => {
-    const after = show(2);
+  it('goes on from the selected end point, though the other is nearer', () => {
+    const on = show(2, undefined, false, 0);
 
-    expect(after.items.map((i) => i.textContent)).toEqual(['continue']);
+    act(() => on.items[0]!.click());
+
+    expect(on.geometries()[0]).toMatchObject({
+      coordinates: [
+        [1, 0],
+        [0, 0],
+        [2, 0],
+      ],
+    });
+
+    const joined = show(3, 1, false, 0);
+
+    act(() => joined.items[0]!.click());
+
+    expect(joined.geometries()[0]).toMatchObject({
+      coordinates: [
+        [1, 0],
+        [0, 0],
+        [3, 0],
+        [4, 0],
+      ],
+    });
+  });
+
+  it('continues only from a selected end point', () => {
+    expect(show(2).items).toEqual([]);
+
+    const after = show(2, undefined, false, 1);
+
+    expect(after.items.map((i) => i.textContent)).toEqual(['continue', 'move']);
 
     act(() => after.items[0]!.click());
 
@@ -124,22 +173,83 @@ describe('line menu items', () => {
     });
 
     expect(after.drawing()).toEqual({ index: 0, part: 0 });
+  });
 
-    const before = show(-1);
+  it('moves the selected point, on its own world copy', () => {
+    const moved = show(362, undefined, false, 0);
 
-    act(() => before.items[0]!.click());
+    act(() => moved.items[1]!.click());
 
-    expect(before.geometries()[0]).toMatchObject({
+    expect(moved.geometries()[0]).toEqual({
+      type: 'LineString',
       coordinates: [
+        [2, 0],
         [1, 0],
+      ],
+    });
+
+    expect(moved.drawing()).toBeNull();
+
+    // Beside the joining, on another line; not onto the line's own point.
+    expect(show(3, 1, false, 0).items.map((i) => i.textContent)).toEqual([
+      'as line',
+      'as segments',
+      'move',
+    ]);
+
+    expect(show(1, 0, false, 0).items).toEqual([]);
+
+    expect(show(0.5, 0, false, 0).items.map((i) => i.textContent)).toEqual([
+      'move',
+    ]);
+  });
+
+  it('is snapped to another line, but not to the one edited', () => {
+    const clicked = { lat: 0.1, lon: 0.4 };
+
+    const own = show(0.5, 0, false, 0, clicked);
+
+    act(() => own.items[0]!.click());
+
+    expect(own.geometries()[0]).toMatchObject({
+      coordinates: [
+        [0.4, 0.1],
+        [1, 0],
+      ],
+    });
+
+    const other = show(3, 1, false, 0, clicked);
+
+    act(() => other.items[2]!.click());
+
+    expect(other.geometries()[0]).toMatchObject({
+      coordinates: [
+        [3, 0],
+        [1, 0],
+      ],
+    });
+
+    const drawn = show(0.5, 0, true, undefined, clicked);
+
+    expect(drawn.items.map((i) => i.textContent)).toEqual([
+      'insert',
+      'continue',
+      'end',
+    ]);
+
+    act(() => drawn.items[1]!.click());
+
+    expect(drawn.geometries()[0]).toMatchObject({
+      coordinates: [
         [0, 0],
-        [-1, 0],
+        [1, 0],
+        [0.4, 0.1],
       ],
     });
   });
 
   it('continues beside the line from another world copy', () => {
-    const copy = show(362);
+    const copy = show(362, undefined, false, 1);
 
     act(() => copy.items[0]!.click());
 

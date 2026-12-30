@@ -25,6 +25,7 @@ const fr: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     deleteLine: 'Supprimer la ligne',
     deleteArea: 'Supprimer le polygone',
     insertPoint: 'Insérer un point ici',
+    movePoint: 'Déplacer ici le point sélectionné',
     cutHole: 'Commencer à dessiner un trou ici',
     deleteHole: 'Supprimer le trou',
   },

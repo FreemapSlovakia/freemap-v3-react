@@ -1,8 +1,4 @@
-import {
-  convertToDrawing,
-  selectFeature,
-  setActiveModal,
-} from '@app/store/actions.js';
+import { selectFeature, setActiveModal } from '@app/store/actions.js';
 import { useManualAction } from '@features/documents/hooks/useManualAction.js';
 import {
   elevationChartClose,
@@ -48,7 +44,6 @@ import { ToolMenu } from '@shared/components/ToolMenu.js';
 import { fixedPopperConfig } from '@shared/fixedPopperConfig.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useEscapeKbd } from '@shared/hooks/useEscapeKbd.js';
-import { useSimplifyPrompt } from '@shared/simplifyDialog.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import { transportTypeDefs } from '@shared/transportTypeDefs.js';
 import { afterPrefix } from '@shared/types/typeUtils.js';
@@ -104,6 +99,7 @@ import {
   routePanelView,
   useOpenRoutePanel,
 } from '../hooks/useRoutePanel.js';
+import { useRouteToDrawing } from '../hooks/useRouteToDrawing.js';
 import {
   type RoutingMode,
   routePlannerColorizeBy,
@@ -135,7 +131,6 @@ import {
   routePremiumUnlockedSelector,
   storedRouteIsShowingSelector,
 } from '../model/reducer.js';
-import { plannedRouteLines } from '../model/routeGeometry.js';
 import { MAX_ALTERNATIVES } from '../model/settingsReducer.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
 import { RouteTransportSelect } from './RouteTransportSelect.js';
@@ -595,9 +590,7 @@ export default function RoutePlannerMenu(): ReactElement {
     (state) => (state.routePlanner.isochrones?.length ?? 0) > 0,
   );
 
-  const isochrones = useAppSelector((state) => state.routePlanner.isochrones);
-
-  const askSimplification = useSimplifyPrompt();
+  const convertRouteToDrawing = useRouteToDrawing();
 
   const resultFound = routeFound || isochronesFound;
 
@@ -687,19 +680,6 @@ export default function RoutePlannerMenu(): ReactElement {
   const finishPoint = useAppSelector(
     (state) => getFinish(state.routePlanner) ?? null,
   );
-
-  async function convertRouteToDrawing() {
-    const tolerance = await askSimplification({
-      lines: plannedRouteLines(
-        isochrones,
-        alternatives[activeAlternativeIndex],
-      ),
-    });
-
-    if (tolerance !== null) {
-      dispatch(convertToDrawing({ type: 'planned-route', tolerance }));
-    }
-  }
 
   // Only the optimize items still come in as event keys; every other action
   // dispatches from where it is declared.

@@ -14,7 +14,7 @@ import {
 import { SEARCH_SOURCE } from '@features/search/model/searchFeatures.js';
 import { TRACKING_SOURCE } from '@features/tracking/mapSources.js';
 import { describe, expect, it } from 'vitest';
-import { menuSections, menuTargetOf } from './mapMenu.js';
+import { menuSections, menuTargetOf, onShape } from './mapMenu.js';
 
 const vertex = { index: 0, part: 0, vertex: 1 };
 
@@ -39,6 +39,33 @@ describe('menuTargetOf', () => {
   });
 });
 
+describe('onShape', () => {
+  const at = { lat: 1, lon: 1 };
+
+  it.each([
+    ['an area', { source: DATA_VIEWER_SOURCE, id: featureId(0) }, true],
+    [
+      'a line',
+      { source: DATA_VIEWER_SOURCE, id: featureId(0), at, onLine: true },
+      true,
+    ],
+    ['a marker', { source: DATA_VIEWER_SOURCE, id: featureId(0), at }, false],
+    [
+      'a vertex',
+      {
+        source: VERTEX_HANDLES_SOURCE,
+        id: handleId({ kind: 'v', ...vertex }),
+        at,
+      },
+      true,
+    ],
+    ['another feature', { source: 'fm-events', id: 'x' }, false],
+    ['nothing', undefined, false],
+  ])('%s', (_, feature, expected) => {
+    expect(onShape(feature, menuTargetOf(feature))).toBe(expected);
+  });
+});
+
 describe('menuSections', () => {
   const place = ['place', 'open-in'];
 
@@ -53,16 +80,25 @@ describe('menuSections', () => {
     ['planning', 'route', ['plan', ...brief]],
     ['planning', 'vertex', ['plan', ...brief]],
     ['planning', 'route-point', ['plan']],
-    ['free', 'map', ['selected-line', ...place]],
-    ['free', 'vertex', ['selected-line', 'loaded', ...place]],
-    ['free', 'loaded', ['selected-line', 'loaded', ...place]],
-    ['free', 'route', ['selected-line', 'route', ...place]],
-    ['free', 'route-point', ['selected-line', 'route', ...place]],
-    ['free', 'result', ['selected-line', 'result', ...place]],
-    ['free', 'object', ['selected-line', 'object', ...place]],
-    ['free', 'device', ['selected-line', 'device', ...place]],
+    ['free', 'map', ['selected-shape', ...place]],
+    ['free', 'vertex', ['selected-shape', 'loaded', ...place]],
+    ['free', 'loaded', ['selected-shape', 'loaded', ...place]],
+    ['free', 'route', ['selected-shape', 'route', ...place]],
+    ['free', 'route-point', ['selected-shape', 'route', ...place]],
+    ['free', 'result', ['selected-shape', 'result', ...place]],
+    ['free', 'object', ['selected-shape', 'object', ...place]],
+    ['free', 'device', ['selected-shape', 'device', ...place]],
     ['embedded', 'loaded', ['place']],
   ] as const)('%s on %s', (mode, target, sections) => {
     expect(menuSections(mode, target)).toEqual(sections);
+  });
+
+  it('leaves the views out on a shape', () => {
+    expect(menuSections('free', 'loaded', true)).toEqual([
+      'selected-shape',
+      'loaded',
+      'place-shape',
+      'open-in',
+    ]);
   });
 });

@@ -1,42 +1,24 @@
 import { type ExternalTarget, openInExternalApp } from '@app/store/actions.js';
-import { Text } from '@features/l10n/Text.js';
 import { OpenInExternalTargetItems } from '@features/openInExternalApp/components/OpenInExternalAppMenuItems.js';
 import {
   getIdElementUrl,
   getOsmElementUrl,
 } from '@features/openInExternalApp/externalUrlUtils.js';
-import { josmRemote } from '@features/openInExternalApp/josmRemote.js';
 import { useSelectionOpener } from '@features/openInExternalApp/selectionOpener.js';
-import { useOpenInExternalAppMessages } from '@features/openInExternalApp/translations/useOpenInExternalAppMessages.js';
 import type { SearchResult } from '@features/search/model/actions.js';
 import { resultCoords } from '@features/search/model/resultUtils.js';
-import {
-  getGenericNameFromOsmElement,
-  getNameFromOsmElement,
-} from '@osm/osmNameResolver.js';
 import type { SelectCallback } from '@restart/ui/types';
-import { Chord } from '@shared/components/Chord.js';
 import { LocationActionItems } from '@shared/components/LocationActionItems.js';
-import { MenuGutter } from '@shared/components/MenuGutter.js';
-import { MenuLabel } from '@shared/components/MenuLabel.js';
-import { OnlineOnlyItem } from '@shared/components/OnlineOnlyItem.js';
 import {
   ActionDivider,
   ActionItems,
 } from '@shared/components/ResponsiveActions.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
-import { useEffectiveChosenLanguage } from '@shared/hooks/useEffectiveChosenLanguage.js';
 import type { EventKey } from '@shared/hooks/useMenuHandler.js';
-import { trackMatomo } from '@shared/trackMatomo.js';
-import {
-  type OsmFeatureId,
-  OsmFeatureIdSchema,
-} from '@shared/types/featureId.js';
 import { afterPrefix } from '@shared/types/typeUtils.js';
 import type { ReactNode } from 'react';
-import { Dropdown } from 'react-bootstrap';
 import { useDispatch } from 'react-redux';
-import { useObjectsMessages } from '../translations/useObjectsMessages.js';
+import { useOsmElementItems } from './useOsmElementItems.js';
 
 type Props = {
   /** The selected feature, or `null` where nothing is selected. */
@@ -62,120 +44,23 @@ export function useObjectActions({ result, bindKeys = true }: Props): {
   openInItems: ReactNode;
   onSelect: SelectCallback;
 } {
-  const om = useObjectsMessages();
-
-  const oeam = useOpenInExternalAppMessages();
-
   const dispatch = useDispatch();
 
   const zoom = useAppSelector((state) => state.map.zoom);
-
-  const language = useAppSelector((state) => state.l10n.language);
-
-  const tagLanguage = useEffectiveChosenLanguage();
-
-  const displayName = !result
-    ? undefined
-    : result.displayName ||
-      getNameFromOsmElement(result.geojson.properties ?? {}, language);
-
-  const parsedId = result ? OsmFeatureIdSchema.safeParse(result.id) : null;
 
   // Cached by the compiler: walking a whole boundary relation's geometry is not
   // something to do on every zoom step.
   const coords = result ? resultCoords(result) : null;
 
-  // The kind of thing it is names the layer, and is resolved on the click: an
-  // objects refresh replaces the result on every pan, so resolving it with the
-  // selection would reload the tag mapping that often for a menu never opened.
-  const editInJosm = (element: OsmFeatureId) => {
-    trackMatomo(['trackEvent', 'Share', 'openExternal', 'josm']);
-
-    (result?.genericName
-      ? Promise.resolve(result.genericName)
-      : getGenericNameFromOsmElement(
-          result?.geojson.properties ?? {},
-          element.elementType,
-          tagLanguage,
-        )
-    )
-      .catch(() => undefined)
-      .then((genericName) => {
-        josmRemote(dispatch, 'load_object', {
-          new_layer: 'true',
-          relation_members: 'true',
-          objects:
-            { node: 'n', way: 'w', relation: 'r' }[element.elementType] +
-            element.id,
-          layer_name:
-            [genericName, displayName && `"${displayName}"`]
-              .filter(Boolean)
-              .join(' ') || 'Freemap',
-        });
-      });
-  };
-
-  // The element's own entries, which the "Open in…" section carries above the
-  // targets that only know the position.
-  const osmItems = !parsedId?.success ? null : (
-    <>
-      <OnlineOnlyItem
-        href={getOsmElementUrl(parsedId.data)}
-        target="_blank"
-        eventKey="url"
-      >
-        <MenuLabel>
-          <Text m={om} k="openInOsm" />
-        </MenuLabel>
-        <MenuGutter>
-          <Chord external="osm.org" />
-        </MenuGutter>
-      </OnlineOnlyItem>
-
-      <OnlineOnlyItem
-        href={getOsmElementUrl(parsedId.data, true)}
-        target="_blank"
-        eventKey="url"
-      >
-        <MenuLabel>
-          <Text m={om} k="osmHistory" />
-        </MenuLabel>
-      </OnlineOnlyItem>
-
-      {!window.fmEmbedded && (
-        <>
-          <Dropdown.Item as="button" onClick={() => editInJosm(parsedId.data)}>
-            <MenuLabel>
-              <Text m={oeam} k="josm" />
-            </MenuLabel>
-            <MenuGutter>
-              <Chord external="josm" />
-            </MenuGutter>
-          </Dropdown.Item>
-
-          <OnlineOnlyItem
-            href={getIdElementUrl(parsedId.data)}
-            target="_blank"
-            eventKey="url"
-          >
-            <MenuLabel>
-              <Text m={oeam} k="id" />
-            </MenuLabel>
-            <MenuGutter>
-              <Chord external="osm.org/id" />
-            </MenuGutter>
-          </OnlineOnlyItem>
-        </>
-      )}
-    </>
+  const { displayName, element, items, editInJosm } = useOsmElementItems(
+    result,
+    { keys: true },
   );
 
   const open = (where: ExternalTarget) => {
-    const element = parsedId?.success ? parsedId.data : undefined;
-
     // Reached only by a chord: the menu's JOSM entry calls this directly.
     if (where === 'josm' && element) {
-      editInJosm(element);
+      editInJosm();
 
       return;
     }
@@ -225,10 +110,10 @@ export function useObjectActions({ result, bindKeys = true }: Props): {
       editors={false}
       showKbdShortcut
     >
-      {osmItems}
+      {items}
     </OpenInExternalTargetItems>
   ) : (
-    osmItems
+    items
   );
 
   return {
