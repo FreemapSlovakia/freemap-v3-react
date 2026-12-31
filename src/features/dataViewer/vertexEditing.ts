@@ -40,8 +40,29 @@ export function editableParts(geometry: Geometry): Position[][] | undefined {
   }
 }
 
+/**
+ * What of a line a point of its own part snaps to: all but the segments between
+ * the vertices `before` and `after`. Nothing of a polygon, whose outline must not
+ * touch itself.
+ */
+export const ownSnapLines = (
+  geometry: Geometry,
+  part: number,
+  before: number,
+  after: number,
+): Position[][] =>
+  geometry.type === 'LineString' || geometry.type === 'MultiLineString'
+    ? editableParts(geometry)!
+        .flatMap((vertices, i) =>
+          i === part
+            ? [vertices.slice(0, before + 1), vertices.slice(after)]
+            : [vertices],
+        )
+        .filter((vertices) => vertices.length > 0)
+    : [];
+
 /** A multi-polygon's flat ring index as its polygon and that polygon's ring. */
-function multiPolygonRing(
+export function multiPolygonRing(
   coordinates: Position[][][],
   part: number,
 ): [polygon: number, ring: number] | undefined {

@@ -31,6 +31,14 @@ const cs: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     asSegments: 'Spojit se zachováním úseků',
     pick: 'Klikněte na trasu, kterou chcete připojit',
     pickEnd: 'Zvolte bod pro spojení čar',
+    timesBroken: ({ item }) => (
+      <>
+        Po tomto spojení by zaznamenané časy nešly chronologicky a vypočítaná
+        doba trvání ani rychlost by nebyly správné. Zkuste spojit jiné konce,
+        nebo vyberte celou čáru a použijte <i>{item}</i> v panelu označené čáry:
+        trasy se tak spojí ve správném pořadí.
+      </>
+    ),
   },
   osmUpload: {
     menuItem: 'Nahrát GPS stopu na OpenStreetMap',
@@ -114,7 +122,6 @@ const cs: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     deleteLine: 'Smazat čáru',
     deleteArea: 'Smazat polygon',
     insertPoint: 'Vložit sem bod',
-    movePoint: 'Přesunout sem vybraný bod',
     cutHole: 'Začít zde kreslit díru',
     deleteHole: 'Smazat díru',
   },

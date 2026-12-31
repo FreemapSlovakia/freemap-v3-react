@@ -1,4 +1,5 @@
 import type { LatLon } from '@shared/types/common.js';
+import type { Position } from 'geojson';
 
 export type Bbox = [west: number, south: number, east: number, north: number];
 
@@ -15,6 +16,9 @@ export type MapFeature = {
   /** The place clicked, where the context menu took `at` instead. */
   clicked?: LatLon;
 };
+
+/** Lines to snap to, and how wide they are drawn. */
+export type SnapLines = { lines: Position[][]; width: number };
 
 export type MapClick = {
   point: Point;
@@ -71,6 +75,15 @@ export interface MapController {
   size(): Point;
   toPoint(at: LatLon): Point;
   toLatLon(point: Point): LatLon;
+  /**
+   * The place on a feature near the point a new point there snaps to, on the
+   * world copy in view; `skip` leaves features out, `own` adds lines.
+   */
+  snapAt(
+    point: Point,
+    skip: (feature: MapFeature) => boolean,
+    own?: SnapLines,
+  ): LatLon | undefined;
   /**
    * The center moved by screen pixels as if the map lay flat: tilted, the point
    * itself may be past the horizon, where `toLatLon` answers nonsense.

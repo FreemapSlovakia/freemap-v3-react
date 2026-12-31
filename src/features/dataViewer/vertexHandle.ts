@@ -1,4 +1,6 @@
 import type { MapFeature } from '@features/map/mapController.js';
+import { positionsEqual } from '@shared/geoutils.js';
+import type { Position } from 'geojson';
 
 export const VERTEX_HANDLES_SOURCE = 'fm-vertex-handles';
 
@@ -52,4 +54,20 @@ export function vertexOfHandle(
   const { kind, ...vertex } = handle;
 
   return kind === 'v' ? vertex : undefined;
+}
+
+/** Whether this vertex put there would meet the one before or after it. */
+export function isBesideOwn(
+  { ring, vertices }: { ring: boolean; vertices: Position[] },
+  { kind, vertex }: Pick<Handle, 'kind' | 'vertex'>,
+  at: Position,
+): boolean {
+  const n = vertices.length;
+
+  return [kind === 'v' ? vertex - 1 : vertex, vertex + 1].some((i) => {
+    // A line's end has only one neighbour.
+    const beside = vertices[ring ? (i + n) % n : i];
+
+    return beside !== undefined && positionsEqual(beside, at);
+  });
 }

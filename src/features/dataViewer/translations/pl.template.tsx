@@ -16,7 +16,6 @@ const pl: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     deleteLine: 'Usuń linię',
     deleteArea: 'Usuń wielokąt',
     insertPoint: 'Wstaw tutaj punkt',
-    movePoint: 'Przenieś tutaj zaznaczony punkt',
     cutHole: 'Zacznij tutaj rysować otwór',
     deleteHole: 'Usuń otwór',
   },
@@ -74,6 +73,15 @@ const pl: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     asSegments: 'Połącz z zachowaniem odcinków',
     pick: 'Kliknij ślad, który chcesz dołączyć',
     pickEnd: 'Wybierz punkt do połączenia linii',
+    timesBroken: ({ item }) => (
+      <>
+        Po tym połączeniu zapisane czasy nie byłyby w kolejności
+        chronologicznej, a obliczony czas trwania i prędkość byłyby błędne.
+        Można spróbować połączyć inne końce albo zaznaczyć całą linię i użyć{' '}
+        <i>{item}</i> na pasku zaznaczonej linii: ślady połączą się wtedy we
+        właściwej kolejności.
+      </>
+    ),
   },
   osmUpload: {
     visibilities: {

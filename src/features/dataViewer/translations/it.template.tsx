@@ -16,7 +16,6 @@ const it: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     deleteLine: 'Elimina la linea',
     deleteArea: 'Elimina il poligono',
     insertPoint: 'Inserisci un punto qui',
-    movePoint: 'Sposta qui il punto selezionato',
     cutHole: 'Inizia qui a disegnare un buco',
     deleteHole: 'Elimina il buco',
   },
@@ -74,6 +73,15 @@ const it: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     asSegments: 'Unisci mantenendo i segmenti',
     pick: 'Clicchi la traccia da unire',
     pickEnd: 'Selezioni un punto per unire le linee',
+    timesBroken: ({ item }) => (
+      <>
+        Dopo questa unione gli orari registrati non sarebbero in ordine
+        cronologico e la durata e la velocità calcolate risulterebbero errate.
+        Provi a unire altre estremità, oppure selezioni l’intera linea e usi{' '}
+        <i>{item}</i> nella barra della linea selezionata: così le tracce
+        vengono unite nell’ordine giusto.
+      </>
+    ),
   },
   osmUpload: {
     visibilities: {

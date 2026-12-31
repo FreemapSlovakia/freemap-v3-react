@@ -8,7 +8,7 @@ import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useBsTheme } from '@shared/hooks/useBsTheme.js';
 import type { LabelTooltipMode } from '@shared/labelVisibility.js';
 import { Layer, Source, useMap } from '@vis.gl/react-maplibre';
-import type { FeatureCollection, Geometry } from 'geojson';
+import type { FeatureCollection, Geometry, Position } from 'geojson';
 import type {
   ExpressionSpecification,
   SymbolLayerSpecification,
@@ -91,6 +91,10 @@ type Props = {
   interactive?: boolean;
   /** More layers of this source, as the lines and areas'. */
   children?: ReactNode;
+  /** Points being drawn or dragged snap to its features. */
+  snapTarget?: boolean;
+  /** A feature's lines as stored, where `data` has points added to them. */
+  linesOf?: (id: string) => Position[][] | undefined;
   /** Those of them hovered and clicked as the markers are. */
   hitLayers?: string[];
   onHover?: (id: string | null) => void;
@@ -147,6 +151,8 @@ export function PointsOverlay({
   id,
   data,
   interactive,
+  snapTarget,
+  linesOf,
   onClick,
   children,
   hitLayers = [],
@@ -206,6 +212,8 @@ export function PointsOverlay({
     source: id,
     hoverable,
     clickable: Boolean(onClick) && (interactive ?? selecting),
+    snapTarget,
+    linesOf,
     onClick,
     onHover,
     onPointerMove,

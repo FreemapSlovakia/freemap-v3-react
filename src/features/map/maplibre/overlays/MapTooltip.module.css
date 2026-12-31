@@ -1,4 +1,4 @@
-/* A compact tooltip above its marker, arrow down. */
+/* A compact tooltip, its arrow to the point. */
 .tooltip {
   position: relative;
   padding: 2px 6px;
@@ -14,11 +14,31 @@
 .tooltip::after {
   content: "";
   position: absolute;
-  bottom: -11px;
-  left: 50%;
-  margin-left: -6px;
   border: 6px solid transparent;
+}
+
+.top::after {
+  top: calc(100% - 1px);
+  left: calc(var(--arrow-x) - 6px);
   border-top-color: var(--bs-body-bg);
+}
+
+.bottom::after {
+  bottom: calc(100% - 1px);
+  left: calc(var(--arrow-x) - 6px);
+  border-bottom-color: var(--bs-body-bg);
+}
+
+.left::after {
+  top: calc(var(--arrow-y) - 6px);
+  left: calc(100% - 1px);
+  border-left-color: var(--bs-body-bg);
+}
+
+.right::after {
+  top: calc(var(--arrow-y) - 6px);
+  right: calc(100% - 1px);
+  border-right-color: var(--bs-body-bg);
 }
 
 .interactive {

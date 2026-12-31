@@ -18,6 +18,7 @@ import { onFrontOfGlobe } from './globe.js';
 import {
   hitsInteractiveOverlay,
   interactiveFeatureAt,
+  snapAt,
 } from './overlays/overlayInteraction.js';
 import {
   lowestStoreZoom,
@@ -172,6 +173,8 @@ export function maplibreController(
 
       return { lat, lon: lng };
     },
+
+    snapAt: (point, skip, own) => snapAt(map, point, skip, own),
 
     centerMovedBy: ({ x, y }) => {
       const worldSize = 512 * 2 ** map.getZoom();

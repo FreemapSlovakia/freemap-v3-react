@@ -34,7 +34,7 @@ export function useDuplicateFeature(): (feature: Feature) => void {
     dispatch(dataViewerAddFeatures({ features: [copy], select: true }));
 
     // Most copies are wanted somewhere else.
-    if (isMovable(feature.geometry)) {
+    if (!window.fmEmbedded && isMovable(feature.geometry)) {
       dispatch(dataViewerSetTransforming('move'));
     }
 

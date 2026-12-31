@@ -16,7 +16,6 @@ const hu: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     deleteLine: 'Vonal törlése',
     deleteArea: 'Sokszög törlése',
     insertPoint: 'Pont beszúrása ide',
-    movePoint: 'Kijelölt pont áthelyezése ide',
     cutHole: 'Lyuk rajzolásának indítása innen',
     deleteHole: 'Lyuk törlése',
   },
@@ -73,6 +72,15 @@ const hu: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     asSegments: 'Összefűzés szakaszok megtartásával',
     pick: 'Kattintson a hozzáfűzendő nyomvonalra',
     pickEnd: 'Válasszon pontot a vonalak összekapcsolásához',
+    timesBroken: ({ item }) => (
+      <>
+        Az összefűzés után a rögzített időpontok nem lennének időrendben, a
+        számított időtartam és sebesség pedig hibás lenne. Próbáljon más végeket
+        összekötni, vagy jelölje ki a teljes vonalat, és használja a kijelölt
+        vonal eszköztárán az <i>{item}</i> funkciót: így a nyomvonalak a helyes
+        sorrendben fűződnek össze.
+      </>
+    ),
   },
   osmUpload: {
     visibilities: {

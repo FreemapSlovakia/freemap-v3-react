@@ -828,8 +828,7 @@ function linkSafe(item: WirePoint | WireLine): boolean {
 export type WireForm = { points: DrawingPoint[]; lines: Line[] };
 
 export type WireItem =
-  | { kind: 'point'; point: WirePoint }
-  | { kind: 'line'; line: WireLine };
+  { kind: 'point'; point: WirePoint } | { kind: 'line'; line: WireLine };
 
 /**
  * The features in their wire form, in order — `holeOf` counting lines only, as

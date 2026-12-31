@@ -36,7 +36,6 @@ export type DataViewerMessages = {
     /** On the line being drawn, between its points. */
     insertPoint: string;
     /** The line's or polygon's selected point, to the place of the menu. */
-    movePoint: string;
     cutHole: string;
     deleteHole: string;
   };
@@ -107,6 +106,8 @@ export type DataViewerMessages = {
     pick: string;
     /** The same, armed from an end point: the other line's end is picked. */
     pickEnd: string;
+    /** Asked before a join at ends that put recorded times out of order. */
+    timesBroken: (props: { item: string }) => JSX.Element;
   };
   /** Uploading the loaded data as a GPS trace to the user's OSM account. */
   osmUpload: {

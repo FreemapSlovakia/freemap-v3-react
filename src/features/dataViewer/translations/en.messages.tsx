@@ -28,7 +28,6 @@ const en: DataViewerMessages = {
     deleteLine: 'Delete line',
     deleteArea: 'Delete polygon',
     insertPoint: 'Insert point here',
-    movePoint: 'Move selected point here',
     cutHole: 'Start drawing a hole here',
     deleteHole: 'Delete hole',
   },
@@ -86,6 +85,14 @@ const en: DataViewerMessages = {
     asSegments: 'Join keeping segments',
     pick: 'Click the track to join with',
     pickEnd: 'Select point to join lines',
+    timesBroken: ({ item }) => (
+      <>
+        After this join, the recorded times would not be in chronological order,
+        and the calculated duration and speed would be wrong. Try joining other
+        ends, or select the whole line and use <i>{item}</i> in the selected
+        line’s toolbar: it puts the tracks in the right order.
+      </>
+    ),
   },
   osmUpload: {
     menuItem: 'Upload GPS trace to OpenStreetMap',

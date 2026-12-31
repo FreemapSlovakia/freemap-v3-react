@@ -29,7 +29,6 @@ const es: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     deleteLine: 'Eliminar la línea',
     deleteArea: 'Eliminar el polígono',
     insertPoint: 'Insertar un punto aquí',
-    movePoint: 'Mover aquí el punto seleccionado',
     cutHole: 'Empezar a dibujar un hueco aquí',
     deleteHole: 'Eliminar el hueco',
   },
@@ -87,6 +86,15 @@ const es: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     asSegments: 'Unir conservando los segmentos',
     pick: 'Haga clic en el track con el que unirlo',
     pickEnd: 'Seleccione el punto para unir las líneas',
+    timesBroken: ({ item }) => (
+      <>
+        Tras esta unión, los tiempos registrados no quedarían en orden
+        cronológico y la duración y la velocidad calculadas serían incorrectas.
+        Pruebe a unir otros extremos, o seleccione la línea entera y use{' '}
+        <i>{item}</i> en la barra de la línea seleccionada: así los tracks se
+        unen en el orden correcto.
+      </>
+    ),
   },
   osmUpload: {
     menuItem: 'Subir traza GPS a OpenStreetMap',

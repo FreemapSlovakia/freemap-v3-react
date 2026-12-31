@@ -25,7 +25,6 @@ const sl: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     deleteLine: 'Izbriši črto',
     deleteArea: 'Izbriši poligon',
     insertPoint: 'Vstavi točko sem',
-    movePoint: 'Premakni izbrano točko sem',
     cutHole: 'Začni tukaj risati luknjo',
     deleteHole: 'Izbriši luknjo',
   },
@@ -82,6 +81,14 @@ const sl: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     asSegments: 'Združi z ohranitvijo odsekov',
     pick: 'Kliknite sled, s katero želite združiti',
     pickEnd: 'Izberite točko za združitev črt',
+    timesBroken: ({ item }) => (
+      <>
+        Po tej združitvi si zabeleženi časi ne bi sledili kronološko, izračunana
+        trajanje in hitrost pa bi bila napačna. Poskusite združiti druga konca
+        ali izberite celotno črto in uporabite <i>{item}</i> v orodni vrstici
+        izbrane črte: sledi se tako združijo v pravilnem vrstnem redu.
+      </>
+    ),
   },
   osmUpload: {
     visibilities: {

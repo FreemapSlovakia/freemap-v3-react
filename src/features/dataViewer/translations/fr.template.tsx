@@ -25,7 +25,6 @@ const fr: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     deleteLine: 'Supprimer la ligne',
     deleteArea: 'Supprimer le polygone',
     insertPoint: 'Insérer un point ici',
-    movePoint: 'Déplacer ici le point sélectionné',
     cutHole: 'Commencer à dessiner un trou ici',
     deleteHole: 'Supprimer le trou',
   },
@@ -83,6 +82,15 @@ const fr: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     asSegments: 'Fusionner en gardant les segments',
     pick: 'Cliquez sur la trace à fusionner',
     pickEnd: 'Sélectionnez un point pour joindre les lignes',
+    timesBroken: ({ item }) => (
+      <>
+        Après cette fusion, les heures enregistrées ne seraient plus dans
+        l’ordre chronologique, et la durée et la vitesse calculées seraient
+        fausses. Essayez de joindre d’autres extrémités, ou sélectionnez la
+        ligne entière et utilisez <i>{item}</i> dans la barre de la ligne
+        sélectionnée : les traces sont alors fusionnées dans le bon ordre.
+      </>
+    ),
   },
   osmUpload: {
     visibilities: {

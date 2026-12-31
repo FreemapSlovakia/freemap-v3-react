@@ -10,10 +10,13 @@ import {
   distanceTo,
   firstTrackTime,
   lineSegments,
+  nearLon,
   positionsEqual,
   segmentDistances,
+  trackTimeSegments,
   withoutPerPointData,
 } from '@shared/geoutils.js';
+import type { LatLon } from '@shared/types/common.js';
 import type { Feature, LineString, MultiLineString, Position } from 'geojson';
 import { type Channel, readChannels, writeChannels } from './trackChannels.js';
 import { isTrackLine, type TrackLine } from './trackSelection.js';
@@ -209,6 +212,21 @@ export function nearerLineEnd(
     : gap(at, start) < gap(at, end)
       ? 'start'
       : 'end';
+}
+
+/** Far less than a vertex is stored to, but more than a world copy's rounding. */
+const SAME_PLACE_DEG = 1e-9;
+
+/** Whether the place, as the menu snaps it, is an end of the line. */
+export function isLineEnd(line: TrackLine, { lat, lon }: LatLon): boolean {
+  const segments = lineSegments(line.geometry);
+
+  return [segments[0]?.[0], segments.at(-1)?.at(-1)].some(
+    (end) =>
+      end !== undefined &&
+      Math.abs(end[1]! - lat) < SAME_PLACE_DEG &&
+      Math.abs(nearLon(end[0]!, lon) - lon) < SAME_PLACE_DEG,
+  );
 }
 
 /** The ends the user picked to meet at the seam; either may be left open. */
@@ -562,3 +580,30 @@ export function joinTrackFeatures(
 
   return { ...a, geometry, properties };
 }
+
+/** How many times a recorded time is earlier than the one before it. */
+function backwardSteps(track: TrackLine): number {
+  const times = trackTimeSegments(track)
+    .flat()
+    .map((value) =>
+      typeof value === 'string' ? new Date(value).getTime() : Number.NaN,
+    )
+    .filter((time) => !Number.isNaN(time));
+
+  return times.filter((time, i) => i > 0 && time < times[i - 1]!).length;
+}
+
+/**
+ * Whether meeting the picked ends puts recorded times out of order more than they
+ * would be otherwise, as a glitch or two tracks of the same time already do.
+ */
+export const joinBreaksTimes = (
+  a: TrackLine,
+  b: TrackLine,
+  mode: TrackJoinMode,
+  ends: JoinEnds,
+): boolean =>
+  (ends.a !== undefined || ends.b !== undefined) &&
+  (firstTrackTime(a) !== undefined || firstTrackTime(b) !== undefined) &&
+  backwardSteps(joinTrackFeatures(a, b, mode, ends)) >
+    backwardSteps(joinTrackFeatures(a, b, mode));

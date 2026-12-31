@@ -6,6 +6,7 @@ import { useDispatch } from 'react-redux';
 import { canJoinTracks, type LineEnd } from '../joinTracks.js';
 import { dataViewerJoinTracks } from '../model/actions.js';
 import { isTrackLine } from '../trackSelection.js';
+import { useConfirmJoin } from './useConfirmJoin.js';
 
 /** An end of a line to join with; `end` unset for a loop's one spot. */
 export type JoinEnd = {
@@ -20,6 +21,8 @@ export type JoinEnd = {
  */
 export function useTrackJoin() {
   const dispatch = useDispatch();
+
+  const confirmJoin = useConfirmJoin();
 
   const joinWith = useAppSelector((state) => state.trackViewer.joinWith);
 
@@ -43,6 +46,20 @@ export function useTrackJoin() {
       joinWith.featureIndex,
       featureIndex,
     );
+
+  const joinTo = (other: number, end?: LineEnd) => {
+    if (joinWith) {
+      confirmJoin(
+        {
+          target: joinWith.featureIndex,
+          other,
+          mode: joinWith.mode,
+          ends: { a: joinWith.end, b: end },
+        },
+        () => dispatch(dataViewerJoinTracks(other, end)),
+      );
+    }
+  };
 
   return {
     armed: joinWith !== null,
@@ -70,7 +87,7 @@ export function useTrackJoin() {
       }
 
       if (isCandidate(featureIndex)) {
-        dispatch(dataViewerJoinTracks(featureIndex));
+        joinTo(featureIndex);
 
         return true;
       }
@@ -114,7 +131,7 @@ export function useTrackJoin() {
 
     handleEnd(featureIndex: number, end: LineEnd | undefined) {
       if (isCandidate(featureIndex)) {
-        dispatch(dataViewerJoinTracks(featureIndex, end));
+        joinTo(featureIndex, end);
       }
     },
   };

@@ -395,6 +395,7 @@ export function TrackingResult(): ReactElement | null {
         band="tracking"
         data={data}
         interactive={interactive}
+        snapTarget
         onClick={handleClick}
         onHover={setHovered}
         hitLayers={[

@@ -96,6 +96,7 @@ export function ObjectsResult(): ReactElement | null {
       id={OBJECTS_SOURCE}
       data={data}
       interactive={inspecting}
+      snapTarget
       onClick={handleClick}
     />
   ) : null;

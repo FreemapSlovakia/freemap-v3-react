@@ -8,6 +8,10 @@ import { DATA_VIEWER_SOURCE } from '@features/dataViewer/model/dataViewerFeature
 import { RANGE_LAYER } from '@features/elevationChart/rangeLayer.js';
 import { Text } from '@features/l10n/Text.js';
 import { isClickThrough } from '@features/map/clickThrough.js';
+import {
+  getMapController,
+  type MapFeature,
+} from '@features/map/mapController.js';
 import { ColorizedNoDataLayer } from '@features/map/maplibre/overlays/ColorizedNoDataLayer.js';
 import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
 import { isMapDragging } from '@features/map/maplibre/overlays/dragState.js';
@@ -24,8 +28,10 @@ import {
   type PointCollection,
   PointsOverlay,
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
+import { SnapDot } from '@features/map/maplibre/overlays/SnapDot.js';
 import { bandSlot } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
+import { useSnappedCursor } from '@features/map/maplibre/overlays/useSnappedCursor.js';
 import { useMapClick } from '@features/map/useMapClick.js';
 import { useFeatureOpacity } from '@features/mapSettings/featureOpacity.js';
 import { colorizeGeometrySource } from '@shared/colorizers/colorize.js';
@@ -116,6 +122,13 @@ const LINE_LAYOUT: LineLayerSpecification['layout'] = {
 const hoverQuery = window.matchMedia('(hover: hover)');
 
 const POINT_LAYERS = [`${POINTS}/markers`];
+
+/** What a new route point doesn't snap to. */
+const isOwnRoute = ({ source }: MapFeature) =>
+  source === ROUTE_LINES_SOURCE || source === ROUTE_POINTS_SOURCE;
+
+const isSamePlace = (a: LatLon | undefined, b: LatLon) =>
+  a?.lat === b.lat && a.lon === b.lon;
 
 /** Where the row hovered in the route panel is. */
 function HoverSpot(): ReactElement | null {
@@ -279,7 +292,12 @@ export function RoutePlannerResult(): ReactElement {
 
   const picking = tool === 'route-planner' && !drawing && !window.fmEmbedded;
 
-  useMapClick(({ at, event, feature }) => {
+  /** The point a new leg would start from. */
+  const startsFrom = onlyStart || pickMode === 'start' ? 0 : points.length - 1;
+
+  const cursor = useSnappedCursor(picking && pickMode !== null, isOwnRoute);
+
+  useMapClick(({ point, at, event, feature }) => {
     // With Ctrl it adds a point even while none is being picked.
     const picked =
       pickMode ??
@@ -306,9 +324,23 @@ export function RoutePlannerResult(): ReactElement {
       trackMatomo(['trackEvent', 'RoutePlanner', 'addOverPoint']);
     }
 
+    const snap = isClickThrough(event)
+      ? undefined
+      : getMapController()?.snapAt(point, isOwnRoute);
+
+    const place = snap && wrapLon(snap);
+
+    // Snapped to where the new leg would start from.
+    if (
+      place &&
+      isSamePlace(end === 'start' ? points[0] : points.at(-1), place)
+    ) {
+      return;
+    }
+
     setRoutePoint(
       end,
-      (over === undefined ? undefined : points[over]) ?? at,
+      (over === undefined ? undefined : points[over]) ?? place ?? at,
       event.shiftKey,
     );
   }, picking);
@@ -403,9 +435,20 @@ export function RoutePlannerResult(): ReactElement {
 
   const layer = (suffix: string) => `${LINES}/${suffix}`;
 
+  // A leg of no length; elsewhere a point may repeat, as where a loop closes.
+  const isBeside = (at: LatLon, before: number, after: number) =>
+    points.some(
+      (point, i) =>
+        (mode === 'route'
+          ? i === before || i === after
+          : i <= before || i >= after) && isSamePlace(point, wrapLon(at)),
+    );
+
   useFeatureDrag({
     layers: POINT_LAYERS,
     enabled: !window.fmEmbedded,
+    skipSnap: (_, feature) => isOwnRoute(feature),
+    canSnapTo: (id, at) => !isBeside(at, Number(id) - 1, Number(id) + 1),
     canDrag: (id) => routePlannerToolActive || selectedPoint === Number(id),
     onStart: () => setLineGhost(null),
     onMove: (id, at) => setPointDrag({ index: Number(id), at }),
@@ -434,6 +477,12 @@ export function RoutePlannerResult(): ReactElement {
     // To the points over it, the data viewer's too.
     yieldTo: [...POINT_LAYERS, `${DATA_VIEWER_SOURCE}/markers`],
     enabled: lineDraggable,
+    skipSnap: (_, feature) => isOwnRoute(feature),
+    canSnapTo: (id, at) => {
+      const { leg } = parseRouteLineId(id);
+
+      return !isBeside(at, leg, leg + 1);
+    },
     onStart: () => {
       lineDraggingRef.current = true;
     },
@@ -595,6 +644,13 @@ export function RoutePlannerResult(): ReactElement {
 
   const hovered = hoveredPoint === undefined ? undefined : points[hoveredPoint];
 
+  // With Ctrl or Cmd a click on a route point adds one at its place.
+  const snapDotAt = cursor.snapped
+    ? cursor.at
+    : cursor.at && cursor.through && hoveredPoint !== startsFrom
+      ? hovered
+      : undefined;
+
   const route = { alternative, points, mode, waypoints };
 
   const pointTooltip = (i: number): ReactElement | null => {
@@ -645,11 +701,20 @@ export function RoutePlannerResult(): ReactElement {
     <>
       <HoverSpot />
 
+      {snapDotAt && (
+        <SnapDot
+          id="fm-snap-route"
+          at={snapDotAt}
+          color={WAYPOINT_COLORS[onlyStart ? 'start' : (pickMode ?? 'finish')]}
+        />
+      )}
+
       <PointsOverlay
         id={LINES}
         band="route"
         data={lines}
         interactive={linesInteractive}
+        snapTarget
         onClick={handleLineClick}
         hitLayers={[HIT_LAYER]}
       >
@@ -751,6 +816,7 @@ export function RoutePlannerResult(): ReactElement {
         band="route"
         data={pointData}
         interactive={interactive}
+        snapTarget
         onClick={handlePointClick}
         onHover={(id) => setHoveredPoint(id === null ? undefined : Number(id))}
         ordered

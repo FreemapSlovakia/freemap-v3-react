@@ -1,6 +1,7 @@
 import { DrawMenuItems } from '@features/dataViewer/components/DrawMenuItems.js';
 import { LoadedFeatureMenuItems } from '@features/dataViewer/components/LoadedFeatureMenuItems.js';
-import { SelectedShapeMenuItems } from '@features/dataViewer/components/SelectedShapeMenuItems.js';
+import { SelectedLineMenuItems } from '@features/dataViewer/components/SelectedLineMenuItems.js';
+import { handleOf } from '@features/dataViewer/vertexHandle.js';
 import { Text } from '@features/l10n/Text.js';
 import {
   type MapContextMenuEvent,
@@ -170,7 +171,8 @@ export function MapContextMenu(): ReactElement {
 
   const { lat, lon, unwrapped, feature } = contextMenu;
 
-  const snapped = Boolean(feature?.onLine);
+  // The selected shape's handle goes as the pointer leaves for the menu.
+  const snapped = Boolean(feature?.onLine || handleOf(feature));
 
   // Rebuilt every render so its identity changes: right-clicking elsewhere while
   // the menu stays open fires no show-transition, so popper only re-reads the
@@ -375,11 +377,17 @@ export function MapContextMenu(): ReactElement {
                   {has('draw') && <DrawMenuItems at={unwrapped} {...on} />}
 
                   {has('plan') && (
-                    <RoutePlanMenuItems at={{ lat, lon }} {...on} />
+                    <>
+                      <Dropdown.Header>
+                        <Text k="tools.routePlanner" />
+                      </Dropdown.Header>
+
+                      <RoutePlanMenuItems at={{ lat, lon }} {...on} />
+                    </>
                   )}
 
                   {has('selected-shape') && (
-                    <SelectedShapeMenuItems at={unwrapped} {...on} />
+                    <SelectedLineMenuItems at={unwrapped} {...on} />
                   )}
 
                   {has('loaded') && (

@@ -1,8 +1,10 @@
 import { selectFeature } from '@app/store/actions.js';
-import { pointerOwnedSelector } from '@app/store/selectors.js';
+import {
+  openDrawToolSelector,
+  pointerOwnedSelector,
+} from '@app/store/selectors.js';
 import { setUrlUpdatingEnabled } from '@app/url/urlUpdating.js';
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
-import { isClickThrough } from '@features/map/clickThrough.js';
 import type { Point as ScreenPoint } from '@features/map/mapController.js';
 import { isMapDragging } from '@features/map/maplibre/overlays/dragState.js';
 import {
@@ -12,12 +14,15 @@ import {
 import { lineDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
 import { MapTooltip } from '@features/map/maplibre/overlays/MapTooltip.js';
 import { useOverlayInteraction } from '@features/map/maplibre/overlays/overlayInteraction.js';
+import { SnapDot } from '@features/map/maplibre/overlays/SnapDot.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
+import { useSnappedCursor } from '@features/map/maplibre/overlays/useSnappedCursor.js';
 import { formatDistance } from '@shared/distanceFormatter.js';
 import { cumulativeDistances, formatAzimuth } from '@shared/geoutils.js';
 import { HALO_OPACITY, SELECTION_COLOR } from '@shared/halo.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { isEventOnMap } from '@shared/mapUtils.js';
+import { clamp } from '@shared/mathUtils.js';
 import type { LatLon } from '@shared/types/common.js';
 import { bearing } from '@turf/bearing';
 import { distance } from '@turf/distance';
@@ -31,11 +36,13 @@ import type {
   Position,
 } from 'geojson';
 import type {
+  CircleLayerSpecification,
   ExpressionSpecification,
   MapMouseEvent,
   Map as RawMap,
 } from 'maplibre-gl';
 import {
+  type ComponentProps,
   type ReactElement,
   type ReactNode,
   useEffect,
@@ -43,15 +50,20 @@ import {
   useState,
 } from 'react';
 import { useDispatch } from 'react-redux';
+import { canRingSnapTo } from '../enclosingPolygon.js';
+import { useDrawnPart } from '../hooks/useDrawnPart.js';
 import type { EditedPart } from '../hooks/useEditedParts.js';
 import {
   dataViewerInsertVertex,
   dataViewerMoveVertex,
 } from '../model/actions.js';
+import { ownShape } from '../model/dataViewerFeatures.js';
 import { setVertexDragPreview } from '../vertexDragPreview.js';
+import { ownSnapLines } from '../vertexEditing.js';
 import {
   type Handle,
   handleId,
+  isBesideOwn,
   parseHandleId,
   VERTEX_HANDLES_SOURCE,
 } from '../vertexHandle.js';
@@ -60,6 +72,9 @@ import { shownVertexValues, VertexValues } from './VertexValues.js';
 const SOURCE = VERTEX_HANDLES_SOURCE;
 
 const HIT = `${SOURCE}/hit`;
+
+/** Of the handles that only drag, a click being the drawing's. */
+const HIT_THROUGH = `${SOURCE}/hit-through`;
 
 const LINES = 'fm-vertex-lines';
 
@@ -81,6 +96,9 @@ const VERTEX_REACH_PX = 40;
 /** Else the nearest point on a segment this near the pointer, to insert a vertex at. */
 const SEGMENT_REACH_PX = 16;
 
+/** While drawing, no farther than a click there snaps to it. */
+const DRAWING_SEGMENT_REACH_PX = 8;
+
 const hoverQuery = window.matchMedia('(hover: hover)');
 
 const handleOpacity: ExpressionSpecification = [
@@ -95,9 +113,35 @@ const VERTEX_RADIUS = 7;
 /** A finger's reach, the invisible circle a press starts a drag on. */
 const HIT_RADIUS = 16;
 
+/** The least of it left where the drawn line's last vertex has another by. */
+const MIN_HIT_RADIUS = 4;
+
+/** As far as halfway to the other vertex, `d` pixels off; one place shares it. */
+const hitRadius = (d: number) =>
+  d < 1 ? HIT_RADIUS : clamp(d / 2, MIN_HIT_RADIUS, HIT_RADIUS);
+
+const pixelsBetween = (map: RawMap, a: Position, b: Position) =>
+  map.project(a as [number, number]).dist(map.project(b as [number, number]));
+
+const hitPaint: CircleLayerSpecification['paint'] = {
+  'circle-radius': ['get', 'reach'],
+  'circle-pitch-scale': 'viewport',
+  'circle-opacity': 0,
+};
+
 const ABOVE = VERTEX_RADIUS + 4;
 
+/** How many of the last vertices the next segment's figures keep off. */
+const AVOIDED_VERTICES = 50;
+
 type PlacedHandle = Handle & { at: Position };
+
+type Tooltip = {
+  at: Position;
+  above: number;
+  avoid?: ComponentProps<typeof MapTooltip>['avoid'];
+  content: ReactNode;
+};
 
 const isOf = (handle: Handle | null, { index, part }: EditedPart) =>
   handle?.index === index && handle.part === part;
@@ -146,6 +190,7 @@ function nearestHandle(
   parts: EditedPart[],
   screen: ScreenPoint[][],
   point: ScreenPoint,
+  segmentReach: number,
 ): PlacedHandle | null {
   let vertex: PlacedHandle | null = null;
 
@@ -169,7 +214,7 @@ function nearestHandle(
 
   let segment: (Handle & ScreenPoint) | null = null;
 
-  let segmentD = SEGMENT_REACH_PX;
+  let segmentD = segmentReach;
 
   for (const [k, part] of parts.entries()) {
     const points = screen[k]!;
@@ -232,11 +277,6 @@ export function VertexHandles({
 
   const [hovered, setHovered] = useState<string | null>(null);
 
-  const [cursor, setCursor] = useState<Position | null>(null);
-
-  // Ctrl or Cmd is held, whose click draws on over a handle too.
-  const [through, setThrough] = useState(false);
-
   // The view, which decides which segments are long enough for a midpoint.
   const [viewKey, setViewKey] = useState(0);
 
@@ -256,9 +296,20 @@ export function VertexHandles({
 
   const drawn = parts.find((part) => part.drawing);
 
-  // With a mouse, handles come to the pointer; while drawing, and by touch,
-  // every vertex on screen has one while there are few enough.
-  const pointerMode = hoverQuery.matches && !drawn;
+  const isDrawing = drawn !== undefined;
+
+  const drawsWithTool = useAppSelector(
+    (state) =>
+      state.trackViewer.holeFor !== null ||
+      openDrawToolSelector(state) !== null,
+  );
+
+  // Then a segment is only dragged.
+  const clickDraws = isDrawing || drawsWithTool;
+
+  // With a mouse, handles come to the pointer; by touch, every vertex on screen
+  // has one while there are few enough.
+  const pointerMode = hoverQuery.matches;
 
   const [near, setNear] = useState<PlacedHandle | null>(null);
 
@@ -302,7 +353,13 @@ export function VertexHandles({
         return;
       }
 
-      const next = nearestHandle(map, parts, screen, point);
+      const next = nearestHandle(
+        map,
+        parts,
+        screen,
+        point,
+        clickDraws ? DRAWING_SEGMENT_REACH_PX : SEGMENT_REACH_PX,
+      );
 
       // The same vertex still renders nothing anew.
       setNear((prev) =>
@@ -331,44 +388,40 @@ export function VertexHandles({
 
       map.off('movestart', clear);
     };
-  }, [map, screen, parts]);
+  }, [map, screen, parts, clickDraws]);
 
   // The next segment follows the mouse while a part is drawn.
-  useEffect(() => {
-    if (!map || !drawn) {
-      setCursor(null);
+  const canSnapTo = ({ index, part }: EditedPart, at: LatLon) =>
+    canRingSnapTo(features?.[index]?.geometry, part, at);
 
-      return;
-    }
+  const drawnPart = useDrawnPart();
 
-    const onMove = ({ lngLat, originalEvent }: MapMouseEvent) => {
-      setCursor(isEventOnMap(originalEvent) ? lngLat.toArray() : null);
+  const cursor = useSnappedCursor(
+    drawn !== undefined,
+    ownShape(drawn?.index),
+    (at) => !drawn || canSnapTo(drawn, at),
+    drawnPart?.own,
+  );
 
-      setThrough(isClickThrough(originalEvent));
-    };
+  const { snapped } = cursor;
 
-    const onOut = () => setCursor(null);
+  // Apart from the handles, which change with the pointer: over every vertex.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `viewKey` is the view it is measured in
+  const endReach = useMemo(() => {
+    const vertices = parts.find((part) => part.drawing)?.vertices ?? [];
 
-    const onKey = (e: KeyboardEvent) => setThrough(isClickThrough(e));
+    const end = vertices.at(-1);
 
-    map.on('mousemove', onMove);
-
-    map.on('mouseout', onOut);
-
-    window.addEventListener('keydown', onKey);
-
-    window.addEventListener('keyup', onKey);
-
-    return () => {
-      window.removeEventListener('keydown', onKey);
-
-      window.removeEventListener('keyup', onKey);
-
-      map.off('mousemove', onMove);
-
-      map.off('mouseout', onOut);
-    };
-  }, [map, drawn]);
+    return map && end
+      ? vertices
+          .slice(0, -1)
+          .reduce(
+            (reach, at) =>
+              Math.min(reach, hitRadius(pixelsBetween(map, at, end))),
+            HIT_RADIUS,
+          )
+      : HIT_RADIUS;
+  }, [parts, map, viewKey]);
 
   // The part's vertices with a drag's applied: the dragged vertex where it is.
   const positionsOf = (part: EditedPart): Position[] =>
@@ -376,9 +429,8 @@ export function VertexHandles({
       ? part.vertices.with(drag.vertex, drag.at)
       : part.vertices;
 
-  // By touch and while drawing: every vertex on screen has a handle while
-  // there are few enough to grab, none beyond, and all at the deepest zoom,
-  // there being no closer look to take.
+  // By touch: every vertex on screen has a handle while there are few enough to
+  // grab, none beyond, and all at the deepest zoom, there being no closer look.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `viewKey` is the view they are counted in
   const showAll = useMemo(() => {
     if (pointerMode) {
@@ -413,6 +465,16 @@ export function VertexHandles({
     for (const part of parts) {
       const { index, vertices, color, selectedVertex } = part;
 
+      const last = vertices.length - 1;
+
+      // A click on the last vertex ends the drawing, on another draws to it.
+      const reachOf = (vertex: number) =>
+        !part.drawing || part.ring || !map
+          ? HIT_RADIUS
+          : vertex === last
+            ? endReach
+            : hitRadius(pixelsBetween(map, vertices[vertex]!, vertices[last]!));
+
       const add = (kind: Handle['kind'], vertex: number, at: Position) => {
         features.push({
           type: 'Feature',
@@ -421,7 +483,19 @@ export function VertexHandles({
             id: handleId({ kind, index, part: part.part, vertex }),
             kind,
             color,
+            reach: kind === 'v' ? reachOf(vertex) : HIT_RADIUS,
             selected: kind === 'v' && vertex === selectedVertex,
+            // The last one's click ends the drawing; by touch, a midpoint's
+            // inserts.
+            through:
+              kind === 'm'
+                ? pointerMode && clickDraws
+                : index === drawn?.index &&
+                  !part.ring &&
+                  !(part.drawing && vertex === last),
+            // Under the dot of where a click snaps.
+            hidden:
+              kind === 'm' && isDrawing && pointerMode && !drag && snapped,
           },
         });
       };
@@ -430,7 +504,13 @@ export function VertexHandles({
       const own = drag ?? (pointerMode ? near : null);
 
       for (const [i, at] of positionsOf(part).entries()) {
-        if (showAll || i === selectedVertex || isHandle(own, 'v', part, i)) {
+        if (
+          showAll ||
+          i === selectedVertex ||
+          // Where the next segment starts.
+          (part.drawing && i === vertices.length - 1) ||
+          isHandle(own, 'v', part, i)
+        ) {
           add('v', i, at);
         }
       }
@@ -471,10 +551,37 @@ export function VertexHandles({
     }
 
     return { type: 'FeatureCollection', features };
-  }, [parts, drag, map, viewKey, pointerMode, near, showAll]);
+  }, [
+    parts,
+    drag,
+    map,
+    viewKey,
+    pointerMode,
+    near,
+    showAll,
+    snapped,
+    endReach,
+    clickDraws,
+  ]);
 
-  // A click on a handle is the handle's, so it would draw no next segment.
-  const previewEnd = drag || (hovered && !through) ? null : cursor;
+  const hoveredHandle = hovered ? parseHandleId(hovered) : null;
+
+  // A click on a handle is the handle's, so it would draw no next segment,
+  // but with Ctrl or Cmd.
+  const previewAt =
+    drag || (hovered && !cursor.through) ? undefined : cursor.at;
+
+  const previewLon = previewAt?.lon;
+
+  const previewLat = previewAt?.lat;
+
+  const previewEnd = useMemo(
+    (): Position | null =>
+      previewLon === undefined || previewLat === undefined
+        ? null
+        : [previewLon, previewLat],
+    [previewLon, previewLat],
+  );
 
   // The segments a drag moves, dotted, and the drawn part's next segment.
   const lines = useMemo((): FeatureCollection<LineString> => {
@@ -546,8 +653,37 @@ export function VertexHandles({
   };
 
   useFeatureDrag({
-    layers: [HIT],
+    layers: [HIT, HIT_THROUGH],
     enabled: parts.length > 0,
+    skipSnap: (id, feature) => ownShape(parseHandleId(id).index)(feature),
+    ownLines: (id) => {
+      const { kind, index, part, vertex } = parseHandleId(id);
+
+      const feature = features?.[index];
+
+      return (
+        feature && {
+          // A single vertex would be the one beside it.
+          lines: ownSnapLines(
+            feature.geometry,
+            part,
+            kind === 'v' ? vertex - 1 : vertex,
+            vertex + 1,
+          ).filter((line) => line.length > 1),
+          width: parts.find((part) => part.index === index)?.width ?? 0,
+        }
+      );
+    },
+    // A neighbour's corner may be where the next vertex of its own is.
+    canSnapTo: (id, at) => {
+      const handle = parseHandleId(id);
+
+      const part = parts.find((part) => isOf(handle, part));
+
+      return (
+        !part || (canSnapTo(part, at) && !isBesideOwn(part, handle, lonLat(at)))
+      );
+    },
     onStart: () => {
       // One history entry for the whole gesture, written on the drop.
       setUrlUpdatingEnabled(false);
@@ -569,7 +705,7 @@ export function VertexHandles({
       setNear(null);
 
       // The pointer rests on the dropped handle, not hovered until it moves.
-      setCursor(null);
+      cursor.clear();
 
       setUrlUpdatingEnabled(true);
 
@@ -623,10 +759,17 @@ export function VertexHandles({
     onHover: setHovered,
   });
 
+  // Under the pointer for the context menu only.
+  useOverlayInteraction({
+    layers: [HIT_THROUGH],
+    source: SOURCE,
+    hoverable: !pointerOwned,
+    clickable: false,
+  });
+
   // Distances, bearings and the vertex's own values: on a vertex under the
   // pointer or dragged, and on the next segment while it is drawn.
-  const shown =
-    drag?.kind === 'v' ? drag : hovered ? parseHandleId(hovered) : null;
+  const shown = drag?.kind === 'v' ? drag : hoveredHandle;
 
   const shownVertex = shown?.kind === 'v' ? shown : undefined;
 
@@ -645,7 +788,7 @@ export function VertexHandles({
     [features, vIndex, vPart, vVertex],
   );
 
-  const tooltip = ((): { at: Position; content: ReactNode } | null => {
+  const tooltip = ((): Tooltip | null => {
     if (shownVertex) {
       const { vertex } = shownVertex;
 
@@ -660,6 +803,7 @@ export function VertexHandles({
         if (from || values.length) {
           return {
             at,
+            above: ABOVE,
             content: (
               <>
                 {from && (
@@ -698,6 +842,11 @@ export function VertexHandles({
     ) {
       return {
         at: midpoint(last, previewEnd),
+        above: drawn.width / 2 + 2,
+        avoid: {
+          cursor: previewEnd,
+          line: [...drawn.vertices.slice(-AVOIDED_VERTICES), previewEnd],
+        },
         content: (
           <Measurement
             before={
@@ -777,6 +926,7 @@ export function VertexHandles({
           id={`${SOURCE}/handles`}
           type="circle"
           beforeId={SLOTS.points}
+          filter={['!', ['get', 'hidden']]}
           paint={{
             'circle-radius': VERTEX_RADIUS,
             'circle-pitch-scale': 'viewport',
@@ -792,16 +942,30 @@ export function VertexHandles({
           id={HIT}
           type="circle"
           beforeId={SLOTS.points}
-          paint={{
-            'circle-radius': HIT_RADIUS,
-            'circle-pitch-scale': 'viewport',
-            'circle-opacity': 0,
-          }}
+          filter={['!', ['get', 'through']]}
+          paint={hitPaint}
+        />
+
+        <Layer
+          id={HIT_THROUGH}
+          type="circle"
+          beforeId={SLOTS.points}
+          filter={['get', 'through']}
+          paint={hitPaint}
         />
       </Source>
 
+      {drawn && previewAt && cursor.snapped && (
+        <SnapDot id="fm-snap-next" at={previewAt} color={drawn.color} />
+      )}
+
       {tooltip && (
-        <MapTooltip lat={tooltip.at[1]!} lon={tooltip.at[0]!} above={ABOVE}>
+        <MapTooltip
+          lat={tooltip.at[1]!}
+          lon={tooltip.at[0]!}
+          above={tooltip.above}
+          avoid={tooltip.avoid}
+        >
           {tooltip.content}
         </MapTooltip>
       )}

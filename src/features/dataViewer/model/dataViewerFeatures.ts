@@ -8,6 +8,7 @@ import {
   markerImageId,
   shapeNameOf,
 } from '@features/map/maplibre/overlays/markerImages.js';
+import { linesOfGeometry } from '@features/map/maplibre/overlays/overlayInteraction.js';
 import type {
   PointCollection,
   PointProps,
@@ -16,7 +17,7 @@ import type { MarkerIconProps } from '@shared/components/MarkerIcon.js';
 import { SELECTION_COLOR } from '@shared/halo.js';
 import type { LabelTooltipMode } from '@shared/labelVisibility.js';
 import type { LatLon } from '@shared/types/common.js';
-import type { Feature, Geometry } from 'geojson';
+import type { Feature, Geometry, Position } from 'geojson';
 import { handleOf } from '../vertexHandle.js';
 import type {
   LineEntry,
@@ -73,6 +74,24 @@ export const loadedFeatureOf = (
   feature?.source === DATA_VIEWER_SOURCE
     ? parseFeatureId(feature.id).featureIndex
     : undefined;
+
+/** The lines of this map feature as stored, without the points added to draw it. */
+export function storedLinesOf(
+  features: Feature[] | undefined,
+  id: string,
+): Position[][] | undefined {
+  const { featureIndex, part } = parseFeatureId(id);
+
+  const lines = linesOfGeometry(features?.[featureIndex]?.geometry ?? null);
+
+  return part === undefined ? lines : lines.slice(part, part + 1);
+}
+
+/** What a point drawn on this feature doesn't snap to: its own shape. */
+export const ownShape =
+  (index: number | null | undefined) =>
+  (feature: MapFeature): boolean =>
+    typeof index === 'number' && loadedFeatureOf(feature) === index;
 
 /**
  * Where the context menu puts a point of this feature: the place clicked where

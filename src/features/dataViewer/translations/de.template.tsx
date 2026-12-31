@@ -16,7 +16,6 @@ const de: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     deleteLine: 'Linie löschen',
     deleteArea: 'Polygon löschen',
     insertPoint: 'Punkt hier einfügen',
-    movePoint: 'Ausgewählten Punkt hierher verschieben',
     cutHole: 'Hier ein Loch zeichnen',
     deleteHole: 'Loch löschen',
   },
@@ -74,6 +73,16 @@ const de: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     asSegments: 'Verbinden, Abschnitte behalten',
     pick: 'Klicken Sie auf die Spur, die angehängt werden soll',
     pickEnd: 'Punkt zum Verbinden der Linien wählen',
+    timesBroken: ({ item }) => (
+      <>
+        Nach dieser Verbindung wären die aufgezeichneten Zeiten nicht mehr
+        chronologisch, und die berechnete Dauer und Geschwindigkeit wären
+        falsch. Versuchen Sie, andere Enden zu verbinden, oder wählen Sie die
+        ganze Linie aus und verwenden Sie <i>{item}</i> in der Leiste der
+        ausgewählten Linie: So werden die Spuren in der richtigen Reihenfolge
+        verbunden.
+      </>
+    ),
   },
   osmUpload: {
     visibilities: {

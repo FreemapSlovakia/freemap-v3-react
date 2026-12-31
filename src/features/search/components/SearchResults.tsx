@@ -175,6 +175,7 @@ export function SearchResults(): ReactElement | null {
         band="search"
         data={data}
         interactive={inspecting}
+        snapTarget
         onClick={handleClick}
         hitLayers={[`${SEARCH_SOURCE}/fill`, `${SEARCH_SOURCE}/hit`]}
       >

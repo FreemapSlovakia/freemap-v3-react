@@ -1,6 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
 import type { LatLon } from '@shared/types/common.js';
-import type { LineString, Position } from 'geojson';
+import type { Feature, LineString, Position } from 'geojson';
 import { act } from 'react';
 import { Dropdown } from 'react-bootstrap';
 import { createRoot, type Root } from 'react-dom/client';
@@ -8,12 +8,14 @@ import { Provider } from 'react-redux';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   dataViewerAddFeatures,
+  dataViewerDrawAppend,
   dataViewerDrawContinue,
+  dataViewerDrawStart,
 } from '../model/actions.js';
 import { DATA_VIEWER_SOURCE, featureId } from '../model/dataViewerFeatures.js';
 import { dataViewerReducer } from '../model/reducer.js';
 import { DrawMenuItems } from './DrawMenuItems.js';
-import { SelectedShapeMenuItems } from './SelectedShapeMenuItems.js';
+import { SelectedLineMenuItems } from './SelectedLineMenuItems.js';
 
 vi.mock('../translations/useDataViewerMessages.js', () => ({
   useDataViewerMessages: () => ({
@@ -22,11 +24,18 @@ vi.mock('../translations/useDataViewerMessages.js', () => ({
       continueLine: 'continue',
       join: 'as line',
       insertPoint: 'insert',
-      movePoint: 'move',
     },
-    join: { asSegments: 'as segments' },
+    join: {
+      action: 'join',
+      asSegments: 'as segments',
+      timesBroken: () => 'times broken',
+    },
   }),
 }));
+
+const openModal = vi.hoisted(() => vi.fn());
+
+vi.mock('@shared/components/ModalProvider.js', () => ({ openModal }));
 
 vi.mock('@shared/trackMatomo.js', () => ({ trackMatomo: () => undefined }));
 
@@ -65,6 +74,8 @@ function show(
   vertex?: number,
   /** Where the click was, the menu being snapped to `lon`. */
   clicked?: LatLon,
+  /** The features, or the corners of a polygon being drawn. */
+  data: Feature[] | Position[] = [line([0, 0], [1, 0]), line([3, 0], [4, 0])],
 ) {
   const store = configureStore({
     reducer: {
@@ -83,17 +94,30 @@ function show(
       get({ serializableCheck: false, immutableCheck: false }),
   });
 
-  store.dispatch(
-    dataViewerAddFeatures({
-      features: [line([0, 0], [1, 0]), line([3, 0], [4, 0])],
-    }),
-  );
+  const [first, ...corners] = data;
 
-  if (drawing) {
-    store.dispatch(dataViewerDrawContinue({ index: 0, part: 0, vertex: 1 }));
+  if (Array.isArray(first)) {
+    store.dispatch(
+      dataViewerDrawStart({
+        type: 'polygon',
+        position: first,
+        index: 0,
+        properties: {},
+      }),
+    );
+
+    for (const corner of corners) {
+      store.dispatch(dataViewerDrawAppend(corner as Position));
+    }
+  } else {
+    store.dispatch(dataViewerAddFeatures({ features: data as Feature[] }));
+
+    if (drawing) {
+      store.dispatch(dataViewerDrawContinue({ index: 0, part: 0, vertex: 1 }));
+    }
   }
 
-  const Items = drawing ? DrawMenuItems : SelectedShapeMenuItems;
+  const Items = drawing ? DrawMenuItems : SelectedLineMenuItems;
 
   act(() =>
     root.render(
@@ -160,7 +184,7 @@ describe('line menu items', () => {
 
     const after = show(2, undefined, false, 1);
 
-    expect(after.items.map((i) => i.textContent)).toEqual(['continue', 'move']);
+    expect(after.items.map((i) => i.textContent)).toEqual(['continue']);
 
     act(() => after.items[0]!.click());
 
@@ -175,59 +199,31 @@ describe('line menu items', () => {
     expect(after.drawing()).toEqual({ index: 0, part: 0 });
   });
 
-  it('moves the selected point, on its own world copy', () => {
-    const moved = show(362, undefined, false, 0);
+  it('is not snapped to the polygon being drawn', () => {
+    const corners = [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+    ];
 
-    act(() => moved.items[1]!.click());
+    const drawn = show(
+      0.5,
+      0,
+      true,
+      undefined,
+      { lat: -0.1, lon: 0.4 },
+      corners,
+    );
 
-    expect(moved.geometries()[0]).toEqual({
-      type: 'LineString',
-      coordinates: [
-        [2, 0],
-        [1, 0],
-      ],
+    act(() => drawn.items[1]!.click());
+
+    expect(drawn.geometries()[0]).toMatchObject({
+      coordinates: [[...corners, [0.4, -0.1], corners[0]!]],
     });
-
-    expect(moved.drawing()).toBeNull();
-
-    // Beside the joining, on another line; not onto the line's own point.
-    expect(show(3, 1, false, 0).items.map((i) => i.textContent)).toEqual([
-      'as line',
-      'as segments',
-      'move',
-    ]);
-
-    expect(show(1, 0, false, 0).items).toEqual([]);
-
-    expect(show(0.5, 0, false, 0).items.map((i) => i.textContent)).toEqual([
-      'move',
-    ]);
   });
 
-  it('is snapped to another line, but not to the one edited', () => {
+  it('is snapped to the line being drawn too', () => {
     const clicked = { lat: 0.1, lon: 0.4 };
-
-    const own = show(0.5, 0, false, 0, clicked);
-
-    act(() => own.items[0]!.click());
-
-    expect(own.geometries()[0]).toMatchObject({
-      coordinates: [
-        [0.4, 0.1],
-        [1, 0],
-      ],
-    });
-
-    const other = show(3, 1, false, 0, clicked);
-
-    act(() => other.items[2]!.click());
-
-    expect(other.geometries()[0]).toMatchObject({
-      coordinates: [
-        [3, 0],
-        [1, 0],
-      ],
-    });
 
     const drawn = show(0.5, 0, true, undefined, clicked);
 
@@ -243,7 +239,7 @@ describe('line menu items', () => {
       coordinates: [
         [0, 0],
         [1, 0],
-        [0.4, 0.1],
+        [0.5, 0],
       ],
     });
   });
@@ -294,7 +290,7 @@ describe('line menu items', () => {
   });
 
   it('joins the line being drawn and ends the drawing', () => {
-    const drawn = show(3.2, 1, true);
+    const drawn = show(3, 1, true);
 
     expect(drawn.items.map((i) => i.textContent)).toEqual([
       'continue',
@@ -357,17 +353,70 @@ describe('line menu items', () => {
       },
     ];
 
-    const selected = show(3.8, 1);
+    const selected = show(4, 1);
 
     act(() => selected.items[0]!.click());
 
     expect(selected.geometries()).toMatchObject(joined);
 
-    const drawn = show(3.8, 1, true);
+    const drawn = show(4, 1, true);
 
     act(() => drawn.items[1]!.click());
 
     expect(drawn.geometries()).toMatchObject(joined);
+  });
+
+  it('joins only at an end of the other line, on any world copy', () => {
+    const names = (...args: Parameters<typeof show>) =>
+      show(...args).items.map((i) => i.textContent);
+
+    expect(names(3.5, 1)).toEqual([]);
+
+    expect(names(3.5, 1, false, 1)).toEqual(['continue']);
+
+    expect(names(3.5, 1, true)).toEqual(['continue', 'end']);
+
+    expect(names(363, 1)).toEqual(['as line', 'as segments']);
+  });
+
+  it('meets recorded tracks too at the end clicked', async () => {
+    const timed = (from: number, ...times: string[]) => ({
+      ...line([from, 0], [from + 1, 0]),
+      properties: { coordinateProperties: { times } },
+    });
+
+    const tracks = [
+      timed(0, '2026-01-02T00:00:00Z', '2026-01-02T01:00:00Z'),
+      timed(3, '2026-01-01T00:00:00Z', '2026-01-01T01:00:00Z'),
+    ];
+
+    const after = {
+      coordinates: [
+        [0, 0],
+        [1, 0],
+        [3, 0],
+        [4, 0],
+      ],
+    };
+
+    // The times would go back, so it asks.
+    openModal.mockResolvedValueOnce({ result: 'cancel' });
+
+    const refused = show(3, 1, false, undefined, undefined, tracks);
+
+    await act(async () => refused.items[0]!.click());
+
+    expect(refused.geometries()).toHaveLength(2);
+
+    openModal.mockResolvedValueOnce({ result: 'confirm' });
+
+    const joined = show(3, 1, false, undefined, undefined, tracks);
+
+    await act(async () => joined.items[0]!.click());
+
+    expect(joined.geometries()).toMatchObject([after]);
+
+    expect(openModal).toHaveBeenCalledTimes(2);
   });
 
   it('offers nothing on the selected line itself', () => {

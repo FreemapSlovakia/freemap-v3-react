@@ -1,4 +1,5 @@
 import { Text } from '@features/l10n/Text.js';
+import { Checkbox } from '@shared/components/Checkbox.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import type { ReactElement } from 'react';
@@ -26,7 +27,6 @@ export function ShapingMenuItem({
   return index !== undefined && (shaping || shapeable) ? (
     <Dropdown.Item
       as="button"
-      active={shaping}
       onClick={() => {
         if (!shaping) {
           trackMatomo(['trackEvent', 'RoutePlanner', 'shaping']);
@@ -37,6 +37,7 @@ export function ShapingMenuItem({
         onAct();
       }}
     >
+      <Checkbox value={shaping} />
       <FaRegDotCircle />
       <MenuLabel>
         <Text m={rpm} k="shaping.label" />

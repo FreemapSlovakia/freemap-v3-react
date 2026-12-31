@@ -54,7 +54,13 @@ import type {
   ExpressionSpecification,
   LineLayerSpecification,
 } from 'maplibre-gl';
-import { Fragment, type ReactElement, useMemo, useState } from 'react';
+import {
+  Fragment,
+  type ReactElement,
+  useCallback,
+  useMemo,
+  useState,
+} from 'react';
 import { FaFlag, FaPlay, FaStop } from 'react-icons/fa';
 import { RiScissorsFill } from 'react-icons/ri';
 import { useDispatch } from 'react-redux';
@@ -68,6 +74,7 @@ import {
   dataViewerFeatures,
   featureId,
   parseFeatureId,
+  storedLinesOf,
 } from '../model/dataViewerFeatures.js';
 import {
   lineEntries,
@@ -564,6 +571,15 @@ export default function DataViewerResult({
     };
   }, [split.preview, join.hovered, lines, haloWidth]);
 
+  const storedFeatures = useAppSelector(
+    (state) => state.trackViewer.trackGeojson?.features,
+  );
+
+  const linesOf = useCallback(
+    (id: string) => storedLinesOf(storedFeatures, id),
+    [storedFeatures],
+  );
+
   const featuresOpacity = useFeatureOpacity('data');
 
   useTerrainRestyle(SOURCE, String(featuresOpacity));
@@ -647,6 +663,8 @@ export default function DataViewerResult({
         data={data}
         ordered
         interactive={interactive && !transforming}
+        snapTarget
+        linesOf={linesOf}
         onClick={handleClick}
         onPointerMove={handlePointerMove}
         hitLayers={[

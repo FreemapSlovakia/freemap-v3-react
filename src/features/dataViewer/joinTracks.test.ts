@@ -1,7 +1,7 @@
 import { PATH_DETAILS_PROP } from '@shared/colorizers/colorize.js';
 import { cumulativeDistances } from '@shared/geoutils.js';
 import { describe, expect, it } from 'vitest';
-import { joinTrackFeatures } from './joinTracks.js';
+import { joinBreaksTimes, joinTrackFeatures } from './joinTracks.js';
 import type { TrackLine } from './trackSelection.js';
 
 const line = (
@@ -429,5 +429,43 @@ describe('joinTrackFeatures — path details across a segment gap', () => {
     expect(surfaceOf(joined, 1)[0]!.start).toBeCloseTo(20, 6);
 
     expect(surfaceOf(joined, 1)[0]!.end).toBeCloseTo(90, 6);
+  });
+});
+
+describe('joinBreaksTimes', () => {
+  const timed = (from: number, hour: number) =>
+    line(run(from, 3), { coordinateProperties: { times: times(hour, 3) } });
+
+  const early = timed(0, 0);
+
+  const late = timed(5, 5);
+
+  it('is so only where the picked ends put the times out of order', () => {
+    expect(joinBreaksTimes(early, late, 'line', {})).toBe(false);
+
+    expect(joinBreaksTimes(early, late, 'line', { b: 'start' })).toBe(false);
+
+    expect(joinBreaksTimes(early, late, 'line', { b: 'end' })).toBe(true);
+
+    expect(joinBreaksTimes(early, late, 'line', { a: 'end', b: 'end' })).toBe(
+      true,
+    );
+  });
+
+  it('is not of untimed lines, nor of times no worse than anyway', () => {
+    expect(
+      joinBreaksTimes(line(run(0, 3)), line(run(5, 3)), 'line', { b: 'end' }),
+    ).toBe(false);
+
+    // Recorded at the same time.
+    const same = timed(5, 1);
+
+    expect(joinBreaksTimes(early, same, 'line', { a: 'end', b: 'start' })).toBe(
+      false,
+    );
+
+    expect(joinBreaksTimes(early, same, 'line', { a: 'end', b: 'end' })).toBe(
+      true,
+    );
   });
 });

@@ -13,9 +13,10 @@ import type {
   MapTouchEvent,
 } from 'maplibre-gl';
 import { useEffect, useRef } from 'react';
-import type { Point } from '../../mapController.js';
+import { isClickThrough } from '../../clickThrough.js';
+import type { MapFeature, Point, SnapLines } from '../../mapController.js';
 import { setMapDragging, swallowReleaseClick } from './dragState.js';
-import { featuresAt } from './overlayInteraction.js';
+import { featuresAt, snapAt } from './overlayInteraction.js';
 
 /** Travel that tells a drag from a click, as MapLibre's click tolerance. */
 const DRAG_SLOP_PX = 3;
@@ -38,6 +39,15 @@ type Options = {
    * came or the hook went.
    */
   onEnd?: () => void;
+  /**
+   * Snaps the place to features but those this takes for the dragged `id`; not
+   * with Ctrl or Cmd held.
+   */
+  skipSnap?: (id: string, feature: MapFeature) => boolean;
+  /** Lines it snaps to as well, if any. */
+  ownLines?: (id: string) => SnapLines | undefined;
+  /** Whether it may snap to this very place; anywhere unless given. */
+  canSnapTo?: (id: string, at: LatLon) => boolean;
   /** Drags while a mode owns the pointer, being that mode's own. */
   owned?: boolean;
 };
@@ -154,9 +164,24 @@ export function useFeatureDrag(options: Options): void {
           );
         }
 
-        last = toAt(
-          map.unproject([e.point.x + offset.x, e.point.y + offset.y]),
-        );
+        const point = { x: e.point.x + offset.x, y: e.point.y + offset.y };
+
+        const { skipSnap, ownLines, canSnapTo } = optionsRef.current;
+
+        const snap =
+          skipSnap && !isClickThrough(e.originalEvent)
+            ? snapAt(
+                map,
+                point,
+                (feature) => skipSnap(id, feature),
+                ownLines?.(id),
+              )
+            : undefined;
+
+        last =
+          snap && (canSnapTo?.(id, snap) ?? true)
+            ? snap
+            : toAt(map.unproject([point.x, point.y]));
 
         optionsRef.current.onMove(id, last, e.originalEvent);
       };

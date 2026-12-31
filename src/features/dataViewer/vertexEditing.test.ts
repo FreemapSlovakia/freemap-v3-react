@@ -7,6 +7,7 @@ import {
   editableParts,
   insertVertex,
   moveVertex,
+  ownSnapLines,
   prunedMultiPolygon,
   reverseFeature,
   setVertexValues,
@@ -346,5 +347,60 @@ describe('completed', () => {
     };
 
     expect(completed(whole)).toBe(whole);
+  });
+});
+
+describe('ownSnapLines', () => {
+  const vertices = [
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [3, 0],
+  ];
+
+  const line = { type: 'LineString' as const, coordinates: vertices };
+
+  it('leaves out the segment a drawn line goes on from', () => {
+    expect(ownSnapLines(line, 0, 2, 4)).toEqual([vertices.slice(0, 3)]);
+  });
+
+  it('leaves out the segments beside a dragged vertex', () => {
+    expect(ownSnapLines(line, 0, 0, 2)).toEqual([
+      [vertices[0]],
+      vertices.slice(2),
+    ]);
+
+    expect(ownSnapLines(line, 0, -1, 1)).toEqual([vertices.slice(1)]);
+  });
+
+  it('keeps the first vertex of a line of two', () => {
+    const two = { ...line, coordinates: vertices.slice(0, 2) };
+
+    expect(ownSnapLines(two, 0, 0, 2)).toEqual([[vertices[0]]]);
+  });
+
+  it('takes the other parts whole, and nothing of a polygon', () => {
+    const other = [
+      [5, 5],
+      [6, 6],
+    ];
+
+    expect(
+      ownSnapLines(
+        { type: 'MultiLineString', coordinates: [other, vertices] },
+        1,
+        2,
+        4,
+      ),
+    ).toEqual([other, vertices.slice(0, 3)]);
+
+    expect(
+      ownSnapLines(
+        { type: 'Polygon', coordinates: [[...vertices, vertices[0]!]] },
+        0,
+        2,
+        4,
+      ),
+    ).toEqual([]);
   });
 });

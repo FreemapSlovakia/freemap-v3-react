@@ -1,6 +1,6 @@
 import { useOverlayInteraction } from '@features/map/maplibre/overlays/overlayInteraction.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
-import { SECOND_SELECTION_COLOR } from '@shared/halo.js';
+import { SELECTION_COLOR } from '@shared/halo.js';
 import { Layer, Source } from '@vis.gl/react-maplibre';
 import type { FeatureCollection, Point } from 'geojson';
 import { type ReactElement, useMemo } from 'react';
@@ -50,9 +50,9 @@ export function JoinEnds({ ends, onEnd }: Props): ReactElement {
         beforeId={SLOTS.points}
         paint={{
           'circle-radius': 8,
-          'circle-color': '#fff',
-          'circle-stroke-color': SECOND_SELECTION_COLOR,
-          'circle-stroke-width': 3,
+          'circle-color': SELECTION_COLOR,
+          'circle-stroke-color': 'rgba(255, 255, 255, 0.75)',
+          'circle-stroke-width': 1,
           'circle-pitch-scale': 'viewport',
         }}
       />

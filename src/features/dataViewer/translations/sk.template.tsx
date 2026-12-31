@@ -28,7 +28,6 @@ const sk: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     deleteLine: 'Zmazať čiaru',
     deleteArea: 'Zmazať polygón',
     insertPoint: 'Vložiť sem bod',
-    movePoint: 'Presunúť sem vybraný bod',
     cutHole: 'Začať tu kresliť dieru',
     deleteHole: 'Zmazať dieru',
   },
@@ -85,6 +84,14 @@ const sk: DeepPartialWithRequiredObjects<DataViewerMessages> = {
     asSegments: 'Spojiť so zachovaním úsekov',
     pick: 'Kliknite na trasu, ktorú chcete pripojiť',
     pickEnd: 'Zvoľte bod pre spojenie čiar',
+    timesBroken: ({ item }) => (
+      <>
+        Po tomto spojení by zaznamenané časy nešli chronologicky a vypočítané
+        trvanie ani rýchlosť by neboli správne. Skúste spojiť iné konce, alebo
+        vyberte celú čiaru a použite <i>{item}</i> v paneli označenej čiary:
+        trasy sa tak spoja v správnom poradí.
+      </>
+    ),
   },
   osmUpload: {
     menuItem: 'Nahrať GPS stopu na OpenStreetMap',

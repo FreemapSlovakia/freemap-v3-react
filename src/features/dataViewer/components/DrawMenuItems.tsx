@@ -2,13 +2,10 @@ import { deleteFeature } from '@app/store/actions.js';
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
 import { Text } from '@features/l10n/Text.js';
 import type { MapFeature } from '@features/map/mapController.js';
-import { ClickKbd } from '@shared/components/ClickKbd.js';
-import { MenuGutter } from '@shared/components/MenuGutter.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
 import { distanceTo, metersPerPixel } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { nearestOnSegments } from '@shared/nearestOnSegments.js';
-import { lineStyleFromProperties } from '@shared/styleFromProperties.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import type { LatLon } from '@shared/types/common.js';
 import type { Position } from 'geojson';
@@ -22,8 +19,9 @@ import {
 } from 'react-icons/fa';
 import { TbArrowsJoin } from 'react-icons/tb';
 import { useDispatch } from 'react-redux';
+import { useConfirmJoin } from '../hooks/useConfirmJoin.js';
 import { useDrawnPart, useVertexPosition } from '../hooks/useDrawnPart.js';
-import { canJoinTracks, nearerLineEnd } from '../joinTracks.js';
+import { canJoinTracks, isLineEnd, nearerLineEnd } from '../joinTracks.js';
 import {
   dataViewerDrawAppend,
   dataViewerDrawStop,
@@ -61,6 +59,8 @@ export function DrawMenuItems({
 
   const dispatch = useDispatch();
 
+  const confirmJoin = useConfirmJoin();
+
   const drawn = useDrawnPart();
 
   const vertexPosition = useVertexPosition();
@@ -70,10 +70,6 @@ export function DrawMenuItems({
   const drawnIndex = drawing?.index;
 
   const zoom = useAppSelector((state) => state.map.zoom);
-
-  const defaultWidth = useAppSelector(
-    (state) => state.drawingSettings.style.width,
-  );
 
   const features = useAppSelector(
     (state) => state.trackViewer.trackGeojson?.features,
@@ -85,7 +81,8 @@ export function DrawMenuItems({
 
   const vertex = vertexOfHandle(feature);
 
-  const place = placeForPointOf(drawnIndex, feature, at);
+  // A line may meet itself, but a polygon's outline must not.
+  const place = drawn.ring ? placeForPointOf(drawnIndex, feature, at) : at;
 
   const position = vertexPosition(feature) ?? [place.lon, place.lat];
 
@@ -102,6 +99,7 @@ export function DrawMenuItems({
     other !== undefined &&
     otherLine !== undefined &&
     isTrackLine(otherLine) &&
+    isLineEnd(otherLine, at) &&
     drawn.vertices.length >= drawn.needed &&
     canJoinTracks(features, drawnIndex, other);
 
@@ -113,12 +111,6 @@ export function DrawMenuItems({
 
   const spot = vertex ? null : nearestOnSegments([sides], at);
 
-  const width =
-    (drawnIndex === undefined
-      ? undefined
-      : lineStyleFromProperties(features?.[drawnIndex]?.properties, false)
-          .width) ?? defaultWidth;
-
   const within = ([lon, lat]: Position, px: number) =>
     distanceTo(at, { lat: lat!, lon: lon! }) <=
     px * metersPerPixel(zoom, at.lat);
@@ -127,7 +119,7 @@ export function DrawMenuItems({
   // many vertices shows no handles.
   const onLine =
     spot &&
-    within(spot.insert, lineReachPx(width)) &&
+    within(spot.insert, lineReachPx(drawn.width)) &&
     !drawn.vertices.some((position) => within(position, VERTEX_REACH_PX));
 
   const add = () => {
@@ -182,11 +174,6 @@ export function DrawMenuItems({
               k={drawn.ring ? 'drawMenu.continueArea' : 'drawMenu.continueLine'}
             />
           </MenuLabel>
-          {vertex && (
-            <MenuGutter>
-              <ClickKbd ctrl />
-            </MenuGutter>
-          )}
         </Dropdown.Item>
       )}
 
@@ -194,24 +181,31 @@ export function DrawMenuItems({
         <Dropdown.Item
           as="button"
           onClick={() => {
-            trackMatomo(['trackEvent', 'Drawing', 'joinHere', 'drawn']);
+            const end = nearerLineEnd(otherLine, [at.lon, at.lat]);
 
-            // Ended first: the join renumbers the features.
-            dispatch(dataViewerDrawStop());
-
-            dispatch(
-              dataViewerSetJoining({
-                featureIndex: drawnIndex,
-                mode: 'line',
-                end: 'end',
-              }),
-            );
-
-            dispatch(
-              dataViewerJoinTracks(
+            confirmJoin(
+              {
+                target: drawnIndex,
                 other,
-                nearerLineEnd(otherLine, [at.lon, at.lat]),
-              ),
+                mode: 'line',
+                ends: { a: 'end', b: end },
+              },
+              () => {
+                trackMatomo(['trackEvent', 'Drawing', 'joinHere', 'drawn']);
+
+                // Ended first: the join renumbers the features.
+                dispatch(dataViewerDrawStop());
+
+                dispatch(
+                  dataViewerSetJoining({
+                    featureIndex: drawnIndex,
+                    mode: 'line',
+                    end: 'end',
+                  }),
+                );
+
+                dispatch(dataViewerJoinTracks(other, end));
+              },
             );
 
             onAct();
