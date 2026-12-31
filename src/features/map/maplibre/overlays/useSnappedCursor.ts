@@ -6,32 +6,34 @@ import type { LatLon } from '@shared/types/common.js';
 import { useMap } from '@vis.gl/react-maplibre';
 import type { MapMouseEvent } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
+import type { SnapRules } from '../../clickSnap.js';
 import { isClickThrough, isSnapping } from '../../clickThrough.js';
-import type { MapFeature, Point, SnapLines } from '../../mapController.js';
+import type { Point } from '../../mapController.js';
 import { isMapDragging } from './dragState.js';
 import { hitsInteractiveOverlay, snapAt } from './overlayInteraction.js';
 
 type Cursor = {
   at: LatLon;
-  /** Where a click would snap to, if anywhere. */
-  snap: LatLon | undefined;
+  snapped: boolean;
+  /** Whether the click would go to a feature instead, or a drag is on. */
+  taken: boolean;
 };
 
 /**
- * Where a click under the mouse would put a point while `enabled`, snapped to
- * features but those `skip` takes and to the `own` lines, and whether Ctrl or Cmd
- * is held, which inverts the snapping's toggle.
+ * Where a click under the mouse would put a point while `enabled`, snapped by
+ * the rules, and whether Ctrl or Cmd is held, which inverts the snapping's toggle.
  */
 export function useSnappedCursor(
   enabled: boolean,
-  skip: (feature: MapFeature) => boolean,
-  /** Whether it may snap to this very place; anywhere unless given. */
-  canSnapTo?: (at: LatLon) => boolean,
-  own?: SnapLines,
+  rules: SnapRules,
 ): {
   at: LatLon | undefined;
   snapped: boolean;
   through: boolean;
+  /** Whether Shift is held. */
+  shift: boolean;
+  /** Whether a feature takes the click, or is dragged. */
+  taken: boolean;
   /** Forgets the place until the mouse moves. */
   clear: () => void;
 } {
@@ -43,10 +45,12 @@ export function useSnappedCursor(
 
   const [through, setThrough] = useState(false);
 
-  const optionsRef = useRef({ snapping, skip, canSnapTo, own });
+  const [shift, setShift] = useState(false);
+
+  const optionsRef = useRef({ snapping, rules });
 
   useEffect(() => {
-    optionsRef.current = { snapping, skip, canSnapTo, own };
+    optionsRef.current = { snapping, rules };
   });
 
   useEffect(() => {
@@ -68,25 +72,35 @@ export function useSnappedCursor(
 
       const { lat, lng } = map.unproject([last.x, last.y]);
 
-      const { snapping, skip, canSnapTo, own } = optionsRef.current;
+      const {
+        snapping,
+        rules: { skip, own, canSnapTo },
+      } = optionsRef.current;
 
-      // Over a feature that takes the click, nothing is put.
-      const snap =
-        !isSnapping(snapping, keys) ||
+      // Then nothing is put.
+      const taken =
         isMapDragging() ||
-        map.isMoving() ||
-        (!isClickThrough(keys) && hitsInteractiveOverlay(map, [last.x, last.y]))
+        (!isClickThrough(keys) &&
+          hitsInteractiveOverlay(map, [last.x, last.y]));
+
+      const snap =
+        !isSnapping(snapping, keys) || map.isMoving() || taken
           ? undefined
           : snapAt(map, last, skip, own);
 
-      setCursor({
-        at: { lat, lon: lng },
-        snap: snap && (canSnapTo?.(snap) ?? true) ? snap : undefined,
-      });
+      const snapped = snap !== undefined && (canSnapTo?.(snap) ?? true);
+
+      setCursor({ at: snapped ? snap : { lat, lon: lng }, snapped, taken });
     };
 
-    const setKeys = ({ ctrlKey, metaKey }: MouseEvent | KeyboardEvent) => {
+    const setKeys = ({
+      ctrlKey,
+      metaKey,
+      shiftKey,
+    }: MouseEvent | KeyboardEvent) => {
       keys = { ctrlKey, metaKey };
+
+      setShift(shiftKey);
 
       setThrough(isClickThrough(keys));
     };
@@ -149,12 +163,12 @@ export function useSnappedCursor(
     };
   }, [map, enabled]);
 
-  const snap = cursor?.snap;
-
   return {
-    at: snap ?? cursor?.at,
-    snapped: snap !== undefined,
+    at: cursor?.at,
+    snapped: cursor?.snapped ?? false,
     through,
+    shift,
+    taken: cursor?.taken ?? false,
     clear: () => setCursor(undefined),
   };
 }

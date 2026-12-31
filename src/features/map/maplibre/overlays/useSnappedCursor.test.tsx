@@ -36,10 +36,10 @@ vi.mock('./overlayInteraction.js', () => ({
 
 let result: ReturnType<typeof useSnappedCursor>;
 
-const skip = () => false;
+const rules = { skip: () => false };
 
 function Cursor() {
-  result = useSnappedCursor(true, skip);
+  result = useSnappedCursor(true, rules);
 
   return null;
 }
@@ -85,9 +85,15 @@ it('follows a zoom under a resting pointer, and Ctrl, which inverts the toggle',
 
   key('keydown', true);
 
-  expect(result).toMatchObject({ at: { lat: 5, lon: 5 }, snapped: true });
+  expect(result).toMatchObject({
+    at: { lat: 5, lon: 5 },
+    snapped: true,
+    taken: false,
+  });
 
   key('keyup', false);
+
+  expect(result.taken).toBe(true);
 
   expect(result).toMatchObject({ at: { lat: 8, lon: 8 }, snapped: false });
 

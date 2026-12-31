@@ -1,7 +1,8 @@
 import type { MapFeature } from '@features/map/mapController.js';
+import { useHoldMenuPlace } from '@features/map/menuPlace.js';
+import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import type { LatLon } from '@shared/types/common.js';
 import type { Feature, Position } from 'geojson';
-import { useEffect, useSyncExternalStore } from 'react';
 import { useDrawnPart } from './hooks/useDrawnPart.js';
 import { placeForPointOf } from './model/dataViewerFeatures.js';
 import { editableParts } from './vertexEditing.js';
@@ -28,53 +29,28 @@ export function drawPositionOf(
   );
 }
 
-// Null where the menu is open but puts no point.
-let current: Position | null | undefined;
-
-const listeners = new Set<() => void>();
-
-function setPlace(place: Position | null | undefined) {
-  current = place;
-
-  for (const listener of listeners) {
-    listener();
-  }
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-const getSnapshot = () => current;
-
-/** Where the open context menu puts the next point, or null; unset if closed. */
-export const useDrawMenuPlace = (): Position | null | undefined =>
-  useSyncExternalStore(subscribe, getSnapshot);
-
 type Props = {
   /** As `DrawMenuItems` has them. */
   at: LatLon;
   feature: MapFeature | undefined;
-  features: Feature[];
 };
 
 /** Holds the drawn part's next segment at the open menu's place. */
-export function DrawMenuPlace({ at, feature, features }: Props): null {
+export function DrawMenuPlace({ at, feature }: Props): null {
   const drawn = useDrawnPart();
 
-  const position = drawn && drawPositionOf(drawn, features, feature, at);
+  const features = useAppSelector(
+    (state) => state.trackViewer.trackGeojson?.features,
+  );
 
-  const [lon, lat] = position && drawn.extends(position) ? position : [];
+  const position =
+    drawn && features && drawPositionOf(drawn, features, feature, at);
 
-  useEffect(() => {
-    setPlace(lon === undefined || lat === undefined ? null : [lon, lat]);
-
-    return () => setPlace(undefined);
-  }, [lon, lat]);
+  useHoldMenuPlace(
+    position && drawn.extends(position)
+      ? { lat: position[1]!, lon: position[0]! }
+      : null,
+  );
 
   return null;
 }

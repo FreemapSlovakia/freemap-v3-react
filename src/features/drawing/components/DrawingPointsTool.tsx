@@ -1,7 +1,7 @@
 import { snappingSelector } from '@app/store/selectors.js';
 import { dataViewerAddFeatures } from '@features/dataViewer/model/actions.js';
+import { clickSnap, type SnapRules } from '@features/map/clickSnap.js';
 import { isSnapping } from '@features/map/clickThrough.js';
-import { getMapController } from '@features/map/mapController.js';
 import { SnapDot } from '@features/map/maplibre/overlays/SnapDot.js';
 import { useSnappedCursor } from '@features/map/maplibre/overlays/useSnappedCursor.js';
 import { useMapClick } from '@features/map/useMapClick.js';
@@ -12,7 +12,7 @@ import type { ReactElement } from 'react';
 import { useDispatch } from 'react-redux';
 import { drawingMeasure } from '../model/actions/drawingPointActions.js';
 
-const skipNone = () => false;
+const SNAP_RULES: SnapRules = { skip: () => false };
 
 export function DrawingPointsTool(): ReactElement | null {
   const color = useAppSelector((state) => state.drawingSettings.style.color);
@@ -25,11 +25,11 @@ export function DrawingPointsTool(): ReactElement | null {
 
   const snapping = useAppSelector(snappingSelector);
 
-  const cursor = useSnappedCursor(true, skipNone);
+  const cursor = useSnappedCursor(true, SNAP_RULES);
 
   useMapClick(({ point, at: clicked, event }) => {
     const snap = isSnapping(snapping, event)
-      ? getMapController()?.snapAt(point, skipNone)
+      ? clickSnap(point, SNAP_RULES)
       : undefined;
 
     const at = snap ? wrapLon(snap) : clicked;

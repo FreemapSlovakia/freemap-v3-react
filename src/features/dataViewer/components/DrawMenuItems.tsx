@@ -24,7 +24,6 @@ import {
 import { TbArrowsJoin } from 'react-icons/tb';
 import { useDispatch } from 'react-redux';
 import { drawPositionOf } from '../drawMenuPlace.js';
-import { canRingSnapTo } from '../enclosingPolygon.js';
 import { useConfirmJoin } from '../hooks/useConfirmJoin.js';
 import { useDrawnPart } from '../hooks/useDrawnPart.js';
 import { type Join, joinableAt, nearerLineEnd } from '../joinTracks.js';
@@ -34,7 +33,7 @@ import {
   dataViewerInsertVertex,
   dataViewerJoinTracks,
 } from '../model/actions.js';
-import { loadedFeatureOf, ownShape } from '../model/dataViewerFeatures.js';
+import { loadedFeatureOf } from '../model/dataViewerFeatures.js';
 import { useDataViewerMessages } from '../translations/useDataViewerMessages.js';
 import {
   lineReachPx,
@@ -85,17 +84,13 @@ export function DrawMenuItems({
 
   const extendable = drawn.extends(position);
 
-  // As in `DrawingLinesTool`.
   const click = extendable
     ? sameClick({
         target: { lat: position[1]!, lon: position[0]! },
         clicked: feature?.clicked ?? at,
         takesClick,
         snapping,
-        skip: ownShape(drawn.index),
-        own: drawn.own,
-        canSnapTo: (at) =>
-          canRingSnapTo(features[drawn.index]?.geometry, drawn.part, at),
+        ...drawn.snapRules,
       })
     : undefined;
 

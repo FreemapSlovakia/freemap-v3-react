@@ -14,6 +14,7 @@ import { OpenHereItems } from '@features/objects/components/OpenHereItems.js';
 import { useOpenInExternalAppMessages } from '@features/openInExternalApp/translations/useOpenInExternalAppMessages.js';
 import { ChangeTransportSubmenu } from '@features/routePlanner/components/ChangeTransportSubmenu.js';
 import { RouteFeatureMenuItems } from '@features/routePlanner/components/RouteFeatureMenuItems.js';
+import { RouteMenuPlace } from '@features/routePlanner/components/RouteMenuPlace.js';
 import { RoutePlanMenuItems } from '@features/routePlanner/components/RoutePlanMenuItems.js';
 import { RouteTransportSubmenu } from '@features/routePlanner/components/RouteTransportSubmenu.js';
 import { ResultMenuItems } from '@features/search/components/ResultMenuItems.js';
@@ -311,19 +312,19 @@ export function MapContextMenu(): ReactElement {
 
   const has = (section: MenuSection) => sections.includes(section);
 
+  const at = { lat, lon };
+
   const on = { feature, onAct: closeMenu };
 
   const sc = useScrollClasses('vertical');
 
   return (
     <>
-      {menuShown && has('draw') && loadedFeatures && (
-        <DrawMenuPlace
-          at={unwrapped}
-          feature={feature}
-          features={loadedFeatures}
-        />
+      {menuShown && has('draw') && (
+        <DrawMenuPlace at={unwrapped} feature={feature} />
       )}
+
+      {menuShown && has('plan') && <RouteMenuPlace at={at} feature={feature} />}
 
       {menuShown && snapped && (
         <span
@@ -378,7 +379,7 @@ export function MapContextMenu(): ReactElement {
 
               {submenu === 'transport' && has('plan') ? (
                 <RouteTransportSubmenu
-                  at={{ lat, lon }}
+                  at={at}
                   feature={feature}
                   onAct={closeMenu}
                 />
@@ -405,7 +406,7 @@ export function MapContextMenu(): ReactElement {
                     title={oeam?.openIn}
                   />
 
-                  <OpenHereItems at={{ lat, lon }} {...on} />
+                  <OpenHereItems at={at} {...on} />
                 </>
               ) : (
                 <>
@@ -421,9 +422,7 @@ export function MapContextMenu(): ReactElement {
                     <SelectedLineMenuItems at={unwrapped} {...on} />
                   )}
 
-                  {has('loaded') && (
-                    <LoadedFeatureMenuItems at={{ lat, lon }} {...on} />
-                  )}
+                  {has('loaded') && <LoadedFeatureMenuItems at={at} {...on} />}
 
                   {has('route') && <RouteFeatureMenuItems {...on} />}
 
@@ -440,7 +439,7 @@ export function MapContextMenu(): ReactElement {
                       </Dropdown.Header>
 
                       <RoutePlanMenuItems
-                        at={{ lat, lon }}
+                        at={at}
                         takesClick={takesClick}
                         {...on}
                       />

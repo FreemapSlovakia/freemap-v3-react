@@ -1,6 +1,8 @@
+import type { LatLon } from '@shared/types/common.js';
 import type { Feature, LineString } from 'geojson';
 import type {
   Alternative,
+  PickMode,
   RoutePoint,
   RoutingMode,
   StepMode,
@@ -132,4 +134,22 @@ export function routePointMarkers(
       order: kind !== 'stop' ? 10 : shaping ? 0 : 1,
     };
   });
+}
+
+/**
+ * Where a straight leg put before the start or after the finish joins the route:
+ * the end of the line routed there, which may lie off the point.
+ */
+export function straightLegStart(
+  points: readonly LatLon[],
+  /** The route through these very points, if there is one. */
+  alternative: Alternative | undefined,
+  end: PickMode,
+): LatLon | undefined {
+  const at = end === 'start' ? 0 : -1;
+
+  const [lon, lat] =
+    alternative?.legs.at(at)?.steps.at(at)?.geometry.coordinates.at(at) ?? [];
+
+  return lon === undefined || lat === undefined ? points.at(at) : { lat, lon };
 }

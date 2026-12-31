@@ -8,8 +8,8 @@ import {
 import { DATA_VIEWER_SOURCE } from '@features/dataViewer/model/dataViewerFeatures.js';
 import { RANGE_LAYER } from '@features/elevationChart/rangeLayer.js';
 import { Text } from '@features/l10n/Text.js';
+import { clickSnap, type SnapRules } from '@features/map/clickSnap.js';
 import { isSnapping } from '@features/map/clickThrough.js';
-import { getMapController } from '@features/map/mapController.js';
 import { ColorizedNoDataLayer } from '@features/map/maplibre/overlays/ColorizedNoDataLayer.js';
 import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
 import { isMapDragging } from '@features/map/maplibre/overlays/dragState.js';
@@ -27,9 +27,10 @@ import {
   PointsOverlay,
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
 import { SnapDot } from '@features/map/maplibre/overlays/SnapDot.js';
-import { bandSlot } from '@features/map/maplibre/overlays/slots.js';
+import { bandSlot, SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
 import { useSnappedCursor } from '@features/map/maplibre/overlays/useSnappedCursor.js';
+import { useMenuPlace } from '@features/map/menuPlace.js';
 import { useMapClick } from '@features/map/useMapClick.js';
 import { useFeatureOpacity } from '@features/mapSettings/featureOpacity.js';
 import { colorizeGeometrySource } from '@shared/colorizers/colorize.js';
@@ -37,7 +38,12 @@ import { colorizedRuns } from '@shared/colorizers/colorizedRuns.js';
 import { colorizers } from '@shared/colorizers/index.js';
 import { useZoomColorize } from '@shared/colorizers/useZoomColorize.js';
 import { markerShape } from '@shared/components/MarkerIcon.js';
-import { lineSegments, sameLatLon, wrapLon } from '@shared/geoutils.js';
+import {
+  lineSegments,
+  nearLon,
+  sameLatLon,
+  wrapLon,
+} from '@shared/geoutils.js';
 import {
   HALO_COLOR,
   HALO_OPACITY,
@@ -47,8 +53,10 @@ import {
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { canHover } from '@shared/platform.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
+import { transportTypeDefs } from '@shared/transportTypeDefs.js';
 import type { LatLon } from '@shared/types/common.js';
-import { Layer, useMap } from '@vis.gl/react-maplibre';
+import { Layer, Source, useMap } from '@vis.gl/react-maplibre';
+import type { Feature, LineString } from 'geojson';
 import type {
   ExpressionSpecification,
   LineLayerSpecification,
@@ -71,15 +79,24 @@ import {
   routePointOf,
 } from '../mapSources.js';
 import {
+  type PickMode,
   routePlannerAddPoint,
   routePlannerSetActiveAlternativeIndex,
   routePlannerSetPoint,
 } from '../model/actions.js';
 import { routeColorizeFeatures } from '../model/pathDetails.js';
-import { isStartOnly } from '../model/reducer.js';
-import { WAYPOINT_COLORS } from '../model/routeColors.js';
+import {
+  directLegsSelector,
+  isStartOnly,
+  routeUpToDateSelector,
+} from '../model/reducer.js';
+import { STEP_MODE_COLORS, WAYPOINT_COLORS } from '../model/routeColors.js';
 import { pointFigures, summaryFigures } from '../model/routeFigures.js';
-import { routeLines, routePointMarkers } from '../model/routeMapFeatures.js';
+import {
+  routeLines,
+  routePointMarkers,
+  straightLegStart,
+} from '../model/routeMapFeatures.js';
 import { isShaping, stretchBounds } from '../model/shaping.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
 import { maneuverIcon } from './maneuverIcon.js';
@@ -92,6 +109,8 @@ const LINES = ROUTE_LINES_SOURCE;
 const POINTS = ROUTE_POINTS_SOURCE;
 
 const COLORIZE = 'fm-route-colorize';
+
+const NEXT_LEG = 'fm-route-next-leg';
 
 // Takes the clicks and drags of the line.
 const HIT_LAYER = `${LINES}/hit`;
@@ -119,24 +138,112 @@ const LINE_LAYOUT: LineLayerSpecification['layout'] = {
   'line-sort-key': ['get', 'order'],
 };
 
+const SNAP_RULES: SnapRules = { skip: isOwnRoute };
+
 const POINT_LAYERS = [`${POINTS}/markers`];
 
-/** Marks where a click would put the next point, on a snapped place or another point. */
-function NextPointDot({
+/**
+ * Marks where a click would put the next point, on a snapped place or another
+ * point, and the leg to it if a straight one.
+ */
+function NextPoint({
   picking,
   over,
+  onFrom,
+  from: clickFrom,
+  menuFrom,
   color,
 }: {
   picking: boolean;
   /** The route's point under the pointer that a click with Ctrl or Cmd repeats. */
   over: LatLon | undefined;
+  /** Over the point the new leg would start from, a click on which adds none. */
+  onFrom: boolean;
+  /** Where the new leg would start. */
+  from: LatLon | undefined;
+  /** The same for the context menu's items: the finish. */
+  menuFrom: LatLon | undefined;
   color: string;
 }): ReactElement | null {
-  const { at, snapped, through } = useSnappedCursor(picking, isOwnRoute);
+  const { at, snapped, through, shift, taken } = useSnappedCursor(
+    picking && !onFrom,
+    SNAP_RULES,
+  );
 
-  const dotAt = at && through && over ? over : snapped ? at : undefined;
+  const menuPlace = useMenuPlace();
 
-  return dotAt ? <SnapDot id="fm-snap-route" at={dotAt} color={color} /> : null;
+  const from = menuPlace ? menuFrom : clickFrom;
+
+  const width = useAppSelector((state) => state.routePlannerSettings.lineWidth);
+
+  const directLegs = useAppSelector(directLegsSelector);
+
+  const straight = useAppSelector(
+    ({ routePlanner: { mode, transportType } }) =>
+      mode === 'route' && transportTypeDefs[transportType].api === 'manual',
+  );
+
+  const repeated = at && through ? over : undefined;
+
+  const dotAt = repeated ?? (snapped ? at : undefined);
+
+  // A tap leaves its place behind.
+  const pointerAt = taken || !canHover() ? undefined : (repeated ?? at);
+
+  const to = menuPlace === undefined ? pointerAt : menuPlace;
+
+  // The menu's items don't read Shift.
+  const leg: Feature<LineString> | null =
+    from && to && (straight || (shift && directLegs && !menuPlace))
+      ? {
+          type: 'Feature',
+          properties: {},
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              [from.lon, from.lat],
+              [nearLon(to.lon, from.lon), to.lat],
+            ],
+          },
+        }
+      : null;
+
+  return (
+    <>
+      {picking && leg && (
+        <Source id={NEXT_LEG} type="geojson" data={leg}>
+          <Layer
+            id={`${NEXT_LEG}/casing`}
+            type="line"
+            beforeId={SLOTS.points}
+            layout={{ 'line-cap': 'round' }}
+            paint={{
+              'line-color': HALO_COLOR,
+              'line-opacity': 0.6,
+              'line-width': width + HALO_WIDTH,
+            }}
+          />
+
+          <Layer
+            id={NEXT_LEG}
+            type="line"
+            beforeId={SLOTS.points}
+            layout={{ 'line-cap': 'round' }}
+            paint={{
+              'line-color': STEP_MODE_COLORS.manual,
+              'line-width': width,
+              'line-dasharray': [0, 10 / width],
+            }}
+          />
+        </Source>
+      )}
+
+      {/* The menu has a dot of its own. */}
+      {dotAt && menuPlace === undefined && (
+        <SnapDot id="fm-snap-route" at={dotAt} color={color} />
+      )}
+    </>
+  );
 }
 
 /** Where the row hovered in the route panel is. */
@@ -251,6 +358,8 @@ export function RoutePlannerResult(): ReactElement {
 
   const alternative = alternatives[activeAlternativeIndex];
 
+  const upToDate = useAppSelector(routeUpToDateSelector);
+
   const zoom = useAppSelector((state) => state.map.zoom);
 
   const colorizeBy = useRouteColorizeMode();
@@ -328,7 +437,7 @@ export function RoutePlannerResult(): ReactElement {
 
     const snap =
       over === undefined && isSnapping(snapping, event)
-        ? getMapController()?.snapAt(point, isOwnRoute)
+        ? clickSnap(point, SNAP_RULES)
         : undefined;
 
     const place = snap && wrapLon(snap);
@@ -647,6 +756,9 @@ export function RoutePlannerResult(): ReactElement {
 
   const route = { alternative, points, mode, waypoints };
 
+  const legStart = (end: PickMode) =>
+    straightLegStart(points, upToDate ? alternative : undefined, end);
+
   const pointTooltip = (i: number): ReactElement | null => {
     if (i === labelAt || pointDrag || drawing) {
       return null;
@@ -695,10 +807,12 @@ export function RoutePlannerResult(): ReactElement {
     <>
       <HoverSpot />
 
-      <NextPointDot
-        // A click on the point the new leg would start from adds none.
-        picking={picking && pickMode !== null && hoveredPoint !== startsFrom}
+      <NextPoint
+        picking={picking && pickMode !== null}
         over={hovered}
+        onFrom={hoveredPoint === startsFrom}
+        from={legStart(nextEnd)}
+        menuFrom={legStart('finish')}
         color={WAYPOINT_COLORS[nextEnd]}
       />
 

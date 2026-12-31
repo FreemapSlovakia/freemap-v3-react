@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { INACTIVE_ALTERNATIVE_COLOR, STEP_MODE_COLORS } from './routeColors.js';
 import { alternative, step } from './routeFixtures.js';
-import { routeLines, routePointMarkers } from './routeMapFeatures.js';
+import {
+  routeLines,
+  routePointMarkers,
+  straightLegStart,
+} from './routeMapFeatures.js';
 
 const twoLegs = {
   ...alternative([
@@ -35,6 +39,31 @@ const twoLegs = {
     },
   ],
 };
+
+describe('straightLegStart', () => {
+  const points = [
+    { lat: 0.1, lon: 0 },
+    { lat: 0.1, lon: 2 },
+  ];
+
+  it('is where the routed line ends, off the point', () => {
+    expect(straightLegStart(points, twoLegs, 'start')).toEqual({
+      lat: 0,
+      lon: 0,
+    });
+
+    expect(straightLegStart(points, twoLegs, 'finish')).toEqual({
+      lat: 0,
+      lon: 2,
+    });
+  });
+
+  it('is the point itself with no route', () => {
+    expect(straightLegStart(points, undefined, 'finish')).toBe(points[1]);
+
+    expect(straightLegStart([], undefined, 'finish')).toBeUndefined();
+  });
+});
 
 describe('routeLines', () => {
   it("colors the active alternative's steps by mode, the others grey, the active on top", () => {

@@ -245,6 +245,12 @@ export const storedRouteIsShowingSelector = createSelector(
   storedRouteIsShowing,
 );
 
+/** Whether the result is for the points and settings on screen. */
+export const routeUpToDateSelector = createSelector(
+  [(state: RootState) => state.routePlanner],
+  (routePlanner) => routePlanner.resultKey === routeKey(routePlanner),
+);
+
 /** Whether the user can give legs transports of their own. */
 export function multimodalEditingSelector(state: RootState): boolean {
   return isPremium(state.auth.user) && state.routePlanner.mode === 'route';

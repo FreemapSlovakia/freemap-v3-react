@@ -1,7 +1,9 @@
-import type { SnapLines } from '@features/map/mapController.js';
+import type { SnapRules } from '@features/map/clickSnap.js';
 import { positionsEqual } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import type { Position } from 'geojson';
+import { canRingSnapTo } from '../enclosingPolygon.js';
+import { ownShape } from '../model/dataViewerFeatures.js';
 import {
   editableParts,
   isAreal,
@@ -19,8 +21,8 @@ type DrawnPart = {
   needed: number;
   vertices: Position[];
   width: number;
-  /** What of it the next point snaps to: all but the segment it goes on from. */
-  own: SnapLines;
+  /** For its next point; of its own lines all but the segment it goes on from. */
+  snapRules: SnapRules;
   /** Whether a vertex here would lengthen it: not on its end, nor a ring's any. */
   extends: (position: Position) => boolean;
 };
@@ -57,14 +59,18 @@ export function useDrawnPart(): DrawnPart | null {
     needed: minVertices(geometry),
     vertices,
     width,
-    own: {
-      lines: ownSnapLines(
-        geometry,
-        drawing.part,
-        vertices.length - 2,
-        vertices.length,
-      ),
-      width,
+    snapRules: {
+      skip: ownShape(drawing.index),
+      own: {
+        lines: ownSnapLines(
+          geometry,
+          drawing.part,
+          vertices.length - 2,
+          vertices.length,
+        ),
+        width,
+      },
+      canSnapTo: (at) => canRingSnapTo(geometry, drawing.part, at),
     },
     extends: (position) =>
       !positionsEqual(position, vertices.at(-1)) &&

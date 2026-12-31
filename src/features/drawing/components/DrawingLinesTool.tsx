@@ -10,15 +10,14 @@ import {
   dataViewerDrawStart,
 } from '@features/dataViewer/model/actions.js';
 import { ownShape } from '@features/dataViewer/model/dataViewerFeatures.js';
+import { clickSnap, type SnapRules } from '@features/map/clickSnap.js';
 import { isSnapping } from '@features/map/clickThrough.js';
-import { getMapController } from '@features/map/mapController.js';
 import { SnapDot } from '@features/map/maplibre/overlays/SnapDot.js';
 import { useSnappedCursor } from '@features/map/maplibre/overlays/useSnappedCursor.js';
 import { useMapClick } from '@features/map/useMapClick.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { isEventOnMap } from '@shared/mapUtils.js';
 import { lineStyleToProperties } from '@shared/styleFromProperties.js';
-import type { LatLon } from '@shared/types/common.js';
 import type { ReactElement } from 'react';
 import { useDispatch } from 'react-redux';
 import { drawingMeasure } from '../model/actions/drawingPointActions.js';
@@ -49,25 +48,19 @@ export default function DrawingLinesTool(): ReactElement | null {
     !drawing &&
     (holeFor !== null || tool === 'draw-lines' || tool === 'draw-polygons');
 
-  const skip = ownShape(drawing?.index ?? holeFor);
-
-  const polygon = useAppSelector((state) => {
-    const index = drawing?.index ?? holeFor;
-
-    return index === null
+  const polygon = useAppSelector((state) =>
+    holeFor === null
       ? undefined
-      : state.trackViewer.trackGeojson?.features[index]?.geometry;
-  });
-
-  // A hole to be started counts as any but the outline.
-  const canSnapTo = (at: LatLon) =>
-    canRingSnapTo(polygon, drawing?.part ?? (holeFor === null ? 0 : 1), at);
-
-  const { at, snapped } = useSnappedCursor(
-    starts && !pointerOwned,
-    skip,
-    canSnapTo,
+      : state.trackViewer.trackGeojson?.features[holeFor]?.geometry,
   );
+
+  const snapRules: SnapRules = drawn?.snapRules ?? {
+    skip: ownShape(holeFor),
+    // A hole to be started counts as any but the outline.
+    canSnapTo: (at) => canRingSnapTo(polygon, 1, at),
+  };
+
+  const { at, snapped } = useSnappedCursor(starts && !pointerOwned, snapRules);
 
   useMapClick(({ point, unwrapped, event }) => {
     if (!isEventOnMap(event)) {
@@ -75,10 +68,10 @@ export default function DrawingLinesTool(): ReactElement | null {
     }
 
     const snap = isSnapping(snapping, event)
-      ? getMapController()?.snapAt(point, skip, drawn?.own)
+      ? clickSnap(point, snapRules)
       : undefined;
 
-    const { lat, lon } = snap && canSnapTo(snap) ? snap : unwrapped;
+    const { lat, lon } = snap ?? unwrapped;
 
     const position = [lon, lat];
 

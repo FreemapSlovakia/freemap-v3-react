@@ -20,6 +20,7 @@ import {
 import { SnapDot } from '@features/map/maplibre/overlays/SnapDot.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useSnappedCursor } from '@features/map/maplibre/overlays/useSnappedCursor.js';
+import { useMenuPlace } from '@features/map/menuPlace.js';
 import { formatDistance } from '@shared/distanceFormatter.js';
 import { cumulativeDistances, formatAzimuth } from '@shared/geoutils.js';
 import { HALO_OPACITY, SELECTION_COLOR } from '@shared/halo.js';
@@ -54,7 +55,6 @@ import {
   useState,
 } from 'react';
 import { useDispatch } from 'react-redux';
-import { useDrawMenuPlace } from '../drawMenuPlace.js';
 import { canRingSnapTo } from '../enclosingPolygon.js';
 import { useDrawnPart } from '../hooks/useDrawnPart.js';
 import type { EditedPart } from '../hooks/useEditedParts.js';
@@ -75,6 +75,9 @@ import {
 import { shownVertexValues, VertexValues } from './VertexValues.js';
 
 const SOURCE = VERTEX_HANDLES_SOURCE;
+
+// While nothing is drawn, when the cursor is off.
+const SKIP_NONE = { skip: () => false };
 
 const HIT = `${SOURCE}/hit`;
 
@@ -398,9 +401,7 @@ export function VertexHandles({
   // The next segment follows the mouse while a part is drawn.
   const cursor = useSnappedCursor(
     drawn !== undefined,
-    ownShape(drawn?.index),
-    (at) => !drawn || canSnapTo(drawn, at),
-    drawnPart?.own,
+    drawnPart?.snapRules ?? SKIP_NONE,
   );
 
   const { snapped } = cursor;
@@ -572,12 +573,10 @@ export function VertexHandles({
     drag || (hovered && !cursor.through) ? undefined : cursor.at;
 
   // The open context menu's place, not the pointer's on its way there.
-  const menuPlace = useDrawMenuPlace();
+  const menuPlace = useMenuPlace();
 
-  const [previewLon, previewLat] =
-    menuPlace === undefined
-      ? [previewAt?.lon, previewAt?.lat]
-      : (menuPlace ?? []);
+  const { lon: previewLon, lat: previewLat } =
+    (menuPlace === undefined ? previewAt : menuPlace) ?? {};
 
   const previewEnd = useMemo(
     (): Position | null =>
