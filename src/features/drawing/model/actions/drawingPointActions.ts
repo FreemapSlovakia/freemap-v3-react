@@ -80,6 +80,9 @@ export const drawingSetSectionOpen = createAction<{
   open: boolean;
 }>('DRAWING_SET_SECTION_OPEN');
 
+/** Whether placed and dragged points snap to what is on the map. */
+export const drawingSetSnapping = createAction<boolean>('DRAWING_SET_SNAPPING');
+
 /**
  * The OSM tags worth carrying onto a drawn feature. An allowlist rather than
  * everything: a well-mapped POI has dozens of tags, all of them go into the URL

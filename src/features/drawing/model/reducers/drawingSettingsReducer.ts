@@ -10,6 +10,7 @@ import {
 import {
   drawingAddRecentColors,
   drawingSetSectionOpen,
+  drawingSetSnapping,
 } from '../actions/drawingPointActions.js';
 
 // The default style applied to newly drawn points/lines/polygons. Only style
@@ -68,6 +69,8 @@ export const DrawingSettingsSchema = z.object({
   preventCutHoleHint: z.boolean(),
   /** The properties dialog's panels left open or closed, by `PropertiesSection`. */
   openSections: z.record(z.string(), z.boolean()),
+  /** Whether points of lines, polygons and routes snap to the map's features. */
+  snapping: z.boolean(),
 });
 
 export type DrawingSettings = z.infer<typeof DrawingSettingsSchema>;
@@ -122,6 +125,7 @@ export const DrawingSettingsCompatSchema = z.preprocess(
     recentColors: z.array(z.string()).optional(),
     preventCutHoleHint: z.boolean().optional(),
     openSections: z.record(z.string(), z.boolean()).optional(),
+    snapping: z.boolean().optional(),
   }),
 );
 
@@ -130,6 +134,7 @@ export const drawingSettingsInitialState: DrawingSettings = {
   recentColors: [],
   preventCutHoleHint: false,
   openSections: {},
+  snapping: true,
 };
 
 export const drawingSettingsReducer = createReducer(
@@ -184,6 +189,9 @@ export const drawingSettingsReducer = createReducer(
       })
       .addCase(drawingSetSectionOpen, (state, { payload }) => {
         state.openSections[payload.section] = payload.open;
+      })
+      .addCase(drawingSetSnapping, (state, { payload }) => {
+        state.snapping = payload;
       })
       .addCase(drawingAddRecentColors, (state, { payload }) => {
         for (const color of payload) {

@@ -2,6 +2,8 @@ import type { LabelVisibility } from '@shared/labelVisibility.js';
 
 export type DrawingMessages = {
   modify: string;
+  /** The toggle of points snapping to what is on the map. */
+  snapping: { label: string; hint: (props: { ctrl: string }) => string };
   edit: {
     title: string;
     color: string;

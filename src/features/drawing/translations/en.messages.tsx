@@ -2,6 +2,11 @@ import type { DrawingMessages } from './DrawingMessages.js';
 
 const en: DrawingMessages = {
   modify: 'Properties',
+  snapping: {
+    label: 'Snapping',
+    hint: ({ ctrl }) =>
+      `Points of lines, polygons and routes snap to what is on the map. Hold ${ctrl} to turn it off for a moment.`,
+  },
   edit: {
     title: 'Properties',
     color: 'Color',

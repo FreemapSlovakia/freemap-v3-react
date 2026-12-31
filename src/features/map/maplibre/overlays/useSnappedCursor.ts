@@ -1,3 +1,5 @@
+import { snappingSelector } from '@app/store/selectors.js';
+import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { isEventOnMap } from '@shared/mapUtils.js';
 import type { LatLon } from '@shared/types/common.js';
 import { useMap } from '@vis.gl/react-maplibre';
@@ -20,7 +22,7 @@ type Cursor = {
 /**
  * Where a click under the mouse would put a point while `enabled`, snapped to
  * features but those `skip` takes and to the `own` lines, and whether Ctrl or Cmd
- * is held, which turns the snapping off.
+ * is held. That turns the snapping off, as its toggle does.
  */
 export function useSnappedCursor(
   enabled: boolean,
@@ -36,6 +38,8 @@ export function useSnappedCursor(
   clear: () => void;
 } {
   const map = useMap().current?.getMap();
+
+  const snapping = useAppSelector(snappingSelector);
 
   const [cursor, setCursor] = useState<Cursor>();
 
@@ -129,7 +133,7 @@ export function useSnappedCursor(
     };
   }, [map, enabled]);
 
-  const snap = through ? undefined : cursor?.snap;
+  const snap = through || !snapping ? undefined : cursor?.snap;
 
   return {
     at: snap ?? cursor?.at,

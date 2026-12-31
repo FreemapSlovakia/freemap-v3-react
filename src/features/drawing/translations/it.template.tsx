@@ -3,6 +3,11 @@ import type { DrawingMessages } from './DrawingMessages.js';
 
 const it: DeepPartialWithRequiredObjects<DrawingMessages> = {
   modify: 'Proprietà',
+  snapping: {
+    label: 'Aggancio',
+    hint: ({ ctrl }) =>
+      `I punti di linee, poligoni e percorsi si agganciano a ciò che è sulla mappa. Tenendo premuto ${ctrl}, l’aggancio si disattiva temporaneamente.`,
+  },
   edit: {
     pointKeys:
       'Scriva {p:nome} per una proprietà chiamata nome e {location} per la posizione.',

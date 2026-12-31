@@ -1,6 +1,7 @@
 import {
   activeModeSelector,
   pointerOwnedSelector,
+  snappingSelector,
 } from '@app/store/selectors.js';
 import { canRingSnapTo } from '@features/dataViewer/enclosingPolygon.js';
 import { useDrawnPart } from '@features/dataViewer/hooks/useDrawnPart.js';
@@ -37,6 +38,8 @@ export default function DrawingLinesTool(): ReactElement | null {
 
   const pointerOwned = useAppSelector(pointerOwnedSelector);
 
+  const snapping = useAppSelector(snappingSelector);
+
   const dispatch = useDispatch();
 
   const drawn = useDrawnPart();
@@ -71,9 +74,10 @@ export default function DrawingLinesTool(): ReactElement | null {
       return;
     }
 
-    const snap = isClickThrough(event)
-      ? undefined
-      : getMapController()?.snapAt(point, skip, drawn?.own);
+    const snap =
+      snapping && !isClickThrough(event)
+        ? getMapController()?.snapAt(point, skip, drawn?.own)
+        : undefined;
 
     const { lat, lon } = snap && canSnapTo(snap) ? snap : unwrapped;
 

@@ -80,6 +80,7 @@ import {
   openToolsSelector,
   type PickingMode,
   pickingModeSelector,
+  snappableSelector,
   trackGeojsonIsSuitableForElevationChart,
 } from '../store/selectors.js';
 import { AsyncComponent } from './AsyncComponent.js';
@@ -190,6 +191,12 @@ const dataViewerVertexSelectionFactory = () =>
   import(
     /* webpackChunkName: "data-viewer-vertex-selection" */
     '@features/dataViewer/components/DataViewerVertexSelection.js'
+  );
+
+const snappingMenuFactory = () =>
+  import(
+    /* webpackChunkName: "snapping-menu" */
+    '@features/drawing/components/SnappingMenu.js'
   );
 
 const objectSelectionFactory = () =>
@@ -762,6 +769,8 @@ export function Main(): ReactElement {
     (state) => state.trackViewer.elevationPrompt !== null,
   );
 
+  const snappable = useAppSelector(snappableSelector);
+
   const openTools = useAppSelector(openToolsSelector);
 
   const gpsRecorderAvailable = useAppSelector(gpsRecorderAvailableSelector);
@@ -1275,6 +1284,9 @@ export function Main(): ReactElement {
             .map(({ id, node }) => (
               <Fragment key={id}>{node}</Fragment>
             ))}
+
+          {/* Always last, so none of the others moves as it comes and goes. */}
+          {snappable && <AsyncComponent factory={snappingMenuFactory} />}
 
           {pickingMode && (
             <AsyncComponent

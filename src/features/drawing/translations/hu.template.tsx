@@ -3,6 +3,11 @@ import type { DrawingMessages } from './DrawingMessages.js';
 
 const hu: DeepPartialWithRequiredObjects<DrawingMessages> = {
   modify: 'Tulajdonságok',
+  snapping: {
+    label: 'Illesztés',
+    hint: ({ ctrl }) =>
+      `A vonalak, sokszögek és útvonalak pontjai a térképen lévő elemekhez illeszkednek. A ${ctrl} nyomva tartása átmenetileg kikapcsolja az illesztést.`,
+  },
   edit: {
     pointKeys:
       'Írjon {p:nev} elemet a nev nevű tulajdonsághoz és {location} elemet a helyzethez.',

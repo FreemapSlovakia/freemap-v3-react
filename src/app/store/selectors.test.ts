@@ -11,6 +11,7 @@ import {
   selectingModeSelector,
   showGalleryPickerSelector,
   showGalleryViewerSelector,
+  snappableSelector,
   trackGeojsonIsSuitableForElevationChart,
   trackingActiveTrackIdSelector,
   trackingTrackSelector,
@@ -56,6 +57,7 @@ function makeState(o: Overrides = {}): RootState {
       joinWith: null,
       splitting: false,
       drawing: null,
+      holeFor: null,
       ...o.trackViewer,
     },
     toasts: { toasts: {}, ...o.toasts },
@@ -462,6 +464,56 @@ describe('trackGeojsonIsSuitableForElevationChart', () => {
 
   it('is false when there is no track geojson', () => {
     expect(trackGeojsonIsSuitableForElevationChart(makeState())).toBe(false);
+  });
+});
+
+describe('snappableSelector', () => {
+  const selected = (type: string, trackViewer = {}) => ({
+    main: { selection: { type: 'feature', id: 0 } },
+    trackViewer: {
+      trackGeojson: {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: { type, coordinates: [] },
+            properties: {},
+          },
+        ],
+      },
+      ...trackViewer,
+    },
+  });
+
+  it.each([
+    ['nothing', {}, false],
+    ['a line tool', { main: { mapTool: 'draw-lines' } }, true],
+    ['a point tool', { main: { mapTool: 'draw-points' } }, false],
+    ['the route planner', { main: { mapTool: 'route-planner' } }, true],
+    [
+      'a selected route point',
+      { main: { selection: { type: 'route-point', id: 0 } } },
+      true,
+    ],
+    [
+      'a line drawn with no tool',
+      { trackViewer: { drawing: { index: 0, part: 0 } } },
+      true,
+    ],
+    ['a hole to be started', { trackViewer: { holeFor: 0 } }, true],
+    ['a selected polygon', selected('Polygon'), true],
+    ['a selected point', selected('Point'), false],
+    ['a line being split', selected('LineString', { splitting: true }), false],
+  ])('with %s', (_, overrides, expected) => {
+    expect(snappableSelector(makeState(overrides))).toBe(expected);
+  });
+
+  it('is false in an embed', () => {
+    window.fmEmbedded = true;
+
+    expect(
+      snappableSelector(makeState({ main: { mapTool: 'route-planner' } })),
+    ).toBe(false);
   });
 });
 

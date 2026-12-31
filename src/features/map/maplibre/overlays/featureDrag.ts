@@ -1,4 +1,7 @@
-import { pointerOwnedSelector } from '@app/store/selectors.js';
+import {
+  pointerOwnedSelector,
+  snappingSelector,
+} from '@app/store/selectors.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { clamp } from '@shared/mathUtils.js';
 import type { LatLon } from '@shared/types/common.js';
@@ -41,7 +44,7 @@ type Options = {
   onEnd?: () => void;
   /**
    * Snaps the place to features but those this takes for the dragged `id`; not
-   * with Ctrl or Cmd held.
+   * with Ctrl or Cmd held, or the snapping toggled off.
    */
   skipSnap?: (id: string, feature: MapFeature) => boolean;
   /** Lines it snaps to as well, if any. */
@@ -64,13 +67,15 @@ export function useFeatureDrag(options: Options): void {
   // Others go click-through while a mode owns the pointer.
   const pointerOwned = useAppSelector(pointerOwnedSelector);
 
+  const snapping = useAppSelector(snappingSelector);
+
   const enabled = options.enabled && (options.owned || !pointerOwned);
 
   // Read in the gesture, so new callbacks don't rebind the layers.
-  const optionsRef = useRef({ ...options, enabled });
+  const optionsRef = useRef({ ...options, enabled, snapping });
 
   useEffect(() => {
-    optionsRef.current = { ...options, enabled };
+    optionsRef.current = { ...options, enabled, snapping };
   });
 
   const layersKey = options.layers.join('\n');
@@ -166,10 +171,10 @@ export function useFeatureDrag(options: Options): void {
 
         const point = { x: e.point.x + offset.x, y: e.point.y + offset.y };
 
-        const { skipSnap, ownLines, canSnapTo } = optionsRef.current;
+        const { skipSnap, ownLines, canSnapTo, snapping } = optionsRef.current;
 
         const snap =
-          skipSnap && !isClickThrough(e.originalEvent)
+          skipSnap && snapping && !isClickThrough(e.originalEvent)
             ? snapAt(
                 map,
                 point,

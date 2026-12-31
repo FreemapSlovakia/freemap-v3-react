@@ -3,6 +3,11 @@ import type { DrawingMessages } from './DrawingMessages.js';
 
 const es: DeepPartialWithRequiredObjects<DrawingMessages> = {
   modify: 'Propiedades',
+  snapping: {
+    label: 'Ajustar a elementos',
+    hint: ({ ctrl }) =>
+      `Los puntos de líneas, polígonos y rutas se ajustan a lo que hay en el mapa. Con ${ctrl} pulsado, el ajuste se desactiva temporalmente.`,
+  },
   edit: {
     title: 'Propiedades',
     color: 'Color',

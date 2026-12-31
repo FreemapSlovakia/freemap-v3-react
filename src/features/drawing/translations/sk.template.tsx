@@ -3,6 +3,11 @@ import type { DrawingMessages } from './DrawingMessages.js';
 
 const sk: DeepPartialWithRequiredObjects<DrawingMessages> = {
   modify: 'Vlastnosti',
+  snapping: {
+    label: 'Prichytávať',
+    hint: ({ ctrl }) =>
+      `Body čiar, polygónov a trás sa prichytia k tomu, čo je na mape. Podržaním ${ctrl} sa prichytávanie dočasne vypne.`,
+  },
   edit: {
     pointKeys:
       'Napíšte {p:nazov} pre vlastnosť s názvom nazov a {location} pre polohu.',

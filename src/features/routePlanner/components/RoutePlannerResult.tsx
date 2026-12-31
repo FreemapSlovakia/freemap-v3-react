@@ -3,6 +3,7 @@ import {
   activeMapToolSelector,
   drawingLineSelector,
   inspectingSelector,
+  snappingSelector,
 } from '@app/store/selectors.js';
 import { DATA_VIEWER_SOURCE } from '@features/dataViewer/model/dataViewerFeatures.js';
 import { RANGE_LAYER } from '@features/elevationChart/rangeLayer.js';
@@ -295,6 +296,8 @@ export function RoutePlannerResult(): ReactElement {
   /** The point a new leg would start from. */
   const startsFrom = onlyStart || pickMode === 'start' ? 0 : points.length - 1;
 
+  const snapping = useAppSelector(snappingSelector);
+
   const cursor = useSnappedCursor(picking && pickMode !== null, isOwnRoute);
 
   useMapClick(({ point, at, event, feature }) => {
@@ -324,9 +327,10 @@ export function RoutePlannerResult(): ReactElement {
       trackMatomo(['trackEvent', 'RoutePlanner', 'addOverPoint']);
     }
 
-    const snap = isClickThrough(event)
-      ? undefined
-      : getMapController()?.snapAt(point, isOwnRoute);
+    const snap =
+      snapping && !isClickThrough(event)
+        ? getMapController()?.snapAt(point, isOwnRoute)
+        : undefined;
 
     const place = snap && wrapLon(snap);
 

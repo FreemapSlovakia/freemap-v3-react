@@ -1,8 +1,11 @@
+import { snappingSelector } from '@app/store/selectors.js';
 import type { LatLon } from '@shared/types/common.js';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 import { useFeatureDrag } from './featureDrag.js';
+
+let snapping = true;
 
 const handlers = new Map<string, (e: unknown) => void>();
 
@@ -19,7 +22,8 @@ vi.mock('@vis.gl/react-maplibre', () => ({
 }));
 
 vi.mock('@shared/hooks/useAppSelector.js', () => ({
-  useAppSelector: () => false,
+  useAppSelector: (selector: unknown) =>
+    selector === snappingSelector && snapping,
 }));
 
 vi.mock('./overlayInteraction.js', () => ({
@@ -54,7 +58,7 @@ function Dragged() {
   return null;
 }
 
-it('drops where it snapped, but not to its own shape, nor with Ctrl', () => {
+it('drops where it snapped, but not to its own shape, nor with Ctrl or toggled off', () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
 
   const root = createRoot(document.createElement('div'));
@@ -91,6 +95,14 @@ it('drops where it snapped, but not to its own shape, nor with Ctrl', () => {
 
   drag(48);
 
+  canSnap = true;
+
+  snapping = false;
+
+  act(() => root.render(<Dragged />));
+
+  drag(49);
+
   act(() => root.unmount());
 
   vi.unstubAllGlobals();
@@ -100,5 +112,6 @@ it('drops where it snapped, but not to its own shape, nor with Ctrl', () => {
     { lat: 47, lon: 47 },
     { lat: 22, lon: 22 },
     { lat: 48, lon: 48 },
+    { lat: 49, lon: 49 },
   ]);
 });

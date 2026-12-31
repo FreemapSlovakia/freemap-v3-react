@@ -3,6 +3,11 @@ import type { DrawingMessages } from './DrawingMessages.js';
 
 const fr: DeepPartialWithRequiredObjects<DrawingMessages> = {
   modify: 'Propriétés',
+  snapping: {
+    label: 'Accrochage',
+    hint: ({ ctrl }) =>
+      `Les points des lignes, polygones et itinéraires s'accrochent à ce qui se trouve sur la carte. Maintenir ${ctrl} désactive temporairement l'accrochage.`,
+  },
   edit: {
     pointKeys:
       'Écrivez {p:nom} pour une propriété nommée nom et {location} pour la position.',

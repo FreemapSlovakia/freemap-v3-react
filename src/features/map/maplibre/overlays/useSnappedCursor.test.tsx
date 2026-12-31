@@ -18,6 +18,12 @@ vi.mock('@vis.gl/react-maplibre', () => ({
   useMap: () => ({ current: { getMap: () => map } }),
 }));
 
+let snapping = true;
+
+vi.mock('@shared/hooks/useAppSelector.js', () => ({
+  useAppSelector: () => snapping,
+}));
+
 vi.mock('@shared/mapUtils.js', () => ({ isEventOnMap: () => true }));
 
 vi.mock('./overlayInteraction.js', () => ({
@@ -58,6 +64,18 @@ it('follows a zoom under a resting pointer, and Ctrl', () => {
   move(false);
 
   expect(result).toMatchObject({ at: { lat: 5, lon: 5 }, snapped: true });
+
+  snapping = false;
+
+  act(() => root.render(<Cursor />));
+
+  move(false);
+
+  expect(result).toMatchObject({ at: { lat: 8, lon: 8 }, snapped: false });
+
+  snapping = true;
+
+  move(false);
 
   zoom = 4;
 

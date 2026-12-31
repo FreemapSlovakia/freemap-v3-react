@@ -198,6 +198,42 @@ export const selectedFeatureIndexSelector = ({
     ? selection.id
     : undefined;
 
+export const snappingSelector = (state: RootState): boolean =>
+  state.drawingSettings.snapping;
+
+const SHAPES = new Set<string | undefined>([
+  'LineString',
+  'MultiLineString',
+  'Polygon',
+  'MultiPolygon',
+]);
+
+/** Whether a click or a drag may put a point that snaps, so its toggle shows. */
+export const snappableSelector = (state: RootState): boolean => {
+  if (window.fmEmbedded || mapModeSelector(state)) {
+    return false;
+  }
+
+  const { mapTool, selection } = state.main;
+
+  const { drawing, holeFor, trackGeojson } = state.trackViewer;
+
+  const index = selectedFeatureIndexSelector(state);
+
+  return (
+    drawing !== null ||
+    holeFor !== null ||
+    mapTool === 'draw-lines' ||
+    mapTool === 'draw-polygons' ||
+    mapTool === 'route-planner' ||
+    // The route's points and line are dragged then too.
+    selection?.type === 'route-point' ||
+    selection?.type === 'route-leg' ||
+    (index !== undefined &&
+      SHAPES.has(trackGeojson?.features[index]?.geometry.type))
+  );
+};
+
 export const trackingTracksSelector = (state: RootState): Track[] =>
   state.tracking.tracks;
 

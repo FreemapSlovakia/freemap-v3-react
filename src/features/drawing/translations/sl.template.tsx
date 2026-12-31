@@ -3,6 +3,11 @@ import type { DrawingMessages } from './DrawingMessages.js';
 
 const sl: DeepPartialWithRequiredObjects<DrawingMessages> = {
   modify: 'Lastnosti',
+  snapping: {
+    label: 'Pripenjanje',
+    hint: ({ ctrl }) =>
+      `Točke črt, mnogokotnikov in poti se pripnejo na to, kar je na zemljevidu. Držanje tipke ${ctrl} pripenjanje začasno izklopi.`,
+  },
   edit: {
     pointKeys:
       'Napišite {p:ime} za lastnost z imenom ime in {location} za položaj.',
