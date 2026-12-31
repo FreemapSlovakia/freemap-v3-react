@@ -73,6 +73,7 @@ const sl: DeepPartialWithRequiredObjects<DataViewerMessages> = {
   duplicate: 'Podvoji',
   join: {
     action: 'Združi',
+    with: 'Združi s…',
     asLine: 'Združi v eno črto',
     asSegments: 'Združi z ohranitvijo odsekov',
     pick: 'Kliknite sled, s katero želite združiti',

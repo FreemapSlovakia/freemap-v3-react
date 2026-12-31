@@ -64,6 +64,7 @@ const hu: DeepPartialWithRequiredObjects<DataViewerMessages> = {
   duplicate: 'Másolat készítése',
   join: {
     action: 'Összefűzés',
+    with: 'Összefűzés ezzel…',
     asLine: 'Összefűzés egy vonallá',
     asSegments: 'Összefűzés szakaszok megtartásával',
     pick: 'Kattintson a hozzáfűzendő nyomvonalra',

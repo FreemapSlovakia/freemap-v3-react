@@ -10,7 +10,6 @@ import { Provider } from 'react-redux';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   dataViewerAddFeatures,
-  dataViewerSetTransforming,
   dataViewerToggleElevationChart,
 } from '../model/actions.js';
 import { DATA_VIEWER_SOURCE, featureId } from '../model/dataViewerFeatures.js';
@@ -25,11 +24,9 @@ vi.mock('../translations/useDataViewerMessages.js', () => ({
       cutHole: 'cut hole',
       detach: 'detach',
     },
-    join: { asLine: 'as line', asSegments: 'as segments' },
-    breakApart: 'break apart',
+    join: { with: 'join' },
     vertex: { menuItem: 'point data' },
     duplicate: 'duplicate',
-    move: { action: 'move' },
   }),
 }));
 
@@ -38,7 +35,6 @@ vi.mock('@features/drawing/translations/useDrawingMessages.js', () => ({
     makeHole: 'make hole',
     modify: 'properties',
     continue: 'continue',
-    join: 'join',
   }),
 }));
 
@@ -208,7 +204,7 @@ describe('LoadedFeatureMenuItems', () => {
     expect(whole.deleted()).toEqual({ type: 'feature', id: 0 });
   });
 
-  it('starts a join from a line or its end, where there is another', () => {
+  it('starts a join from the end of a line, where there is another', () => {
     expect(show(LINE, 0, 0, {}, 0, [POLYGON]).names).not.toContain('join');
 
     expect(show(LINE, 1, 1, {}, 0, [LINE]).names).not.toContain('join');
@@ -222,46 +218,27 @@ describe('LoadedFeatureMenuItems', () => {
       mode: 'line',
       end: 'end',
     });
-
-    const whole = show(LINE, 0.5, undefined, {}, 0, [LINE]);
-
-    act(() => whole.items[whole.names.indexOf('as segments')]!.click());
-
-    expect(whole.joining()).toEqual({ featureIndex: 0, mode: 'segments' });
   });
 
   it('selects the line for what acts on the selection', () => {
     const menu = show(LINE, 0.5);
 
-    expect(menu.names).toEqual([
-      'split',
-      'properties',
-      'profile',
-      'duplicate',
-      'move',
-      'delete',
-    ]);
+    expect(menu.names).toEqual(['split', 'properties', 'profile', 'delete']);
 
     act(() => menu.items[2]!.click());
-
-    act(() => menu.items[4]!.click());
 
     expect(menu.types().slice(1)).toEqual([
       selectFeature.type,
       dataViewerToggleElevationChart.type,
-      selectFeature.type,
-      dataViewerSetTransforming.type,
     ]);
   });
 
-  it('moves the copy a duplicate makes', () => {
-    const menu = show(LINE, 0.5);
+  it('duplicates a point', () => {
+    const menu = show({ type: 'Point', coordinates: [0, 0] }, 0);
 
-    act(() => menu.items[3]!.click());
+    act(() => menu.items[1]!.click());
 
     expect(menu.lines()).toHaveLength(2);
-
-    expect(menu.types().at(-1)).toBe(dataViewerSetTransforming.type);
   });
 
   it('splits between vertices at the place itself', () => {

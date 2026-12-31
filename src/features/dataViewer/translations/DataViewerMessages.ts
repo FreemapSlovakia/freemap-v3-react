@@ -96,6 +96,8 @@ export type DataViewerMessages = {
   /** Joining the selected track with another loaded one. */
   join: {
     action: string;
+    /** Followed by picking what to join with. */
+    with: string;
     asLine: string;
     asSegments: string;
     /** Stands in for the track's name while the other one is being picked. */

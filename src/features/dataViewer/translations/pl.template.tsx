@@ -65,6 +65,7 @@ const pl: DeepPartialWithRequiredObjects<DataViewerMessages> = {
   duplicate: 'Duplikuj',
   join: {
     action: 'Połącz',
+    with: 'Połącz z…',
     asLine: 'Połącz w jedną linię',
     asSegments: 'Połącz z zachowaniem odcinków',
     pick: 'Kliknij ślad, który chcesz dołączyć',

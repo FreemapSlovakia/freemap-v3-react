@@ -32,7 +32,7 @@ export function useConfirmJoin(): (what: Join, join: () => void) => void {
     // Not `useConfirm`, which would cancel as the context menu closes.
     openModal({
       title: dm?.join.action,
-      message: dm?.join.timesBroken({ item: dm.join.action }),
+      message: dm?.join.timesBroken({ item: dm.join.with }),
       confirmLabel: dm?.join.action,
     }).then(({ result }) => {
       if (result === 'confirm') {

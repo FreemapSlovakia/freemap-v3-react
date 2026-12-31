@@ -18,7 +18,6 @@ import type { LatLon } from '@shared/types/common.js';
 import type { ReactElement } from 'react';
 import { Dropdown } from 'react-bootstrap';
 import {
-  FaArrowsAlt,
   FaChartArea,
   FaClone,
   FaObjectGroup,
@@ -29,22 +28,19 @@ import {
   FaTrash,
 } from 'react-icons/fa';
 import { RiScissorsFill } from 'react-icons/ri';
-import { TbArrowsJoin, TbArrowsJoin2 } from 'react-icons/tb';
+import { TbArrowsJoin } from 'react-icons/tb';
 import { useDispatch } from 'react-redux';
 import { enclosingPolygon, holeStartAt } from '../enclosingPolygon.js';
-import { isMovable } from '../featureEditing.js';
 import { useDuplicateFeature } from '../hooks/useDuplicateFeature.js';
 import { useStrokeWidth } from '../hooks/useStrokeWidth.js';
-import { type LineEnd, lineEndAt, type TrackJoinMode } from '../joinTracks.js';
+import { lineEndAt } from '../joinTracks.js';
 import {
   dataViewerDetachHole,
   dataViewerDrawContinue,
   dataViewerDrawStart,
-  dataViewerExplodeTrack,
   dataViewerInsertVertex,
   dataViewerMakeHole,
   dataViewerSetJoining,
-  dataViewerSetTransforming,
   dataViewerSplitTrack,
   dataViewerToggleElevationChart,
 } from '../model/actions.js';
@@ -52,12 +48,7 @@ import {
   loadedFeatureOf,
   parseFeatureId,
 } from '../model/dataViewerFeatures.js';
-import {
-  type CutSpot,
-  cutSpotAt,
-  isBreakable,
-  isCutVertex,
-} from '../splitTrack.js';
+import { type CutSpot, cutSpotAt, isCutVertex } from '../splitTrack.js';
 import { isTrackLine } from '../trackSelection.js';
 import { useDataViewerMessages } from '../translations/useDataViewerMessages.js';
 import { editableParts, isAreal, minVertices } from '../vertexEditing.js';
@@ -189,17 +180,6 @@ export function LoadedFeatureMenuItems({
       ? holeStartAt(geometry, feature?.clicked ?? at)
       : undefined;
 
-  const armJoin = (mode: TrackJoinMode, end?: LineEnd) => {
-    trackMatomo(['trackEvent', 'Drawing', 'joinFromHere', mode]);
-
-    // The armed join's prompt rides the line's own selection.
-    select();
-
-    dispatch(dataViewerSetJoining({ featureIndex: index, mode, end }));
-
-    onAct();
-  };
-
   const split = cut && (
     <Dropdown.Item
       as="button"
@@ -274,10 +254,28 @@ export function LoadedFeatureMenuItems({
         {split}
 
         {lineEnd && joinable && (
-          <Dropdown.Item as="button" onClick={() => armJoin('line', lineEnd)}>
+          <Dropdown.Item
+            as="button"
+            onClick={() => {
+              trackMatomo(['trackEvent', 'Drawing', 'joinFromHere']);
+
+              // The armed join's prompt rides the line's own selection.
+              select();
+
+              dispatch(
+                dataViewerSetJoining({
+                  featureIndex: index,
+                  mode: 'line',
+                  end: lineEnd,
+                }),
+              );
+
+              onAct();
+            }}
+          >
             <TbArrowsJoin />
             <MenuLabel>
-              <Text m={drm} k="join" />
+              <Text m={dm} k="join.with" />
             </MenuLabel>
           </Dropdown.Item>
         )}
@@ -386,7 +384,7 @@ export function LoadedFeatureMenuItems({
         </Dropdown.Item>
       )}
 
-      {whole && (
+      {type === 'Point' && (
         <Dropdown.Item
           as="button"
           onClick={() => {
@@ -400,44 +398,6 @@ export function LoadedFeatureMenuItems({
             <Text m={dm} k="duplicate" />
           </MenuLabel>
         </Dropdown.Item>
-      )}
-
-      {whole && isMovable(geometry) && (
-        <Dropdown.Item
-          as="button"
-          onClick={() => {
-            trackMatomo(['trackEvent', 'Drawing', 'moveHere']);
-
-            select();
-
-            dispatch(dataViewerSetTransforming('move'));
-
-            onAct();
-          }}
-        >
-          <FaArrowsAlt />
-          <MenuLabel>
-            <Text m={dm} k="move.action" />
-          </MenuLabel>
-        </Dropdown.Item>
-      )}
-
-      {line && joinable && (
-        <>
-          <Dropdown.Item as="button" onClick={() => armJoin('line')}>
-            <TbArrowsJoin />
-            <MenuLabel>
-              <Text m={dm} k="join.asLine" />
-            </MenuLabel>
-          </Dropdown.Item>
-
-          <Dropdown.Item as="button" onClick={() => armJoin('segments')}>
-            <TbArrowsJoin2 />
-            <MenuLabel>
-              <Text m={dm} k="join.asSegments" />
-            </MenuLabel>
-          </Dropdown.Item>
-        </>
       )}
 
       {holeStart && (
@@ -482,7 +442,7 @@ export function LoadedFeatureMenuItems({
         </Dropdown.Item>
       )}
 
-      {hole !== undefined ? (
+      {hole !== undefined && (
         <Dropdown.Item
           as="button"
           onClick={() => {
@@ -500,31 +460,6 @@ export function LoadedFeatureMenuItems({
             <Text m={dm} k="drawMenu.detach" />
           </MenuLabel>
         </Dropdown.Item>
-      ) : (
-        isBreakable(loaded) && (
-          <Dropdown.Item
-            as="button"
-            onClick={() => {
-              trackMatomo([
-                'trackEvent',
-                'DataViewer',
-                'breakApart',
-                geometry.type,
-              ]);
-
-              dispatch(dataViewerExplodeTrack(index));
-
-              dispatch(drawingMeasure({}));
-
-              onAct();
-            }}
-          >
-            <FaObjectUngroup />
-            <MenuLabel>
-              <Text m={dm} k="breakApart" />
-            </MenuLabel>
-          </Dropdown.Item>
-        )
       )}
 
       <Dropdown.Item

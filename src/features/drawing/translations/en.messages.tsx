@@ -99,7 +99,6 @@ const en: DrawingMessages = {
     polygons: 'All polygons',
   },
   continue: 'Continue',
-  join: 'Join',
   split: 'Split',
   stopDrawing: 'Stop drawing',
   defProps: {

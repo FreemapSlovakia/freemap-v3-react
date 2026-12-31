@@ -106,7 +106,6 @@ export type DrawingMessages = {
     polygons: string;
   };
   split: string;
-  join: string;
   continue: string;
   stopDrawing: string;
   defProps: {

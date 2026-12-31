@@ -570,7 +570,7 @@ export default function DataViewerSelection(): ReactElement | null {
           {joinable && (
             <Action
               icon={<TbArrowsJoin />}
-              label={dvm?.join.action}
+              label={dvm?.join.with}
               foldPriority={4}
               labelPriority={3}
               // The two ways of joining differ in the result, so neither is the
@@ -591,7 +591,7 @@ export default function DataViewerSelection(): ReactElement | null {
                 >
                   <TbArrowsJoin />
                   <MenuLabel>
-                    <Text m={dvm} k="join.asLine" />
+                    <Text m={dvm} k="join.asLine" />…
                   </MenuLabel>
                 </Dropdown.Item>,
 
@@ -609,7 +609,7 @@ export default function DataViewerSelection(): ReactElement | null {
                 >
                   <TbArrowsJoin2 />
                   <MenuLabel>
-                    <Text m={dvm} k="join.asSegments" />
+                    <Text m={dvm} k="join.asSegments" />…
                   </MenuLabel>
                 </Dropdown.Item>,
               ]}

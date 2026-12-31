@@ -116,7 +116,6 @@ const de: DeepPartialWithRequiredObjects<DrawingMessages> = {
     polygons: 'Alle Polygone',
   },
   continue: 'Fortfahren',
-  join: 'Verbinden',
   split: 'Teilen',
   stopDrawing: 'Zeichnen beenden',
   reverse: 'Richtung umkehren',

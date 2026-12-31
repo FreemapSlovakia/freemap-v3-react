@@ -101,7 +101,6 @@ const es: DeepPartialWithRequiredObjects<DrawingMessages> = {
     polygons: 'Todos los polígonos',
   },
   continue: 'Continuar',
-  join: 'Unir',
   split: 'Dividir',
   stopDrawing: 'Dejar de dibujar',
   defProps: {

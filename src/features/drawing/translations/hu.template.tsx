@@ -100,7 +100,6 @@ const hu: DeepPartialWithRequiredObjects<DrawingMessages> = {
     polygons: 'Minden sokszög',
   },
   continue: 'Folytatás',
-  join: 'Összekapcsolás',
   split: 'Felosztás',
   stopDrawing: 'Rajzolás befejezése',
   reverse: 'Irány megfordítása',

@@ -65,6 +65,7 @@ const de: DeepPartialWithRequiredObjects<DataViewerMessages> = {
   duplicate: 'Duplizieren',
   join: {
     action: 'Verbinden',
+    with: 'Verbinden mit…',
     asLine: 'Zu einer Linie verbinden',
     asSegments: 'Verbinden, Abschnitte behalten',
     pick: 'Klicken Sie auf die Spur, die angehängt werden soll',

@@ -101,7 +101,6 @@ const cs: DeepPartialWithRequiredObjects<DrawingMessages> = {
     polygons: 'Všechny polygony',
   },
   continue: 'Pokračovat',
-  join: 'Spojit',
   split: 'Rozdělit',
   stopDrawing: 'Ukončit kreslení',
   defProps: {

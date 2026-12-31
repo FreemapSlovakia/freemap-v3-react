@@ -78,6 +78,7 @@ const es: DeepPartialWithRequiredObjects<DataViewerMessages> = {
   duplicate: 'Duplicar',
   join: {
     action: 'Unir',
+    with: 'Unir con…',
     asLine: 'Unir en una sola línea',
     asSegments: 'Unir conservando los segmentos',
     pick: 'Haga clic en el track con el que unirlo',

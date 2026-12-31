@@ -112,7 +112,7 @@ export default function DataViewerVertexSelection(): ReactElement | null {
       )}
 
       {lineEnd && trackLineFeatures(trackGeojson).length > 1 && (
-        <LongPressTooltip priority={5} label={dm?.join}>
+        <LongPressTooltip priority={5} label={dvm?.join.with}>
           {({ label, labelClassName, props }) => (
             <Button
               variant="secondary"

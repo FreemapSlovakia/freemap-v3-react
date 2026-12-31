@@ -101,7 +101,6 @@ const sl: DeepPartialWithRequiredObjects<DrawingMessages> = {
     polygons: 'Vsi poligoni',
   },
   continue: 'Nadaljuj',
-  join: 'Združi',
   split: 'Razdeli',
   stopDrawing: 'Ustavi risanje',
   defProps: {

@@ -74,6 +74,7 @@ const fr: DeepPartialWithRequiredObjects<DataViewerMessages> = {
   duplicate: 'Dupliquer',
   join: {
     action: 'Fusionner',
+    with: 'Fusionner avec…',
     asLine: 'Fusionner en une seule ligne',
     asSegments: 'Fusionner en gardant les segments',
     pick: 'Cliquez sur la trace à fusionner',

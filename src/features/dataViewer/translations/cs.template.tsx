@@ -27,6 +27,7 @@ const cs: DeepPartialWithRequiredObjects<DataViewerMessages> = {
   duplicate: 'Duplikovat',
   join: {
     action: 'Spojit',
+    with: 'Spojit s…',
     asLine: 'Spojit do jedné čáry',
     asSegments: 'Spojit se zachováním úseků',
     pick: 'Klikněte na trasu, kterou chcete připojit',

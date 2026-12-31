@@ -17,10 +17,7 @@ vi.mock('../translations/useDataViewerMessages.js', () => ({
       cutHole: 'cut hole',
       detach: 'detach',
     },
-    breakApart: 'break apart',
     vertex: { menuItem: 'point data' },
-    duplicate: 'duplicate',
-    move: { action: 'move' },
   }),
 }));
 
@@ -135,13 +132,7 @@ describe('polygon menu items', () => {
   it('starts a hole at the place, on the polygon’s own world copy', () => {
     const menu = show([polygon(OUTER)], featureId(0), 366);
 
-    expect(menu.names).toEqual([
-      'properties',
-      'duplicate',
-      'move',
-      'cut hole',
-      'delete',
-    ]);
+    expect(menu.names).toEqual(['properties', 'cut hole', 'delete']);
 
     menu.click('cut hole');
 
@@ -176,23 +167,6 @@ describe('polygon menu items', () => {
     menu.click('make hole');
 
     expect(menu.rings()).toEqual([[OUTER, INNER]]);
-  });
-
-  it('breaks a polygon with holes apart', () => {
-    const menu = show([polygon(OUTER, INNER)], featureId(0));
-
-    expect(menu.names).toEqual([
-      'properties',
-      'duplicate',
-      'move',
-      'cut hole',
-      'break apart',
-      'delete',
-    ]);
-
-    menu.click('break apart');
-
-    expect(menu.rings()).toEqual([[OUTER], [INNER]]);
   });
 
   it('on a hole acts on the hole alone', () => {

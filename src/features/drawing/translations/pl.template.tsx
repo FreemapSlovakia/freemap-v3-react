@@ -112,7 +112,6 @@ const pl: DeepPartialWithRequiredObjects<DrawingMessages> = {
     polygons: 'Wszystkie wielokąty',
   },
   continue: 'Kontynuuj',
-  join: 'Połącz',
   split: 'Podziel',
   stopDrawing: 'Zakończ rysowanie',
   reverse: 'Odwróć kierunek',

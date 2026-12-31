@@ -77,6 +77,7 @@ const en: DataViewerMessages = {
   duplicate: 'Duplicate',
   join: {
     action: 'Join',
+    with: 'Join with…',
     asLine: 'Join into one line',
     asSegments: 'Join keeping segments',
     pick: 'Click the track to join with',
