@@ -36,7 +36,6 @@ import {
   InputGroup,
   ListGroup,
   ToggleButton,
-  ToggleButtonGroup,
 } from 'react-bootstrap';
 import { BiWifiOff } from 'react-icons/bi';
 import {
@@ -460,7 +459,7 @@ export function MyMapsModalList({
         </div>
 
         {(hasShared || ownerFilter !== 'all') && (
-          <ToggleButtonGroup
+          <FitToggleButtonGroup
             type="radio"
             name="myMapsOwner"
             size="sm"
@@ -489,7 +488,7 @@ export function MyMapsModalList({
                 {label}
               </ToggleButton>
             ))}
-          </ToggleButtonGroup>
+          </FitToggleButtonGroup>
         )}
 
         {shownTags.length > 0 && (
