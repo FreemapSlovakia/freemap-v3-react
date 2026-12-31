@@ -81,6 +81,7 @@ function show(
     reducer: {
       trackViewer: dataViewerReducer,
       map: () => ({ zoom: 14 }),
+      drawingSettings: () => ({ snapping: true }),
       elevationChart: () => ({ target: null }),
       trackViewerSettings: () => ({ style: { width: 4 } }),
       main: () => ({
@@ -134,6 +135,7 @@ function show(
                     ...(clicked && { clicked }),
                   }
             }
+            takesClick={false}
             onAct={() => undefined}
           />
         </Dropdown>

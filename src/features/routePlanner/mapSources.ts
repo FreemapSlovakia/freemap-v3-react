@@ -5,6 +5,10 @@ export const ROUTE_LINES_SOURCE = 'fm-route';
 /** The route's points, by their index. */
 export const ROUTE_POINTS_SOURCE = 'fm-route-points';
 
+/** What a new route point doesn't snap to. */
+export const isOwnRoute = ({ source }: MapFeature): boolean =>
+  source === ROUTE_LINES_SOURCE || source === ROUTE_POINTS_SOURCE;
+
 /** The route point this map feature is, by its index. */
 export const routePointOf = (
   feature: MapFeature | undefined,

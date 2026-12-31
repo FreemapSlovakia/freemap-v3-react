@@ -1,7 +1,11 @@
 import { deleteFeature } from '@app/store/actions.js';
+import { snappingSelector } from '@app/store/selectors.js';
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
 import { Text } from '@features/l10n/Text.js';
 import type { MapFeature } from '@features/map/mapController.js';
+import { sameClick } from '@features/map/sameClick.js';
+import { ClickKbd } from '@shared/components/ClickKbd.js';
+import { MenuGutter } from '@shared/components/MenuGutter.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
 import { distanceTo, metersPerPixel } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
@@ -19,6 +23,8 @@ import {
 } from 'react-icons/fa';
 import { TbArrowsJoin } from 'react-icons/tb';
 import { useDispatch } from 'react-redux';
+import { drawPositionOf } from '../drawMenuPlace.js';
+import { canRingSnapTo } from '../enclosingPolygon.js';
 import { useConfirmJoin } from '../hooks/useConfirmJoin.js';
 import { useDrawnPart } from '../hooks/useDrawnPart.js';
 import { type Join, joinableAt, nearerLineEnd } from '../joinTracks.js';
@@ -28,12 +34,8 @@ import {
   dataViewerInsertVertex,
   dataViewerJoinTracks,
 } from '../model/actions.js';
-import {
-  loadedFeatureOf,
-  placeForPointOf,
-} from '../model/dataViewerFeatures.js';
+import { loadedFeatureOf, ownShape } from '../model/dataViewerFeatures.js';
 import { useDataViewerMessages } from '../translations/useDataViewerMessages.js';
-import { editableParts } from '../vertexEditing.js';
 import {
   lineReachPx,
   VERTEX_REACH_PX,
@@ -45,6 +47,8 @@ type Props = {
   at: LatLon;
   /** The feature the menu was opened on. */
   feature: MapFeature | undefined;
+  /** Whether a plain click there goes to a feature. */
+  takesClick: boolean;
   onAct: () => void;
 };
 
@@ -52,6 +56,7 @@ type Props = {
 export function DrawMenuItems({
   at,
   feature,
+  takesClick,
   onAct,
 }: Props): ReactElement | null {
   const dm = useDataViewerMessages();
@@ -61,6 +66,8 @@ export function DrawMenuItems({
   const confirmJoin = useConfirmJoin();
 
   const drawn = useDrawnPart();
+
+  const snapping = useAppSelector(snappingSelector);
 
   const zoom = useAppSelector((state) => state.map.zoom);
 
@@ -74,17 +81,23 @@ export function DrawMenuItems({
 
   const vertex = vertexOfHandle(feature);
 
-  // A line may meet itself, but a polygon's outline must not.
-  const place = drawn.ring ? placeForPointOf(drawn.index, feature, at) : at;
-
-  const vertexGeometry = vertex && features[vertex.index]?.geometry;
-
-  const position = (
-    vertexGeometry &&
-    editableParts(vertexGeometry)?.[vertex.part]?.[vertex.vertex]
-  )?.slice(0, 2) ?? [place.lon, place.lat];
+  const position = drawPositionOf(drawn, features, feature, at);
 
   const extendable = drawn.extends(position);
+
+  // As in `DrawingLinesTool`.
+  const click = extendable
+    ? sameClick({
+        target: { lat: position[1]!, lon: position[0]! },
+        clicked: feature?.clicked ?? at,
+        takesClick,
+        snapping,
+        skip: ownShape(drawn.index),
+        own: drawn.own,
+        canSnapTo: (at) =>
+          canRingSnapTo(features[drawn.index]?.geometry, drawn.part, at),
+      })
+    : undefined;
 
   // Of a single vertex there is no line to join yet.
   const joined =
@@ -167,6 +180,11 @@ export function DrawMenuItems({
           <MenuLabel>
             <Text m={dm} k="drawMenu.continueHere" />
           </MenuLabel>
+          {click && (
+            <MenuGutter>
+              <ClickKbd {...click} />
+            </MenuGutter>
+          )}
         </Dropdown.Item>
       )}
 

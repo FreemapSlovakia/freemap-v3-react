@@ -39,6 +39,8 @@ export type MapContextMenuEvent = {
   event: Event;
   /** The feature under it that takes clicks, if any; none with Ctrl/Cmd. */
   feature?: MapFeature;
+  /** Whether a plain click there goes to a feature rather than to the map. */
+  takesClick: boolean;
 };
 
 export type FitOptions = {

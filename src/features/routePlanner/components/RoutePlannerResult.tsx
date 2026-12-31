@@ -9,10 +9,7 @@ import { DATA_VIEWER_SOURCE } from '@features/dataViewer/model/dataViewerFeature
 import { RANGE_LAYER } from '@features/elevationChart/rangeLayer.js';
 import { Text } from '@features/l10n/Text.js';
 import { isSnapping } from '@features/map/clickThrough.js';
-import {
-  getMapController,
-  type MapFeature,
-} from '@features/map/mapController.js';
+import { getMapController } from '@features/map/mapController.js';
 import { ColorizedNoDataLayer } from '@features/map/maplibre/overlays/ColorizedNoDataLayer.js';
 import { ColorizedRunLayer } from '@features/map/maplibre/overlays/ColorizedRunLayer.js';
 import { isMapDragging } from '@features/map/maplibre/overlays/dragState.js';
@@ -67,6 +64,7 @@ import { useSetRoutePoint } from '../hooks/useSetRoutePoint.js';
 import { useTurnBacks } from '../hooks/useTurnBacks.js';
 import { useHoverSpot } from '../hoverSpot.js';
 import {
+  isOwnRoute,
   parseRouteLineId,
   ROUTE_LINES_SOURCE,
   ROUTE_POINTS_SOURCE,
@@ -122,10 +120,6 @@ const LINE_LAYOUT: LineLayerSpecification['layout'] = {
 };
 
 const POINT_LAYERS = [`${POINTS}/markers`];
-
-/** What a new route point doesn't snap to. */
-const isOwnRoute = ({ source }: MapFeature) =>
-  source === ROUTE_LINES_SOURCE || source === ROUTE_POINTS_SOURCE;
 
 /** Marks where a click would put the next point, on a snapped place or another point. */
 function NextPointDot({

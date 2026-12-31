@@ -54,6 +54,7 @@ import {
   useState,
 } from 'react';
 import { useDispatch } from 'react-redux';
+import { useDrawMenuPlace } from '../drawMenuPlace.js';
 import { canRingSnapTo } from '../enclosingPolygon.js';
 import { useDrawnPart } from '../hooks/useDrawnPart.js';
 import type { EditedPart } from '../hooks/useEditedParts.js';
@@ -570,9 +571,13 @@ export function VertexHandles({
   const previewAt =
     drag || (hovered && !cursor.through) ? undefined : cursor.at;
 
-  const previewLon = previewAt?.lon;
+  // The open context menu's place, not the pointer's on its way there.
+  const menuPlace = useDrawMenuPlace();
 
-  const previewLat = previewAt?.lat;
+  const [previewLon, previewLat] =
+    menuPlace === undefined
+      ? [previewAt?.lon, previewAt?.lat]
+      : (menuPlace ?? []);
 
   const previewEnd = useMemo(
     (): Position | null =>
@@ -954,7 +959,8 @@ export function VertexHandles({
         />
       </Source>
 
-      {drawn && previewAt && cursor.snapped && (
+      {/* The menu has a dot of its own. */}
+      {drawn && previewAt && cursor.snapped && menuPlace === undefined && (
         <SnapDot id="fm-snap-next" at={previewAt} color={drawn.color} />
       )}
 

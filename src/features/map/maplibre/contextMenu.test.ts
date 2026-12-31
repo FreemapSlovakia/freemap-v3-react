@@ -7,6 +7,7 @@ let feature: MapFeature | undefined;
 
 vi.mock('./overlays/overlayInteraction.js', () => ({
   pointerFeatureAt: () => feature,
+  hitsInteractiveOverlay: () => false,
 }));
 
 /** What a right click at pixel 50, 50 on `lng` answers with. */

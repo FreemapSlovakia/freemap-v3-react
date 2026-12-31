@@ -1,11 +1,14 @@
 import { deleteFeature } from '@app/store/actions.js';
+import { snappingSelector } from '@app/store/selectors.js';
 import { Text } from '@features/l10n/Text.js';
 import type { MapFeature } from '@features/map/mapController.js';
+import { sameClick } from '@features/map/sameClick.js';
 import { ClickKbd } from '@shared/components/ClickKbd.js';
 import { MenuGutter } from '@shared/components/MenuGutter.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
 import { RouteEndpointItems } from '@shared/components/RouteEndpointItems.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { canHover } from '@shared/platform.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import { transportTypeDefs } from '@shared/transportTypeDefs.js';
 import type { LatLon } from '@shared/types/common.js';
@@ -24,7 +27,7 @@ import {
   useContinueRoute,
   useSetRoutePoint,
 } from '../hooks/useSetRoutePoint.js';
-import { routeLegOf, routePointOf } from '../mapSources.js';
+import { isOwnRoute, routeLegOf, routePointOf } from '../mapSources.js';
 import {
   routePlannerAddPoint,
   routePlannerSetPickMode,
@@ -41,6 +44,8 @@ type Props = {
   at: LatLon;
   /** The feature the menu was opened on. */
   feature: MapFeature | undefined;
+  /** Whether a plain click there goes to a feature. */
+  takesClick: boolean;
   onAct: () => void;
 };
 
@@ -48,6 +53,7 @@ type Props = {
 export function RoutePlanMenuItems({
   at,
   feature,
+  takesClick,
   onAct,
 }: Props): ReactElement {
   const rpm = useRoutePlannerMessages();
@@ -61,6 +67,8 @@ export function RoutePlanMenuItems({
   const points = useAppSelector((state) => state.routePlanner.points);
 
   const mode = useAppSelector((state) => state.routePlanner.mode);
+
+  const snapping = useAppSelector(snappingSelector);
 
   const pickMode = useAppSelector((state) => state.routePlanner.pickMode);
 
@@ -96,6 +104,23 @@ export function RoutePlanMenuItems({
 
   // Not on the finish, which the new leg would start from.
   const extendable = hasStart && !onlyStart && index !== points.length - 1;
+
+  // As in `RoutePlannerResult`: Ctrl repeats a point, whatever the snapping, also
+  // one that a menu opened with Ctrl ignores, so that has no such click.
+  const click =
+    !extendable || pickMode !== 'finish' || (takesClick && !feature)
+      ? undefined
+      : point
+        ? canHover()
+          ? { ctrl: true }
+          : undefined
+        : sameClick({
+            target: at,
+            clicked: feature?.clicked ?? at,
+            takesClick,
+            snapping,
+            skip: isOwnRoute,
+          });
 
   // On the finish it only stops the picking.
   const endable =
@@ -134,9 +159,9 @@ export function RoutePlanMenuItems({
           <MenuLabel>
             <Text m={rpm} k="menu.addPoint" />
           </MenuLabel>
-          {point && pickMode && (
+          {click && (
             <MenuGutter>
-              <ClickKbd ctrl />
+              <ClickKbd {...click} />
             </MenuGutter>
           )}
         </Dropdown.Item>
@@ -148,9 +173,9 @@ export function RoutePlanMenuItems({
           <MenuLabel>
             <Text m={rpm} k="menu.straightLine" />
           </MenuLabel>
-          {pickMode && (
+          {click && (
             <MenuGutter>
-              <ClickKbd ctrl={Boolean(point)} shift />
+              <ClickKbd {...click} shift />
             </MenuGutter>
           )}
         </Dropdown.Item>

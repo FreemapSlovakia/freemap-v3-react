@@ -32,6 +32,10 @@ vi.mock('../translations/useRoutePlannerMessages.js', () => ({
   }),
 }));
 
+vi.mock('@features/map/sameClick.js', () => ({
+  sameClick: () => ({ ctrl: false }),
+}));
+
 vi.mock('@shared/trackMatomo.js', () => ({ trackMatomo: () => undefined }));
 
 let host: HTMLElement;
@@ -63,13 +67,18 @@ function show(
     | typeof RoutePlanMenuItems
     | typeof RouteTransportSubmenu = RoutePlanMenuItems,
   picking = true,
+  takesClick = false,
 ) {
   const user = premium
     ? { premiumExpiration: new Date(Date.now() + 1e9) }
     : null;
 
   const store = configureStore({
-    reducer: { routePlanner: routePlannerReducer, auth: () => ({ user }) },
+    reducer: {
+      routePlanner: routePlannerReducer,
+      auth: () => ({ user }),
+      drawingSettings: () => ({ snapping: true }),
+    },
     middleware: (get) =>
       get({ serializableCheck: false, immutableCheck: false }),
   });
@@ -97,6 +106,7 @@ function show(
                   ? undefined
                   : { source: ROUTE_LINES_SOURCE, id: on }
             }
+            takesClick={takesClick}
             onAct={() => undefined}
           />
         </Dropdown.Menu>
@@ -119,6 +129,8 @@ describe('RoutePlanMenuItems', () => {
   it('leaves the picking on or off, with nothing to end while off', () => {
     const on = show(false);
 
+    expect(on.items[0]!.querySelector('kbd')).not.toBeNull();
+
     act(() => on.items[0]!.click());
 
     expect(on.store.getState().routePlanner.pickMode).toBe('finish');
@@ -126,6 +138,8 @@ describe('RoutePlanMenuItems', () => {
     const off = show(false, undefined, 'route', RoutePlanMenuItems, false);
 
     expect(off.labels).toEqual(['add']);
+
+    expect(off.items[0]!.querySelector('kbd')).toBeNull();
 
     act(() => off.items[0]!.click());
 
@@ -140,6 +154,19 @@ describe('RoutePlanMenuItems', () => {
     act(() => by.items.find((item) => item.title === 'car')!.click());
 
     expect(by.store.getState().routePlanner.pickMode).toBeNull();
+  });
+
+  it('shows no click over a point that a menu opened with Ctrl ignores', () => {
+    const { items } = show(
+      false,
+      undefined,
+      'route',
+      RoutePlanMenuItems,
+      true,
+      true,
+    );
+
+    expect(items[0]!.querySelector('kbd')).toBeNull();
   });
 
   it('adds a straight leg to the very place of a point', () => {

@@ -1,6 +1,7 @@
 import { DrawMenuItems } from '@features/dataViewer/components/DrawMenuItems.js';
 import { LoadedFeatureMenuItems } from '@features/dataViewer/components/LoadedFeatureMenuItems.js';
 import { SelectedLineMenuItems } from '@features/dataViewer/components/SelectedLineMenuItems.js';
+import { DrawMenuPlace } from '@features/dataViewer/drawMenuPlace.js';
 import { handleOf } from '@features/dataViewer/vertexHandle.js';
 import { Text } from '@features/l10n/Text.js';
 import {
@@ -59,6 +60,7 @@ const initialState = {
   lon: 0,
   unwrapped: { lat: 0, lon: 0 },
   feature: undefined as MapFeature | undefined,
+  takesClick: false,
 };
 
 // this modifier somehow fixes menu
@@ -164,7 +166,7 @@ export function MapContextMenu(): ReactElement {
 
   const arrowRef = useRef<HTMLSpanElement>(null);
 
-  const { lat, lon, unwrapped, feature } = contextMenu;
+  const { lat, lon, unwrapped, feature, takesClick } = contextMenu;
 
   // The selected shape's handle goes as the pointer leaves for the menu.
   const snapped = Boolean(feature?.onLine || handleOf(feature));
@@ -202,6 +204,7 @@ export function MapContextMenu(): ReactElement {
       unwrapped,
       event,
       feature,
+      takesClick,
     }: MapContextMenuEvent) {
       // Also in a map mode, or the browser's own menu shows.
       event.preventDefault();
@@ -229,6 +232,7 @@ export function MapContextMenu(): ReactElement {
         lon: at.lon,
         unwrapped,
         feature,
+        takesClick,
       });
     }
 
@@ -313,6 +317,14 @@ export function MapContextMenu(): ReactElement {
 
   return (
     <>
+      {menuShown && has('draw') && loadedFeatures && (
+        <DrawMenuPlace
+          at={unwrapped}
+          feature={feature}
+          features={loadedFeatures}
+        />
+      )}
+
       {menuShown && snapped && (
         <span
           className={classes.snap}
@@ -397,7 +409,13 @@ export function MapContextMenu(): ReactElement {
                 </>
               ) : (
                 <>
-                  {has('draw') && <DrawMenuItems at={unwrapped} {...on} />}
+                  {has('draw') && (
+                    <DrawMenuItems
+                      at={unwrapped}
+                      takesClick={takesClick}
+                      {...on}
+                    />
+                  )}
 
                   {has('selected-shape') && (
                     <SelectedLineMenuItems at={unwrapped} {...on} />
@@ -421,7 +439,11 @@ export function MapContextMenu(): ReactElement {
                         <Text k="tools.routePlanner" />
                       </Dropdown.Header>
 
-                      <RoutePlanMenuItems at={{ lat, lon }} {...on} />
+                      <RoutePlanMenuItems
+                        at={{ lat, lon }}
+                        takesClick={takesClick}
+                        {...on}
+                      />
                     </>
                   )}
 
