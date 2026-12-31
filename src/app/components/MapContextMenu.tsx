@@ -41,6 +41,7 @@ import {
   activeMapToolSelector,
   drawingLineSelector,
   mapModeSelector,
+  routePlannerPickModeSelector,
 } from '../store/selectors.js';
 import classes from './MapContextMenu.module.css';
 import {
@@ -282,12 +283,16 @@ export function MapContextMenu(): ReactElement {
 
   const planning = useAppSelector(activeMapToolSelector) === 'route-planner';
 
+  const picking = useAppSelector(routePlannerPickModeSelector) !== null;
+
   const mode: MenuMode = window.fmEmbedded
     ? 'embedded'
     : drawing
       ? 'drawing'
       : planning
-        ? 'planning'
+        ? picking
+          ? 'planning'
+          : 'planner-idle'
         : 'free';
 
   const target = menuTargetOf(feature);
@@ -357,7 +362,7 @@ export function MapContextMenu(): ReactElement {
             >
               <div />
 
-              {submenu === 'transport' && mode === 'planning' ? (
+              {submenu === 'transport' && has('plan') ? (
                 <RouteTransportSubmenu
                   at={{ lat, lon }}
                   feature={feature}
@@ -376,16 +381,6 @@ export function MapContextMenu(): ReactElement {
                 <>
                   {has('draw') && <DrawMenuItems at={unwrapped} {...on} />}
 
-                  {has('plan') && (
-                    <>
-                      <Dropdown.Header>
-                        <Text k="tools.routePlanner" />
-                      </Dropdown.Header>
-
-                      <RoutePlanMenuItems at={{ lat, lon }} {...on} />
-                    </>
-                  )}
-
                   {has('selected-shape') && (
                     <SelectedLineMenuItems at={unwrapped} {...on} />
                   )}
@@ -401,6 +396,16 @@ export function MapContextMenu(): ReactElement {
                   {has('object') && <ObjectMenuItems {...on} />}
 
                   {has('device') && <DeviceMenuItems {...on} />}
+
+                  {has('plan') && (
+                    <>
+                      <Dropdown.Header>
+                        <Text k="tools.routePlanner" />
+                      </Dropdown.Header>
+
+                      <RoutePlanMenuItems at={{ lat, lon }} {...on} />
+                    </>
+                  )}
 
                   {has('place-brief') && <Dropdown.Divider />}
 

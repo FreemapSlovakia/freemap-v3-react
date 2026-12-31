@@ -6,8 +6,12 @@ import { routeLegOf, routePointOf } from '@features/routePlanner/mapSources.js';
 import { SEARCH_SOURCE } from '@features/search/model/searchFeatures.js';
 import { trackedDeviceOf } from '@features/tracking/mapSources.js';
 
-/** What the app is busy with, which decides what its map menu is about. */
-export type MenuMode = 'drawing' | 'planning' | 'embedded' | 'free';
+/**
+ * What the app is busy with, which decides what its map menu is about; the route
+ * planner is `planner-idle` while open with no point being picked.
+ */
+export type MenuMode =
+  'drawing' | 'planning' | 'planner-idle' | 'embedded' | 'free';
 
 /** What the menu was opened on; features with no items of their own are `map`. */
 export type MenuTarget =
@@ -71,13 +75,14 @@ const OWN_SECTION: Record<MenuTarget, MenuSection[]> = {
   map: [],
 };
 
-/** Whether the menu is on a line or polygon, not on a marker standing somewhere. */
+/** Whether the menu is on a line or polygon, not on a marker or a vertex. */
 export function onShape(
   feature: MapFeature | undefined,
   target: MenuTarget,
 ): boolean {
   return (
     target !== 'map' &&
+    target !== 'vertex' &&
     (handleOf(feature) !== undefined || !feature?.at || Boolean(feature.onLine))
   );
 }
@@ -104,6 +109,17 @@ export function menuSections(
       return target === 'route-point'
         ? ['plan']
         : ['plan', 'place-brief', 'open-in'];
+
+    case 'planner-idle':
+      return target === 'route-point'
+        ? ['plan']
+        : [
+            'selected-shape',
+            ...OWN_SECTION[target],
+            'plan',
+            'place-brief',
+            'open-in',
+          ];
 
     case 'free':
       return [
