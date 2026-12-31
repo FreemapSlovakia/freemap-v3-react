@@ -103,8 +103,14 @@ const de: DeepPartialWithRequiredObjects<DrawingMessages> = {
   modify: 'Eigenschaften',
   snapping: {
     label: 'Einrasten',
-    hint: ({ ctrl }) =>
-      `Punkte von Linien, Polygonen und Routen rasten an dem ein, was auf der Karte ist. Bei gedrückter Taste ${ctrl} ist das Einrasten vorübergehend aus.`,
+    hint: ({ ctrl }) => (
+      <>
+        Punkte, einschließlich der Kontrollpunkte von Linien, Polygonen und
+        Routen, rasten an dem ein, was auf der Karte ist. Bei gedrückter Taste{' '}
+        <kbd>{ctrl}</kbd> ist das Einrasten vorübergehend aus, oder an, wenn es
+        ausgeschaltet ist.
+      </>
+    ),
   },
   batch: {
     title: 'Eigenschaften gesammelt bearbeiten',

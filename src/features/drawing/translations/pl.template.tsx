@@ -99,8 +99,13 @@ const pl: DeepPartialWithRequiredObjects<DrawingMessages> = {
   modify: 'Właściwości',
   snapping: {
     label: 'Przyciąganie',
-    hint: ({ ctrl }) =>
-      `Punkty linii, wielokątów i tras są przyciągane do tego, co jest na mapie. Przytrzymanie ${ctrl} tymczasowo wyłącza przyciąganie.`,
+    hint: ({ ctrl }) => (
+      <>
+        Punkty, w tym punkty kontrolne linii, wielokątów i tras, są przyciągane
+        do tego, co jest na mapie. Przytrzymanie <kbd>{ctrl}</kbd> tymczasowo
+        wyłącza przyciąganie lub włącza je, gdy jest wyłączone.
+      </>
+    ),
   },
   batch: {
     title: 'Zbiorcze ustawienie właściwości',

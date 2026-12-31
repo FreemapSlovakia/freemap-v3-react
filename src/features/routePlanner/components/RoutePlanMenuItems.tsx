@@ -134,7 +134,7 @@ export function RoutePlanMenuItems({
           <MenuLabel>
             <Text m={rpm} k="menu.addPoint" />
           </MenuLabel>
-          {point && (
+          {point && pickMode && (
             <MenuGutter>
               <ClickKbd ctrl />
             </MenuGutter>
@@ -148,9 +148,11 @@ export function RoutePlanMenuItems({
           <MenuLabel>
             <Text m={rpm} k="menu.straightLine" />
           </MenuLabel>
-          <MenuGutter>
-            <ClickKbd ctrl={Boolean(point)} shift />
-          </MenuGutter>
+          {pickMode && (
+            <MenuGutter>
+              <ClickKbd ctrl={Boolean(point)} shift />
+            </MenuGutter>
+          )}
         </Dropdown.Item>
       )}
 

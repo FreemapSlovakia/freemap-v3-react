@@ -5,8 +5,14 @@ const es: DeepPartialWithRequiredObjects<DrawingMessages> = {
   modify: 'Propiedades',
   snapping: {
     label: 'Ajustar a elementos',
-    hint: ({ ctrl }) =>
-      `Los puntos de líneas, polígonos y rutas se ajustan a lo que hay en el mapa. Con ${ctrl} pulsado, el ajuste se desactiva temporalmente.`,
+    hint: ({ ctrl }) => (
+      <>
+        Los puntos, incluidos los puntos de control de líneas, polígonos y
+        rutas, se ajustan a lo que hay en el mapa. Con <kbd>{ctrl}</kbd>{' '}
+        pulsado, el ajuste se desactiva temporalmente, o se activa si está
+        desactivado.
+      </>
+    ),
   },
   edit: {
     title: 'Propiedades',

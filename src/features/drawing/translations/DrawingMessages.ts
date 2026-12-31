@@ -1,9 +1,10 @@
 import type { LabelVisibility } from '@shared/labelVisibility.js';
+import type { ReactNode } from 'react';
 
 export type DrawingMessages = {
   modify: string;
   /** The toggle of points snapping to what is on the map. */
-  snapping: { label: string; hint: (props: { ctrl: string }) => string };
+  snapping: { label: string; hint: (props: { ctrl: string }) => ReactNode };
   edit: {
     title: string;
     color: string;

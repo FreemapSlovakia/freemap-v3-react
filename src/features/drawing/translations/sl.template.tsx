@@ -5,8 +5,13 @@ const sl: DeepPartialWithRequiredObjects<DrawingMessages> = {
   modify: 'Lastnosti',
   snapping: {
     label: 'Pripenjanje',
-    hint: ({ ctrl }) =>
-      `Točke črt, mnogokotnikov in poti se pripnejo na to, kar je na zemljevidu. Držanje tipke ${ctrl} pripenjanje začasno izklopi.`,
+    hint: ({ ctrl }) => (
+      <>
+        Točke, vključno s kontrolnimi točkami črt, mnogokotnikov in poti, se
+        pripnejo na to, kar je na zemljevidu. Držanje tipke <kbd>{ctrl}</kbd>{' '}
+        pripenjanje začasno izklopi ali pa vklopi, če je izklopljeno.
+      </>
+    ),
   },
   edit: {
     pointKeys:

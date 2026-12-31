@@ -201,7 +201,9 @@ export const selectedFeatureIndexSelector = ({
 export const snappingSelector = (state: RootState): boolean =>
   state.drawingSettings.snapping;
 
-const SHAPES = new Set<string | undefined>([
+/** Whose points can be dragged. */
+const SNAPPING_SHAPES = new Set<string | undefined>([
+  'Point',
   'LineString',
   'MultiLineString',
   'Polygon',
@@ -223,6 +225,7 @@ export const snappableSelector = (state: RootState): boolean => {
   return (
     drawing !== null ||
     holeFor !== null ||
+    mapTool === 'draw-points' ||
     mapTool === 'draw-lines' ||
     mapTool === 'draw-polygons' ||
     mapTool === 'route-planner' ||
@@ -230,7 +233,7 @@ export const snappableSelector = (state: RootState): boolean => {
     selection?.type === 'route-point' ||
     selection?.type === 'route-leg' ||
     (index !== undefined &&
-      SHAPES.has(trackGeojson?.features[index]?.geometry.type))
+      SNAPPING_SHAPES.has(trackGeojson?.features[index]?.geometry.type))
   );
 };
 

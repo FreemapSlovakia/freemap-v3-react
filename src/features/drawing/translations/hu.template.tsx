@@ -5,8 +5,14 @@ const hu: DeepPartialWithRequiredObjects<DrawingMessages> = {
   modify: 'Tulajdonságok',
   snapping: {
     label: 'Illesztés',
-    hint: ({ ctrl }) =>
-      `A vonalak, sokszögek és útvonalak pontjai a térképen lévő elemekhez illeszkednek. A ${ctrl} nyomva tartása átmenetileg kikapcsolja az illesztést.`,
+    hint: ({ ctrl }) => (
+      <>
+        A pontok, beleértve a vonalak, sokszögek és útvonalak vezérlőpontjait
+        is, a térképen lévő elemekhez illeszkednek. A <kbd>{ctrl}</kbd> nyomva
+        tartása átmenetileg kikapcsolja az illesztést, vagy bekapcsolja, ha ki
+        van kapcsolva.
+      </>
+    ),
   },
   edit: {
     pointKeys:

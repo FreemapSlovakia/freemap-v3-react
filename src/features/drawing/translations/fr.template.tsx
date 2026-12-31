@@ -5,8 +5,14 @@ const fr: DeepPartialWithRequiredObjects<DrawingMessages> = {
   modify: 'Propriétés',
   snapping: {
     label: 'Accrochage',
-    hint: ({ ctrl }) =>
-      `Les points des lignes, polygones et itinéraires s'accrochent à ce qui se trouve sur la carte. Maintenir ${ctrl} désactive temporairement l'accrochage.`,
+    hint: ({ ctrl }) => (
+      <>
+        Les points, y compris les points de contrôle des lignes, polygones et
+        itinéraires, s’accrochent à ce qui se trouve sur la carte. Maintenir{' '}
+        <kbd>{ctrl}</kbd> désactive temporairement l’accrochage, ou l’active
+        s’il est désactivé.
+      </>
+    ),
   },
   edit: {
     pointKeys:

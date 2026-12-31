@@ -8,7 +8,7 @@ import {
 import { DATA_VIEWER_SOURCE } from '@features/dataViewer/model/dataViewerFeatures.js';
 import { RANGE_LAYER } from '@features/elevationChart/rangeLayer.js';
 import { Text } from '@features/l10n/Text.js';
-import { isClickThrough } from '@features/map/clickThrough.js';
+import { isSnapping } from '@features/map/clickThrough.js';
 import {
   getMapController,
   type MapFeature,
@@ -140,7 +140,7 @@ function NextPointDot({
 }): ReactElement | null {
   const { at, snapped, through } = useSnappedCursor(picking, isOwnRoute);
 
-  const dotAt = snapped ? at : at && through ? over : undefined;
+  const dotAt = at && through && over ? over : snapped ? at : undefined;
 
   return dotAt ? <SnapDot id="fm-snap-route" at={dotAt} color={color} /> : null;
 }
@@ -317,8 +317,7 @@ export function RoutePlannerResult(): ReactElement {
   const snapping = useAppSelector(snappingSelector);
 
   useMapClick(({ point, at, event, feature }) => {
-    // With Ctrl it adds a point even while none is being picked.
-    if (!pickMode && !isClickThrough(event)) {
+    if (!pickMode) {
       return;
     }
 
@@ -334,7 +333,7 @@ export function RoutePlannerResult(): ReactElement {
     }
 
     const snap =
-      snapping && !isClickThrough(event)
+      over === undefined && isSnapping(snapping, event)
         ? getMapController()?.snapAt(point, isOwnRoute)
         : undefined;
 
@@ -703,8 +702,9 @@ export function RoutePlannerResult(): ReactElement {
       <HoverSpot />
 
       <NextPointDot
-        picking={picking && pickMode !== null}
-        over={hoveredPoint === startsFrom ? undefined : hovered}
+        // A click on the point the new leg would start from adds none.
+        picking={picking && pickMode !== null && hoveredPoint !== startsFrom}
+        over={hovered}
         color={WAYPOINT_COLORS[nextEnd]}
       />
 

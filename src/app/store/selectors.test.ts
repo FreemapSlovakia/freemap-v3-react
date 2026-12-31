@@ -488,7 +488,7 @@ describe('snappableSelector', () => {
   it.each([
     ['nothing', {}, false],
     ['a line tool', { main: { mapTool: 'draw-lines' } }, true],
-    ['a point tool', { main: { mapTool: 'draw-points' } }, false],
+    ['a point tool', { main: { mapTool: 'draw-points' } }, true],
     ['the route planner', { main: { mapTool: 'route-planner' } }, true],
     [
       'a selected route point',
@@ -502,7 +502,8 @@ describe('snappableSelector', () => {
     ],
     ['a hole to be started', { trackViewer: { holeFor: 0 } }, true],
     ['a selected polygon', selected('Polygon'), true],
-    ['a selected point', selected('Point'), false],
+    ['a selected point', selected('Point'), true],
+    ['a selected multi-point', selected('MultiPoint'), false],
     ['a line being split', selected('LineString', { splitting: true }), false],
   ])('with %s', (_, overrides, expected) => {
     expect(snappableSelector(makeState(overrides))).toBe(expected);

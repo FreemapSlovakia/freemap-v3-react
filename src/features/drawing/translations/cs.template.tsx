@@ -5,8 +5,13 @@ const cs: DeepPartialWithRequiredObjects<DrawingMessages> = {
   modify: 'Vlastnosti',
   snapping: {
     label: 'Přichytávat',
-    hint: ({ ctrl }) =>
-      `Body čar, polygonů a tras se přichytí k tomu, co je na mapě. Podržením ${ctrl} se přichytávání dočasně vypne.`,
+    hint: ({ ctrl }) => (
+      <>
+        Body, včetně řídicích bodů čar, polygonů a tras, se přichytí k tomu, co
+        je na mapě. Podržením <kbd>{ctrl}</kbd> se přichytávání dočasně vypne,
+        nebo zapne, je-li vypnuté.
+      </>
+    ),
   },
   edit: {
     pointKeys:

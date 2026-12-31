@@ -73,6 +73,7 @@ import {
   DATA_VIEWER_SOURCE,
   dataViewerFeatures,
   featureId,
+  ownShape,
   parseFeatureId,
   storedLinesOf,
 } from '../model/dataViewerFeatures.js';
@@ -445,6 +446,8 @@ export default function DataViewerResult({
         points.some((p) => p.movable && p.featureIndex === featureIndex)
       );
     },
+    skipSnap: (id, feature) =>
+      ownShape(parseFeatureId(id).featureIndex)(feature),
     onStart: (id, from) => {
       const marker = data.features.find(
         ({ properties }) => properties.id === id && properties.icon,

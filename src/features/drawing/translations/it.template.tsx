@@ -5,8 +5,13 @@ const it: DeepPartialWithRequiredObjects<DrawingMessages> = {
   modify: 'Proprietà',
   snapping: {
     label: 'Aggancio',
-    hint: ({ ctrl }) =>
-      `I punti di linee, poligoni e percorsi si agganciano a ciò che è sulla mappa. Tenendo premuto ${ctrl}, l’aggancio si disattiva temporaneamente.`,
+    hint: ({ ctrl }) => (
+      <>
+        I punti, compresi i punti di controllo di linee, poligoni e percorsi, si
+        agganciano a ciò che è sulla mappa. Tenendo premuto <kbd>{ctrl}</kbd>,
+        l’aggancio si disattiva temporaneamente, o si attiva se è disattivato.
+      </>
+    ),
   },
   edit: {
     pointKeys:

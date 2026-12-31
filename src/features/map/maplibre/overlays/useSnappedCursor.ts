@@ -6,7 +6,7 @@ import type { LatLon } from '@shared/types/common.js';
 import { useMap } from '@vis.gl/react-maplibre';
 import type { MapMouseEvent } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
-import { isClickThrough } from '../../clickThrough.js';
+import { isClickThrough, isSnapping } from '../../clickThrough.js';
 import type { MapFeature, Point, SnapLines } from '../../mapController.js';
 import { isMapDragging } from './dragState.js';
 import { hitsInteractiveOverlay, snapAt } from './overlayInteraction.js';
@@ -20,7 +20,7 @@ type Cursor = {
 /**
  * Where a click under the mouse would put a point while `enabled`, snapped to
  * features but those `skip` takes and to the `own` lines, and whether Ctrl or Cmd
- * is held. That turns the snapping off, as its toggle does.
+ * is held, which inverts the snapping's toggle.
  */
 export function useSnappedCursor(
   enabled: boolean,
@@ -57,6 +57,8 @@ export function useSnappedCursor(
     // The pointer's place on screen, while on the map.
     let last: Point | undefined;
 
+    let keys = { ctrlKey: false, metaKey: false };
+
     const update = () => {
       if (!last) {
         setCursor(undefined);
@@ -70,10 +72,10 @@ export function useSnappedCursor(
 
       // Over a feature that takes the click, nothing is put.
       const snap =
-        !snapping ||
+        !isSnapping(snapping, keys) ||
         isMapDragging() ||
         map.isMoving() ||
-        hitsInteractiveOverlay(map, [last.x, last.y])
+        (!isClickThrough(keys) && hitsInteractiveOverlay(map, [last.x, last.y]))
           ? undefined
           : snapAt(map, last, skip, own);
 
@@ -83,12 +85,18 @@ export function useSnappedCursor(
       });
     };
 
+    const setKeys = ({ ctrlKey, metaKey }: MouseEvent | KeyboardEvent) => {
+      keys = { ctrlKey, metaKey };
+
+      setThrough(isClickThrough(keys));
+    };
+
     const onMove = ({ point, originalEvent }: MapMouseEvent) => {
       last = isEventOnMap(originalEvent) ? point : undefined;
 
-      update();
+      setKeys(originalEvent);
 
-      setThrough(isClickThrough(originalEvent));
+      update();
     };
 
     const onOut = () => {
@@ -97,7 +105,16 @@ export function useSnappedCursor(
       update();
     };
 
-    const onKey = (e: KeyboardEvent) => setThrough(isClickThrough(e));
+    const onKey = (e: KeyboardEvent) => {
+      const was = isClickThrough(keys);
+
+      setKeys(e);
+
+      // Not on every key typed or repeated.
+      if (last && isClickThrough(keys) !== was) {
+        update();
+      }
+    };
 
     map.on('mousemove', onMove);
 
@@ -132,7 +149,7 @@ export function useSnappedCursor(
     };
   }, [map, enabled]);
 
-  const snap = through || !snapping ? undefined : cursor?.snap;
+  const snap = cursor?.snap;
 
   return {
     at: snap ?? cursor?.at,

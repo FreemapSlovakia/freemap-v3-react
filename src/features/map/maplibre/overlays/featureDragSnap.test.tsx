@@ -58,7 +58,7 @@ function Dragged() {
   return null;
 }
 
-it('drops where it snapped, but not to its own shape, nor with Ctrl or toggled off', () => {
+it('drops where it snapped, but not to its own shape, nor with Ctrl or toggled off, but with both', () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
 
   const root = createRoot(document.createElement('div'));
@@ -103,6 +103,8 @@ it('drops where it snapped, but not to its own shape, nor with Ctrl or toggled o
 
   drag(49);
 
+  drag(49, true);
+
   act(() => root.unmount());
 
   vi.unstubAllGlobals();
@@ -113,5 +115,6 @@ it('drops where it snapped, but not to its own shape, nor with Ctrl or toggled o
     { lat: 22, lon: 22 },
     { lat: 48, lon: 48 },
     { lat: 49, lon: 49 },
+    { lat: 50, lon: 50 },
   ]);
 });

@@ -20,6 +20,8 @@ vi.mock('@vis.gl/react-maplibre', () => ({
 
 let snapping = true;
 
+let overFeature = false;
+
 vi.mock('@shared/hooks/useAppSelector.js', () => ({
   useAppSelector: () => snapping,
 }));
@@ -27,7 +29,7 @@ vi.mock('@shared/hooks/useAppSelector.js', () => ({
 vi.mock('@shared/mapUtils.js', () => ({ isEventOnMap: () => true }));
 
 vi.mock('./overlayInteraction.js', () => ({
-  hitsInteractiveOverlay: () => false,
+  hitsInteractiveOverlay: () => overFeature,
   // Something within reach only until zoomed in.
   snapAt: () => (zoom === 1 ? { lat: 5, lon: 5 } : undefined),
 }));
@@ -42,7 +44,7 @@ function Cursor() {
   return null;
 }
 
-it('follows a zoom under a resting pointer, and Ctrl', () => {
+it('follows a zoom under a resting pointer, and Ctrl, which inverts the toggle', () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
 
   const root = createRoot(document.createElement('div'));
@@ -73,7 +75,27 @@ it('follows a zoom under a resting pointer, and Ctrl', () => {
 
   expect(result).toMatchObject({ at: { lat: 8, lon: 8 }, snapped: false });
 
+  const key = (type: string, ctrlKey: boolean) =>
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent(type, { ctrlKey }));
+    });
+
+  // The click goes through the feature then.
+  overFeature = true;
+
+  key('keydown', true);
+
+  expect(result).toMatchObject({ at: { lat: 5, lon: 5 }, snapped: true });
+
+  key('keyup', false);
+
+  expect(result).toMatchObject({ at: { lat: 8, lon: 8 }, snapped: false });
+
+  overFeature = false;
+
   snapping = true;
+
+  act(() => root.render(<Cursor />));
 
   move(false);
 

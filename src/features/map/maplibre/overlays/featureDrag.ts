@@ -16,7 +16,7 @@ import type {
   MapTouchEvent,
 } from 'maplibre-gl';
 import { useEffect, useRef } from 'react';
-import { isClickThrough } from '../../clickThrough.js';
+import { isSnapping } from '../../clickThrough.js';
 import type { MapFeature, Point, SnapLines } from '../../mapController.js';
 import { setMapDragging, swallowReleaseClick } from './dragState.js';
 import { featuresAt, snapAt } from './overlayInteraction.js';
@@ -174,7 +174,7 @@ export function useFeatureDrag(options: Options): void {
         const { skipSnap, ownLines, canSnapTo, snapping } = optionsRef.current;
 
         const snap =
-          skipSnap && snapping && !isClickThrough(e.originalEvent)
+          skipSnap && isSnapping(snapping, e.originalEvent)
             ? snapAt(
                 map,
                 point,

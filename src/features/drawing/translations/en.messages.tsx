@@ -4,8 +4,13 @@ const en: DrawingMessages = {
   modify: 'Properties',
   snapping: {
     label: 'Snapping',
-    hint: ({ ctrl }) =>
-      `Points of lines, polygons and routes snap to what is on the map. Hold ${ctrl} to turn it off for a moment.`,
+    hint: ({ ctrl }) => (
+      <>
+        Points, including the control points of lines, polygons and routes, snap
+        to what is on the map. Hold <kbd>{ctrl}</kbd> to turn it off for a
+        moment, or on if it is off.
+      </>
+    ),
   },
   edit: {
     title: 'Properties',

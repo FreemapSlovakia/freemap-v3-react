@@ -10,7 +10,7 @@ import {
   dataViewerDrawStart,
 } from '@features/dataViewer/model/actions.js';
 import { ownShape } from '@features/dataViewer/model/dataViewerFeatures.js';
-import { isClickThrough } from '@features/map/clickThrough.js';
+import { isSnapping } from '@features/map/clickThrough.js';
 import { getMapController } from '@features/map/mapController.js';
 import { SnapDot } from '@features/map/maplibre/overlays/SnapDot.js';
 import { useSnappedCursor } from '@features/map/maplibre/overlays/useSnappedCursor.js';
@@ -74,10 +74,9 @@ export default function DrawingLinesTool(): ReactElement | null {
       return;
     }
 
-    const snap =
-      snapping && !isClickThrough(event)
-        ? getMapController()?.snapAt(point, skip, drawn?.own)
-        : undefined;
+    const snap = isSnapping(snapping, event)
+      ? getMapController()?.snapAt(point, skip, drawn?.own)
+      : undefined;
 
     const { lat, lon } = snap && canSnapTo(snap) ? snap : unwrapped;
 

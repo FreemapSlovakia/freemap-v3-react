@@ -5,8 +5,13 @@ const sk: DeepPartialWithRequiredObjects<DrawingMessages> = {
   modify: 'Vlastnosti',
   snapping: {
     label: 'Prichytávať',
-    hint: ({ ctrl }) =>
-      `Body čiar, polygónov a trás sa prichytia k tomu, čo je na mape. Podržaním ${ctrl} sa prichytávanie dočasne vypne.`,
+    hint: ({ ctrl }) => (
+      <>
+        Body, vrátane ovládacích bodov čiar, polygónov a trás, sa prichytia k
+        tomu, čo je na mape. Podržaním <kbd>{ctrl}</kbd> sa prichytávanie
+        dočasne vypne, alebo zapne, ak je vypnuté.
+      </>
+    ),
   },
   edit: {
     pointKeys:

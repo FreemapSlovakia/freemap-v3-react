@@ -8,3 +8,9 @@ import { isMac } from '@shared/platform.js';
 export const isClickThrough = (
   event: Pick<MouseEvent, 'ctrlKey' | 'metaKey'>,
 ): boolean => event.metaKey || (event.ctrlKey && !isMac);
+
+/** Whether a place snaps: as the toggle says, the other way with the key held. */
+export const isSnapping = (
+  snapping: boolean,
+  event: Pick<MouseEvent, 'ctrlKey' | 'metaKey'>,
+): boolean => snapping !== isClickThrough(event);
