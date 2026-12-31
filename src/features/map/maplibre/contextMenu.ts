@@ -2,6 +2,7 @@ import { nearLon, wrapLon } from '@shared/geoutils.js';
 import type { MapMouseEvent, MapTouchEvent, Map as RawMap } from 'maplibre-gl';
 import { isClickThrough } from '../clickThrough.js';
 import type { MapController, Point } from '../mapController.js';
+import { callOffPendingDrag, hasPendingDrag } from './overlays/dragState.js';
 import {
   hitsInteractiveOverlay,
   pointerFeatureAt,
@@ -46,7 +47,7 @@ export function onMapContextMenu(
       ? { lat: feature.at.lat, lon: nearLon(feature.at.lon, lng) }
       : { lat, lon: lng };
 
-    fn({
+    const opened = fn({
       point: feature?.at ? map.project(unwrapped) : point,
       at: wrapLon(unwrapped),
       unwrapped,
@@ -56,7 +57,15 @@ export function onMapContextMenu(
         : feature,
       takesClick: hitsInteractiveOverlay(map, [point.x, point.y]),
     });
+
+    if (opened) {
+      callOffPendingDrag();
+    }
   };
+
+  // A press something took is not a long one, but a feature's that hasn't moved.
+  const isTaken = (press: MapTouchEvent | undefined) =>
+    press?.defaultPrevented === true && !hasPendingDrag();
 
   const cancel = () => {
     window.clearTimeout(timer);
@@ -68,7 +77,7 @@ export function onMapContextMenu(
     // Android's own comes before the timer runs out: one menu, not two.
     cancel();
 
-    if (Date.now() < tookUntil || press?.defaultPrevented) {
+    if (Date.now() < tookUntil || isTaken(press)) {
       // The DOM event's: MapLibre's own only stops its handlers.
       e.originalEvent.preventDefault();
 
@@ -98,8 +107,7 @@ export function onMapContextMenu(
     timer = window.setTimeout(() => {
       timer = undefined;
 
-      // A feature's drag took the press.
-      if (e.defaultPrevented) {
+      if (isTaken(e)) {
         return;
       }
 

@@ -211,7 +211,7 @@ export function MapContextMenu(): ReactElement {
       event.preventDefault();
 
       if (inMode) {
-        return;
+        return false;
       }
 
       // A right-click/long-press fires no click, so other open dropdowns never
@@ -235,6 +235,8 @@ export function MapContextMenu(): ReactElement {
         feature,
         takesClick,
       });
+
+      return true;
     }
 
     return onMapController((controller) =>

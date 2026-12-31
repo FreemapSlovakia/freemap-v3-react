@@ -113,9 +113,10 @@ export interface MapController {
   onClick(fn: (e: MapClick) => void): () => void;
   /**
    * Calls `fn` on a right-click or a long press on the map, with where (in the
-   * container's pixels) and the event; returns the undo.
+   * container's pixels) and the event; returns the undo. `fn` says whether it
+   * opened a menu, which calls off a drag the press would start.
    */
-  onContextMenu(fn: (e: MapContextMenuEvent) => void): () => void;
+  onContextMenu(fn: (e: MapContextMenuEvent) => boolean): () => void;
   /** Turns and tilts the map at once, as a hand on the compass does. */
   turn(view: { bearing?: number; pitch?: number }): void;
   /** Stops a running pan or zoom animation where it is. */

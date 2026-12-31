@@ -18,7 +18,11 @@ import type {
 import { useEffect, useRef } from 'react';
 import { isSnapping } from '../../clickThrough.js';
 import type { MapFeature, Point, SnapLines } from '../../mapController.js';
-import { setMapDragging, swallowReleaseClick } from './dragState.js';
+import {
+  setMapDragging,
+  setPendingDrag,
+  swallowReleaseClick,
+} from './dragState.js';
 import { featuresAt, snapAt } from './overlayInteraction.js';
 
 /** Travel that tells a drag from a click, as MapLibre's click tolerance. */
@@ -161,6 +165,8 @@ export function useFeatureDrag(options: Options): void {
         }
 
         if (!last) {
+          setPendingDrag(undefined);
+
           setMapDragging(true);
 
           optionsRef.current.onStart?.(
@@ -208,6 +214,8 @@ export function useFeatureDrag(options: Options): void {
 
         endDrag = undefined;
 
+        setPendingDrag(undefined);
+
         if (last) {
           setMapDragging(false);
 
@@ -250,6 +258,8 @@ export function useFeatureDrag(options: Options): void {
 
       // The map hears no release outside it.
       window.addEventListener('mouseup', handleUp);
+
+      setPendingDrag(end);
 
       return end;
     };
