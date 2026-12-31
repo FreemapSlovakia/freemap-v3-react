@@ -1,11 +1,9 @@
 import { selectFeature } from '@app/store/actions.js';
-import { useMessages } from '@features/l10n/l10nInjector.js';
 import {
   getIdNoteUrl,
   getOsmNoteUrl,
 } from '@features/openInExternalApp/externalUrlUtils.js';
 import { DockPanel } from '@shared/components/DockPanel.js';
-import { FmModalFooter } from '@shared/components/FmModalFooter.js';
 import { ActionsToggle, OpenInMenu } from '@shared/components/PanelMenus.js';
 import { ResponsiveActions } from '@shared/components/ResponsiveActions.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
@@ -71,10 +69,7 @@ function NoteSummary({ note }: { note: OsmNote }): ReactElement | null {
   ) : null;
 }
 
-/** Labelled while there is room; the ⋮'s generic one goes first. */
 function NoteActions({ note }: { note: OsmNote }): ReactElement {
-  const m = useMessages();
-
   const selected = useAppSelector(
     (state) => selectedOsmNoteId(state) === note.id,
   );
@@ -86,16 +81,12 @@ function NoteActions({ note }: { note: OsmNote }): ReactElement {
   });
 
   return (
-    <FmModalFooter as={ButtonToolbar} className="gap-2 mb-3">
-      <ResponsiveActions
-        toggle={<ActionsToggle priority={0} />}
-        toggleLabel={m?.general.actions}
-        onSelect={onSelect}
-      >
+    <ButtonToolbar className="gap-2 mb-3">
+      <ResponsiveActions toggle={<ActionsToggle />} onSelect={onSelect}>
         {placeActions}
       </ResponsiveActions>
 
-      <OpenInMenu items={openInItems} onSelect={onSelect} priority={1} />
-    </FmModalFooter>
+      <OpenInMenu items={openInItems} onSelect={onSelect} />
+    </ButtonToolbar>
   );
 }

@@ -3,7 +3,6 @@ import { Text } from '@features/l10n/Text.js';
 import type { SearchResult } from '@features/search/model/actions.js';
 import { resultCoords } from '@features/search/model/resultUtils.js';
 import { DockPanel } from '@shared/components/DockPanel.js';
-import { FmModalFooter } from '@shared/components/FmModalFooter.js';
 import { ActionsToggle, OpenInMenu } from '@shared/components/PanelMenus.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { featureIdsEqual } from '@shared/types/featureId.js';
@@ -105,18 +104,17 @@ function ObjectActions({
     bindKeys: selected,
   });
 
-  // Labelled while there is room; the ⋮'s generic one goes first.
   return (
-    <FmModalFooter as={ButtonToolbar} className="gap-2 mb-3">
+    <ButtonToolbar className="gap-2 mb-3">
       <ObjectsConvertMenu
         object={object}
         onSelect={onSelect}
-        toggle={<ActionsToggle priority={0} />}
+        toggle={<ActionsToggle />}
       >
         {placeActions}
       </ObjectsConvertMenu>
 
-      <OpenInMenu items={openInItems} onSelect={onSelect} priority={1} />
-    </FmModalFooter>
+      <OpenInMenu items={openInItems} onSelect={onSelect} />
+    </ButtonToolbar>
   );
 }

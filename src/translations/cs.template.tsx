@@ -100,7 +100,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     meters: 'metre',
     createdAt: 'Vytvořeno',
     modifiedAt: 'Změněno',
-    actions: 'Akce',
+    actions: 'Možnosti',
     add: 'Přidat nové',
     clear: 'Vyčistit',
     convertToDrawing: 'Zkonvertovat na kreslení',
@@ -113,7 +113,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     viewshedFromHere: 'Viditelnost odsud',
     toposcopeFromHere: 'Orientační růžice odsud',
     lookAtInPanorama: 'Podívat se na to v panoramatu',
-    locationActions: 'Akce pro toto místo',
+    locationActions: 'Možnosti pro toto místo',
     convert: {
       geometry: 'Geometrie',
       pointOnly: 'Jen bod',

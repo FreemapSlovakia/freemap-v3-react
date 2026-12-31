@@ -208,6 +208,10 @@ row of its own and is left out of the measurement. The `kbd` chips cost nothing
 to leave in: they are already hidden outside `(hover: hover) and (pointer: fine)`
 (`bootstrap-override.css`).
 
+The action row on top of a docked panel (object, lookup, OSM note) is a plain
+`ButtonToolbar` instead: it wraps and keeps every label, as its menus' glyphs
+don't say what they hold.
+
 ## Ellipsis in labels
 
 A label ends in `…` only when the choice that follows completes it: "Open in…"

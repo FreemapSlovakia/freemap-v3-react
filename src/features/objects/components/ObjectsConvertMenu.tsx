@@ -18,7 +18,7 @@ type Props = {
   /** Further `Action`s for the same menu — what the one object can do. */
   children?: ReactNode;
   onSelect?: SelectCallback;
-  /** The menu's toggle; a ⋮ by default. */
+  /** The menu's toggle, labelled; a ⋮ with a tooltip by default. */
   toggle?: ReactNode;
 };
 
@@ -55,7 +55,7 @@ export function ObjectsConvertMenu({
     <ResponsiveActions
       onSelect={onSelect}
       toggle={toggle}
-      toggleLabel={m?.general.actions}
+      toggleLabel={toggle ? undefined : m?.general.actions}
     >
       <Action
         icon={<FaPencilAlt />}

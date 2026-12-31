@@ -14,10 +14,7 @@ import {
 } from '@features/objects/model/actions.js';
 import { objectDetailsSelector } from '@features/objects/model/selectors.js';
 import { DockPanel } from '@shared/components/DockPanel.js';
-import {
-  FmFooterButton,
-  FmModalFooter,
-} from '@shared/components/FmModalFooter.js';
+import { FmFooterButton } from '@shared/components/FmModalFooter.js';
 import { ActionsToggle, OpenInMenu } from '@shared/components/PanelMenus.js';
 import {
   Action,
@@ -117,21 +114,19 @@ function Actions({ result }: { result: SearchResult }): ReactElement {
   });
 
   return (
-    <FmModalFooter as={ButtonToolbar} className="gap-2 mb-3">
+    <ButtonToolbar className="gap-2 mb-3">
       {!kept && (
         <FmFooterButton
           variant="secondary"
           icon={<FaThumbtack />}
           label={m?.search.keepOnMap}
-          priority={3}
           onClick={() => dispatch(searchKeepResult(result.id))}
         />
       )}
 
       <ResponsiveActions
         align="start"
-        toggle={<ActionsToggle priority={1} />}
-        toggleLabel={m?.general.actions}
+        toggle={<ActionsToggle />}
         onSelect={onSelect}
       >
         <Action
@@ -144,7 +139,7 @@ function Actions({ result }: { result: SearchResult }): ReactElement {
         {placeActions}
       </ResponsiveActions>
 
-      <OpenInMenu items={openInItems} onSelect={onSelect} priority={2} />
+      <OpenInMenu items={openInItems} onSelect={onSelect} />
 
       {kept && (
         <FmFooterButton
@@ -152,10 +147,9 @@ function Actions({ result }: { result: SearchResult }): ReactElement {
           icon={<FaTrash />}
           label={m?.general.delete}
           kbd="Del"
-          priority={0}
           onClick={() => dispatch(deleteFeature())}
         />
       )}
-    </FmModalFooter>
+    </ButtonToolbar>
   );
 }
