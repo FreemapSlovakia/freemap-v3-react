@@ -835,6 +835,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     weatherForecast: 'Időjárás-előrejelzés',
     thisPlace: 'Ez a hely',
     about: {
+      drawnLine: 'Rajzolt vonal',
+      drawnPolygon: 'Rajzolt sokszög',
       selectedLine: 'Kijelölt vonal',
       line: 'Ez a vonal',
       polygon: 'Ez a sokszög',

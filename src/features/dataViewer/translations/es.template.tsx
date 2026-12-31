@@ -19,18 +19,14 @@ const es: DeepPartialWithRequiredObjects<DataViewerMessages> = {
   snapshotFailed:
     'No se han podido almacenar los datos en el navegador, por lo que se perderán al recargar la página. Guárdelos en sus mapas para conservarlos.',
   drawMenu: {
-    continueLine: 'Continuar la línea hasta aquí',
-    continueArea: 'Continuar el polígono hasta aquí',
-    endLine: 'Terminar la línea aquí',
-    endArea: 'Terminar el polígono aquí',
+    continueHere: 'Continuar hasta aquí',
+    endHere: 'Terminar aquí',
     deletePoint: 'Eliminar el punto',
     join: 'Unir con esta línea',
-    splitLine: 'Dividir la línea aquí',
-    deleteLine: 'Eliminar la línea',
-    deleteArea: 'Eliminar el polígono',
+    splitHere: 'Dividir aquí',
     insertPoint: 'Insertar un punto aquí',
     cutHole: 'Empezar a dibujar un hueco aquí',
-    deleteHole: 'Eliminar el hueco',
+    detach: 'Separar',
   },
   vertex: {
     menuItem: 'Datos del punto',

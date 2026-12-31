@@ -21,21 +21,18 @@ export type DataViewerMessages = {
   /** The map's context menu while drawing. */
   drawMenu: {
     /** Adds a point to the line drawn, or to the selected one, drawing on. */
-    continueLine: string;
-    continueArea: string;
+    continueHere: string;
     /** Adds the last point and ends the drawing. */
-    endLine: string;
-    endArea: string;
+    endHere: string;
     deletePoint: string;
     /** On another line: joins the drawn or selected one to it, end to end. */
     join: string;
-    splitLine: string;
-    deleteLine: string;
-    deleteArea: string;
+    splitHere: string;
     /** On the line being drawn, between its points. */
     insertPoint: string;
     cutHole: string;
-    deleteHole: string;
+    /** A hole, into a polygon of its own. */
+    detach: string;
   };
   /** The dialog of one vertex's position and recorded values. */
   vertex: {

@@ -84,11 +84,9 @@ const cs: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     addPoint: 'Pokračovat sem',
     addPointBy: 'Pokračovat sem zvolenou dopravou',
     straightLine: 'Přímou čárou sem',
-    end: 'Ukončit zde trasu',
+    end: 'Ukončit zde',
     setStart: 'Nastavit jako start',
     deletePoint: 'Smazat bod',
-    deleteRoutePoint: 'Smazat bod trasy',
-    deleteRoute: 'Smazat trasu',
     insertPoint: 'Vložit sem bod trasy',
   },
   point: {

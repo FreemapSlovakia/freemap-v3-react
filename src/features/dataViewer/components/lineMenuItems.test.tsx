@@ -20,8 +20,8 @@ import { SelectedLineMenuItems } from './SelectedLineMenuItems.js';
 vi.mock('../translations/useDataViewerMessages.js', () => ({
   useDataViewerMessages: () => ({
     drawMenu: {
-      endLine: 'end',
-      continueLine: 'continue',
+      endHere: 'end',
+      continueHere: 'continue',
       join: 'as line',
       insertPoint: 'insert',
     },

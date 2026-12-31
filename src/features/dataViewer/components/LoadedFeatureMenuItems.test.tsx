@@ -21,12 +21,9 @@ import { LoadedFeatureMenuItems } from './LoadedFeatureMenuItems.js';
 vi.mock('../translations/useDataViewerMessages.js', () => ({
   useDataViewerMessages: () => ({
     drawMenu: {
-      splitLine: 'split',
-      deletePoint: 'delete point',
-      deleteLine: 'delete line',
-      deleteArea: 'delete area',
+      splitHere: 'split',
       cutHole: 'cut hole',
-      deleteHole: 'delete hole',
+      detach: 'detach',
     },
     breakApart: 'break apart',
     vertex: { menuItem: 'point data' },
@@ -38,9 +35,15 @@ vi.mock('../translations/useDataViewerMessages.js', () => ({
 vi.mock('@features/drawing/translations/useDrawingMessages.js', () => ({
   useDrawingMessages: () => ({
     makeHole: 'make hole',
-    detachHole: 'detach hole',
     modify: 'properties',
     continue: 'continue',
+  }),
+}));
+
+vi.mock('@features/l10n/l10nInjector.js', async (original) => ({
+  ...(await original<object>()),
+  useMessages: () => ({
+    general: { delete: 'delete', elevationProfile: 'profile' },
   }),
 }));
 
@@ -160,31 +163,45 @@ function show(
 describe('LoadedFeatureMenuItems', () => {
   it('names what it deletes', () => {
     expect(show(LINE, 1, 1).names).toEqual([
-      'split',
       'point data',
-      'delete point',
-      'delete line',
+      'delete',
+      'split',
+      'properties',
+      'profile',
+      'duplicate',
+      'move',
+      'delete',
     ]);
 
     expect(show(LINE, 0, 0).names).toEqual([
       'point data',
       'continue',
-      'delete point',
-      'delete line',
+      'delete',
+      'properties',
+      'profile',
+      'duplicate',
+      'move',
+      'delete',
     ]);
 
     // Three vertices are the least a polygon can have.
-    expect(show(POLYGON, 0, 0).names).toEqual(['point data', 'delete area']);
+    expect(show(POLYGON, 0, 0).names).toEqual([
+      'point data',
+      'properties',
+      'duplicate',
+      'move',
+      'delete',
+    ]);
 
     const point = show({ type: 'Point', coordinates: [0, 0] }, 0);
 
-    expect(point.names).toEqual(['properties', 'duplicate', 'delete point']);
+    expect(point.names).toEqual(['properties', 'duplicate', 'delete']);
   });
 
   it('deletes the vertex, or the whole line', () => {
     const vertex = show(LINE, 1, 1);
 
-    act(() => vertex.items[2]!.click());
+    act(() => vertex.items[1]!.click());
 
     expect(vertex.deleted()).toEqual({
       type: 'vertex',
@@ -195,7 +212,7 @@ describe('LoadedFeatureMenuItems', () => {
 
     const whole = show(LINE, 1, 1);
 
-    act(() => whole.items[3]!.click());
+    act(() => whole.items.at(-1)!.click());
 
     expect(whole.deleted()).toEqual({ type: 'feature', id: 0 });
   });
@@ -206,11 +223,10 @@ describe('LoadedFeatureMenuItems', () => {
     expect(menu.names).toEqual([
       'split',
       'properties',
-      // The global messages aren't loaded: the elevation profile.
-      '',
+      'profile',
       'duplicate',
       'move',
-      'delete line',
+      'delete',
     ]);
 
     act(() => menu.items[2]!.click());

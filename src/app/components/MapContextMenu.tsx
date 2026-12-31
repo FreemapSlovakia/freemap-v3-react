@@ -19,7 +19,6 @@ import { DeviceMenuItems } from '@features/tracking/components/DeviceMenuItems.j
 import type { Modifier, Obj } from '@popperjs/core';
 import type { UseDropdownMenuOptions } from '@restart/ui/DropdownMenu';
 import { LocationActionItems } from '@shared/components/LocationActionItems.js';
-import { MenuGroupHeader } from '@shared/components/MenuGroupHeader.js';
 import { MenuGutter } from '@shared/components/MenuGutter.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
 import { MenuPortal } from '@shared/components/MenuPortal.js';
@@ -410,9 +409,9 @@ export function MapContextMenu(): ReactElement {
 
                   {has('plan') && (
                     <>
-                      <MenuGroupHeader hideAlone>
+                      <Dropdown.Header>
                         <Text k="tools.routePlanner" />
-                      </MenuGroupHeader>
+                      </Dropdown.Header>
 
                       <RoutePlanMenuItems at={{ lat, lon }} {...on} />
                     </>

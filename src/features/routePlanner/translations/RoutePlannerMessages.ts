@@ -69,9 +69,6 @@ export type RoutePlannerMessages = {
     end: string;
     setStart: string;
     deletePoint: string;
-    /** As `deletePoint`, where nothing else says it is the route's. */
-    deleteRoutePoint: string;
-    deleteRoute: string;
     /** On the route's line, between its points. */
     insertPoint: string;
   };

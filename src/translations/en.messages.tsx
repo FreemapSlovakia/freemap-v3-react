@@ -815,6 +815,8 @@ const messages: Messages = {
     weatherForecast: 'Weather forecast',
     thisPlace: 'This place',
     about: {
+      drawnLine: 'Drawn line',
+      drawnPolygon: 'Drawn polygon',
       selectedLine: 'Selected line',
       line: 'This line',
       polygon: 'This polygon',

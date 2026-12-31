@@ -6,18 +6,14 @@ import type { DataViewerMessages } from './DataViewerMessages.js';
 
 const hu: DeepPartialWithRequiredObjects<DataViewerMessages> = {
   drawMenu: {
-    continueLine: 'Vonal folytatása idáig',
-    continueArea: 'Sokszög folytatása idáig',
-    endLine: 'Vonal befejezése itt',
-    endArea: 'Sokszög befejezése itt',
+    continueHere: 'Folytatás idáig',
+    endHere: 'Befejezés itt',
     deletePoint: 'Pont törlése',
     join: 'Összefűzés ezzel a vonallal',
-    splitLine: 'Vonal felosztása itt',
-    deleteLine: 'Vonal törlése',
-    deleteArea: 'Sokszög törlése',
+    splitHere: 'Felosztás itt',
     insertPoint: 'Pont beszúrása ide',
     cutHole: 'Lyuk rajzolásának indítása innen',
-    deleteHole: 'Lyuk törlése',
+    detach: 'Leválasztás',
   },
   vertex: {
     channels: {

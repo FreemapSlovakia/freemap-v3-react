@@ -52,11 +52,9 @@ const en: RoutePlannerMessages = {
     addPoint: 'Continue to here',
     addPointBy: 'Continue to here by chosen transport',
     straightLine: 'By straight line to here',
-    end: 'End route here',
+    end: 'End here',
     setStart: 'Set as start',
     deletePoint: 'Delete point',
-    deleteRoutePoint: 'Delete route point',
-    deleteRoute: 'Delete route',
     insertPoint: 'Insert route point here',
   },
   point: {

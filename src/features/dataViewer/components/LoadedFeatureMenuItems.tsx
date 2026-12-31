@@ -10,7 +10,6 @@ import { useDrawingMessages } from '@features/drawing/translations/useDrawingMes
 import { elevationChartClose } from '@features/elevationChart/model/actions.js';
 import { Text } from '@features/l10n/Text.js';
 import type { MapFeature } from '@features/map/mapController.js';
-import { MenuGroupHeader } from '@shared/components/MenuGroupHeader.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
 import { metersPerPixel } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
@@ -146,17 +145,17 @@ export function LoadedFeatureMenuItems({
         );
 
   const enclosing =
-    geometry.type === 'Polygon' && geometry.coordinates.length === 1 && !vertex
+    geometry.type === 'Polygon' && geometry.coordinates.length === 1
       ? enclosingPolygon(features!, index)
       : undefined;
 
-  // The feature itself, rather than a vertex or a hole of it.
-  const whole = !vertex && hole === undefined;
+  // The feature itself, rather than a hole of it.
+  const whole = hole === undefined;
 
   const charted = chartOpen && activeTrackIndex === index;
 
   const about =
-    vertex || type === 'Point'
+    type === 'Point'
       ? 'point'
       : hole !== undefined
         ? 'hole'
@@ -185,9 +184,87 @@ export function LoadedFeatureMenuItems({
 
   return (
     <>
-      <MenuGroupHeader>
+      {vertex && (
+        <>
+          <Dropdown.Header>
+            <Text k="mapCtxMenu.about.point" />
+          </Dropdown.Header>
+
+          <Dropdown.Item
+            as="button"
+            onClick={() => {
+              trackMatomo(['trackEvent', 'Drawing', 'pointDataHere']);
+
+              dispatch(
+                selectFeature({
+                  type: 'vertex',
+                  id: index,
+                  part: vertex.part,
+                  vertex: vertex.vertex,
+                }),
+              );
+
+              dispatch(setActiveModal({ type: 'data-viewer-vertex' }));
+
+              onAct();
+            }}
+          >
+            <FaTable />
+            <MenuLabel>
+              <Text m={dm} k="vertex.menuItem" />
+            </MenuLabel>
+          </Dropdown.Item>
+
+          {line && lineEndAt(line, vertex.part, vertex.vertex) && (
+            <Dropdown.Item
+              as="button"
+              onClick={() => {
+                trackMatomo(['trackEvent', 'Drawing', 'continueFromHere']);
+
+                dispatch(
+                  dataViewerDrawContinue({
+                    index,
+                    part: vertex.part,
+                    vertex: vertex.vertex,
+                  }),
+                );
+
+                onAct();
+              }}
+            >
+              <FaRegPlayCircle />
+              <MenuLabel>
+                <Text m={drm} k="continue" />
+              </MenuLabel>
+            </Dropdown.Item>
+          )}
+
+          {vertices && vertices.length > minVertices(geometry) && (
+            <Dropdown.Item
+              as="button"
+              onClick={() =>
+                remove({
+                  type: 'vertex',
+                  id: index,
+                  part: vertex.part,
+                  vertex: vertex.vertex,
+                })
+              }
+            >
+              <FaTrash />
+              <MenuLabel>
+                <Text k="general.delete" />
+              </MenuLabel>
+            </Dropdown.Item>
+          )}
+
+          <Dropdown.Divider />
+        </>
+      )}
+
+      <Dropdown.Header>
         <Text k={`mapCtxMenu.about.${about}`} />
-      </MenuGroupHeader>
+      </Dropdown.Header>
 
       {cut && (
         <Dropdown.Item
@@ -223,58 +300,7 @@ export function LoadedFeatureMenuItems({
         >
           <RiScissorsFill />
           <MenuLabel>
-            <Text m={dm} k="drawMenu.splitLine" />
-          </MenuLabel>
-        </Dropdown.Item>
-      )}
-
-      {vertex && (
-        <Dropdown.Item
-          as="button"
-          onClick={() => {
-            trackMatomo(['trackEvent', 'Drawing', 'pointDataHere']);
-
-            dispatch(
-              selectFeature({
-                type: 'vertex',
-                id: index,
-                part: vertex.part,
-                vertex: vertex.vertex,
-              }),
-            );
-
-            dispatch(setActiveModal({ type: 'data-viewer-vertex' }));
-
-            onAct();
-          }}
-        >
-          <FaTable />
-          <MenuLabel>
-            <Text m={dm} k="vertex.menuItem" />
-          </MenuLabel>
-        </Dropdown.Item>
-      )}
-
-      {vertex && line && lineEndAt(line, vertex.part, vertex.vertex) && (
-        <Dropdown.Item
-          as="button"
-          onClick={() => {
-            trackMatomo(['trackEvent', 'Drawing', 'continueFromHere']);
-
-            dispatch(
-              dataViewerDrawContinue({
-                index,
-                part: vertex.part,
-                vertex: vertex.vertex,
-              }),
-            );
-
-            onAct();
-          }}
-        >
-          <FaRegPlayCircle />
-          <MenuLabel>
-            <Text m={drm} k="continue" />
+            <Text m={dm} k="drawMenu.splitHere" />
           </MenuLabel>
         </Dropdown.Item>
       )}
@@ -363,25 +389,6 @@ export function LoadedFeatureMenuItems({
         </Dropdown.Item>
       )}
 
-      {vertex && vertices && vertices.length > minVertices(geometry) && (
-        <Dropdown.Item
-          as="button"
-          onClick={() =>
-            remove({
-              type: 'vertex',
-              id: index,
-              part: vertex.part,
-              vertex: vertex.vertex,
-            })
-          }
-        >
-          <FaTrash />
-          <MenuLabel>
-            <Text m={dm} k="drawMenu.deletePoint" />
-          </MenuLabel>
-        </Dropdown.Item>
-      )}
-
       {holeStart && (
         <Dropdown.Item
           as="button"
@@ -439,11 +446,10 @@ export function LoadedFeatureMenuItems({
         >
           <FaObjectUngroup />
           <MenuLabel>
-            <Text m={drm} k="detachHole" />
+            <Text m={dm} k="drawMenu.detach" />
           </MenuLabel>
         </Dropdown.Item>
       ) : (
-        !vertex &&
         isBreakable(loaded) && (
           <Dropdown.Item
             as="button"
@@ -482,18 +488,7 @@ export function LoadedFeatureMenuItems({
       >
         <FaTrash className="text-danger" />
         <MenuLabel>
-          <Text
-            m={dm}
-            k={
-              line
-                ? 'drawMenu.deleteLine'
-                : hole !== undefined
-                  ? 'drawMenu.deleteHole'
-                  : area
-                    ? 'drawMenu.deleteArea'
-                    : 'drawMenu.deletePoint'
-            }
-          />
+          <Text k="general.delete" />
         </MenuLabel>
       </Dropdown.Item>
 

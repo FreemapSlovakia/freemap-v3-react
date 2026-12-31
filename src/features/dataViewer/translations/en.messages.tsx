@@ -18,18 +18,14 @@ const en: DataViewerMessages = {
   snapshotFailed:
     'The data could not be stored in the browser, so reloading the page will lose it. Save it to your maps to keep it.',
   drawMenu: {
-    continueLine: 'Continue line to here',
-    continueArea: 'Continue polygon to here',
-    endLine: 'End line here',
-    endArea: 'End polygon here',
+    continueHere: 'Continue to here',
+    endHere: 'End here',
     deletePoint: 'Delete point',
     join: 'Join with this line',
-    splitLine: 'Split line here',
-    deleteLine: 'Delete line',
-    deleteArea: 'Delete polygon',
+    splitHere: 'Split here',
     insertPoint: 'Insert point here',
     cutHole: 'Start drawing a hole here',
-    deleteHole: 'Delete hole',
+    detach: 'Detach',
   },
   vertex: {
     menuItem: 'Point data',

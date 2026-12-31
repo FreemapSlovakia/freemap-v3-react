@@ -1,7 +1,6 @@
 import { deleteFeature } from '@app/store/actions.js';
 import { Text } from '@features/l10n/Text.js';
 import type { MapFeature } from '@features/map/mapController.js';
-import { MenuGroupHeader } from '@shared/components/MenuGroupHeader.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
@@ -41,9 +40,9 @@ export function ResultMenuItems({
 
   return result ? (
     <>
-      <MenuGroupHeader>
+      <Dropdown.Header>
         <Text k="mapCtxMenu.about.result" />
-      </MenuGroupHeader>
+      </Dropdown.Header>
 
       {!kept && (
         <Dropdown.Item

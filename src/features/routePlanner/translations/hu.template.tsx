@@ -84,11 +84,9 @@ const hu: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     addPoint: 'Folytatás idáig',
     addPointBy: 'Folytatás idáig a választott közlekedéssel',
     straightLine: 'Egyenes vonalban ide',
-    end: 'Útvonal befejezése itt',
+    end: 'Befejezés itt',
     setStart: 'Beállítás kiindulásként',
     deletePoint: 'Pont törlése',
-    deleteRoutePoint: 'Útvonalpont törlése',
-    deleteRoute: 'Útvonal törlése',
     insertPoint: 'Útvonalpont beszúrása ide',
   },
   point: {

@@ -97,11 +97,9 @@ const fr: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     addPoint: 'Continuer jusqu’ici',
     addPointBy: 'Continuer jusqu’ici avec le transport choisi',
     straightLine: 'En ligne droite jusqu’ici',
-    end: 'Terminer l’itinéraire ici',
+    end: 'Terminer ici',
     setStart: 'Définir comme départ',
     deletePoint: 'Supprimer le point',
-    deleteRoutePoint: 'Supprimer le point de l’itinéraire',
-    deleteRoute: 'Supprimer l’itinéraire',
     insertPoint: 'Insérer un point d’itinéraire ici',
   },
   point: {

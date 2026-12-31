@@ -1,7 +1,6 @@
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
 import { Text } from '@features/l10n/Text.js';
 import type { MapFeature } from '@features/map/mapController.js';
-import { MenuGroupHeader } from '@shared/components/MenuGroupHeader.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
 import { lineSegments, nearLon } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
@@ -106,9 +105,9 @@ export function SelectedLineMenuItems({
 
     return (
       <>
-        <MenuGroupHeader hideAlone>
+        <Dropdown.Header>
           <Text k="mapCtxMenu.about.selectedLine" />
-        </MenuGroupHeader>
+        </Dropdown.Header>
 
         <Dropdown.Item as="button" onClick={() => joinAs('line')}>
           <TbArrowsJoin />
@@ -137,9 +136,9 @@ export function SelectedLineMenuItems({
 
   return (
     <>
-      <MenuGroupHeader hideAlone>
+      <Dropdown.Header>
         <Text k="mapCtxMenu.about.selectedLine" />
-      </MenuGroupHeader>
+      </Dropdown.Header>
 
       <Dropdown.Item
         as="button"
@@ -160,7 +159,7 @@ export function SelectedLineMenuItems({
       >
         <FaRegPlayCircle />
         <MenuLabel>
-          <Text m={dm} k="drawMenu.continueLine" />
+          <Text m={dm} k="drawMenu.continueHere" />
         </MenuLabel>
       </Dropdown.Item>
       <Dropdown.Divider />

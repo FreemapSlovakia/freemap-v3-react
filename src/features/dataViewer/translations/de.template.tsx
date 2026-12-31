@@ -6,18 +6,14 @@ import type { DataViewerMessages } from './DataViewerMessages.js';
 
 const de: DeepPartialWithRequiredObjects<DataViewerMessages> = {
   drawMenu: {
-    continueLine: 'Linie bis hierher fortsetzen',
-    continueArea: 'Polygon bis hierher fortsetzen',
-    endLine: 'Linie hier beenden',
-    endArea: 'Polygon hier beenden',
+    continueHere: 'Bis hierher fortsetzen',
+    endHere: 'Hier beenden',
     deletePoint: 'Punkt löschen',
     join: 'Mit dieser Linie verbinden',
-    splitLine: 'Linie hier teilen',
-    deleteLine: 'Linie löschen',
-    deleteArea: 'Polygon löschen',
+    splitHere: 'Hier teilen',
     insertPoint: 'Punkt hier einfügen',
     cutHole: 'Hier ein Loch zeichnen',
-    deleteHole: 'Loch löschen',
+    detach: 'Ablösen',
   },
   vertex: {
     menuItem: 'Punktdaten',

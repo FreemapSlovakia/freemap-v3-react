@@ -121,6 +121,12 @@ export function DrawMenuItems({
 
   return (
     <>
+      <Dropdown.Header>
+        <Text
+          k={`mapCtxMenu.about.${drawn.ring ? 'drawnPolygon' : 'drawnLine'}`}
+        />
+      </Dropdown.Header>
+
       {onLine && (
         <Dropdown.Item
           as="button"
@@ -159,10 +165,7 @@ export function DrawMenuItems({
         >
           <FaRegPlayCircle />
           <MenuLabel>
-            <Text
-              m={dm}
-              k={drawn.ring ? 'drawMenu.continueArea' : 'drawMenu.continueLine'}
-            />
+            <Text m={dm} k="drawMenu.continueHere" />
           </MenuLabel>
         </Dropdown.Item>
       )}
@@ -216,10 +219,7 @@ export function DrawMenuItems({
         >
           <FaRegStopCircle />
           <MenuLabel>
-            <Text
-              m={dm}
-              k={drawn.ring ? 'drawMenu.endArea' : 'drawMenu.endLine'}
-            />
+            <Text m={dm} k="drawMenu.endHere" />
           </MenuLabel>
         </Dropdown.Item>
       )}

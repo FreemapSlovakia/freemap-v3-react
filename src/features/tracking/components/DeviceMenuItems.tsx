@@ -6,7 +6,6 @@ import {
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { Text } from '@features/l10n/Text.js';
 import type { MapFeature } from '@features/map/mapController.js';
-import { MenuGroupHeader } from '@shared/components/MenuGroupHeader.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
@@ -65,9 +64,9 @@ export function DeviceMenuItems({
 
   return token === undefined ? null : (
     <>
-      <MenuGroupHeader>
+      <Dropdown.Header>
         <Text k="mapCtxMenu.about.device" />
-      </MenuGroupHeader>
+      </Dropdown.Header>
 
       <Dropdown.Item
         as="button"

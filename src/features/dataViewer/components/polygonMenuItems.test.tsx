@@ -15,8 +15,7 @@ vi.mock('../translations/useDataViewerMessages.js', () => ({
   useDataViewerMessages: () => ({
     drawMenu: {
       cutHole: 'cut hole',
-      deleteHole: 'delete hole',
-      deleteArea: 'delete area',
+      detach: 'detach',
     },
     breakApart: 'break apart',
     vertex: { menuItem: 'point data' },
@@ -28,10 +27,14 @@ vi.mock('../translations/useDataViewerMessages.js', () => ({
 vi.mock('@features/drawing/translations/useDrawingMessages.js', () => ({
   useDrawingMessages: () => ({
     makeHole: 'make hole',
-    detachHole: 'detach hole',
     modify: 'properties',
     continue: 'continue',
   }),
+}));
+
+vi.mock('@features/l10n/l10nInjector.js', async (original) => ({
+  ...(await original<object>()),
+  useMessages: () => ({ general: { delete: 'delete' } }),
 }));
 
 vi.mock('@shared/trackMatomo.js', () => ({ trackMatomo: () => undefined }));
@@ -137,7 +140,7 @@ describe('polygon menu items', () => {
       'duplicate',
       'move',
       'cut hole',
-      'delete area',
+      'delete',
     ]);
 
     menu.click('cut hole');
@@ -184,7 +187,7 @@ describe('polygon menu items', () => {
       'move',
       'cut hole',
       'break apart',
-      'delete area',
+      'delete',
     ]);
 
     menu.click('break apart');
@@ -195,9 +198,9 @@ describe('polygon menu items', () => {
   it('on a hole acts on the hole alone', () => {
     const menu = show([polygon(OUTER, INNER)], featureId(0, 1));
 
-    expect(menu.names).toEqual(['detach hole', 'delete hole']);
+    expect(menu.names).toEqual(['detach', 'delete']);
 
-    menu.click('detach hole');
+    menu.click('detach');
 
     expect(menu.rings()).toEqual([[OUTER], [INNER]]);
   });

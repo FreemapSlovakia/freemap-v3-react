@@ -847,6 +847,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     weatherForecast: 'Predpoveď počasia',
     thisPlace: 'Toto miesto',
     about: {
+      drawnLine: 'Kreslená čiara',
+      drawnPolygon: 'Kreslený polygón',
       selectedLine: 'Vybraná čiara',
       line: 'Táto čiara',
       polygon: 'Tento polygón',

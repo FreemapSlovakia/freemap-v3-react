@@ -513,8 +513,11 @@ export type Messages = {
     weatherForecast: string;
     /** The submenu of the items above, on a feature or while drawing. */
     thisPlace: string;
-    /** Headings of the groups of items, where there are more. */
+    /** What a group of items is about: their heading, so they don't name it. */
     about: {
+      /** Being drawn. */
+      drawnLine: string;
+      drawnPolygon: string;
       selectedLine: string;
       line: string;
       polygon: string;

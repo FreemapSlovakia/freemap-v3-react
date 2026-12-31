@@ -849,6 +849,8 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     weatherForecast: 'Previsión meteorológica',
     thisPlace: 'Este lugar',
     about: {
+      drawnLine: 'Línea dibujada',
+      drawnPolygon: 'Polígono dibujado',
       selectedLine: 'Línea seleccionada',
       line: 'Esta línea',
       polygon: 'Este polígono',

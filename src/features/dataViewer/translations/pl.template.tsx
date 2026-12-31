@@ -6,18 +6,14 @@ import type { DataViewerMessages } from './DataViewerMessages.js';
 
 const pl: DeepPartialWithRequiredObjects<DataViewerMessages> = {
   drawMenu: {
-    continueLine: 'Kontynuuj linię tutaj',
-    continueArea: 'Kontynuuj wielokąt tutaj',
-    endLine: 'Zakończ linię tutaj',
-    endArea: 'Zakończ wielokąt tutaj',
+    continueHere: 'Kontynuuj tutaj',
+    endHere: 'Zakończ tutaj',
     deletePoint: 'Usuń punkt',
     join: 'Połącz z tą linią',
-    splitLine: 'Podziel linię tutaj',
-    deleteLine: 'Usuń linię',
-    deleteArea: 'Usuń wielokąt',
+    splitHere: 'Podziel tutaj',
     insertPoint: 'Wstaw tutaj punkt',
     cutHole: 'Zacznij tutaj rysować otwór',
-    deleteHole: 'Usuń otwór',
+    detach: 'Odłącz',
   },
   vertex: {
     channels: {

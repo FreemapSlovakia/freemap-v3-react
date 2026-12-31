@@ -64,11 +64,9 @@ const de: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     addPoint: 'Bis hierher fortsetzen',
     addPointBy: 'Mit gewähltem Verkehrsmittel bis hierher fortsetzen',
     straightLine: 'Per Luftlinie hierher',
-    end: 'Route hier beenden',
+    end: 'Hier beenden',
     setStart: 'Als Start festlegen',
     deletePoint: 'Punkt löschen',
-    deleteRoutePoint: 'Routenpunkt löschen',
-    deleteRoute: 'Route löschen',
     insertPoint: 'Routenpunkt hier einfügen',
   },
   point: {
