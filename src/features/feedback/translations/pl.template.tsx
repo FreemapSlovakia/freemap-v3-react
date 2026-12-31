@@ -4,7 +4,7 @@ import type { FeedbackMessages } from './FeedbackMessages.js';
 const pl: DeepPartialWithRequiredObjects<FeedbackMessages> = {
   intro:
     'Zgłoszenie problemu w aplikacji lub na mapie, złego tłumaczenia albo pomysłu na ulepszenie. Wiadomość trafi do zespołu Freemap.',
-  kind: 'Kategoria opinii',
+  kind: 'Kategoria',
   kinds: {
     mapData: 'Problem w danych mapy',
     mapAppearance: 'Wygląd mapy',

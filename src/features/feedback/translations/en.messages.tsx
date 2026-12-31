@@ -3,7 +3,7 @@ import type { FeedbackMessages } from './FeedbackMessages.js';
 const en: FeedbackMessages = {
   intro:
     'Report a problem in the app or on the map, a poor translation, or share an idea for an improvement. The message goes to the Freemap team.',
-  kind: 'Feedback category',
+  kind: 'Category',
   kinds: {
     mapData: 'Problem in map data',
     mapAppearance: 'Map appearance',

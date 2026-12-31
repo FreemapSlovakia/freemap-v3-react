@@ -4,7 +4,7 @@ import type { FeedbackMessages } from './FeedbackMessages.js';
 const hu: DeepPartialWithRequiredObjects<FeedbackMessages> = {
   intro:
     'Jelezzen egy problémát az alkalmazásban vagy a térképen, egy rossz fordítást, vagy javasoljon fejlesztést. Az üzenetet a Freemap csapata kapja meg.',
-  kind: 'A visszajelzés kategóriája',
+  kind: 'Kategória',
   kinds: {
     mapData: 'Probléma a térképadatokban',
     mapAppearance: 'A térkép megjelenése',

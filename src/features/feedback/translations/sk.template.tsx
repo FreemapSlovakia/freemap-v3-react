@@ -4,7 +4,7 @@ import type { FeedbackMessages } from './FeedbackMessages.js';
 const sk: DeepPartialWithRequiredObjects<FeedbackMessages> = {
   intro:
     'Nahláste problém v aplikácii, na mape alebo v preklade, prípadne navrhnite zlepšenie. Správa sa doručí tímu Freemap.',
-  kind: 'Kategória spätnej väzby',
+  kind: 'Kategória',
   kinds: {
     mapData: 'Problém v údajoch mapy',
     mapAppearance: 'Vzhľad mapy',

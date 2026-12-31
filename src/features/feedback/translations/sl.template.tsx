@@ -4,7 +4,7 @@ import type { FeedbackMessages } from './FeedbackMessages.js';
 const sl: DeepPartialWithRequiredObjects<FeedbackMessages> = {
   intro:
     'Sporočite težavo v aplikaciji ali na zemljevidu, slab prevod ali predlagajte izboljšavo. Sporočilo bo prejela ekipa Freemap.',
-  kind: 'Kategorija povratne informacije',
+  kind: 'Kategorija',
   kinds: {
     mapData: 'Težava v podatkih zemljevida',
     mapAppearance: 'Videz zemljevida',
