@@ -11,6 +11,7 @@ import {
 import { ObjectMenuItems } from '@features/objects/components/ObjectMenuItems.js';
 import { OpenHereItems } from '@features/objects/components/OpenHereItems.js';
 import { useOpenInExternalAppMessages } from '@features/openInExternalApp/translations/useOpenInExternalAppMessages.js';
+import { ChangeTransportSubmenu } from '@features/routePlanner/components/ChangeTransportSubmenu.js';
 import { RouteFeatureMenuItems } from '@features/routePlanner/components/RouteFeatureMenuItems.js';
 import { RoutePlanMenuItems } from '@features/routePlanner/components/RoutePlanMenuItems.js';
 import { RouteTransportSubmenu } from '@features/routePlanner/components/RouteTransportSubmenu.js';
@@ -368,6 +369,13 @@ export function MapContextMenu(): ReactElement {
                   at={{ lat, lon }}
                   feature={feature}
                   onAct={closeMenu}
+                />
+              ) : (submenu === 'routeTransport' ||
+                  submenu === 'segmentTransport') &&
+                has('route') ? (
+                <ChangeTransportSubmenu
+                  of={submenu === 'routeTransport' ? 'route' : 'segment'}
+                  {...on}
                 />
               ) : submenu === 'place' ? (
                 <>

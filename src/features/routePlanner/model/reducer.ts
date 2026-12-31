@@ -575,16 +575,26 @@ export const routePlannerReducer = createReducer(
       )
       .addCase(
         routePlannerSetTransportType,
-        (state, { payload: transportType }) => ({
-          ...state,
-          ...clearResult,
-          transportType,
-          mode:
+        (state, { payload: transportType }) => {
+          const mode =
             transportTypeDefs[transportType].api ===
             transportTypeDefs[state.transportType].api
               ? state.mode
-              : 'route',
-        }),
+              : 'route';
+
+          return {
+            ...state,
+            ...clearResult,
+            transportType,
+            mode,
+            // Coming to the mode that honours the legs' own transports, stale
+            // ones would come back.
+            ...(mode !== state.mode &&
+              applyTransport(state.points, state.transportType, transportType, {
+                type: 'route',
+              })),
+          };
+        },
       )
       .addCase(routePlannerSetMode, (state, { payload: mode }) => {
         if (isStartOnly({ transportType: state.transportType, mode })) {

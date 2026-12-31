@@ -29,12 +29,13 @@ import {
   FaTrash,
 } from 'react-icons/fa';
 import { RiScissorsFill } from 'react-icons/ri';
+import { TbArrowsJoin, TbArrowsJoin2 } from 'react-icons/tb';
 import { useDispatch } from 'react-redux';
 import { enclosingPolygon, holeStartAt } from '../enclosingPolygon.js';
 import { isMovable } from '../featureEditing.js';
 import { useDuplicateFeature } from '../hooks/useDuplicateFeature.js';
 import { useStrokeWidth } from '../hooks/useStrokeWidth.js';
-import { lineEndAt } from '../joinTracks.js';
+import { type LineEnd, lineEndAt, type TrackJoinMode } from '../joinTracks.js';
 import {
   dataViewerDetachHole,
   dataViewerDrawContinue,
@@ -42,6 +43,7 @@ import {
   dataViewerExplodeTrack,
   dataViewerInsertVertex,
   dataViewerMakeHole,
+  dataViewerSetJoining,
   dataViewerSetTransforming,
   dataViewerSplitTrack,
   dataViewerToggleElevationChart,
@@ -129,6 +131,11 @@ export function LoadedFeatureMenuItems({
 
   const vertices = vertex && editableParts(loaded.geometry)?.[vertex.part];
 
+  const lineEnd = line && vertex && lineEndAt(line, vertex.part, vertex.vertex);
+
+  // A join needs a second line to aim at.
+  const joinable = features!.filter(isTrackLine).length > 1;
+
   const pixel = metersPerPixel(zoom, at.lat);
 
   const cut: CutSpot | null = !line
@@ -182,128 +189,154 @@ export function LoadedFeatureMenuItems({
       ? holeStartAt(geometry, feature?.clicked ?? at)
       : undefined;
 
-  return (
-    <>
-      {vertex && (
-        <>
-          <Dropdown.Header>
-            <Text k="mapCtxMenu.about.point" />
-          </Dropdown.Header>
+  const armJoin = (mode: TrackJoinMode, end?: LineEnd) => {
+    trackMatomo(['trackEvent', 'Drawing', 'joinFromHere', mode]);
 
-          <Dropdown.Item
-            as="button"
-            onClick={() => {
-              trackMatomo(['trackEvent', 'Drawing', 'pointDataHere']);
+    // The armed join's prompt rides the line's own selection.
+    select();
 
-              dispatch(
-                selectFeature({
-                  type: 'vertex',
-                  id: index,
-                  part: vertex.part,
-                  vertex: vertex.vertex,
-                }),
-              );
+    dispatch(dataViewerSetJoining({ featureIndex: index, mode, end }));
 
-              dispatch(setActiveModal({ type: 'data-viewer-vertex' }));
+    onAct();
+  };
 
-              onAct();
-            }}
-          >
-            <FaTable />
-            <MenuLabel>
-              <Text m={dm} k="vertex.menuItem" />
-            </MenuLabel>
-          </Dropdown.Item>
+  const split = cut && (
+    <Dropdown.Item
+      as="button"
+      onClick={() => {
+        trackMatomo(['trackEvent', 'Drawing', 'splitHere']);
 
-          {line && lineEndAt(line, vertex.part, vertex.vertex) && (
-            <Dropdown.Item
-              as="button"
-              onClick={() => {
-                trackMatomo(['trackEvent', 'Drawing', 'continueFromHere']);
+        const { segmentIndex, pointIndex, insert } = cut;
 
-                dispatch(
-                  dataViewerDrawContinue({
-                    index,
-                    part: vertex.part,
-                    vertex: vertex.vertex,
-                  }),
-                );
+        if (insert) {
+          dispatch(
+            dataViewerInsertVertex({
+              index,
+              part: segmentIndex,
+              vertex: pointIndex,
+              position: insert,
+            }),
+          );
+        }
 
-                onAct();
-              }}
-            >
-              <FaRegPlayCircle />
-              <MenuLabel>
-                <Text m={drm} k="continue" />
-              </MenuLabel>
-            </Dropdown.Item>
-          )}
+        dispatch(
+          dataViewerSplitTrack({
+            featureIndex: index,
+            segmentIndex,
+            pointIndex,
+          }),
+        );
 
-          {vertices && vertices.length > minVertices(geometry) && (
-            <Dropdown.Item
-              as="button"
-              onClick={() =>
-                remove({
-                  type: 'vertex',
-                  id: index,
-                  part: vertex.part,
-                  vertex: vertex.vertex,
-                })
-              }
-            >
-              <FaTrash />
-              <MenuLabel>
-                <Text k="general.delete" />
-              </MenuLabel>
-            </Dropdown.Item>
-          )}
+        dispatch(drawingMeasure({}));
 
-          <Dropdown.Divider />
-        </>
-      )}
+        onAct();
+      }}
+    >
+      <RiScissorsFill />
+      <MenuLabel>
+        <Text m={dm} k="drawMenu.splitHere" />
+      </MenuLabel>
+    </Dropdown.Item>
+  );
 
-      <Dropdown.Header>
-        <Text k={`mapCtxMenu.about.${about}`} />
-      </Dropdown.Header>
+  if (vertex) {
+    return (
+      <>
+        <Dropdown.Header>
+          <Text k="mapCtxMenu.about.point" />
+        </Dropdown.Header>
 
-      {cut && (
         <Dropdown.Item
           as="button"
           onClick={() => {
-            trackMatomo(['trackEvent', 'Drawing', 'splitHere']);
-
-            const { segmentIndex, pointIndex, insert } = cut;
-
-            if (insert) {
-              dispatch(
-                dataViewerInsertVertex({
-                  index,
-                  part: segmentIndex,
-                  vertex: pointIndex,
-                  position: insert,
-                }),
-              );
-            }
+            trackMatomo(['trackEvent', 'Drawing', 'pointDataHere']);
 
             dispatch(
-              dataViewerSplitTrack({
-                featureIndex: index,
-                segmentIndex,
-                pointIndex,
+              selectFeature({
+                type: 'vertex',
+                id: index,
+                part: vertex.part,
+                vertex: vertex.vertex,
               }),
             );
 
-            dispatch(drawingMeasure({}));
+            dispatch(setActiveModal({ type: 'data-viewer-vertex' }));
 
             onAct();
           }}
         >
-          <RiScissorsFill />
+          <FaTable />
           <MenuLabel>
-            <Text m={dm} k="drawMenu.splitHere" />
+            <Text m={dm} k="vertex.menuItem" />
           </MenuLabel>
         </Dropdown.Item>
-      )}
+
+        {split}
+
+        {lineEnd && joinable && (
+          <Dropdown.Item as="button" onClick={() => armJoin('line', lineEnd)}>
+            <TbArrowsJoin />
+            <MenuLabel>
+              <Text m={drm} k="join" />
+            </MenuLabel>
+          </Dropdown.Item>
+        )}
+
+        {lineEnd && (
+          <Dropdown.Item
+            as="button"
+            onClick={() => {
+              trackMatomo(['trackEvent', 'Drawing', 'continueFromHere']);
+
+              dispatch(
+                dataViewerDrawContinue({
+                  index,
+                  part: vertex.part,
+                  vertex: vertex.vertex,
+                }),
+              );
+
+              onAct();
+            }}
+          >
+            <FaRegPlayCircle />
+            <MenuLabel>
+              <Text m={drm} k="continue" />
+            </MenuLabel>
+          </Dropdown.Item>
+        )}
+
+        {vertices && vertices.length > minVertices(geometry) && (
+          <Dropdown.Item
+            as="button"
+            onClick={() =>
+              remove({
+                type: 'vertex',
+                id: index,
+                part: vertex.part,
+                vertex: vertex.vertex,
+              })
+            }
+          >
+            <FaTrash />
+            <MenuLabel>
+              <Text k="general.delete" />
+            </MenuLabel>
+          </Dropdown.Item>
+        )}
+
+        <Dropdown.Divider />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Dropdown.Header>
+        <Text k={`mapCtxMenu.about.${about}`} />
+      </Dropdown.Header>
+
+      {split}
 
       {whole && (
         <Dropdown.Item
@@ -387,6 +420,24 @@ export function LoadedFeatureMenuItems({
             <Text m={dm} k="move.action" />
           </MenuLabel>
         </Dropdown.Item>
+      )}
+
+      {line && joinable && (
+        <>
+          <Dropdown.Item as="button" onClick={() => armJoin('line')}>
+            <TbArrowsJoin />
+            <MenuLabel>
+              <Text m={dm} k="join.asLine" />
+            </MenuLabel>
+          </Dropdown.Item>
+
+          <Dropdown.Item as="button" onClick={() => armJoin('segments')}>
+            <TbArrowsJoin2 />
+            <MenuLabel>
+              <Text m={dm} k="join.asSegments" />
+            </MenuLabel>
+          </Dropdown.Item>
+        </>
       )}
 
       {holeStart && (

@@ -14,11 +14,14 @@ import { Dropdown } from 'react-bootstrap';
 import { FaChartArea, FaPencilAlt, FaTrash } from 'react-icons/fa';
 import { shallowEqual, useDispatch } from 'react-redux';
 import { useRouteToDrawing } from '../hooks/useRouteToDrawing.js';
+import { useRouteTransports } from '../hooks/useRouteTransports.js';
 import { parseRouteLineId, routeLegOf, routePointOf } from '../mapSources.js';
 import {
   routePlannerDelete,
   routePlannerSetActiveAlternativeIndex,
 } from '../model/actions.js';
+import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
+import { ChangeTransportItem } from './ChangeTransportItem.js';
 import { ShapingMenuItem } from './ShapingMenuItem.js';
 
 type Props = {
@@ -36,14 +39,10 @@ export function RouteFeatureMenuItems({
 
   const point = routePointOf(feature);
 
-  // The points are of the active one.
-  const alternative = useAppSelector((state) =>
+  const alternative =
     feature && routeLegOf(feature) !== undefined
       ? parseRouteLineId(feature.id).alt
-      : point === undefined
-        ? undefined
-        : state.routePlanner.activeAlternativeIndex,
-  );
+      : undefined;
 
   const { active, charted, found } = useAppSelector(
     ({ routePlanner, elevationChart }) => ({
@@ -60,14 +59,18 @@ export function RouteFeatureMenuItems({
 
   const routeToDrawing = useRouteToDrawing();
 
-  if (alternative === undefined) {
+  const transports = useRouteTransports(feature);
+
+  const rpm = useRoutePlannerMessages();
+
+  if (point === undefined && alternative === undefined) {
     return null;
   }
 
   // The chart and the conversion take the active alternative; activating it
   // again would drop its elevation line.
   const activate = () => {
-    if (!active) {
+    if (alternative !== undefined && !active) {
       dispatch(routePlannerSetActiveAlternativeIndex(alternative));
     }
   };
@@ -80,103 +83,114 @@ export function RouteFeatureMenuItems({
     onAct();
   };
 
-  // Isochrones, or a route not found, are no more than their points.
-  const route = point === undefined || found;
+  if (point !== undefined) {
+    return (
+      <>
+        <Dropdown.Header>
+          <Text k="mapCtxMenu.about.point" />
+        </Dropdown.Header>
+
+        <ShapingMenuItem index={point} onAct={onAct} />
+
+        <Dropdown.Item
+          as="button"
+          onClick={() =>
+            remove('point', deleteFeature({ type: 'route-point', id: point }))
+          }
+        >
+          <FaTrash />
+          <MenuLabel>
+            <Text k="general.delete" />
+          </MenuLabel>
+        </Dropdown.Item>
+
+        <Dropdown.Divider />
+      </>
+    );
+  }
 
   return (
     <>
-      {point !== undefined && (
+      {transports.segment && (
         <>
           <Dropdown.Header>
-            <Text k="mapCtxMenu.about.point" />
+            <Text m={rpm} k="transportScope.leg" />
           </Dropdown.Header>
 
-          <ShapingMenuItem index={point} onAct={onAct} />
-
-          <Dropdown.Item
-            as="button"
-            onClick={() =>
-              remove('point', deleteFeature({ type: 'route-point', id: point }))
-            }
-          >
-            <FaTrash />
-            <MenuLabel>
-              <Text k="general.delete" />
-            </MenuLabel>
-          </Dropdown.Item>
+          <ChangeTransportItem
+            transport={transports.segment.transport}
+            submenu="segmentTransport"
+          />
 
           <Dropdown.Divider />
         </>
       )}
 
-      {route && (
+      <Dropdown.Header>
+        <Text k="mapCtxMenu.about.route" />
+      </Dropdown.Header>
+
+      <ChangeTransportItem
+        transport={transports.route}
+        submenu="routeTransport"
+      />
+
+      {found && (
         <>
-          <Dropdown.Header>
-            <Text k="mapCtxMenu.about.route" />
-          </Dropdown.Header>
-
-          {found && (
-            <>
-              <Dropdown.Item
-                as="button"
-                active={charted}
-                onClick={() => {
-                  if (charted) {
-                    dispatch(elevationChartClose());
-                  } else {
-                    trackMatomo([
-                      'trackEvent',
-                      'RoutePlanner',
-                      'elevationHere',
-                    ]);
-
-                    activate();
-
-                    dispatch(elevationChartOpen({ type: 'route-planner' }));
-                  }
-
-                  onAct();
-                }}
-              >
-                <FaChartArea />
-                <MenuLabel>
-                  <Text k="general.elevationProfile" />
-                </MenuLabel>
-              </Dropdown.Item>
-
-              <Dropdown.Item
-                as="button"
-                onClick={() => {
-                  trackMatomo(['trackEvent', 'RoutePlanner', 'convertHere']);
-
-                  activate();
-
-                  void routeToDrawing();
-
-                  onAct();
-                }}
-              >
-                <FaPencilAlt />
-                <MenuLabel>
-                  <Text k="general.convertToDrawing" />
-                </MenuLabel>
-              </Dropdown.Item>
-            </>
-          )}
-
           <Dropdown.Item
             as="button"
-            onClick={() => remove('route', routePlannerDelete())}
+            active={charted}
+            onClick={() => {
+              if (charted) {
+                dispatch(elevationChartClose());
+              } else {
+                trackMatomo(['trackEvent', 'RoutePlanner', 'elevationHere']);
+
+                activate();
+
+                dispatch(elevationChartOpen({ type: 'route-planner' }));
+              }
+
+              onAct();
+            }}
           >
-            <FaTrash className="text-danger" />
+            <FaChartArea />
             <MenuLabel>
-              <Text k="general.delete" />
+              <Text k="general.elevationProfile" />
             </MenuLabel>
           </Dropdown.Item>
 
-          <Dropdown.Divider />
+          <Dropdown.Item
+            as="button"
+            onClick={() => {
+              trackMatomo(['trackEvent', 'RoutePlanner', 'convertHere']);
+
+              activate();
+
+              void routeToDrawing();
+
+              onAct();
+            }}
+          >
+            <FaPencilAlt />
+            <MenuLabel>
+              <Text k="general.convertToDrawing" />
+            </MenuLabel>
+          </Dropdown.Item>
         </>
       )}
+
+      <Dropdown.Item
+        as="button"
+        onClick={() => remove('route', routePlannerDelete())}
+      >
+        <FaTrash className="text-danger" />
+        <MenuLabel>
+          <Text k="general.delete" />
+        </MenuLabel>
+      </Dropdown.Item>
+
+      <Dropdown.Divider />
     </>
   );
 }

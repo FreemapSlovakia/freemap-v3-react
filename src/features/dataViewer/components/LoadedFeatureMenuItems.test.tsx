@@ -25,6 +25,7 @@ vi.mock('../translations/useDataViewerMessages.js', () => ({
       cutHole: 'cut hole',
       detach: 'detach',
     },
+    join: { asLine: 'as line', asSegments: 'as segments' },
     breakApart: 'break apart',
     vertex: { menuItem: 'point data' },
     duplicate: 'duplicate',
@@ -37,6 +38,7 @@ vi.mock('@features/drawing/translations/useDrawingMessages.js', () => ({
     makeHole: 'make hole',
     modify: 'properties',
     continue: 'continue',
+    join: 'join',
   }),
 }));
 
@@ -96,6 +98,7 @@ function show(
   vertex?: number,
   properties: Feature['properties'] = {},
   lat = 0,
+  others: Geometry[] = [],
 ) {
   const actions: { type: string; payload?: unknown }[] = [];
 
@@ -118,7 +121,14 @@ function show(
 
   store.dispatch(
     dataViewerAddFeatures({
-      features: [{ type: 'Feature', properties, geometry }],
+      features: [
+        { type: 'Feature', properties, geometry },
+        ...others.map((geometry) => ({
+          type: 'Feature' as const,
+          properties: {},
+          geometry,
+        })),
+      ],
     }),
   );
 
@@ -154,6 +164,7 @@ function show(
         .trackViewer.trackGeojson!.features.map((f) =>
           f.geometry.type === 'LineString' ? f.geometry.coordinates : null,
         ),
+    joining: () => store.getState().trackViewer.joinWith,
     types: () => actions.map(({ type }) => type),
     deleted: () =>
       actions.find(({ type }) => type === 'DELETE_FEATURE')?.payload,
@@ -161,37 +172,17 @@ function show(
 }
 
 describe('LoadedFeatureMenuItems', () => {
-  it('names what it deletes', () => {
-    expect(show(LINE, 1, 1).names).toEqual([
-      'point data',
-      'delete',
-      'split',
-      'properties',
-      'profile',
-      'duplicate',
-      'move',
-      'delete',
-    ]);
+  it('offers on a point what acts on the point', () => {
+    expect(show(LINE, 1, 1).names).toEqual(['point data', 'split', 'delete']);
 
     expect(show(LINE, 0, 0).names).toEqual([
       'point data',
       'continue',
       'delete',
-      'properties',
-      'profile',
-      'duplicate',
-      'move',
-      'delete',
     ]);
 
     // Three vertices are the least a polygon can have.
-    expect(show(POLYGON, 0, 0).names).toEqual([
-      'point data',
-      'properties',
-      'duplicate',
-      'move',
-      'delete',
-    ]);
+    expect(show(POLYGON, 0, 0).names).toEqual(['point data']);
 
     const point = show({ type: 'Point', coordinates: [0, 0] }, 0);
 
@@ -201,7 +192,7 @@ describe('LoadedFeatureMenuItems', () => {
   it('deletes the vertex, or the whole line', () => {
     const vertex = show(LINE, 1, 1);
 
-    act(() => vertex.items[1]!.click());
+    act(() => vertex.items.at(-1)!.click());
 
     expect(vertex.deleted()).toEqual({
       type: 'vertex',
@@ -210,11 +201,33 @@ describe('LoadedFeatureMenuItems', () => {
       vertex: 1,
     });
 
-    const whole = show(LINE, 1, 1);
+    const whole = show(LINE, 0.5);
 
     act(() => whole.items.at(-1)!.click());
 
     expect(whole.deleted()).toEqual({ type: 'feature', id: 0 });
+  });
+
+  it('starts a join from a line or its end, where there is another', () => {
+    expect(show(LINE, 0, 0, {}, 0, [POLYGON]).names).not.toContain('join');
+
+    expect(show(LINE, 1, 1, {}, 0, [LINE]).names).not.toContain('join');
+
+    const menu = show(LINE, 2, 2, {}, 0, [LINE]);
+
+    act(() => menu.items[menu.names.indexOf('join')]!.click());
+
+    expect(menu.joining()).toEqual({
+      featureIndex: 0,
+      mode: 'line',
+      end: 'end',
+    });
+
+    const whole = show(LINE, 0.5, undefined, {}, 0, [LINE]);
+
+    act(() => whole.items[whole.names.indexOf('as segments')]!.click());
+
+    expect(whole.joining()).toEqual({ featureIndex: 0, mode: 'segments' });
   });
 
   it('selects the line for what acts on the selection', () => {

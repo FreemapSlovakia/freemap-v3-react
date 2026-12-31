@@ -463,6 +463,24 @@ describe('routePlannerReducer — mode & transport type', () => {
     expect(next.transportType).toBe('hiking');
     expect(next.mode).toBe('route'); // osrm → gh, mode reset
   });
+
+  it('setTransportType resetting the mode takes the legs along', () => {
+    const next = routePlannerReducer(
+      {
+        ...routePlannerInitialState,
+        transportType: 'foot-osrm',
+        mode: 'trip',
+        points: [pt(0, 0, 'bike'), pt(1, 1), pt(2, 2)],
+      },
+      routePlannerSetTransportType('hiking'),
+    );
+
+    expect(next.points.map((point) => point.transport)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
 });
 
 describe('routePlannerReducer — reset & misc', () => {

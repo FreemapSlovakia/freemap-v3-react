@@ -16,7 +16,8 @@ import { FaMoneyBill } from 'react-icons/fa';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
 
 type Props = {
-  value: TransportType;
+  /** The current one, if there is a single one. */
+  value: TransportType | undefined;
   onPick: (value: TransportType) => void;
   /** Premium only: the choices are shown, but lead to the premium offer. */
   premiumOnly?: boolean;
