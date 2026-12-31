@@ -13,18 +13,15 @@ import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages
 type Props = {
   /** The current one; none where the segments differ. */
   transport: TransportType | undefined;
-  submenu: 'routeTransport' | 'segmentTransport';
+  of: 'route' | 'segment';
 };
 
 /** Opens the transports to change the route or its segment to. */
-export function ChangeTransportItem({
-  transport,
-  submenu,
-}: Props): ReactElement {
+export function ChangeTransportItem({ transport, of }: Props): ReactElement {
   const rpm = useRoutePlannerMessages();
 
   return (
-    <Dropdown.Item as="button" eventKey={`submenu-${submenu}`}>
+    <Dropdown.Item as="button" eventKey={`submenu-${of}Transport`}>
       {transport ? transportTypeDefs[transport].icon : <FaRoute />}
       <MenuLabel>
         <Text m={rpm} k="transportTypeLabel" />

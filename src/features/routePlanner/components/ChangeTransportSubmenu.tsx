@@ -44,22 +44,20 @@ export function ChangeTransportSubmenu({
   const pick = (transport: TransportType) => {
     trackMatomo(['trackEvent', 'RoutePlanner', 'transportHere', of]);
 
-    if (of === 'segment') {
-      if (segment) {
-        dispatch(
-          routePlannerChangeTransport({
-            transport,
-            scope: { type: 'leg', leg: segment.leg },
-          }),
-        );
-      }
-    } else if (mode === 'route') {
+    if (mode !== 'route') {
+      // Leaves a mode the picked transport doesn't have.
+      dispatch(routePlannerSetTransportType(transport));
+    } else if (of === 'route') {
       dispatch(
         routePlannerChangeTransport({ transport, scope: { type: 'route' } }),
       );
-    } else {
-      // Leaves a mode the picked transport doesn't have.
-      dispatch(routePlannerSetTransportType(transport));
+    } else if (segment) {
+      dispatch(
+        routePlannerChangeTransport({
+          transport,
+          scope: { type: 'leg', leg: segment.leg },
+        }),
+      );
     }
 
     onAct();

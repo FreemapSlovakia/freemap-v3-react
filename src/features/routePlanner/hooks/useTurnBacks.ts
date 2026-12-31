@@ -1,6 +1,6 @@
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useMemo } from 'react';
-import { routeKey } from '../model/actions.js';
+import { routeUpToDateSelector } from '../model/reducer.js';
 import { turnBacks } from '../model/shaping.js';
 
 /** The active route's shaping points it turns back at (see `turnBacks`). */
@@ -12,7 +12,7 @@ export function useTurnBacks(): Set<number> {
   // Only a result for the points on screen: a moved point's old legs would
   // still match them in number.
   const legs = useAppSelector((state) =>
-    state.routePlanner.resultKey === routeKey(state.routePlanner)
+    routeUpToDateSelector(state)
       ? state.routePlanner.alternatives[
           state.routePlanner.activeAlternativeIndex
         ]?.legs

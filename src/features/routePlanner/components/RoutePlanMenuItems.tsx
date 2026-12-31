@@ -23,11 +23,12 @@ import {
   FaTrash,
 } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
+import { useRouteContinuation } from '../hooks/useRouteContinuation.js';
 import {
   useContinueRoute,
   useSetRoutePoint,
 } from '../hooks/useSetRoutePoint.js';
-import { isOwnRoute, routeLegOf, routePointOf } from '../mapSources.js';
+import { isOwnRoute, routeLegOf } from '../mapSources.js';
 import {
   routePlannerAddPoint,
   routePlannerSetPickMode,
@@ -84,11 +85,12 @@ export function RoutePlanMenuItems({
 
   const multimodal = useAppSelector(multimodalEditingSelector);
 
-  const index = routePointOf(feature);
+  const { index, point, target, extendable } = useRouteContinuation(
+    at,
+    feature,
+  );
 
   const leg = routeLegOf(feature);
-
-  const point = index === undefined ? undefined : points[index];
 
   const hasStart = points.length > 0 && !finishOnly;
 
@@ -97,30 +99,32 @@ export function RoutePlanMenuItems({
   }
 
   const extend = (straight?: boolean) => {
-    continueRoute(point ?? at, straight);
+    continueRoute(target, straight);
 
     onAct();
   };
 
-  // Not on the finish, which the new leg would start from.
-  const extendable = hasStart && !onlyStart && index !== points.length - 1;
-
   // As in `RoutePlannerResult`: Ctrl repeats a point, whatever the snapping, also
   // one that a menu opened with Ctrl ignores, so that has no such click.
-  const click =
-    !extendable || pickMode !== 'finish' || (takesClick && !feature)
-      ? undefined
-      : point
-        ? canHover()
-          ? { ctrl: true }
-          : undefined
-        : sameClick({
-            target: at,
-            clicked: feature?.clicked ?? at,
-            takesClick,
-            snapping,
-            skip: isOwnRoute,
-          });
+  const clickOf = () => {
+    if (!extendable || pickMode !== 'finish' || (takesClick && !feature)) {
+      return undefined;
+    }
+
+    if (point) {
+      return canHover() ? { ctrl: true } : undefined;
+    }
+
+    return sameClick({
+      target,
+      clicked: feature?.clicked ?? at,
+      takesClick,
+      snapping,
+      skip: isOwnRoute,
+    });
+  };
+
+  const click = clickOf();
 
   // On the finish it only stops the picking.
   const endable =
@@ -200,7 +204,7 @@ export function RoutePlanMenuItems({
             trackMatomo(['trackEvent', 'RoutePlanner', 'endHere']);
 
             if (extendable) {
-              continueRoute(point ?? at);
+              continueRoute(target);
             }
 
             dispatch(routePlannerSetPickMode(null));

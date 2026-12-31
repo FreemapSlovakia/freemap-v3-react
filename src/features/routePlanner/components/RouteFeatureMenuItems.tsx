@@ -44,18 +44,18 @@ export function RouteFeatureMenuItems({
       ? parseRouteLineId(feature.id).alt
       : undefined;
 
-  const { active, charted, found } = useAppSelector(
+  const { active, chartOpen, found } = useAppSelector(
     ({ routePlanner, elevationChart }) => ({
       active: routePlanner.activeAlternativeIndex === alternative,
-      charted:
-        elevationChart.target?.type === 'route-planner' &&
-        routePlanner.activeAlternativeIndex === alternative,
+      chartOpen: elevationChart.target?.type === 'route-planner',
       found:
         alternative !== undefined &&
         routePlanner.alternatives[alternative] !== undefined,
     }),
     shallowEqual,
   );
+
+  const charted = active && chartOpen;
 
   const routeToDrawing = useRouteToDrawing();
 
@@ -119,7 +119,7 @@ export function RouteFeatureMenuItems({
 
           <ChangeTransportItem
             transport={transports.segment.transport}
-            submenu="segmentTransport"
+            of="segment"
           />
 
           <Dropdown.Divider />
@@ -130,10 +130,7 @@ export function RouteFeatureMenuItems({
         <Text k="mapCtxMenu.about.route" />
       </Dropdown.Header>
 
-      <ChangeTransportItem
-        transport={transports.route}
-        submenu="routeTransport"
-      />
+      <ChangeTransportItem transport={transports.route} of="route" />
 
       {found && (
         <>

@@ -7,8 +7,8 @@ import { transportTypeDefs } from '@shared/transportTypeDefs.js';
 import type { LatLon } from '@shared/types/common.js';
 import type { ReactElement } from 'react';
 import { useDispatch } from 'react-redux';
+import { useRouteContinuation } from '../hooks/useRouteContinuation.js';
 import { useContinueRoute } from '../hooks/useSetRoutePoint.js';
-import { routePointOf } from '../mapSources.js';
 import { routePlannerChangeTransport } from '../model/actions.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
 import { TransportTypeItems } from './TransportTypeItems.js';
@@ -35,11 +35,7 @@ export function RouteTransportSubmenu({
 
   const continueRoute = useContinueRoute();
 
-  const index = routePointOf(feature);
-
-  const point = useAppSelector((state) =>
-    index === undefined ? undefined : state.routePlanner.points[index],
-  );
+  const { target } = useRouteContinuation(at, feature);
 
   const transportType = useAppSelector(
     (state) => state.routePlanner.transportType,
@@ -61,7 +57,7 @@ export function RouteTransportSubmenu({
             routePlannerChangeTransport({ transport, scope: { type: 'next' } }),
           );
 
-          continueRoute(point ?? at);
+          continueRoute(target);
 
           onAct();
         }}

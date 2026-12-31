@@ -14,7 +14,7 @@ import {
 import { routePlannerInitialState } from '../model/reducer.js';
 import { RouteFeatureMenuItems } from './RouteFeatureMenuItems.js';
 
-type Props = { submenu: string; transport?: string };
+type Props = { of: string; transport?: string };
 
 vi.mock('../translations/useRoutePlannerMessages.js', () => ({
   useRoutePlannerMessages: () => undefined,
@@ -27,8 +27,8 @@ vi.mock('../hooks/useRouteToDrawing.js', () => ({
 vi.mock('./ShapingMenuItem.js', () => ({ ShapingMenuItem: () => null }));
 
 vi.mock('./ChangeTransportItem.js', () => ({
-  ChangeTransportItem: ({ submenu, transport = 'mixed' }: Props) => (
-    <i>{`${submenu}: ${transport}`}</i>
+  ChangeTransportItem: ({ of, transport = 'mixed' }: Props) => (
+    <i>{`${of}Transport: ${transport}`}</i>
   ),
 }));
 
