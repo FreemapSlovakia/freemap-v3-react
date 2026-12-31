@@ -2,7 +2,9 @@ import { selectFeature, setActiveModal } from '@app/store/actions.js';
 import { useDrawingMessages } from '@features/drawing/translations/useDrawingMessages.js';
 import { useMessages } from '@features/l10n/l10nInjector.js';
 import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
+import { PlaceActionsButton } from '@shared/components/PlaceActionsButton.js';
 import { Selection } from '@shared/components/Selection.js';
+import { wrapLon } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import type { ReactElement } from 'react';
 import { Button } from 'react-bootstrap';
@@ -65,6 +67,10 @@ export default function DataViewerVertexSelection(): ReactElement | null {
   const line = isTrackLine(feature) ? feature : undefined;
 
   const lineEnd = line && lineEndAt(line, part, vertex);
+
+  const [lon, lat] = vertices[vertex]!;
+
+  const place = wrapLon({ lat: lat!, lon: lon! });
 
   return (
     <Selection
@@ -154,6 +160,8 @@ export default function DataViewerVertexSelection(): ReactElement | null {
           )}
         </LongPressTooltip>
       )}
+
+      <PlaceActionsButton lat={place.lat} lon={place.lon} selection />
     </Selection>
   );
 }
