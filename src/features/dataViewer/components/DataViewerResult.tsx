@@ -656,78 +656,80 @@ export default function DataViewerResult({
       >
         {/* Level by level, so an area covers what is under it with its fill
             and its stroke alike, and the selected one with its halo. */}
-        {LEVELS.map((level) => (
-          <Fragment key={level}>
-            <Layer
-              id={layer(`fill-${level}`)}
-              source={SOURCE}
-              type="fill"
-              beforeId={LINES_SLOT}
-              filter={[
-                'all',
-                kindIs('area'),
-                ['!', isColorized],
-                isAtLevel(level),
-              ]}
-              paint={{
-                'fill-color': ['get', 'fill'],
-                'fill-opacity': ['*', featuresOpacity, ['get', 'fillOpacity']],
-              }}
-            />
+        {/* No fragments: `Source` sets a prop on each child. */}
+        {LEVELS.flatMap((level) => [
+          <Layer
+            key={layer(`fill-${level}`)}
+            id={layer(`fill-${level}`)}
+            source={SOURCE}
+            type="fill"
+            beforeId={LINES_SLOT}
+            filter={[
+              'all',
+              kindIs('area'),
+              ['!', isColorized],
+              isAtLevel(level),
+            ]}
+            paint={{
+              'fill-color': ['get', 'fill'],
+              'fill-opacity': ['*', featuresOpacity, ['get', 'fillOpacity']],
+            }}
+          />,
 
-            <Layer
-              id={layer(`halo-${level}`)}
-              source={SOURCE}
-              type="line"
-              beforeId={LINES_SLOT}
-              filter={[
-                'all',
-                isAtLevel(level),
+          <Layer
+            key={layer(`halo-${level}`)}
+            id={layer(`halo-${level}`)}
+            source={SOURCE}
+            type="line"
+            beforeId={LINES_SLOT}
+            filter={[
+              'all',
+              isAtLevel(level),
+              [
+                'any',
                 [
-                  'any',
-                  [
-                    'all',
-                    kindIs('line', 'area'),
-                    isSelected,
-                    ['!', isColorized],
-                    // An aimed cut's halves take its place.
-                    !split.preview,
-                  ],
-                  kindIs('halo'),
+                  'all',
+                  kindIs('line', 'area'),
+                  isSelected,
+                  ['!', isColorized],
+                  // An aimed cut's halves take its place.
+                  !split.preview,
                 ],
-              ]}
-              layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-              paint={{ ...haloPaint, 'line-color': SELECTION_COLOR }}
-            />
+                kindIs('halo'),
+              ],
+            ]}
+            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{ ...haloPaint, 'line-color': SELECTION_COLOR }}
+          />,
 
-            <Layer
-              id={layer(`lines-${level}`)}
-              source={SOURCE}
-              type="line"
-              beforeId={LINES_SLOT}
-              filter={[
-                'all',
-                kindIs('line', 'area'),
-                ['!', isColorized],
-                isAtLevel(level),
-              ]}
-              layout={{
-                'line-cap': ['get', 'cap'],
-                'line-join': ['get', 'join'],
-              }}
-              paint={{
-                'line-color': ['get', 'color'],
-                'line-width': ['get', 'width'],
-                'line-opacity': strokeOpacity,
-                'line-dasharray': [
-                  'coalesce',
-                  ['get', 'dash'],
-                  ['literal', [1, 0]],
-                ],
-              }}
-            />
-          </Fragment>
-        ))}
+          <Layer
+            key={layer(`lines-${level}`)}
+            id={layer(`lines-${level}`)}
+            source={SOURCE}
+            type="line"
+            beforeId={LINES_SLOT}
+            filter={[
+              'all',
+              kindIs('line', 'area'),
+              ['!', isColorized],
+              isAtLevel(level),
+            ]}
+            layout={{
+              'line-cap': ['get', 'cap'],
+              'line-join': ['get', 'join'],
+            }}
+            paint={{
+              'line-color': ['get', 'color'],
+              'line-width': ['get', 'width'],
+              'line-opacity': strokeOpacity,
+              'line-dasharray': [
+                'coalesce',
+                ['get', 'dash'],
+                ['literal', [1, 0]],
+              ],
+            }}
+          />,
+        ])}
 
         {/* A thin line, or a hole's outline, takes a click within 4 px of it;
             so does a colorized area's, which has no fill to take it. */}
