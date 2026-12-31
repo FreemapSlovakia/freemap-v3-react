@@ -823,6 +823,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     queryFeatures: 'Interroger les objets à proximité',
     showPhotos: 'Afficher les photos à proximité',
     weatherForecast: 'Prévisions météo',
+    thisPlace: 'Ce lieu',
     removeFromMap: 'Retirer de la carte',
   },
   errorStatus: {},

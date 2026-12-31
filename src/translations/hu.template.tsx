@@ -833,6 +833,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     queryFeatures: 'Részletek lekérdezése a közelben',
     showPhotos: 'Közeli fotók megjelenítése',
     weatherForecast: 'Időjárás-előrejelzés',
+    thisPlace: 'Ez a hely',
     removeFromMap: 'Eltávolítás a térképről',
   },
 

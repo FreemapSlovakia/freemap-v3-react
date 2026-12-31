@@ -25,8 +25,8 @@ export type MenuTarget =
   | 'map';
 
 /**
- * The menu's groups of items. The place ones come last: whole, without the
- * views and the forecast on a line or polygon (`shape`), or `brief`.
+ * The menu's groups of items. The place ones come last: in the menu itself, or
+ * in a submenu (`place-menu`) where there are others.
  */
 export type MenuSection =
   | 'draw'
@@ -38,8 +38,7 @@ export type MenuSection =
   | 'object'
   | 'device'
   | 'place'
-  | 'place-shape'
-  | 'place-brief'
+  | 'place-menu'
   | 'open-in';
 
 export function menuTargetOf(feature: MapFeature | undefined): MenuTarget {
@@ -75,49 +74,32 @@ const OWN_SECTION: Record<MenuTarget, MenuSection[]> = {
   map: [],
 };
 
-/** Whether the menu is on a line or polygon, not on a marker or a vertex. */
-export function onShape(
-  feature: MapFeature | undefined,
-  target: MenuTarget,
-): boolean {
-  return (
-    target !== 'map' &&
-    target !== 'vertex' &&
-    (handleOf(feature) !== undefined || !feature?.at || Boolean(feature.onLine))
-  );
-}
-
 /**
  * The mode's own items come first, or outside one those of what is under the
- * pointer; on a point of what is being made there is nothing else.
+ * pointer.
  */
 export function menuSections(
   mode: MenuMode,
   target: MenuTarget,
-  shape = false,
 ): MenuSection[] {
   switch (mode) {
     case 'embedded':
       return ['place'];
 
     case 'drawing':
-      return target === 'vertex'
-        ? ['draw']
-        : ['draw', 'place-brief', 'open-in'];
+      return ['draw', 'place-menu', 'open-in'];
 
     case 'planning':
-      return target === 'route-point'
-        ? ['plan']
-        : ['plan', 'place-brief', 'open-in'];
+      return ['plan', 'place-menu', 'open-in'];
 
     case 'planner-idle':
       return target === 'route-point'
-        ? ['plan']
+        ? ['plan', 'place-menu', 'open-in']
         : [
             'selected-shape',
             ...OWN_SECTION[target],
             'plan',
-            'place-brief',
+            'place-menu',
             'open-in',
           ];
 
@@ -125,7 +107,7 @@ export function menuSections(
       return [
         'selected-shape',
         ...OWN_SECTION[target],
-        shape ? 'place-shape' : 'place',
+        target === 'map' ? 'place' : 'place-menu',
         'open-in',
       ];
   }

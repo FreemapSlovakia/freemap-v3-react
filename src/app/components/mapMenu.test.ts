@@ -14,7 +14,7 @@ import {
 import { SEARCH_SOURCE } from '@features/search/model/searchFeatures.js';
 import { TRACKING_SOURCE } from '@features/tracking/mapSources.js';
 import { describe, expect, it } from 'vitest';
-import { menuSections, menuTargetOf, onShape } from './mapMenu.js';
+import { menuSections, menuTargetOf } from './mapMenu.js';
 
 const vertex = { index: 0, part: 0, vertex: 1 };
 
@@ -39,79 +39,34 @@ describe('menuTargetOf', () => {
   });
 });
 
-describe('onShape', () => {
-  const at = { lat: 1, lon: 1 };
-
-  it.each([
-    ['an area', { source: DATA_VIEWER_SOURCE, id: featureId(0) }, true],
-    [
-      'a line',
-      { source: DATA_VIEWER_SOURCE, id: featureId(0), at, onLine: true },
-      true,
-    ],
-    ['a marker', { source: DATA_VIEWER_SOURCE, id: featureId(0), at }, false],
-    [
-      'a vertex',
-      {
-        source: VERTEX_HANDLES_SOURCE,
-        id: handleId({ kind: 'v', ...vertex }),
-        at,
-      },
-      false,
-    ],
-    [
-      'a midpoint',
-      {
-        source: VERTEX_HANDLES_SOURCE,
-        id: handleId({ kind: 'm', ...vertex }),
-        at,
-      },
-      true,
-    ],
-    ['another feature', { source: 'fm-events', id: 'x' }, false],
-    ['nothing', undefined, false],
-  ])('%s', (_, feature, expected) => {
-    expect(onShape(feature, menuTargetOf(feature))).toBe(expected);
-  });
-});
-
 describe('menuSections', () => {
   const place = ['place', 'open-in'];
 
-  const brief = ['place-brief', 'open-in'];
+  const nested = ['place-menu', 'open-in'];
 
   it.each([
-    ['drawing', 'map', ['draw', ...brief]],
-    ['drawing', 'loaded', ['draw', ...brief]],
-    ['drawing', 'route-point', ['draw', ...brief]],
-    ['drawing', 'vertex', ['draw']],
-    ['planning', 'map', ['plan', ...brief]],
-    ['planning', 'route', ['plan', ...brief]],
-    ['planning', 'vertex', ['plan', ...brief]],
-    ['planning', 'route-point', ['plan']],
-    ['planner-idle', 'map', ['selected-shape', 'plan', ...brief]],
-    ['planner-idle', 'vertex', ['selected-shape', 'loaded', 'plan', ...brief]],
-    ['planner-idle', 'route', ['selected-shape', 'route', 'plan', ...brief]],
-    ['planner-idle', 'route-point', ['plan']],
+    ['drawing', 'map', ['draw', ...nested]],
+    ['drawing', 'loaded', ['draw', ...nested]],
+    ['drawing', 'route-point', ['draw', ...nested]],
+    ['drawing', 'vertex', ['draw', ...nested]],
+    ['planning', 'map', ['plan', ...nested]],
+    ['planning', 'route', ['plan', ...nested]],
+    ['planning', 'vertex', ['plan', ...nested]],
+    ['planning', 'route-point', ['plan', ...nested]],
+    ['planner-idle', 'map', ['selected-shape', 'plan', ...nested]],
+    ['planner-idle', 'vertex', ['selected-shape', 'loaded', 'plan', ...nested]],
+    ['planner-idle', 'route', ['selected-shape', 'route', 'plan', ...nested]],
+    ['planner-idle', 'route-point', ['plan', ...nested]],
     ['free', 'map', ['selected-shape', ...place]],
-    ['free', 'vertex', ['selected-shape', 'loaded', ...place]],
-    ['free', 'loaded', ['selected-shape', 'loaded', ...place]],
-    ['free', 'route', ['selected-shape', 'route', ...place]],
-    ['free', 'route-point', ['selected-shape', 'route', ...place]],
-    ['free', 'result', ['selected-shape', 'result', ...place]],
-    ['free', 'object', ['selected-shape', 'object', ...place]],
-    ['free', 'device', ['selected-shape', 'device', ...place]],
+    ['free', 'vertex', ['selected-shape', 'loaded', ...nested]],
+    ['free', 'loaded', ['selected-shape', 'loaded', ...nested]],
+    ['free', 'route', ['selected-shape', 'route', ...nested]],
+    ['free', 'route-point', ['selected-shape', 'route', ...nested]],
+    ['free', 'result', ['selected-shape', 'result', ...nested]],
+    ['free', 'object', ['selected-shape', 'object', ...nested]],
+    ['free', 'device', ['selected-shape', 'device', ...nested]],
     ['embedded', 'loaded', ['place']],
   ] as const)('%s on %s', (mode, target, sections) => {
     expect(menuSections(mode, target)).toEqual(sections);
-  });
-
-  it('leaves the views out on a shape', () => {
-    expect(menuSections('free', 'loaded', true)).toEqual([
-      'selected-shape',
-      'loaded',
-      'place-shape',
-      'open-in',
-    ]);
   });
 });

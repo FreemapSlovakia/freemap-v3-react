@@ -813,6 +813,7 @@ const messages: Messages = {
     queryFeatures: 'Query nearby features',
     showPhotos: 'Show nearby photos',
     weatherForecast: 'Weather forecast',
+    thisPlace: 'This place',
     removeFromMap: 'Remove from map',
   },
 

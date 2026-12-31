@@ -814,6 +814,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     queryFeatures: 'Szukaj obiektów w pobliżu',
     showPhotos: 'Pokaż zdjęcia w pobliżu',
     weatherForecast: 'Prognoza pogody',
+    thisPlace: 'To miejsce',
     removeFromMap: 'Usuń z mapy',
   },
 

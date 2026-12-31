@@ -822,6 +822,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     queryFeatures: 'Poizvedi po bližnjih objektih',
     showPhotos: 'Pokaži bližnje fotografije',
     weatherForecast: 'Vremenska napoved',
+    thisPlace: 'Ta kraj',
     removeFromMap: 'Odstrani z zemljevida',
   },
 

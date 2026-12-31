@@ -820,6 +820,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     queryFeatures: 'Zjistit detaily v okolí',
     showPhotos: 'Zobrazit fotky v okolí',
     weatherForecast: 'Předpověď počasí',
+    thisPlace: 'Toto místo',
     removeFromMap: 'Odstranit z mapy',
   },
 

@@ -55,11 +55,6 @@ type Props = LatLon & {
   pointDescription?: string;
   /** The page "Share location" hands on; without one it shares the page in view. */
   url?: string;
-  /**
-   * `shape` leaves out what makes little sense of a spot on a line or polygon;
-   * `brief` is only what tells about the place, for while something is drawn.
-   */
-  extent?: 'whole' | 'shape' | 'brief';
 };
 
 /**
@@ -75,13 +70,10 @@ export function LocationActionItems({
   pointTitle,
   pointDescription,
   url,
-  extent = 'whole',
 }: Props): ReactElement {
   const oeam = useOpenInExternalAppMessages();
 
   const dispatch = useDispatch();
-
-  const whole = extent === 'whole';
 
   const searchShown = useAppSelector(embedShowsSelector('search'));
 
@@ -171,7 +163,7 @@ export function LocationActionItems({
         </OnlineOnlyItem>
       )}
 
-      {whole && !window.fmEmbedded && (
+      {!window.fmEmbedded && (
         <OnlineOnlyItem
           as="button"
           onClick={() => {
@@ -195,23 +187,21 @@ export function LocationActionItems({
         </OnlineOnlyItem>
       )}
 
-      {whole && (
-        <Dropdown.Item
-          as="button"
-          onClick={() => {
-            dispatch(mapRefocus({ lat, lon }));
+      <Dropdown.Item
+        as="button"
+        onClick={() => {
+          dispatch(mapRefocus({ lat, lon }));
 
-            onAct?.();
-          }}
-        >
-          <FaRegDotCircle />
-          <MenuLabel>
-            <Text k="mapCtxMenu.centerMap" />
-          </MenuLabel>
-        </Dropdown.Item>
-      )}
+          onAct?.();
+        }}
+      >
+        <FaRegDotCircle />
+        <MenuLabel>
+          <Text k="mapCtxMenu.centerMap" />
+        </MenuLabel>
+      </Dropdown.Item>
 
-      {extent !== 'brief' && !window.fmEmbedded && (
+      {!window.fmEmbedded && (
         <>
           <Dropdown.Divider />
 
@@ -257,19 +247,17 @@ export function LocationActionItems({
 
           <RouteEndpointItems divider lat={lat} lon={lon} onAct={onAct} />
 
-          {whole && (
-            <ViewFromHereItems
-              divider
-              lat={lat}
-              lon={lon}
-              omit={omit}
-              onAct={onAct}
-            />
-          )}
+          <ViewFromHereItems
+            divider
+            lat={lat}
+            lon={lon}
+            omit={omit}
+            onAct={onAct}
+          />
         </>
       )}
 
-      {whole && 'share' in window.navigator && (
+      {'share' in window.navigator && (
         <>
           <Dropdown.Divider />
 

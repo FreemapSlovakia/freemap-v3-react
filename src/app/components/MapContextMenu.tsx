@@ -36,7 +36,7 @@ import {
   useState,
 } from 'react';
 import { Dropdown } from 'react-bootstrap';
-import { FaChevronRight, FaExternalLinkAlt } from 'react-icons/fa';
+import { FaChevronRight, FaExternalLinkAlt, FaMapPin } from 'react-icons/fa';
 import {
   activeMapToolSelector,
   drawingLineSelector,
@@ -49,14 +49,7 @@ import {
   type MenuSection,
   menuSections,
   menuTargetOf,
-  onShape,
 } from './mapMenu.js';
-
-const PLACE_EXTENT = {
-  place: 'whole',
-  'place-shape': 'shape',
-  'place-brief': 'brief',
-} as const;
 
 const initialState = {
   x: 0,
@@ -297,11 +290,7 @@ export function MapContextMenu(): ReactElement {
 
   const target = menuTargetOf(feature);
 
-  const sections = menuSections(mode, target, onShape(feature, target));
-
-  const place = (['place', 'place-shape', 'place-brief'] as const).find(
-    (section) => sections.includes(section),
-  );
+  const sections = menuSections(mode, target);
 
   const has = (section: MenuSection) => sections.includes(section);
 
@@ -368,6 +357,15 @@ export function MapContextMenu(): ReactElement {
                   feature={feature}
                   onAct={closeMenu}
                 />
+              ) : submenu === 'place' ? (
+                <>
+                  <SubmenuHeader
+                    icon={<FaMapPin />}
+                    title={<Text k="mapCtxMenu.thisPlace" />}
+                  />
+
+                  <LocationActionItems lat={lat} lon={lon} onAct={closeMenu} />
+                </>
               ) : submenu === 'openExternally' ? (
                 <>
                   <SubmenuHeader
@@ -407,34 +405,45 @@ export function MapContextMenu(): ReactElement {
                     </>
                   )}
 
-                  {has('place-brief') && <Dropdown.Divider />}
-
-                  {place && (
-                    <LocationActionItems
-                      lat={lat}
-                      lon={lon}
-                      onAct={closeMenu}
-                      extent={PLACE_EXTENT[place]}
-                    />
-                  )}
-
-                  {has('open-in') && (
+                  {has('place') ? (
                     <>
-                      <Dropdown.Divider />
+                      <LocationActionItems
+                        lat={lat}
+                        lon={lon}
+                        onAct={closeMenu}
+                      />
 
-                      <Dropdown.Item
-                        as="button"
-                        eventKey="submenu-openExternally"
-                      >
-                        <FaExternalLinkAlt />
+                      {has('open-in') && <Dropdown.Divider />}
+                    </>
+                  ) : (
+                    <>
+                      {(has('draw') || has('plan')) && <Dropdown.Divider />}
+
+                      <Dropdown.Item as="button" eventKey="submenu-place">
+                        <FaMapPin />
                         <MenuLabel>
-                          <Text m={oeam} k="openIn" />
+                          <Text k="mapCtxMenu.thisPlace" />
                         </MenuLabel>
                         <MenuGutter>
                           <FaChevronRight />
                         </MenuGutter>
                       </Dropdown.Item>
                     </>
+                  )}
+
+                  {has('open-in') && (
+                    <Dropdown.Item
+                      as="button"
+                      eventKey="submenu-openExternally"
+                    >
+                      <FaExternalLinkAlt />
+                      <MenuLabel>
+                        <Text m={oeam} k="openIn" />
+                      </MenuLabel>
+                      <MenuGutter>
+                        <FaChevronRight />
+                      </MenuGutter>
+                    </Dropdown.Item>
                   )}
                 </>
               )}

@@ -830,6 +830,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     queryFeatures: 'Objekte in der Nähe abfragen',
     showPhotos: 'Fotos in der Nähe anzeigen',
     weatherForecast: 'Wettervorhersage',
+    thisPlace: 'Dieser Ort',
     removeFromMap: 'Von der Karte entfernen',
   },
   errorStatus: {

@@ -511,6 +511,8 @@ export type Messages = {
     queryFeatures: string;
     showPhotos: string;
     weatherForecast: string;
+    /** The submenu of the items above, on a feature or while drawing. */
+    thisPlace: string;
     /** A search or lookup result. */
     removeFromMap: string;
   };
