@@ -20,21 +20,20 @@ import {
 import { TbArrowsJoin } from 'react-icons/tb';
 import { useDispatch } from 'react-redux';
 import { useConfirmJoin } from '../hooks/useConfirmJoin.js';
-import { useDrawnPart, useVertexPosition } from '../hooks/useDrawnPart.js';
-import { canJoinTracks, isLineEnd, nearerLineEnd } from '../joinTracks.js';
+import { useDrawnPart } from '../hooks/useDrawnPart.js';
+import { type Join, joinableAt, nearerLineEnd } from '../joinTracks.js';
 import {
   dataViewerDrawAppend,
   dataViewerDrawStop,
   dataViewerInsertVertex,
   dataViewerJoinTracks,
-  dataViewerSetJoining,
 } from '../model/actions.js';
 import {
   loadedFeatureOf,
   placeForPointOf,
 } from '../model/dataViewerFeatures.js';
-import { isTrackLine } from '../trackSelection.js';
 import { useDataViewerMessages } from '../translations/useDataViewerMessages.js';
+import { editableParts } from '../vertexEditing.js';
 import {
   lineReachPx,
   VERTEX_REACH_PX,
@@ -63,45 +62,35 @@ export function DrawMenuItems({
 
   const drawn = useDrawnPart();
 
-  const vertexPosition = useVertexPosition();
-
-  const drawing = useAppSelector((state) => state.trackViewer.drawing);
-
-  const drawnIndex = drawing?.index;
-
   const zoom = useAppSelector((state) => state.map.zoom);
 
   const features = useAppSelector(
     (state) => state.trackViewer.trackGeojson?.features,
   );
 
-  if (!drawn) {
+  if (!drawn || !features) {
     return null;
   }
 
   const vertex = vertexOfHandle(feature);
 
   // A line may meet itself, but a polygon's outline must not.
-  const place = drawn.ring ? placeForPointOf(drawnIndex, feature, at) : at;
+  const place = drawn.ring ? placeForPointOf(drawn.index, feature, at) : at;
 
-  const position = vertexPosition(feature) ?? [place.lon, place.lat];
+  const vertexGeometry = vertex && features[vertex.index]?.geometry;
+
+  const position = (
+    vertexGeometry &&
+    editableParts(vertexGeometry)?.[vertex.part]?.[vertex.vertex]
+  )?.slice(0, 2) ?? [place.lon, place.lat];
 
   const extendable = drawn.extends(position);
 
-  const other = loadedFeatureOf(feature);
-
-  const otherLine = other === undefined ? undefined : features?.[other];
-
   // Of a single vertex there is no line to join yet.
-  const joinable =
-    features !== undefined &&
-    drawnIndex !== undefined &&
-    other !== undefined &&
-    otherLine !== undefined &&
-    isTrackLine(otherLine) &&
-    isLineEnd(otherLine, at) &&
-    drawn.vertices.length >= drawn.needed &&
-    canJoinTracks(features, drawnIndex, other);
+  const joined =
+    drawn.vertices.length >= drawn.needed
+      ? joinableAt(features, drawn.index, loadedFeatureOf(feature), at)
+      : undefined;
 
   // A ring's closing side too, a point of which comes last.
   const sides =
@@ -132,7 +121,7 @@ export function DrawMenuItems({
 
   return (
     <>
-      {drawing && onLine && (
+      {onLine && (
         <Dropdown.Item
           as="button"
           onClick={() => {
@@ -140,7 +129,8 @@ export function DrawMenuItems({
 
             dispatch(
               dataViewerInsertVertex({
-                ...drawing,
+                index: drawn.index,
+                part: drawn.part,
                 vertex: spot.pointIndex,
                 position: spot.insert,
               }),
@@ -177,36 +167,28 @@ export function DrawMenuItems({
         </Dropdown.Item>
       )}
 
-      {joinable && (
+      {joined && (
         <Dropdown.Item
           as="button"
           onClick={() => {
-            const end = nearerLineEnd(otherLine, [at.lon, at.lat]);
-
-            confirmJoin(
-              {
-                target: drawnIndex,
-                other,
-                mode: 'line',
-                ends: { a: 'end', b: end },
+            const join: Join = {
+              target: drawn.index,
+              other: joined.other,
+              mode: 'line',
+              ends: {
+                a: 'end',
+                b: nearerLineEnd(joined.line, [at.lon, at.lat]),
               },
-              () => {
-                trackMatomo(['trackEvent', 'Drawing', 'joinHere', 'drawn']);
+            };
 
-                // Ended first: the join renumbers the features.
-                dispatch(dataViewerDrawStop());
+            confirmJoin(join, () => {
+              trackMatomo(['trackEvent', 'Drawing', 'joinHere', 'drawn']);
 
-                dispatch(
-                  dataViewerSetJoining({
-                    featureIndex: drawnIndex,
-                    mode: 'line',
-                    end: 'end',
-                  }),
-                );
+              // Ended first: the join renumbers the features.
+              dispatch(dataViewerDrawStop());
 
-                dispatch(dataViewerJoinTracks(other, end));
-              },
-            );
+              dispatch(dataViewerJoinTracks(join));
+            });
 
             onAct();
           }}

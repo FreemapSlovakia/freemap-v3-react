@@ -1,3 +1,4 @@
+import type { MapFeature } from '@features/map/mapController.js';
 import {
   markerImageId,
   shapeNameOf,
@@ -22,6 +23,15 @@ import {
 import type { MarkerType, ObjectsResult } from './actions.js';
 
 export const OBJECTS_SOURCE = 'fm-objects';
+
+/** The object this map feature draws, if it is one. */
+export const objectOf = (
+  objects: ObjectsResult[],
+  feature: MapFeature | undefined,
+): ObjectsResult | undefined =>
+  feature?.source === OBJECTS_SOURCE
+    ? objects.find(({ id }) => stringifyFeatureId(id) === feature.id)
+    : undefined;
 
 type Options = {
   osmMapping: OsmMapping;

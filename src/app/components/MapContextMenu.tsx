@@ -266,6 +266,18 @@ export function MapContextMenu(): ReactElement {
     }
   }, [inMode, closeMenu]);
 
+  const loadedFeatures = useAppSelector(
+    (state) => state.trackViewer.trackGeojson?.features,
+  );
+
+  const routePoints = useAppSelector((state) => state.routePlanner.points);
+
+  // It knows its feature by index, which Delete or an undo may give to another.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: their change is the point
+  useEffect(() => {
+    closeMenu();
+  }, [loadedFeatures, routePoints, closeMenu]);
+
   useEffect(() => {
     if (menuShown) {
       toggleRef.current?.focus();

@@ -1,8 +1,8 @@
+import { polygonRings } from '@shared/geoutils.js';
 import type { Feature, FeatureCollection } from 'geojson';
 import { describe, expect, it } from 'vitest';
 import {
   elevationTargets,
-  polygonRings,
   targetsCoverage,
   withoutElevation,
   withPolygonRings,

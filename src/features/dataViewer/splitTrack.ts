@@ -314,10 +314,9 @@ export type CutSpot = {
 };
 
 /**
- * Where a cut aimed at this place on the line lands: its vertex within
- * `tolerance` metres, else a new one. Null too farther than `lineTolerance`
- * from the line, as inside one drawn as an area. A recorded track is cut only at its own
- * vertices, as a new one would have no time. Null where no cut is possible.
+ * Where a cut aimed here lands: a vertex within `tolerance` metres, else a new
+ * one, but on a recorded track, which would have no time for it, the nearest.
+ * Null farther than `lineTolerance` from the line, or where it can't be cut.
  */
 export function cutSpotAt(
   feature: TrackLine,

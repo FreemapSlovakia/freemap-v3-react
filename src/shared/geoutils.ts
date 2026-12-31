@@ -115,6 +115,21 @@ export function lineSegments(
     : geometry.coordinates;
 }
 
+/** A polygon's or multi-polygon's rings, all of them, in order. */
+export function polygonRings(geometry: Geometry): Position[][] {
+  return geometry.type === 'Polygon'
+    ? geometry.coordinates
+    : geometry.type === 'MultiPolygon'
+      ? geometry.coordinates.flat()
+      : [];
+}
+
+/** Its lines, or its areas' outlines. */
+export const linesOfGeometry = (geometry: Geometry): Position[][] =>
+  geometry.type === 'LineString' || geometry.type === 'MultiLineString'
+    ? lineSegments(geometry)
+    : polygonRings(geometry);
+
 /**
  * A track's recorded per-point times as raw per-segment arrays (each entry is
  * usually an ISO string). togeojson stores them under

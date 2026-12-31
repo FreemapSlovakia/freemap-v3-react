@@ -392,7 +392,11 @@ describe('convertToDrawing', () => {
   it('leaves the tools alone when converting from a selection toolbar', () => {
     const s = run(
       openTool('objects'),
-      convertToDrawing({ type: 'search-result', tolerance: 0 }),
+      convertToDrawing({
+        type: 'search-result',
+        id: { type: 'osm', elementType: 'node', id: 1 },
+        tolerance: 0,
+      }),
     );
 
     expect(s.panelTools).toEqual(['objects']);

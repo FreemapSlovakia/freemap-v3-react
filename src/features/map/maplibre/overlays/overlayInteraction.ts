@@ -1,8 +1,9 @@
-import { nearLon, positionsEqual } from '@shared/geoutils.js';
+import { linesOfGeometry, nearLon, positionsEqual } from '@shared/geoutils.js';
 import { nearestOnSegments } from '@shared/nearestOnSegments.js';
+import { canHover } from '@shared/platform.js';
 import type { LatLon } from '@shared/types/common.js';
 import { useMap } from '@vis.gl/react-maplibre';
-import type { Feature, Geometry, Position } from 'geojson';
+import type { Feature, Position } from 'geojson';
 import type {
   MapGeoJSONFeature,
   MapLayerMouseEvent,
@@ -16,11 +17,10 @@ import type { MapFeature, Point, SnapLines } from '../../mapController.js';
 import { isMapDragging } from './dragState.js';
 
 /** How near a line or an outline a place snaps to it, and to its vertex. */
-const OUTLINE_REACH_PX = 8;
+export const OUTLINE_REACH_PX = 8;
 
 /** A finger's is that of the vertices' own handles. */
-const VERTEX_REACH_PX =
-  (window.matchMedia?.('(hover: hover)').matches ?? true) ? 10 : 16;
+const VERTEX_REACH_PX = canHover() ? 10 : 16;
 
 const lineReach = (width: number) => Math.max(OUTLINE_REACH_PX, width / 2 + 4);
 
@@ -100,14 +100,14 @@ function mapFeatureOf(
 
   const width = Number(feature.properties['width']) || 0;
 
-  const at = placeOnLine(
+  const at = spotOnLine(
     map,
-    feature,
+    feature.source,
     id,
     point,
     // A line was hit; an area may have been far from its outline.
     feature.layer.type === 'line' ? Number.POSITIVE_INFINITY : lineReach(width),
-  );
+  )?.at;
 
   return { source: feature.source, id, ...(at && { at, onLine: true }) };
 }
@@ -133,36 +133,13 @@ function* sourceFeatures(
   }
 }
 
-/**
- * The place nearest the point on the lines or outlines with the `id`, or their
- * vertex near it; no place along them farther than `reach` pixels.
- */
-export function placeOnLine(
-  map: Pick<RawMap, 'getSource' | 'project' | 'unproject'>,
-  { source }: Pick<MapGeoJSONFeature, 'source'>,
-  id: string,
-  point: Point,
-  reach: number,
-): LatLon | undefined {
-  return spotOnLine(map, source, id, point, reach)?.at;
-}
-
-/** Its lines, or its areas' outlines. */
-export const linesOfGeometry = (geometry: Geometry | null): Position[][] =>
-  geometry?.type === 'LineString'
-    ? [geometry.coordinates]
-    : geometry?.type === 'MultiLineString' || geometry?.type === 'Polygon'
-      ? geometry.coordinates
-      : geometry?.type === 'MultiPolygon'
-        ? geometry.coordinates.flat()
-        : [];
-
 type Spot = {
   at: LatLon;
   /** From the point, in pixels. */
   distance: number;
   /** A vertex or a marker, rather than a place along a line. */
   exact: boolean;
+  feature?: { source: string; id: string };
 };
 
 /** A vertex or a marker goes before a place along a line, else the nearer. */
@@ -170,7 +147,11 @@ const isBetter = (spot: Spot, best: Spot | undefined) =>
   !best ||
   (spot.exact === best.exact ? spot.distance < best.distance : spot.exact);
 
-function spotOnLine(
+/**
+ * The place nearest the point on the lines or outlines with the `id`, or their
+ * vertex near it; no place along them farther than `reach` pixels.
+ */
+export function spotOnLine(
   map: Pick<RawMap, 'getSource' | 'project' | 'unproject'>,
   source: string,
   id: string,
@@ -182,7 +163,7 @@ function spotOnLine(
   const lines = stored?.length
     ? stored
     : [...sourceFeatures(map, source, id)].flatMap(({ geometry }) =>
-        linesOfGeometry(geometry),
+        geometry ? linesOfGeometry(geometry) : [],
       );
 
   return spotOnLines(map, lines, point, reach, endsOf(lines));
@@ -255,6 +236,57 @@ function pixelsFrom(
   return Math.hypot(x - point.x, y - point.y);
 }
 
+/** What is within a vertex's reach of the point. */
+const around = ({ x, y }: Point): [PointLike, PointLike] => [
+  [x - VERTEX_REACH_PX, y - VERTEX_REACH_PX],
+  [x + VERTEX_REACH_PX, y + VERTEX_REACH_PX],
+];
+
+/** The best place on these features near the point, unless `toBeat` is better. */
+function bestSpot(
+  map: RawMap,
+  point: Point,
+  features: MapGeoJSONFeature[],
+  toBeat?: Spot,
+): Spot | undefined {
+  let best = toBeat;
+
+  const seen = new Set<string>();
+
+  for (const feature of features) {
+    const id = featureIdOf(feature);
+
+    const { source, geometry } = feature;
+
+    const isPoint = geometry.type === 'Point';
+
+    // A marker's hits differ where several share the id.
+    const key = `${source}\n${id}${isPoint ? `\n${geometry.coordinates}` : ''}`;
+
+    if (id === null || seen.has(key)) {
+      continue;
+    }
+
+    seen.add(key);
+
+    const spot = isPoint
+      ? markerSpot(map, feature, id, point)
+      : spotOnLine(
+          map,
+          source,
+          id,
+          point,
+          lineReach(Number(feature.properties['width']) || 0),
+        );
+
+    if (spot && isBetter(spot, best)) {
+      best = { ...spot, feature: { source, id } };
+    }
+  }
+
+  return best;
+}
+
 /**
  * Where a point put here lands on what the map shows: on a marker's place or a
  * vertex near it, else on a line or an outline. `skip` leaves features out, `own`
@@ -267,55 +299,23 @@ export function snapAt(
   own?: SnapLines,
   layers: Iterable<string> = snapLayers,
 ): LatLon | undefined {
-  const { x, y } = point;
-
-  const r = VERTEX_REACH_PX;
-
-  const { lng } = map.unproject([x, y]);
-
-  const seen = new Set<string>();
-
-  let best = own && spotOnLines(map, own.lines, point, lineReach(own.width));
-
-  for (const feature of featuresAt(
+  const best = bestSpot(
     map,
-    [
-      [x - r, y - r],
-      [x + r, y + r],
-    ],
-    layers,
-  )) {
-    const id = featureIdOf(feature);
+    point,
+    featuresAt(map, around(point), layers).filter((feature) => {
+      const id = featureIdOf(feature);
 
-    const { source, geometry } = feature;
+      return id !== null && !skip({ source: feature.source, id });
+    }),
+    own && spotOnLines(map, own.lines, point, lineReach(own.width)),
+  );
 
-    const isPoint = geometry.type === 'Point';
-
-    // A marker's hits differ where several share the id.
-    const key = `${source}\n${id}${isPoint ? `\n${geometry.coordinates}` : ''}`;
-
-    if (id === null || seen.has(key) || skip({ source, id })) {
-      continue;
+  return (
+    best && {
+      lat: best.at.lat,
+      lon: nearLon(best.at.lon, map.unproject([point.x, point.y]).lng),
     }
-
-    seen.add(key);
-
-    const spot = isPoint
-      ? markerSpot(map, feature, id, point, lng)
-      : spotOnLine(
-          map,
-          source,
-          id,
-          point,
-          lineReach(Number(feature.properties['width']) || 0),
-        );
-
-    if (spot && isBetter(spot, best)) {
-      best = spot;
-    }
-  }
-
-  return best && { lat: best.at.lat, lon: nearLon(best.at.lon, lng) };
+  );
 }
 
 function markerSpot(
@@ -323,13 +323,14 @@ function markerSpot(
   feature: MapGeoJSONFeature,
   id: string,
   point: Point,
-  lng: number,
 ): Spot | undefined {
   const at = positionOf(map, feature, id);
 
   if (!at) {
     return undefined;
   }
+
+  const { lng } = map.unproject([point.x, point.y]);
 
   // Its pin's head may be under the point, well off its place.
   const distance = pixelsFrom(map, point, { ...at, lon: nearLon(at.lon, lng) });
@@ -403,52 +404,15 @@ export function lineNearAt(
   point: Point,
   layers: ReadonlySet<string> = pointerLayers,
 ): MapFeature | undefined {
-  const { x, y } = point;
-
-  const r = VERTEX_REACH_PX;
-
-  const near = uncoveredAt(
+  const best = bestSpot(
     map,
-    [
-      [x - r, y - r],
-      [x + r, y + r],
-    ],
-    layers,
+    point,
+    uncoveredAt(map, around(point), layers).filter(
+      ({ geometry }) => geometry.type !== 'Point',
+    ),
   );
 
-  const seen = new Set<string>();
-
-  let best: (Spot & { source: string; id: string }) | undefined;
-
-  for (const feature of near) {
-    const id = featureIdOf(feature);
-
-    const { source } = feature;
-
-    const key = `${source}\n${id}`;
-
-    if (id === null || feature.geometry.type === 'Point' || seen.has(key)) {
-      continue;
-    }
-
-    seen.add(key);
-
-    const spot = spotOnLine(
-      map,
-      source,
-      id,
-      point,
-      lineReach(Number(feature.properties['width']) || 0),
-    );
-
-    if (spot && isBetter(spot, best)) {
-      best = { ...spot, source, id };
-    }
-  }
-
-  return (
-    best && { source: best.source, id: best.id, at: best.at, onLine: true }
-  );
+  return best?.feature && { ...best.feature, at: best.at, onLine: true };
 }
 
 /** The layers whose features a click on the map itself opens: the photos. */

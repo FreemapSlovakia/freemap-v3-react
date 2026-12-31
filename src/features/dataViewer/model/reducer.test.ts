@@ -591,10 +591,13 @@ describe('dataViewerReducer — joining', () => {
     joinWith: { featureIndex, mode: 'line' as const },
   });
 
+  const joinWith = (other: number, target = 0) =>
+    dataViewerJoinTracks({ target, other, mode: 'line', ends: {} });
+
   it('puts the join where the armed track was and takes the other away', () => {
     const next = dataViewerReducer(
       armed([track('a', [straight(3)]), track('b', [straight(3)])]),
-      dataViewerJoinTracks(1),
+      joinWith(1),
     );
 
     expect(next.trackGeojson?.features).toHaveLength(1);
@@ -645,7 +648,7 @@ describe('dataViewerReducer — joining', () => {
         elevationDecision: 'all',
         elevationAttributions: [{ type: 'data', name: 'DMR 5.0' }],
       },
-      dataViewerJoinTracks(1),
+      joinWith(1),
     );
 
     expect(next.elevationDecision).toBe('undecided');
@@ -665,7 +668,7 @@ describe('dataViewerReducer — joining', () => {
         ),
         activeTrackIndex: 2,
       },
-      dataViewerJoinTracks(1),
+      joinWith(1),
     );
 
     expect(next.activeTrackIndex).toBe(1);
@@ -678,7 +681,7 @@ describe('dataViewerReducer — joining', () => {
         ...armed([track('a', [straight(3)]), track('b', [straight(3)])], 1),
         activeTrackIndex: 1,
       },
-      dataViewerJoinTracks(0),
+      joinWith(0, 1),
     );
 
     expect(next.activeTrackIndex).toBe(0);
@@ -694,11 +697,11 @@ describe('dataViewerReducer — joining', () => {
     const state = armed([track('a', [straight(3)]), point]);
 
     expect(
-      dataViewerReducer(state, dataViewerJoinTracks(1)).trackGeojson?.features,
+      dataViewerReducer(state, joinWith(1)).trackGeojson?.features,
     ).toHaveLength(2);
 
     expect(
-      dataViewerReducer(state, dataViewerJoinTracks(0)).trackGeojson?.features,
+      dataViewerReducer(state, joinWith(0)).trackGeojson?.features,
     ).toHaveLength(2);
   });
 });

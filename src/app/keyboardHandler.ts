@@ -11,7 +11,10 @@ import {
   dataViewerSetSplitting,
   dataViewerSetTransforming,
 } from '@features/dataViewer/model/actions.js';
-import { editableParts } from '@features/dataViewer/vertexEditing.js';
+import {
+  editableParts,
+  minVertices,
+} from '@features/dataViewer/vertexEditing.js';
 import { elevationChartClose } from '@features/elevationChart/model/actions.js';
 import { eventsSetPickingStart } from '@features/events/model/actions.js';
 import {
@@ -149,12 +152,7 @@ function vertexDeletable(state: RootState): boolean {
   const vertices = feature && editableParts(feature.geometry)?.[selection.part];
 
   return (
-    vertices !== undefined &&
-    vertices.length >
-      (feature?.geometry.type === 'Polygon' ||
-      feature?.geometry.type === 'MultiPolygon'
-        ? 3
-        : 2)
+    vertices !== undefined && vertices.length > minVertices(feature!.geometry)
   );
 }
 

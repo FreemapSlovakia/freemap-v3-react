@@ -64,6 +64,7 @@ import {
   editableParts,
   insertVertex,
   isCompleteFeature,
+  minVertices,
   moveVertex,
   prunedMultiPolygon,
   reverseFeature,
@@ -526,9 +527,7 @@ export const dataViewerReducer = createReducer(
           const needed =
             own && type !== 'MultiLineString'
               ? 1
-              : type === 'Polygon' || type === 'MultiPolygon'
-                ? 3
-                : 2;
+              : minVertices(feature.geometry);
 
           const left = editableParts(deleted.geometry)?.[payload.part]?.length;
 
@@ -962,29 +961,23 @@ export const dataViewerReducer = createReducer(
           replaceFeature(state, payload.featureIndex, halves);
         }
       })
-      .addCase(dataViewerJoinTracks, (state, { payload, meta }) => {
-        const { joinWith } = state;
+      .addCase(dataViewerJoinTracks, (state, { payload }) => {
+        const { target, other, mode, ends } = payload;
 
         const features = state.trackGeojson?.features;
 
-        if (!joinWith || !features) {
-          return;
-        }
-
-        const target = joinWith.featureIndex;
-
-        if (!canJoinTracks(features, target, payload)) {
+        if (!features || !canJoinTracks(features, target, other)) {
           return;
         }
 
         features[target] = joinTrackFeatures(
           features[target] as TrackLine,
-          features[payload] as TrackLine,
-          joinWith.mode,
-          { a: joinWith.end, b: meta.end },
+          features[other] as TrackLine,
+          mode,
+          ends,
         );
 
-        features.splice(payload, 1);
+        features.splice(other, 1);
 
         markGeometryEdited(state);
 
@@ -995,17 +988,17 @@ export const dataViewerReducer = createReducer(
 
         state.elevationAttributions = [];
 
-        // The join lands where the armed track was, minus the one taken out
+        // The join lands where the target was, minus the one taken out
         // from under it; anything past the removed track moves up.
-        const joined = target - (payload < target ? 1 : 0);
+        const joined = target - (other < target ? 1 : 0);
 
         const active = state.activeTrackIndex;
 
         if (active !== null) {
           state.activeTrackIndex =
-            active === target || active === payload
+            active === target || active === other
               ? joined
-              : active > payload
+              : active > other
                 ? active - 1
                 : active;
         }

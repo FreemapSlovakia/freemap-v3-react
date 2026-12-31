@@ -4,10 +4,7 @@ import type { MapFeature } from '@features/map/mapController.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
-import {
-  featureIdsEqual,
-  stringifyFeatureId,
-} from '@shared/types/featureId.js';
+import { featureIdsEqual } from '@shared/types/featureId.js';
 import type { ReactElement } from 'react';
 import { Dropdown } from 'react-bootstrap';
 import { FaPencilAlt, FaThumbtack, FaTimes } from 'react-icons/fa';
@@ -15,7 +12,7 @@ import { useDispatch } from 'react-redux';
 import { useResultToDrawing } from '../hooks/useResultToDrawing.js';
 import { searchKeepResult } from '../model/actions.js';
 import { hasGeometry } from '../model/resultUtils.js';
-import { SEARCH_SOURCE } from '../model/searchFeatures.js';
+import { resultOf } from '../model/searchFeatures.js';
 
 type Props = {
   /** The feature the menu was opened on. */
@@ -33,11 +30,7 @@ export function ResultMenuItems({
   const resultToDrawing = useResultToDrawing();
 
   const result = useAppSelector((state) =>
-    feature?.source === SEARCH_SOURCE
-      ? state.search.selectedResults.find(
-          (result) => stringifyFeatureId(result.id) === feature.id,
-        )
-      : undefined,
+    resultOf(state.search.selectedResults, feature),
   );
 
   const kept = useAppSelector(

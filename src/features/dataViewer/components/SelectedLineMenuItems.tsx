@@ -13,8 +13,8 @@ import { TbArrowsJoin, TbArrowsJoin2 } from 'react-icons/tb';
 import { useDispatch } from 'react-redux';
 import { useConfirmJoin } from '../hooks/useConfirmJoin.js';
 import {
-  canJoinTracks,
-  isLineEnd,
+  type Join,
+  joinableAt,
   lineEndAt,
   nearerLineEnd,
   type TrackJoinMode,
@@ -23,7 +23,6 @@ import {
   dataViewerDrawAppend,
   dataViewerDrawContinue,
   dataViewerJoinTracks,
-  dataViewerSetJoining,
 } from '../model/actions.js';
 import { loadedFeatureOf } from '../model/dataViewerFeatures.js';
 import { isTrackLine } from '../trackSelection.js';
@@ -38,9 +37,8 @@ type Props = {
 };
 
 /**
- * What the map's context menu offers for the selected line: joining with the
- * line whose end is there, or going on to the place from the end point selected. Nothing on
- * the selected line itself.
+ * What the map's context menu offers for the selected line, off it: joining with
+ * the line whose end is there, or going on there from the selected end point.
  */
 export function SelectedLineMenuItems({
   at,
@@ -82,33 +80,24 @@ export function SelectedLineMenuItems({
       ? lineEndAt(line, selection.part, selection.vertex)
       : undefined;
 
-  const otherLine = other === undefined ? undefined : features[other];
+  const joined = joinableAt(features, index, other, at);
 
-  if (
-    other !== undefined &&
-    otherLine &&
-    isTrackLine(otherLine) &&
-    isLineEnd(otherLine, at) &&
-    canJoinTracks(features, index, other)
-  ) {
-    const join = (mode: TrackJoinMode) => {
-      const ends =
-        mode === 'line'
-          ? { a: picked, b: nearerLineEnd(otherLine, [at.lon, at.lat]) }
-          : {};
+  if (joined) {
+    const joinAs = (mode: TrackJoinMode) => {
+      const join: Join = {
+        target: index,
+        other: joined.other,
+        mode,
+        ends:
+          mode === 'line'
+            ? { a: picked, b: nearerLineEnd(joined.line, [at.lon, at.lat]) }
+            : {},
+      };
 
-      confirmJoin({ target: index, other, mode, ends }, () => {
+      confirmJoin(join, () => {
         trackMatomo(['trackEvent', 'Drawing', 'joinHere', mode]);
 
-        dispatch(
-          dataViewerSetJoining({
-            featureIndex: index,
-            mode,
-            ...(ends.a && { end: ends.a }),
-          }),
-        );
-
-        dispatch(dataViewerJoinTracks(other, ends.b));
+        dispatch(dataViewerJoinTracks(join));
       });
 
       onAct();
@@ -116,14 +105,14 @@ export function SelectedLineMenuItems({
 
     return (
       <>
-        <Dropdown.Item as="button" onClick={() => join('line')}>
+        <Dropdown.Item as="button" onClick={() => joinAs('line')}>
           <TbArrowsJoin />
           <MenuLabel>
             <Text m={dm} k="drawMenu.join" />
           </MenuLabel>
         </Dropdown.Item>
 
-        <Dropdown.Item as="button" onClick={() => join('segments')}>
+        <Dropdown.Item as="button" onClick={() => joinAs('segments')}>
           <TbArrowsJoin2 />
           <MenuLabel>
             <Text m={dm} k="join.asSegments" />
@@ -135,13 +124,11 @@ export function SelectedLineMenuItems({
     );
   }
 
-  const segments = lineSegments(line.geometry);
-
-  const last = segments.at(-1);
-
-  if (!picked || !last?.length) {
+  if (!picked || selection?.type !== 'vertex') {
     return null;
   }
+
+  const { part, vertex } = selection;
 
   return (
     <>
@@ -150,21 +137,9 @@ export function SelectedLineMenuItems({
         onClick={() => {
           trackMatomo(['trackEvent', 'Drawing', 'continueHere']);
 
-          const fromStart = picked === 'start';
+          const [endLon] = lineSegments(line.geometry)[part]![vertex]!;
 
-          const [endLon] = fromStart ? segments[0]![0]! : last.at(-1)!;
-
-          dispatch(
-            dataViewerDrawContinue(
-              fromStart
-                ? { index, part: 0, vertex: 0 }
-                : {
-                    index,
-                    part: segments.length - 1,
-                    vertex: last.length - 1,
-                  },
-            ),
-          );
+          dispatch(dataViewerDrawContinue({ index, part, vertex }));
 
           // The map may show another world copy than the line's own.
           dispatch(dataViewerDrawAppend([nearLon(at.lon, endLon!), at.lat]));

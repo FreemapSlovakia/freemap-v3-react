@@ -1,12 +1,19 @@
-import type { MapFeature, SnapLines } from '@features/map/mapController.js';
+import type { SnapLines } from '@features/map/mapController.js';
 import { positionsEqual } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
-import { lineStyleFromProperties } from '@shared/styleFromProperties.js';
 import type { Position } from 'geojson';
-import { editableParts, ownSnapLines } from '../vertexEditing.js';
-import { vertexOfHandle } from '../vertexHandle.js';
+import {
+  editableParts,
+  isAreal,
+  minVertices,
+  ownSnapLines,
+} from '../vertexEditing.js';
+import { useStrokeWidth } from './useStrokeWidth.js';
 
 type DrawnPart = {
+  /** Of the feature and its part. */
+  index: number;
+  part: number;
   ring: boolean;
   /** How many vertices it takes to be a line or a ring. */
   needed: number;
@@ -14,7 +21,7 @@ type DrawnPart = {
   width: number;
   /** What of it the next point snaps to: all but the segment it goes on from. */
   own: SnapLines;
-  /** Whether a vertex here would lengthen it: not on its end, nor closing a ring. */
+  /** Whether a vertex here would lengthen it: not on its end, nor a ring's any. */
   extends: (position: Position) => boolean;
 };
 
@@ -28,9 +35,7 @@ export function useDrawnPart(): DrawnPart | null {
       : undefined,
   );
 
-  const defaultWidth = useAppSelector(
-    (state) => state.drawingSettings.style.width,
-  );
+  const strokeWidth = useStrokeWidth();
 
   const geometry = feature?.geometry;
 
@@ -41,14 +46,15 @@ export function useDrawnPart(): DrawnPart | null {
     return null;
   }
 
-  const ring = geometry.type === 'Polygon' || geometry.type === 'MultiPolygon';
+  const ring = isAreal(geometry);
 
-  const width =
-    lineStyleFromProperties(feature.properties, false).width ?? defaultWidth;
+  const width = strokeWidth(feature);
 
   return {
+    index: drawing.index,
+    part: drawing.part,
     ring,
-    needed: ring ? 3 : 2,
+    needed: minVertices(geometry),
     vertices,
     width,
     own: {
@@ -62,25 +68,6 @@ export function useDrawnPart(): DrawnPart | null {
     },
     extends: (position) =>
       !positionsEqual(position, vertices.at(-1)) &&
-      !(ring && positionsEqual(position, vertices[0])),
-  };
-}
-
-/** The position of the vertex whose handle this map feature is, if it is one. */
-export function useVertexPosition(): (
-  feature: MapFeature | undefined,
-) => Position | undefined {
-  const features = useAppSelector(
-    (state) => state.trackViewer.trackGeojson?.features,
-  );
-
-  return (feature) => {
-    const handle = vertexOfHandle(feature);
-
-    const geometry = handle && features?.[handle.index]?.geometry;
-
-    return (
-      geometry && editableParts(geometry)?.[handle.part]?.[handle.vertex]
-    )?.slice(0, 2);
+      !(ring && vertices.some((vertex) => positionsEqual(position, vertex))),
   };
 }

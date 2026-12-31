@@ -1,8 +1,7 @@
-import { elevationCoverage } from '@shared/geoutils.js';
+import { elevationCoverage, polygonRings } from '@shared/geoutils.js';
 import type {
   Feature,
   FeatureCollection,
-  Geometry,
   LineString,
   Point,
   Position,
@@ -40,15 +39,6 @@ export function elevationTargets(
   }
 
   return { lines, points, polygons };
-}
-
-/** A polygon's or multi-polygon's rings, all of them, in order. */
-export function polygonRings(geometry: Geometry): Position[][] {
-  return geometry.type === 'Polygon'
-    ? geometry.coordinates
-    : geometry.type === 'MultiPolygon'
-      ? geometry.coordinates.flat()
-      : [];
 }
 
 /** The polygon with its rings, in `polygonRings`' order, replaced. */

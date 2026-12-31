@@ -17,13 +17,13 @@ import {
   mergeAttributions,
   newElevationCredits,
 } from '@shared/elevation.js';
+import { polygonRings } from '@shared/geoutils.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import type { Feature, LineString, Point } from 'geojson';
 import { isRecording } from '../../trackChannels.js';
 import { isTrackLine, resolveActiveTrack } from '../../trackSelection.js';
 import {
   elevationTargets,
-  polygonRings,
   withoutElevation,
   withPolygonRings,
 } from '../elevationTargets.js';

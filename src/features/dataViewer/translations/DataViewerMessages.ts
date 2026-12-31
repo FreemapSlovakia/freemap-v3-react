@@ -18,7 +18,6 @@ export type DataViewerMessages = {
   snapshotGone: string;
   /** This browser refused to keep the data, so a reload will not find it. */
   snapshotFailed: string;
-  /** The dialog of one vertex's position and recorded values. */
   /** The map's context menu while drawing. */
   drawMenu: {
     /** Adds a point to the line drawn, or to the selected one, drawing on. */
@@ -35,10 +34,10 @@ export type DataViewerMessages = {
     deleteArea: string;
     /** On the line being drawn, between its points. */
     insertPoint: string;
-    /** The line's or polygon's selected point, to the place of the menu. */
     cutHole: string;
     deleteHole: string;
   };
+  /** The dialog of one vertex's position and recorded values. */
   vertex: {
     menuItem: string;
     latitude: string;

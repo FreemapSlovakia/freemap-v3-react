@@ -1,9 +1,14 @@
-import { lineSegments, positionsEqual } from '@shared/geoutils.js';
+import { positionsEqual } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import type { Position } from 'geojson';
 import { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { canJoinTracks, type LineEnd } from '../joinTracks.js';
+import {
+  canJoinTracks,
+  type Join,
+  type LineEnd,
+  lineEnds,
+} from '../joinTracks.js';
 import { dataViewerJoinTracks } from '../model/actions.js';
 import { isTrackLine } from '../trackSelection.js';
 import { useConfirmJoin } from './useConfirmJoin.js';
@@ -49,15 +54,14 @@ export function useTrackJoin() {
 
   const joinTo = (other: number, end?: LineEnd) => {
     if (joinWith) {
-      confirmJoin(
-        {
-          target: joinWith.featureIndex,
-          other,
-          mode: joinWith.mode,
-          ends: { a: joinWith.end, b: end },
-        },
-        () => dispatch(dataViewerJoinTracks(other, end)),
-      );
+      const join: Join = {
+        target: joinWith.featureIndex,
+        other,
+        mode: joinWith.mode,
+        ends: { a: joinWith.end, b: end },
+      };
+
+      confirmJoin(join, () => dispatch(dataViewerJoinTracks(join)));
     }
   };
 
@@ -108,11 +112,7 @@ export function useTrackJoin() {
                 return [];
               }
 
-              const segments = lineSegments(feature.geometry);
-
-              const first = segments[0]?.[0];
-
-              const last = segments.at(-1)?.at(-1);
+              const [first, last] = lineEnds(feature);
 
               if (!first || !last) {
                 return [];

@@ -1,3 +1,4 @@
+import type { MapFeature } from '@features/map/mapController.js';
 import { labelPoint } from '@features/map/maplibre/overlays/labelPoint.js';
 import {
   markerImageId,
@@ -31,6 +32,15 @@ import {
 } from './actions.js';
 
 export const SEARCH_SOURCE = 'fm-search';
+
+/** The result this map feature draws, if it is one. */
+export const resultOf = (
+  results: SearchResult[],
+  feature: MapFeature | undefined,
+): SearchResult | undefined =>
+  feature?.source === SEARCH_SOURCE
+    ? results.find(({ id }) => stringifyFeatureId(id) === feature.id)
+    : undefined;
 
 export type SearchFeatureProps = PointProps & {
   /** Wears the selection halo, a line's or an area's; a marker's is its image. */

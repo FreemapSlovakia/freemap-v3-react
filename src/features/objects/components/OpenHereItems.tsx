@@ -1,11 +1,10 @@
 import type { MapFeature } from '@features/map/mapController.js';
 import { OpenInExternalAppDropdownItems } from '@features/openInExternalApp/components/OpenInExternalAppMenuItems.js';
-import { SEARCH_SOURCE } from '@features/search/model/searchFeatures.js';
+import { resultOf } from '@features/search/model/searchFeatures.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import type { LatLon } from '@shared/types/common.js';
-import { stringifyFeatureId } from '@shared/types/featureId.js';
 import type { ReactElement } from 'react';
-import { OBJECTS_SOURCE } from '../model/objectFeatures.js';
+import { objectOf } from '../model/objectFeatures.js';
 import { objectToSearchResult } from '../model/objectToSearchResult.js';
 import { useOsmElementItems } from './useOsmElementItems.js';
 
@@ -21,19 +20,11 @@ export function OpenHereItems({ at, feature, onAct }: Props): ReactElement {
   const zoom = useAppSelector((state) => state.map.zoom);
 
   const object = useAppSelector((state) =>
-    feature?.source === OBJECTS_SOURCE
-      ? state.objects.objects.find(
-          ({ id }) => stringifyFeatureId(id) === feature.id,
-        )
-      : undefined,
+    objectOf(state.objects.objects, feature),
   );
 
   const result = useAppSelector((state) =>
-    feature?.source === SEARCH_SOURCE
-      ? state.search.selectedResults.find(
-          ({ id }) => stringifyFeatureId(id) === feature.id,
-        )
-      : undefined,
+    resultOf(state.search.selectedResults, feature),
   );
 
   const { element, items } = useOsmElementItems(

@@ -30,7 +30,6 @@ import type { OsmGeojson } from '@features/osm/model/osmGeojson.js';
 import { routePlannerDelete } from '@features/routePlanner/model/actions.js';
 import { searchUnselectResult } from '@features/search/model/actions.js';
 import { hasGeometry } from '@features/search/model/resultUtils.js';
-import { activeSearchResultSelector } from '@features/search/model/selectors.js';
 import { toastsAdd } from '@features/toasts/model/actions.js';
 import { tagsToPoiIconSpec } from '@shared/drawingIcons.js';
 import {
@@ -465,9 +464,9 @@ export const convertToDrawingProcessor: Processor<typeof convertToDrawing> = {
       // The result acted upon becomes a drawing; the others stay results.
       const { id } = payload;
 
-      const result = id
-        ? state.search.selectedResults.find((r) => featureIdsEqual(r.id, id))
-        : activeSearchResultSelector(state);
+      const result = state.search.selectedResults.find((r) =>
+        featureIdsEqual(r.id, id),
+      );
 
       if (!result || !hasGeometry(result)) {
         return;

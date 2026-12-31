@@ -40,6 +40,13 @@ export function editableParts(geometry: Geometry): Position[][] | undefined {
   }
 }
 
+export const isAreal = ({ type }: Geometry): boolean =>
+  type === 'Polygon' || type === 'MultiPolygon';
+
+/** How many vertices a line or a ring of it takes. */
+export const minVertices = (geometry: Geometry): number =>
+  isAreal(geometry) ? 3 : 2;
+
 /**
  * What of a line a point of its own part snaps to: all but the segments between
  * the vertices `before` and `after`. Nothing of a polygon, whose outline must not

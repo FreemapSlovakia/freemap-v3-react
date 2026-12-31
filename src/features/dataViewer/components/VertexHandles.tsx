@@ -13,7 +13,10 @@ import {
 } from '@features/map/maplibre/overlays/featureDrag.js';
 import { lineDashArray } from '@features/map/maplibre/overlays/lineStyle.js';
 import { MapTooltip } from '@features/map/maplibre/overlays/MapTooltip.js';
-import { useOverlayInteraction } from '@features/map/maplibre/overlays/overlayInteraction.js';
+import {
+  OUTLINE_REACH_PX,
+  useOverlayInteraction,
+} from '@features/map/maplibre/overlays/overlayInteraction.js';
 import { SnapDot } from '@features/map/maplibre/overlays/SnapDot.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useSnappedCursor } from '@features/map/maplibre/overlays/useSnappedCursor.js';
@@ -23,6 +26,7 @@ import { HALO_OPACITY, SELECTION_COLOR } from '@shared/halo.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { isEventOnMap } from '@shared/mapUtils.js';
 import { clamp } from '@shared/mathUtils.js';
+import { canHover } from '@shared/platform.js';
 import type { LatLon } from '@shared/types/common.js';
 import { bearing } from '@turf/bearing';
 import { distance } from '@turf/distance';
@@ -95,11 +99,6 @@ const VERTEX_REACH_PX = 40;
 
 /** Else the nearest point on a segment this near the pointer, to insert a vertex at. */
 const SEGMENT_REACH_PX = 16;
-
-/** While drawing, no farther than a click there snaps to it. */
-const DRAWING_SEGMENT_REACH_PX = 8;
-
-const hoverQuery = window.matchMedia('(hover: hover)');
 
 const handleOpacity: ExpressionSpecification = [
   'case',
@@ -309,7 +308,7 @@ export function VertexHandles({
 
   // With a mouse, handles come to the pointer; by touch, every vertex on screen
   // has one while there are few enough.
-  const pointerMode = hoverQuery.matches;
+  const pointerMode = canHover();
 
   const [near, setNear] = useState<PlacedHandle | null>(null);
 
@@ -358,7 +357,7 @@ export function VertexHandles({
         parts,
         screen,
         point,
-        clickDraws ? DRAWING_SEGMENT_REACH_PX : SEGMENT_REACH_PX,
+        clickDraws ? OUTLINE_REACH_PX : SEGMENT_REACH_PX,
       );
 
       // The same vertex still renders nothing anew.
@@ -390,12 +389,12 @@ export function VertexHandles({
     };
   }, [map, screen, parts, clickDraws]);
 
-  // The next segment follows the mouse while a part is drawn.
   const canSnapTo = ({ index, part }: EditedPart, at: LatLon) =>
     canRingSnapTo(features?.[index]?.geometry, part, at);
 
   const drawnPart = useDrawnPart();
 
+  // The next segment follows the mouse while a part is drawn.
   const cursor = useSnappedCursor(
     drawn !== undefined,
     ownShape(drawn?.index),

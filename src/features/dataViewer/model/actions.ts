@@ -15,7 +15,7 @@ import type {
   Position,
 } from 'geojson';
 import z from 'zod';
-import type { LineEnd, TrackJoinMode } from '../joinTracks.js';
+import type { Join, LineEnd, TrackJoinMode } from '../joinTracks.js';
 import type { PropertyColorize } from '../propertyColorize.js';
 import type { TrackSplitPoint } from '../splitTrack.js';
 import type { TraceOutput } from '../traceServices.js';
@@ -335,17 +335,11 @@ export const dataViewerSetJoining = createAction<{
 } | null>('DATA_VIEWER_SET_JOINING');
 
 /**
- * Joins the armed track with the one this index names, which the result takes
- * the place of — at `end` of it where one was clicked. Like
- * {@link dataViewerSplitTrack} this edits the loaded data, so the result is no
- * longer the file it came from.
+ * Joins two tracks. Like {@link dataViewerSplitTrack} this edits the loaded data,
+ * so the result is no longer the file it came from.
  */
-export const dataViewerJoinTracks = createAction(
+export const dataViewerJoinTracks = createAction<Join>(
   'DATA_VIEWER_JOIN_TRACKS',
-  (featureIndex: number, end?: LineEnd) => ({
-    payload: featureIndex,
-    meta: { end },
-  }),
 );
 
 /**

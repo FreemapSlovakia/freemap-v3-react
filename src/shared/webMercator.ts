@@ -2,6 +2,9 @@ import type { LatLon } from './types/common.js';
 
 const R = 6_378_137;
 
+/** At least this many metres of the projection to a degree, either way. */
+export const METRES_PER_DEGREE = (R * Math.PI) / 180;
+
 const MAX_LAT = 85.0511287798;
 
 export type XY = { x: number; y: number };

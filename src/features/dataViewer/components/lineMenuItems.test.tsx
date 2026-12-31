@@ -82,7 +82,7 @@ function show(
       trackViewer: dataViewerReducer,
       map: () => ({ zoom: 14 }),
       elevationChart: () => ({ target: null }),
-      drawingSettings: () => ({ style: { width: 4 } }),
+      trackViewerSettings: () => ({ style: { width: 4 } }),
       main: () => ({
         selection:
           vertex === undefined
@@ -219,6 +219,25 @@ describe('line menu items', () => {
 
     expect(drawn.geometries()[0]).toMatchObject({
       coordinates: [[...corners, [0.4, -0.1], corners[0]!]],
+    });
+  });
+
+  it('adds no second point on a corner of the polygon being drawn', () => {
+    const corners = [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+    ];
+
+    const drawn = show(1, 0, true, undefined, { lat: 0, lon: 1 }, corners);
+
+    // Only to end it.
+    expect(drawn.items).toHaveLength(1);
+
+    act(() => drawn.items[0]!.click());
+
+    expect(drawn.geometries()[0]).toMatchObject({
+      coordinates: [[...corners, corners[0]!]],
     });
   });
 

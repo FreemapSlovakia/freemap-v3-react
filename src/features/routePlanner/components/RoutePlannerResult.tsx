@@ -40,7 +40,7 @@ import { colorizedRuns } from '@shared/colorizers/colorizedRuns.js';
 import { colorizers } from '@shared/colorizers/index.js';
 import { useZoomColorize } from '@shared/colorizers/useZoomColorize.js';
 import { markerShape } from '@shared/components/MarkerIcon.js';
-import { lineSegments, wrapLon } from '@shared/geoutils.js';
+import { lineSegments, sameLatLon, wrapLon } from '@shared/geoutils.js';
 import {
   HALO_COLOR,
   HALO_OPACITY,
@@ -48,6 +48,7 @@ import {
   SELECTION_COLOR,
 } from '@shared/halo.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
+import { canHover } from '@shared/platform.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import type { LatLon } from '@shared/types/common.js';
 import { Layer, useMap } from '@vis.gl/react-maplibre';
@@ -120,16 +121,29 @@ const LINE_LAYOUT: LineLayerSpecification['layout'] = {
   'line-sort-key': ['get', 'order'],
 };
 
-const hoverQuery = window.matchMedia('(hover: hover)');
-
 const POINT_LAYERS = [`${POINTS}/markers`];
 
 /** What a new route point doesn't snap to. */
 const isOwnRoute = ({ source }: MapFeature) =>
   source === ROUTE_LINES_SOURCE || source === ROUTE_POINTS_SOURCE;
 
-const isSamePlace = (a: LatLon | undefined, b: LatLon) =>
-  a?.lat === b.lat && a.lon === b.lon;
+/** Marks where a click would put the next point, on a snapped place or another point. */
+function NextPointDot({
+  picking,
+  over,
+  color,
+}: {
+  picking: boolean;
+  /** The route's point under the pointer that a click with Ctrl or Cmd repeats. */
+  over: LatLon | undefined;
+  color: string;
+}): ReactElement | null {
+  const { at, snapped, through } = useSnappedCursor(picking, isOwnRoute);
+
+  const dotAt = snapped ? at : at && through ? over : undefined;
+
+  return dotAt ? <SnapDot id="fm-snap-route" at={dotAt} color={color} /> : null;
+}
 
 /** Where the row hovered in the route panel is. */
 function HoverSpot(): ReactElement | null {
@@ -286,41 +300,33 @@ export function RoutePlannerResult(): ReactElement {
     colorized && (colorized.runs.length || colorized.noData.features.length),
   );
 
-  // A map click sets the point being picked.
   // The pointer is then the drawing's, its clicks and the figures under it: a
   // line continued leaves the planner open.
   const drawing = useAppSelector(drawingLineSelector);
 
   const picking = tool === 'route-planner' && !drawing && !window.fmEmbedded;
 
+  /** What a click sets. */
+  const nextEnd = onlyStart
+    ? 'start'
+    : (pickMode ?? (points.length > 0 && !finishOnly ? 'finish' : 'start'));
+
   /** The point a new leg would start from. */
-  const startsFrom = onlyStart || pickMode === 'start' ? 0 : points.length - 1;
+  const startsFrom = nextEnd === 'start' ? 0 : points.length - 1;
 
   const snapping = useAppSelector(snappingSelector);
 
-  const cursor = useSnappedCursor(picking && pickMode !== null, isOwnRoute);
-
   useMapClick(({ point, at, event, feature }) => {
     // With Ctrl it adds a point even while none is being picked.
-    const picked =
-      pickMode ??
-      (isClickThrough(event)
-        ? points.length > 0 && !finishOnly
-          ? 'finish'
-          : 'start'
-        : null);
-
-    if (!picked) {
+    if (!pickMode && !isClickThrough(event)) {
       return;
     }
-
-    const end = onlyStart ? 'start' : picked;
 
     const over = routePointOf(feature);
 
     if (over !== undefined) {
       // The point the new leg would start from.
-      if (over === (end === 'start' ? 0 : points.length - 1)) {
+      if (over === startsFrom) {
         return;
       }
 
@@ -334,16 +340,14 @@ export function RoutePlannerResult(): ReactElement {
 
     const place = snap && wrapLon(snap);
 
-    // Snapped to where the new leg would start from.
-    if (
-      place &&
-      isSamePlace(end === 'start' ? points[0] : points.at(-1), place)
-    ) {
+    const from = points[startsFrom];
+
+    if (place && from && sameLatLon(from, place)) {
       return;
     }
 
     setRoutePoint(
-      end,
+      nextEnd,
       (over === undefined ? undefined : points[over]) ?? place ?? at,
       event.shiftKey,
     );
@@ -445,7 +449,7 @@ export function RoutePlannerResult(): ReactElement {
       (point, i) =>
         (mode === 'route'
           ? i === before || i === after
-          : i <= before || i >= after) && isSamePlace(point, wrapLon(at)),
+          : i <= before || i >= after) && sameLatLon(point, wrapLon(at)),
     );
 
   useFeatureDrag({
@@ -514,7 +518,7 @@ export function RoutePlannerResult(): ReactElement {
 
   // Where a drag would add a point, under a hovering mouse.
   useEffect(() => {
-    if (!map || !lineDraggable || !hoverQuery.matches) {
+    if (!map || !lineDraggable || !canHover()) {
       return;
     }
 
@@ -648,13 +652,6 @@ export function RoutePlannerResult(): ReactElement {
 
   const hovered = hoveredPoint === undefined ? undefined : points[hoveredPoint];
 
-  // With Ctrl or Cmd a click on a route point adds one at its place.
-  const snapDotAt = cursor.snapped
-    ? cursor.at
-    : cursor.at && cursor.through && hoveredPoint !== startsFrom
-      ? hovered
-      : undefined;
-
   const route = { alternative, points, mode, waypoints };
 
   const pointTooltip = (i: number): ReactElement | null => {
@@ -705,13 +702,11 @@ export function RoutePlannerResult(): ReactElement {
     <>
       <HoverSpot />
 
-      {snapDotAt && (
-        <SnapDot
-          id="fm-snap-route"
-          at={snapDotAt}
-          color={WAYPOINT_COLORS[onlyStart ? 'start' : (pickMode ?? 'finish')]}
-        />
-      )}
+      <NextPointDot
+        picking={picking && pickMode !== null}
+        over={hoveredPoint === startsFrom ? undefined : hovered}
+        color={WAYPOINT_COLORS[nextEnd]}
+      />
 
       <PointsOverlay
         id={LINES}

@@ -1,6 +1,7 @@
 import { snappingSelector } from '@app/store/selectors.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { isEventOnMap } from '@shared/mapUtils.js';
+import { canHover } from '@shared/platform.js';
 import type { LatLon } from '@shared/types/common.js';
 import { useMap } from '@vis.gl/react-maplibre';
 import type { MapMouseEvent } from 'maplibre-gl';
@@ -9,9 +10,6 @@ import { isClickThrough } from '../../clickThrough.js';
 import type { MapFeature, Point, SnapLines } from '../../mapController.js';
 import { isMapDragging } from './dragState.js';
 import { hitsInteractiveOverlay, snapAt } from './overlayInteraction.js';
-
-export const canHover = () =>
-  window.matchMedia?.('(hover: hover)').matches ?? true;
 
 type Cursor = {
   at: LatLon;
@@ -45,10 +43,10 @@ export function useSnappedCursor(
 
   const [through, setThrough] = useState(false);
 
-  const optionsRef = useRef({ skip, canSnapTo, own });
+  const optionsRef = useRef({ snapping, skip, canSnapTo, own });
 
   useEffect(() => {
-    optionsRef.current = { skip, canSnapTo, own };
+    optionsRef.current = { snapping, skip, canSnapTo, own };
   });
 
   useEffect(() => {
@@ -68,10 +66,11 @@ export function useSnappedCursor(
 
       const { lat, lng } = map.unproject([last.x, last.y]);
 
-      const { skip, canSnapTo, own } = optionsRef.current;
+      const { snapping, skip, canSnapTo, own } = optionsRef.current;
 
       // Over a feature that takes the click, nothing is put.
       const snap =
+        !snapping ||
         isMapDragging() ||
         map.isMoving() ||
         hitsInteractiveOverlay(map, [last.x, last.y])

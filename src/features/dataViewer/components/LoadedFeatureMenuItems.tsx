@@ -13,7 +13,6 @@ import type { MapFeature } from '@features/map/mapController.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
 import { metersPerPixel } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
-import { lineStyleFromProperties } from '@shared/styleFromProperties.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
 import type { LatLon } from '@shared/types/common.js';
 import type { ReactElement } from 'react';
@@ -34,6 +33,7 @@ import { useDispatch } from 'react-redux';
 import { enclosingPolygon, holeStartAt } from '../enclosingPolygon.js';
 import { isMovable } from '../featureEditing.js';
 import { useDuplicateFeature } from '../hooks/useDuplicateFeature.js';
+import { useStrokeWidth } from '../hooks/useStrokeWidth.js';
 import { lineEndAt } from '../joinTracks.js';
 import {
   dataViewerDetachHole,
@@ -58,7 +58,7 @@ import {
 } from '../splitTrack.js';
 import { isTrackLine } from '../trackSelection.js';
 import { useDataViewerMessages } from '../translations/useDataViewerMessages.js';
-import { editableParts } from '../vertexEditing.js';
+import { editableParts, isAreal, minVertices } from '../vertexEditing.js';
 import { handleOf, lineReachPx, VERTEX_REACH_PX } from '../vertexHandle.js';
 
 type Props = {
@@ -82,9 +82,7 @@ export function LoadedFeatureMenuItems({
 
   const zoom = useAppSelector((state) => state.map.zoom);
 
-  const defaultWidth = useAppSelector(
-    (state) => state.drawingSettings.style.width,
-  );
+  const strokeWidth = useStrokeWidth();
 
   const features = useAppSelector(
     (state) => state.trackViewer.trackGeojson?.features,
@@ -114,7 +112,7 @@ export function LoadedFeatureMenuItems({
 
   const line = isTrackLine(loaded) ? loaded : undefined;
 
-  const area = type === 'Polygon' || type === 'MultiPolygon';
+  const area = isAreal(loaded.geometry);
 
   if (!line && !area && type !== 'Point') {
     return null;
@@ -143,10 +141,7 @@ export function LoadedFeatureMenuItems({
           line,
           at,
           VERTEX_REACH_PX * pixel,
-          lineReachPx(
-            lineStyleFromProperties(line.properties, false).width ??
-              defaultWidth,
-          ) * pixel,
+          lineReachPx(strokeWidth(line)) * pixel,
         );
 
   const enclosing =
@@ -354,7 +349,7 @@ export function LoadedFeatureMenuItems({
         </Dropdown.Item>
       )}
 
-      {vertex && vertices && vertices.length > (area ? 3 : 2) && (
+      {vertex && vertices && vertices.length > minVertices(geometry) && (
         <Dropdown.Item
           as="button"
           onClick={() =>

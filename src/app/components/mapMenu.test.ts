@@ -20,7 +20,7 @@ const vertex = { index: 0, part: 0, vertex: 1 };
 
 describe('menuTargetOf', () => {
   it.each([
-    [VERTEX_HANDLES_SOURCE, handleId({ kind: 'v', ...vertex }), 'vertex'],
+    [VERTEX_HANDLES_SOURCE, handleId({ kind: 'v', ...vertex }), 'loaded'],
     [VERTEX_HANDLES_SOURCE, handleId({ kind: 'm', ...vertex }), 'loaded'],
     [DATA_VIEWER_SOURCE, featureId(0), 'loaded'],
     [DATA_VIEWER_SOURCE, featureId(0, 1), 'loaded'],
@@ -42,23 +42,20 @@ describe('menuTargetOf', () => {
 describe('menuSections', () => {
   const place = ['place', 'open-in'];
 
-  const nested = ['place-menu', 'open-in'];
+  const nested = ['open-in'];
 
   it.each([
     ['drawing', 'map', ['draw', ...nested]],
     ['drawing', 'loaded', ['draw', ...nested]],
     ['drawing', 'route-point', ['draw', ...nested]],
-    ['drawing', 'vertex', ['draw', ...nested]],
     ['planning', 'map', ['plan', ...nested]],
     ['planning', 'route', ['plan', ...nested]],
-    ['planning', 'vertex', ['plan', ...nested]],
     ['planning', 'route-point', ['plan', ...nested]],
     ['planner-idle', 'map', ['selected-shape', 'plan', ...nested]],
-    ['planner-idle', 'vertex', ['selected-shape', 'loaded', 'plan', ...nested]],
+    ['planner-idle', 'loaded', ['selected-shape', 'loaded', 'plan', ...nested]],
     ['planner-idle', 'route', ['selected-shape', 'route', 'plan', ...nested]],
     ['planner-idle', 'route-point', ['plan', ...nested]],
     ['free', 'map', ['selected-shape', ...place]],
-    ['free', 'vertex', ['selected-shape', 'loaded', ...nested]],
     ['free', 'loaded', ['selected-shape', 'loaded', ...nested]],
     ['free', 'route', ['selected-shape', 'route', ...nested]],
     ['free', 'route-point', ['selected-shape', 'route', ...nested]],

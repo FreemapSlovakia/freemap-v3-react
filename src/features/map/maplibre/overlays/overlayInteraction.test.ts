@@ -5,9 +5,9 @@ import type { SnapLines } from '../../mapController.js';
 import {
   lineNearAt,
   pickTop,
-  placeOnLine,
   positionOf,
   snapAt,
+  spotOnLine,
 } from './overlayInteraction.js';
 
 const hit = (id: string, type: string) => ({ layer: { id, type } });
@@ -63,7 +63,7 @@ describe('positionOf', () => {
   });
 });
 
-describe('placeOnLine', () => {
+describe('spotOnLine', () => {
   it('is the nearest place on the lines and outlines with the id', () => {
     const shape = (id: string, geometry: object) => ({
       type: 'Feature',
@@ -106,7 +106,7 @@ describe('placeOnLine', () => {
     } as unknown as RawMap;
 
     const at = (id: string, x: number, y: number, reach = Infinity) =>
-      placeOnLine(map, { source: 's' }, id, { x, y }, reach);
+      spotOnLine(map, 's', id, { x, y }, reach)?.at;
 
     expect(at('0', 100, 90)).toEqual({ lat: 0, lon: 1 });
 

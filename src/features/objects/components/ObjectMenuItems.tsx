@@ -3,14 +3,13 @@ import type { MapFeature } from '@features/map/mapController.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { trackMatomo } from '@shared/trackMatomo.js';
-import { stringifyFeatureId } from '@shared/types/featureId.js';
 import type { ReactElement } from 'react';
 import { Dropdown } from 'react-bootstrap';
 import { FaPencilAlt, FaSearch } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 import { useObjectsToDrawing } from '../hooks/useObjectsToDrawing.js';
 import { objectsShowAsLookup } from '../model/actions.js';
-import { OBJECTS_SOURCE } from '../model/objectFeatures.js';
+import { objectOf } from '../model/objectFeatures.js';
 import { useObjectsMessages } from '../translations/useObjectsMessages.js';
 
 type Props = {
@@ -29,11 +28,7 @@ export function ObjectMenuItems({
   const dispatch = useDispatch();
 
   const object = useAppSelector((state) =>
-    feature?.source === OBJECTS_SOURCE
-      ? state.objects.objects.find(
-          ({ id }) => stringifyFeatureId(id) === feature.id,
-        )
-      : undefined,
+    objectOf(state.objects.objects, feature),
   );
 
   const copyToDrawing = useObjectsToDrawing(object);

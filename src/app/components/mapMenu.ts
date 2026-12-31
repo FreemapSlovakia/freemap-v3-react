@@ -15,18 +15,11 @@ export type MenuMode =
 
 /** What the menu was opened on; features with no items of their own are `map`. */
 export type MenuTarget =
-  | 'vertex'
-  | 'loaded'
-  | 'route-point'
-  | 'route'
-  | 'result'
-  | 'object'
-  | 'device'
-  | 'map';
+  'loaded' | 'route-point' | 'route' | 'result' | 'object' | 'device' | 'map';
 
 /**
- * The menu's groups of items. The place ones come last: in the menu itself, or
- * in a submenu (`place-menu`) where there are others.
+ * The menu's groups of items; the ones about the place are in a submenu where
+ * `place` is not among them.
  */
 export type MenuSection =
   | 'draw'
@@ -38,41 +31,26 @@ export type MenuSection =
   | 'object'
   | 'device'
   | 'place'
-  | 'place-menu'
   | 'open-in';
 
 export function menuTargetOf(feature: MapFeature | undefined): MenuTarget {
-  const handle = handleOf(feature);
-
-  return handle
-    ? handle.kind === 'v'
-      ? 'vertex'
-      : 'loaded'
-    : loadedFeatureOf(feature) !== undefined
-      ? 'loaded'
-      : routePointOf(feature) !== undefined
-        ? 'route-point'
-        : routeLegOf(feature) !== undefined
-          ? 'route'
-          : feature?.source === SEARCH_SOURCE
-            ? 'result'
-            : feature?.source === OBJECTS_SOURCE
-              ? 'object'
-              : trackedDeviceOf(feature) !== undefined
-                ? 'device'
-                : 'map';
+  return handleOf(feature) || loadedFeatureOf(feature) !== undefined
+    ? 'loaded'
+    : routePointOf(feature) !== undefined
+      ? 'route-point'
+      : routeLegOf(feature) !== undefined
+        ? 'route'
+        : feature?.source === SEARCH_SOURCE
+          ? 'result'
+          : feature?.source === OBJECTS_SOURCE
+            ? 'object'
+            : trackedDeviceOf(feature) !== undefined
+              ? 'device'
+              : 'map';
 }
 
-const OWN_SECTION: Record<MenuTarget, MenuSection[]> = {
-  vertex: ['loaded'],
-  loaded: ['loaded'],
-  'route-point': ['route'],
-  route: ['route'],
-  result: ['result'],
-  object: ['object'],
-  device: ['device'],
-  map: [],
-};
+const ownSection = (target: MenuTarget): MenuSection[] =>
+  target === 'map' ? [] : [target === 'route-point' ? 'route' : target];
 
 /**
  * The mode's own items come first, or outside one those of what is under the
@@ -87,27 +65,21 @@ export function menuSections(
       return ['place'];
 
     case 'drawing':
-      return ['draw', 'place-menu', 'open-in'];
+      return ['draw', 'open-in'];
 
     case 'planning':
-      return ['plan', 'place-menu', 'open-in'];
+      return ['plan', 'open-in'];
 
     case 'planner-idle':
       return target === 'route-point'
-        ? ['plan', 'place-menu', 'open-in']
-        : [
-            'selected-shape',
-            ...OWN_SECTION[target],
-            'plan',
-            'place-menu',
-            'open-in',
-          ];
+        ? ['plan', 'open-in']
+        : ['selected-shape', ...ownSection(target), 'plan', 'open-in'];
 
     case 'free':
       return [
         'selected-shape',
-        ...OWN_SECTION[target],
-        target === 'map' ? 'place' : 'place-menu',
+        ...ownSection(target),
+        ...(target === 'map' ? (['place'] as const) : []),
         'open-in',
       ];
   }

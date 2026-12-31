@@ -274,10 +274,9 @@ export const convertToDrawing = createAction<
       tolerance?: number;
     }
   | { type: 'planned-route'; tolerance: number }
-  // search-result: `id` omitted → the selected one
   | {
       type: 'search-result';
-      id?: FeatureId;
+      id: FeatureId;
       tolerance: number;
       carry?: ConvertCarry;
     }

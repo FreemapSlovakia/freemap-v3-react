@@ -196,16 +196,21 @@ export function lineEndAt(
       : undefined;
 }
 
+/** Its first and its last point. */
+export function lineEnds(
+  line: TrackLine,
+): [start: Position | undefined, end: Position | undefined] {
+  const segments = lineSegments(line.geometry);
+
+  return [segments[0]?.[0], segments.at(-1)?.at(-1)];
+}
+
 /** The end of the line nearer to a place; none of a loop, whose ends are one. */
 export function nearerLineEnd(
   line: TrackLine,
   at: Position,
 ): LineEnd | undefined {
-  const segments = lineSegments(line.geometry);
-
-  const start = segments[0]?.[0];
-
-  const end = segments.at(-1)?.at(-1);
+  const [start, end] = lineEnds(line);
 
   return !start || !end || positionsEqual(start, end)
     ? undefined
@@ -219,15 +224,40 @@ const SAME_PLACE_DEG = 1e-9;
 
 /** Whether the place, as the menu snaps it, is an end of the line. */
 export function isLineEnd(line: TrackLine, { lat, lon }: LatLon): boolean {
-  const segments = lineSegments(line.geometry);
-
-  return [segments[0]?.[0], segments.at(-1)?.at(-1)].some(
+  return lineEnds(line).some(
     (end) =>
       end !== undefined &&
       Math.abs(end[1]! - lat) < SAME_PLACE_DEG &&
       Math.abs(nearLon(end[0]!, lon) - lon) < SAME_PLACE_DEG,
   );
 }
+
+/** The line to join the target with where the place is an end of it. */
+export function joinableAt(
+  features: Feature[],
+  target: number,
+  other: number | undefined,
+  at: LatLon,
+): { other: number; line: TrackLine } | undefined {
+  const line = other === undefined ? undefined : features[other];
+
+  return other !== undefined &&
+    line &&
+    isTrackLine(line) &&
+    isLineEnd(line, at) &&
+    canJoinTracks(features, target, other)
+    ? { other, line }
+    : undefined;
+}
+
+/** What to join: the result takes the target's place. */
+export type Join = {
+  /** The indices of the joined features. */
+  target: number;
+  other: number;
+  mode: TrackJoinMode;
+  ends: JoinEnds;
+};
 
 /** The ends the user picked to meet at the seam; either may be left open. */
 export type JoinEnds = { a?: LineEnd; b?: LineEnd };

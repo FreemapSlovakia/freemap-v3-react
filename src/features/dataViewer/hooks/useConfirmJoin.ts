@@ -1,20 +1,8 @@
 import { openModal } from '@shared/components/ModalProvider.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
-import {
-  type JoinEnds,
-  joinBreaksTimes,
-  type TrackJoinMode,
-} from '../joinTracks.js';
+import { type Join, joinBreaksTimes } from '../joinTracks.js';
 import { isTrackLine } from '../trackSelection.js';
 import { useDataViewerMessages } from '../translations/useDataViewerMessages.js';
-
-type Join = {
-  /** The indices of the joined features. */
-  target: number;
-  other: number;
-  mode: TrackJoinMode;
-  ends: JoinEnds;
-};
 
 /** Runs `join`, after a question where the ends picked upset recorded times. */
 export function useConfirmJoin(): (what: Join, join: () => void) => void {

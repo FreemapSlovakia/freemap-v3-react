@@ -101,7 +101,7 @@ function show(
       trackViewer: dataViewerReducer,
       map: () => ({ zoom: 14 }),
       elevationChart: () => ({ target: null }),
-      drawingSettings: () => ({ style: { width: 4 } }),
+      trackViewerSettings: () => ({ style: { width: 4 } }),
     },
     middleware: (get) =>
       get({ serializableCheck: false, immutableCheck: false }).concat(

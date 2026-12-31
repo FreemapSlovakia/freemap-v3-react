@@ -1,9 +1,9 @@
+import { canHover } from '@shared/platform.js';
 import type { LatLon } from '@shared/types/common.js';
 import { Layer, Source } from '@vis.gl/react-maplibre';
 import type { Feature, Point } from 'geojson';
 import type { ReactElement } from 'react';
 import { SLOTS } from './slots.js';
-import { canHover } from './useSnappedCursor.js';
 
 type Props = {
   /** The source's and the layer's; one dot may give way to another. */

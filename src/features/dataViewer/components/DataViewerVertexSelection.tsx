@@ -20,7 +20,7 @@ import {
 import { isCutVertex } from '../splitTrack.js';
 import { isTrackLine, trackLineFeatures } from '../trackSelection.js';
 import { useDataViewerMessages } from '../translations/useDataViewerMessages.js';
-import { editableParts } from '../vertexEditing.js';
+import { editableParts, isAreal, minVertices } from '../vertexEditing.js';
 import { DataViewerToggleButton } from './DataViewerToggleButton.js';
 
 export default function DataViewerVertexSelection(): ReactElement | null {
@@ -60,9 +60,7 @@ export default function DataViewerVertexSelection(): ReactElement | null {
 
   const { id: index, part, vertex } = selection;
 
-  const ring =
-    feature.geometry.type === 'Polygon' ||
-    feature.geometry.type === 'MultiPolygon';
+  const ring = isAreal(feature.geometry);
 
   const line = isTrackLine(feature) ? feature : undefined;
 
@@ -73,7 +71,7 @@ export default function DataViewerVertexSelection(): ReactElement | null {
       control={<DataViewerToggleButton />}
       icon={ring ? <FaDrawPolygon /> : <MdTimeline />}
       label={ring ? m?.selections.polygonPoint : m?.selections.linePoint}
-      deletable={vertices.length > (ring ? 3 : 2)}
+      deletable={vertices.length > minVertices(feature.geometry)}
     >
       <LongPressTooltip priority={5} label={dvm?.vertex.menuItem}>
         {({ label, labelClassName, props }) => (

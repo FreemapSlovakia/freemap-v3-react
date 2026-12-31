@@ -8,12 +8,12 @@ import {
   markerImageId,
   shapeNameOf,
 } from '@features/map/maplibre/overlays/markerImages.js';
-import { linesOfGeometry } from '@features/map/maplibre/overlays/overlayInteraction.js';
 import type {
   PointCollection,
   PointProps,
 } from '@features/map/maplibre/overlays/PointsOverlay.js';
 import type { MarkerIconProps } from '@shared/components/MarkerIcon.js';
+import { linesOfGeometry } from '@shared/geoutils.js';
 import { SELECTION_COLOR } from '@shared/halo.js';
 import type { LabelTooltipMode } from '@shared/labelVisibility.js';
 import type { LatLon } from '@shared/types/common.js';
@@ -82,7 +82,9 @@ export function storedLinesOf(
 ): Position[][] | undefined {
   const { featureIndex, part } = parseFeatureId(id);
 
-  const lines = linesOfGeometry(features?.[featureIndex]?.geometry ?? null);
+  const geometry = features?.[featureIndex]?.geometry;
+
+  const lines = geometry ? linesOfGeometry(geometry) : [];
 
   return part === undefined ? lines : lines.slice(part, part + 1);
 }
