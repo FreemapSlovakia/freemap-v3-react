@@ -111,7 +111,7 @@ The map is MapLibre GL, for 3D terrain, rotation, and vector layers styled and s
 - [x] `scripts/manual-screenshots.mjs` on MapLibre: it waits for the map's `data-idle` (set by `MapView` from `loaded()` and `isMoving()`), and clicks and crops at points projected from the `map=` view (`project`, `cropAlso`).
 - [x] A WMS map whose server is down says so: its tiles are tagged with the layer's id, and `useWmsFailureToast` raises the `mapLayers.serverNotResponding` toast when one fails and none arrived in the minute before or the 2 s after, so a single failed tile among good ones stays silent.
 - [x] User-facing descriptions of the MapLibre map (turn and tilt, the compass and its menu, 3D terrain, globe, exaggeration, `map=` with bearing and pitch): `llms.txt` and its parts, the finder rows with their keywords, `product-and-market.md`, the meta descriptions, the manual (its leftovers are in `doc/manual-backlog.md`).
-- [ ] A lead entry in `doc/announcement-log.md` for 3D terrain, turning and tilting, and the globe; the backlog has only the smaller things that ship with the map.
+- [x] 3D terrain, turning and tilting, and the globe announced: Facebook 2026-12-17 (the call for testers, no second post), Mastodon 2026-12-25.
 - [ ] The OSM wiki page [Freemap Slovakia](https://wiki.openstreetmap.org/wiki/Freemap_Slovakia): check it describes the 3D map (prepared here, saved by Martin).
 - [ ] A hub page for 3D terrain in `sitemap-generator/hubs.ts`; may follow the release.
 - [ ] `main` merged in once more, right before the release.
