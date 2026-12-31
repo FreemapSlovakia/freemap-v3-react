@@ -5,6 +5,7 @@ import { useDispatch } from 'react-redux';
 import {
   type PickMode,
   routePlannerSetFinish,
+  routePlannerSetPickMode,
   routePlannerSetStart,
 } from '../model/actions.js';
 import { directLegsSelector } from '../model/reducer.js';
@@ -46,5 +47,24 @@ export function useSetRoutePoint(): (
             legTransport: direct ? 'manual' : undefined,
           }),
     );
+  };
+}
+
+/** The same for a new finish, which otherwise turns on the picking of the next. */
+export function useContinueRoute(): (at: LatLon, straight?: boolean) => void {
+  const dispatch = useDispatch();
+
+  const setRoutePoint = useSetRoutePoint();
+
+  const picking = useAppSelector(
+    (state) => state.routePlanner.pickMode !== null,
+  );
+
+  return (at, straight) => {
+    setRoutePoint('finish', at, straight);
+
+    if (!picking) {
+      dispatch(routePlannerSetPickMode(null));
+    }
   };
 }

@@ -20,10 +20,12 @@ import {
   FaTrash,
 } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
-import { useSetRoutePoint } from '../hooks/useSetRoutePoint.js';
+import {
+  useContinueRoute,
+  useSetRoutePoint,
+} from '../hooks/useSetRoutePoint.js';
 import { routeLegOf, routePointOf } from '../mapSources.js';
 import {
-  type PickMode,
   routePlannerAddPoint,
   routePlannerSetPickMode,
 } from '../model/actions.js';
@@ -53,6 +55,8 @@ export function RoutePlanMenuItems({
   const dispatch = useDispatch();
 
   const setRoutePoint = useSetRoutePoint();
+
+  const continueRoute = useContinueRoute();
 
   const points = useAppSelector((state) => state.routePlanner.points);
 
@@ -84,8 +88,8 @@ export function RoutePlanMenuItems({
     return <RouteEndpointItems {...at} onAct={onAct} />;
   }
 
-  const set = (end: PickMode, straight?: boolean) => {
-    setRoutePoint(end, point ?? at, straight);
+  const extend = (straight?: boolean) => {
+    continueRoute(point ?? at, straight);
 
     onAct();
   };
@@ -95,8 +99,8 @@ export function RoutePlanMenuItems({
 
   // On the finish it only stops the picking.
   const endable =
-    extendable ||
-    (hasStart && !onlyStart && points.length > 1 && pickMode !== null);
+    pickMode !== null &&
+    (extendable || (hasStart && !onlyStart && points.length > 1));
 
   return (
     <>
@@ -125,7 +129,7 @@ export function RoutePlanMenuItems({
       )}
 
       {extendable && (
-        <Dropdown.Item as="button" onClick={() => set('finish')}>
+        <Dropdown.Item as="button" onClick={() => extend()}>
           {transportTypeDefs[transportType].icon}
           <MenuLabel>
             <Text m={rpm} k="menu.addPoint" />
@@ -139,7 +143,7 @@ export function RoutePlanMenuItems({
       )}
 
       {extendable && directLegs && (
-        <Dropdown.Item as="button" onClick={() => set('finish', true)}>
+        <Dropdown.Item as="button" onClick={() => extend(true)}>
           {transportTypeDefs.manual.icon}
           <MenuLabel>
             <Text m={rpm} k="menu.straightLine" />
@@ -169,7 +173,7 @@ export function RoutePlanMenuItems({
             trackMatomo(['trackEvent', 'RoutePlanner', 'endHere']);
 
             if (extendable) {
-              setRoutePoint('finish', point ?? at);
+              continueRoute(point ?? at);
             }
 
             dispatch(routePlannerSetPickMode(null));
@@ -185,7 +189,14 @@ export function RoutePlanMenuItems({
       )}
 
       {onlyStart && !point && (
-        <Dropdown.Item as="button" onClick={() => set('start')}>
+        <Dropdown.Item
+          as="button"
+          onClick={() => {
+            setRoutePoint('start', at);
+
+            onAct();
+          }}
+        >
           <FaPlay color="#32CD32" />
           <MenuLabel>
             <Text m={rpm} k="menu.setStart" />

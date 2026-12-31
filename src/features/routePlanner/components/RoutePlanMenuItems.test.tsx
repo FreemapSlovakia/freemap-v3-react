@@ -11,6 +11,7 @@ import {
   type RoutingMode,
   routePlannerSetFinish,
   routePlannerSetMode,
+  routePlannerSetPickMode,
   routePlannerSetStart,
 } from '../model/actions.js';
 import { RoutePlanMenuItems } from './RoutePlanMenuItems.js';
@@ -61,6 +62,7 @@ function show(
   Items:
     | typeof RoutePlanMenuItems
     | typeof RouteTransportSubmenu = RoutePlanMenuItems,
+  picking = true,
 ) {
   const user = premium
     ? { premiumExpiration: new Date(Date.now() + 1e9) }
@@ -77,6 +79,10 @@ function show(
   store.dispatch(routePlannerSetFinish({ lat: 2, lon: 2 }));
 
   store.dispatch(routePlannerSetMode(mode));
+
+  if (!picking) {
+    store.dispatch(routePlannerSetPickMode(null));
+  }
 
   act(() =>
     root.render(
@@ -108,6 +114,32 @@ describe('RoutePlanMenuItems', () => {
     expect(show(false).labels).toEqual(['add', 'end']);
 
     expect(show(true).labels).toEqual(['add', 'straight⇧', 'add by', 'end']);
+  });
+
+  it('leaves the picking on or off, with nothing to end while off', () => {
+    const on = show(false);
+
+    act(() => on.items[0]!.click());
+
+    expect(on.store.getState().routePlanner.pickMode).toBe('finish');
+
+    const off = show(false, undefined, 'route', RoutePlanMenuItems, false);
+
+    expect(off.labels).toEqual(['add']);
+
+    act(() => off.items[0]!.click());
+
+    const { points, pickMode } = off.store.getState().routePlanner;
+
+    expect(points).toHaveLength(3);
+
+    expect(pickMode).toBeNull();
+
+    const by = show(true, 0, 'route', RouteTransportSubmenu, false);
+
+    act(() => by.items.find((item) => item.title === 'car')!.click());
+
+    expect(by.store.getState().routePlanner.pickMode).toBeNull();
   });
 
   it('adds a straight leg to the very place of a point', () => {

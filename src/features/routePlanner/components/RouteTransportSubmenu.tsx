@@ -7,7 +7,7 @@ import { transportTypeDefs } from '@shared/transportTypeDefs.js';
 import type { LatLon } from '@shared/types/common.js';
 import type { ReactElement } from 'react';
 import { useDispatch } from 'react-redux';
-import { useSetRoutePoint } from '../hooks/useSetRoutePoint.js';
+import { useContinueRoute } from '../hooks/useSetRoutePoint.js';
 import { routePointOf } from '../mapSources.js';
 import { routePlannerChangeTransport } from '../model/actions.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
@@ -33,7 +33,7 @@ export function RouteTransportSubmenu({
 
   const dispatch = useDispatch();
 
-  const setRoutePoint = useSetRoutePoint();
+  const continueRoute = useContinueRoute();
 
   const index = routePointOf(feature);
 
@@ -61,7 +61,7 @@ export function RouteTransportSubmenu({
             routePlannerChangeTransport({ transport, scope: { type: 'next' } }),
           );
 
-          setRoutePoint('finish', point ?? at);
+          continueRoute(point ?? at);
 
           onAct();
         }}
