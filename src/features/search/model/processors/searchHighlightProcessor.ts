@@ -17,6 +17,9 @@ import bbox from '@turf/bbox';
 import { searchSelectResult } from '../actions.js';
 import { hasGeometry } from '../resultUtils.js';
 
+/** How close a picked point is brought from further out. */
+const POINT_ZOOM = 15;
+
 /**
  * Keeps a result that is already on the map from being taken back to the
  * stand-in the list holds it in — picking a geocoding hit a second time would
@@ -133,13 +136,18 @@ export const searchHighlightProcessor: Processor<typeof searchSelectResult> = {
           .map((inst) => defs[inst.type])
           .find((def) => def !== undefined);
 
+        const nativeZoom =
+          (baseDef && 'maxNativeZoom' in baseDef
+            ? baseDef.maxNativeZoom
+            : undefined) ?? 16;
+
+        const isPoint = extent[0] === extent[2] && extent[1] === extent[3];
+
         await fitMapToBbox(dispatch, extent, {
-          maxZoom: Math.min(
-            action.payload.result.zoom ?? 18,
-            (baseDef && 'maxNativeZoom' in baseDef
-              ? baseDef.maxNativeZoom
-              : undefined) ?? 16,
-          ),
+          // A point fits at any zoom, so it would always end up at the limit.
+          maxZoom: isPoint
+            ? Math.max(getState().map.zoom, Math.min(POINT_ZOOM, nativeZoom))
+            : Math.min(action.payload.result.zoom ?? 18, nativeZoom),
           rideEntry,
         });
       }

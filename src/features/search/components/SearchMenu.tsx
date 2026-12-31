@@ -113,6 +113,7 @@ import {
   searchSetResults,
   searchUnsetHover,
 } from '../model/actions.js';
+import { isLookupResult, resultExtentM } from '../model/resultUtils.js';
 import classes from './SearchMenu.module.css';
 import { HideArrow, minQueryLength, suggestDelayMs } from './searchInput.js';
 
@@ -684,6 +685,14 @@ export function SearchMenu({ hidden, preventShortcut }: Props): ReactElement {
           searchSelectResult({
             result,
             details: pickShowsDetailsSelector(store.getState(), result),
+            // Looked up on the map in view, a point needs no zooming to; a
+            // recent one may be far from it.
+            focus:
+              !fromRecent &&
+              isLookupResult(result) &&
+              resultExtentM(result) === 0
+                ? 'pan'
+                : true,
           }),
         );
 

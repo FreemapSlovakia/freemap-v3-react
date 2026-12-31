@@ -130,3 +130,13 @@ export function resultExtentM(result: SearchResult): number | null {
     ? distance([minLon, minLat], [maxLon, maxLat], { units: 'meters' })
     : null;
 }
+
+/** Whether the result was found by querying a place on the map. */
+export function isLookupResult({ source }: SearchResult): boolean {
+  return (
+    source === 'overpass-nearby' ||
+    source === 'overpass-surrounding' ||
+    source === 'nominatim-reverse' ||
+    source.startsWith('wms:')
+  );
+}
