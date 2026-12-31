@@ -836,6 +836,17 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     showPhotos: 'Mostra le foto vicine',
     weatherForecast: 'Previsioni meteo',
     thisPlace: 'Questo luogo',
+    about: {
+      selectedLine: 'Linea selezionata',
+      line: 'Questa linea',
+      polygon: 'Questo poligono',
+      hole: 'Questo buco',
+      point: 'Questo punto',
+      route: 'Questo percorso',
+      result: 'Questo risultato',
+      object: 'Questo oggetto',
+      device: 'Questo dispositivo',
+    },
     removeFromMap: 'Rimuovi dalla mappa',
   },
 

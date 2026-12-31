@@ -1,0 +1,6 @@
+/* Without `:has()`, the heading shows: minified, the rule would hide too much. */
+@supports selector(:has(~ *)) {
+  .hide-alone:not(.header ~ .hide-alone, :has(~ .header)) {
+    display: none;
+  }
+}

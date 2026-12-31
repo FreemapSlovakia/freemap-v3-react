@@ -834,6 +834,17 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     showPhotos: 'Közeli fotók megjelenítése',
     weatherForecast: 'Időjárás-előrejelzés',
     thisPlace: 'Ez a hely',
+    about: {
+      selectedLine: 'Kijelölt vonal',
+      line: 'Ez a vonal',
+      polygon: 'Ez a sokszög',
+      hole: 'Ez a lyuk',
+      point: 'Ez a pont',
+      route: 'Ez az útvonal',
+      result: 'Ez a találat',
+      object: 'Ez az objektum',
+      device: 'Ez az eszköz',
+    },
     removeFromMap: 'Eltávolítás a térképről',
   },
 

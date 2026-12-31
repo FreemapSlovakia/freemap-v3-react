@@ -814,6 +814,17 @@ const messages: Messages = {
     showPhotos: 'Show nearby photos',
     weatherForecast: 'Weather forecast',
     thisPlace: 'This place',
+    about: {
+      selectedLine: 'Selected line',
+      line: 'This line',
+      polygon: 'This polygon',
+      hole: 'This hole',
+      point: 'This point',
+      route: 'This route',
+      result: 'This result',
+      object: 'This object',
+      device: 'This device',
+    },
     removeFromMap: 'Remove from map',
   },
 

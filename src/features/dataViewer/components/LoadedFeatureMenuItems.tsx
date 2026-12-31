@@ -10,6 +10,7 @@ import { useDrawingMessages } from '@features/drawing/translations/useDrawingMes
 import { elevationChartClose } from '@features/elevationChart/model/actions.js';
 import { Text } from '@features/l10n/Text.js';
 import type { MapFeature } from '@features/map/mapController.js';
+import { MenuGroupHeader } from '@shared/components/MenuGroupHeader.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
 import { metersPerPixel } from '@shared/geoutils.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
@@ -154,6 +155,15 @@ export function LoadedFeatureMenuItems({
 
   const charted = chartOpen && activeTrackIndex === index;
 
+  const about =
+    vertex || type === 'Point'
+      ? 'point'
+      : hole !== undefined
+        ? 'hole'
+        : area
+          ? 'polygon'
+          : 'line';
+
   const select = () => dispatch(selectFeature({ type: 'feature', id: index }));
 
   const remove = (target: Selection) => {
@@ -175,6 +185,10 @@ export function LoadedFeatureMenuItems({
 
   return (
     <>
+      <MenuGroupHeader>
+        <Text k={`mapCtxMenu.about.${about}`} />
+      </MenuGroupHeader>
+
       {cut && (
         <Dropdown.Item
           as="button"

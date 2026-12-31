@@ -823,6 +823,17 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
     showPhotos: 'Pokaži bližnje fotografije',
     weatherForecast: 'Vremenska napoved',
     thisPlace: 'Ta kraj',
+    about: {
+      selectedLine: 'Izbrana črta',
+      line: 'Ta črta',
+      polygon: 'Ta poligon',
+      hole: 'Ta luknja',
+      point: 'Ta točka',
+      route: 'Ta pot',
+      result: 'Ta rezultat',
+      object: 'Ta objekt',
+      device: 'Ta naprava',
+    },
     removeFromMap: 'Odstrani z zemljevida',
   },
 

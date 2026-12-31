@@ -513,6 +513,18 @@ export type Messages = {
     weatherForecast: string;
     /** The submenu of the items above, on a feature or while drawing. */
     thisPlace: string;
+    /** Headings of the groups of items, where there are more. */
+    about: {
+      selectedLine: string;
+      line: string;
+      polygon: string;
+      hole: string;
+      point: string;
+      route: string;
+      result: string;
+      object: string;
+      device: string;
+    };
     /** A search or lookup result. */
     removeFromMap: string;
   };
