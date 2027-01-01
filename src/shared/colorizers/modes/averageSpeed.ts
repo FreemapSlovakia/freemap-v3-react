@@ -1,4 +1,5 @@
 import { scalarSpanColorizer } from './pathDetail.js';
+import { SPEED_PALETTE } from './speed.js';
 
 /**
  * The speed the profile expects on each stretch, from GraphHopper's
@@ -6,11 +7,7 @@ import { scalarSpanColorizer } from './pathDetail.js';
  */
 export const averageSpeedColorizer = scalarSpanColorizer({
   detail: 'average_speed',
-  palette: [
-    { r: 0, g: 0, b: 255, t: 0.0 },
-    { r: 0, g: 255, b: 0, t: 0.5 },
-    { r: 255, g: 0, b: 0, t: 1.0 },
-  ],
+  palette: SPEED_PALETTE,
   unit: 'km/h',
   digits: 1,
 });

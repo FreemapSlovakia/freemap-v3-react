@@ -4,6 +4,7 @@ import type { Feature, LineString } from 'geojson';
 import {
   type ColorizeOptions,
   type Colorizer,
+  type ColorPalette,
   colorizeByValues,
   hasNumericArray,
   readCoordTimes,
@@ -55,12 +56,17 @@ function speedSpec(feature: Feature<LineString>, options?: ColorizeOptions) {
   return { coords, values };
 }
 
+/** Slow to fast, for a recorded and an expected speed alike. */
+export const SPEED_PALETTE: ColorPalette = [
+  { r: 0, g: 0, b: 255, t: 0 },
+  { r: 0, g: 255, b: 255, t: 0.25 },
+  { r: 0, g: 255, b: 0, t: 0.5 },
+  { r: 255, g: 255, b: 0, t: 0.75 },
+  { r: 255, g: 0, b: 0, t: 1 },
+];
+
 export const speedColorizer: Colorizer = {
-  palette: [
-    { r: 0, g: 0, b: 255, t: 0.0 },
-    { r: 0, g: 255, b: 0, t: 0.5 },
-    { r: 255, g: 0, b: 0, t: 1.0 },
-  ],
+  palette: SPEED_PALETTE,
   isAvailable: (features) =>
     hasNumericArray(features, 'speeds') ||
     features.some(
