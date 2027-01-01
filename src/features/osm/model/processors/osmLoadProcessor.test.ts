@@ -1,9 +1,13 @@
+import type { Selection } from '@app/store/actions.js';
 import type { RootState } from '@app/store/store.js';
+import { setEntry } from '@app/url/urlUpdating.js';
+import type { GeoIpState } from '@features/geoip/model/reducer.js';
 import {
   type SearchResult,
   searchSelectResult,
   searchUnselectResult,
 } from '@features/search/model/actions.js';
+import { requestLinkFit } from '@features/search/model/fitToResults.js';
 import { loadingResult } from '@features/search/model/resultUtils.js';
 import { featureIdsEqual, type OsmFeatureId } from '@shared/types/featureId.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,6 +20,31 @@ vi.mock('@shared/osmApi.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@shared/osmApi.js')>()),
   fetchOsmFeaturesById: vi.fn(),
 }));
+
+vi.mock('@features/map/mapController.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@features/map/mapController.js')>()),
+  mapControllerPromise: Promise.resolve(),
+}));
+
+vi.mock('@features/map/fitMapToBbox.js', () => ({ fitMapToBbox: vi.fn() }));
+
+vi.mock('@features/map/model/selectors.js', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@features/map/model/selectors.js')
+  >()),
+  layerInstancesSelector: () => [],
+}));
+
+vi.mock('@features/mapLibrary/model/selectors.js', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@features/mapLibrary/model/selectors.js')
+  >()),
+  integratedLayerDefMapSelector: () => ({}),
+}));
+
+const { fitMapToBbox } = await import('@features/map/fitMapToBbox.js');
+
+const fitMock = vi.mocked(fitMapToBbox);
 
 const { fetchOsmFeaturesById } = await import('@shared/osmApi.js');
 
@@ -51,14 +80,26 @@ const nodeFeatures = (...ids: number[]) =>
   );
 
 /** The shown results, mutable so a dispatch can be played back into them. */
-function harness(initial: SearchResult[], myMaps: object = {}) {
+function harness(
+  initial: SearchResult[],
+  myMaps: object = {},
+  selection: object | null = null,
+) {
   let shown = initial;
+
+  const map = { zoom: 11, lat: 48, lon: 20, gpsTracked: false };
+
+  const geoip: GeoIpState = {};
 
   const dispatch = vi.fn((action) => {
     if (searchUnselectResult.match(action)) {
       shown = shown.filter(
         (result) => !featureIdsEqual(result.id, action.payload),
       );
+    } else if (searchSelectResult.match(action) && action.payload) {
+      const { result } = action.payload;
+
+      shown = shown.map((r) => (featureIdsEqual(r.id, result.id) ? result : r));
     }
 
     return action;
@@ -68,11 +109,16 @@ function harness(initial: SearchResult[], myMaps: object = {}) {
     ({
       search: { selectedResults: shown },
       myMaps,
+      main: { selection },
+      map: { ...map },
+      geoip,
     }) as unknown as RootState;
 
   return {
     dispatch,
     getState,
+    map,
+    geoip,
     toastError: vi.fn(async () => {}),
     remove: (id: OsmFeatureId) => {
       shown = shown.filter((result) => !featureIdsEqual(result.id, id));
@@ -96,6 +142,12 @@ const run = (h: ReturnType<typeof harness>, ids: OsmFeatureId[]) =>
 
 beforeEach(() => {
   fetchMock.mockReset();
+
+  fitMock.mockReset();
+
+  setEntry('opened');
+
+  requestLinkFit(null, harness([]).getState());
 });
 
 describe('osmLoadProcessor', () => {
@@ -239,5 +291,135 @@ describe('osmLoadProcessor', () => {
     ).toHaveLength(1);
 
     expect(h.toastError).toHaveBeenCalledTimes(1);
+  });
+
+  describe('a link without a view', () => {
+    const ids = [nodeId(1), nodeId(2)];
+
+    const drawing = { type: 'route-point', id: 1 } as Selection;
+
+    beforeEach(() => {
+      const features = nodeFeatures(1, 2);
+
+      const second = features.get('node/2')!;
+
+      second.geometry.coordinates = [18, 49];
+
+      second.bbox = [18, 49, 18, 49];
+
+      fetchMock.mockResolvedValue(features);
+    });
+
+    it('brings a lone point close', async () => {
+      const h = harness([loadingResult(ids[0])]);
+
+      requestLinkFit([ids[0]], h.getState());
+
+      await run(h, [ids[0]]);
+
+      expect(fitMock).toHaveBeenCalledExactlyOnceWith(
+        expect.anything(),
+        [17, 48, 17, 48],
+        { maxZoom: 15, rideEntry: true },
+      );
+    });
+
+    it('takes the map to all its elements at once, those shown already too', async () => {
+      const h = harness(ids.map(loadingResult));
+
+      await run(h, [ids[0]]);
+
+      requestLinkFit(ids, h.getState());
+
+      await run(h, [ids[1]]);
+
+      expect(fitMock).toHaveBeenCalledTimes(1);
+      expect(fitMock.mock.calls[0][1]).toEqual([17, 48, 18, 49]);
+    });
+
+    it('goes to those that arrived when another fails', async () => {
+      fetchMock.mockResolvedValue(nodeFeatures(1));
+
+      const h = harness(ids.map(loadingResult));
+
+      requestLinkFit(ids, h.getState());
+
+      await run(h, ids);
+
+      expect(fitMock).toHaveBeenCalledTimes(1);
+      expect(fitMock.mock.calls[0][1]).toEqual([17, 48, 17, 48]);
+    });
+
+    it('leaves the map to what is selected since', async () => {
+      requestLinkFit(ids, harness([]).getState());
+
+      await run(harness(ids.map(loadingResult), {}, drawing), ids);
+
+      expect(fitMock).not.toHaveBeenCalled();
+    });
+
+    it('is not held back by what was selected before', async () => {
+      const h = harness(ids.map(loadingResult), {}, drawing);
+
+      requestLinkFit(ids, h.getState());
+
+      await run(h, ids);
+
+      expect(fitMock).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['moved by the user', () => setEntry('moved')],
+      [
+        'moved with no entry to note it',
+        (h: ReturnType<typeof harness>) => {
+          setEntry('unnamed');
+
+          h.map.lon = 21;
+        },
+      ],
+      [
+        'set to follow the position',
+        (h: ReturnType<typeof harness>) => {
+          h.map.gpsTracked = true;
+        },
+      ],
+    ])('leaves a map %s', async (_, act) => {
+      const h = harness(ids.map(loadingResult));
+
+      requestLinkFit(ids, h.getState());
+
+      act(h);
+
+      await run(h, ids);
+
+      expect(fitMock).not.toHaveBeenCalled();
+    });
+
+    it("still goes there after a first visit's jump to its IP address", async () => {
+      const h = harness(ids.map(loadingResult));
+
+      requestLinkFit(ids, h.getState());
+
+      Object.assign(h.geoip, { lat: 50, lon: 14 });
+
+      Object.assign(h.map, { lat: 50, lon: 14, zoom: 9 });
+
+      await run(h, ids);
+
+      expect(fitMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives way to a later link with a view', async () => {
+      const h = harness(ids.map(loadingResult));
+
+      requestLinkFit(ids, h.getState());
+
+      requestLinkFit(null, h.getState());
+
+      await run(h, ids);
+
+      expect(fitMock).not.toHaveBeenCalled();
+    });
   });
 });

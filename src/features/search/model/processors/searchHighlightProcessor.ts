@@ -1,12 +1,9 @@
 import type { Processor } from '@app/store/middleware/processorMiddleware.js';
-import { fitMapToBbox } from '@features/map/fitMapToBbox.js';
-import { layerInstancesSelector } from '@features/map/model/selectors.js';
 import {
   fitOnceSettled,
   fitToUncovered,
   GENEROUS_MARGIN_PX,
 } from '@features/map/panToUncovered.js';
-import { integratedLayerDefMapSelector } from '@features/mapLibrary/model/selectors.js';
 import { osmLoad } from '@features/osm/model/osmActions.js';
 import { sameSelection } from '@shared/selection.js';
 import {
@@ -15,10 +12,8 @@ import {
 } from '@shared/types/featureId.js';
 import bbox from '@turf/bbox';
 import { searchSelectResult } from '../actions.js';
+import { fitToExtent } from '../fitToResults.js';
 import { hasGeometry } from '../resultUtils.js';
-
-/** How close a picked point is brought from further out. */
-const POINT_ZOOM = 15;
 
 /**
  * Keeps a result that is already on the map from being taken back to the
@@ -128,26 +123,8 @@ export const searchHighlightProcessor: Processor<typeof searchSelectResult> = {
           }
         }, prevState.main.selection?.type !== 'search');
       } else {
-        const defs = integratedLayerDefMapSelector(getState());
-
-        // A preset's layer goes by its own kind, a loose map by its def's.
-        const baseDef = layerInstancesSelector(getState())
-          .filter((inst) => (inst.kind ?? defs[inst.type]?.layer) === 'base')
-          .map((inst) => defs[inst.type])
-          .find((def) => def !== undefined);
-
-        const nativeZoom =
-          (baseDef && 'maxNativeZoom' in baseDef
-            ? baseDef.maxNativeZoom
-            : undefined) ?? 16;
-
-        const isPoint = extent[0] === extent[2] && extent[1] === extent[3];
-
-        await fitMapToBbox(dispatch, extent, {
-          // A point fits at any zoom, so it would always end up at the limit.
-          maxZoom: isPoint
-            ? Math.max(getState().map.zoom, Math.min(POINT_ZOOM, nativeZoom))
-            : Math.min(action.payload.result.zoom ?? 18, nativeZoom),
+        await fitToExtent(dispatch, getState, extent, {
+          zoom: action.payload.result.zoom,
           rideEntry,
         });
       }

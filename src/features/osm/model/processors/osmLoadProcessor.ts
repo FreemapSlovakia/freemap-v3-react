@@ -5,6 +5,7 @@ import {
   searchSelectResult,
   searchUnselectResult,
 } from '@features/search/model/actions.js';
+import { fitToLinkedElements } from '@features/search/model/fitToResults.js';
 import { isResultLoadingSelector } from '@features/search/model/selectors.js';
 import {
   fetchOsmFeaturesById,
@@ -114,6 +115,8 @@ export const osmLoadProcessor: Processor<typeof osmLoad> = {
     } catch (err) {
       await fail(ids, err);
 
+      await fitToLinkedElements(dispatch, getState);
+
       return;
     }
 
@@ -165,5 +168,8 @@ export const osmLoadProcessor: Processor<typeof osmLoad> = {
         ),
       );
     }
+
+    // After the failed ones are off the map, which it would wait for.
+    await fitToLinkedElements(dispatch, getState);
   },
 };

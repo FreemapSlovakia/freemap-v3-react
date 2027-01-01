@@ -135,6 +135,10 @@ import {
   searchSetResultStyle,
   searchUnselectResult,
 } from '@features/search/model/actions.js';
+import {
+  fitToLinkedElements,
+  requestLinkFit,
+} from '@features/search/model/fitToResults.js';
 import { loadingResult } from '@features/search/model/resultUtils.js';
 import { toposcopeSet } from '@features/toposcope/model/actions.js';
 import {
@@ -637,7 +641,8 @@ function handleLocationChange(store: MyStore): void {
     query['gpx-url'] ||
     query['load']; /* `gpx-url` and `load` kept for backward compatibility */
 
-  const focus = !parsedQuery['map'];
+  // `geo=` carries a view too.
+  const focus = !parsedQuery['map'] && getMapStateFromUrl().lat === undefined;
 
   handleOsmElements(
     getState,
@@ -1176,6 +1181,18 @@ function handleLocationChange(store: MyStore): void {
 
   // After `objects=`, whose POIs an object selection waits for.
   handleSelectedElement(getState, dispatch, panel, focus);
+
+  // A panel's element has a fit of its own, `follow=` says where to go, and a
+  // saved map brings its view.
+  requestLinkFit(
+    focus && !panel && !query['follow'] && !restore
+      ? osmElementsOf(query)
+      : null,
+    getState(),
+  );
+
+  // Those on the map already; `osmLoadProcessor` calls it for the rest.
+  void fitToLinkedElements(dispatch, getState);
 
   handleElementHistory(getState, dispatch, panel);
 
