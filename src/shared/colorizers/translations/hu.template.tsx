@@ -12,6 +12,7 @@ const hu: DeepPartialWithRequiredObjects<ColorizerMessages> = {
   },
   sun: {
     night: 'Éjszaka',
+    twilight: 'Szürkület',
     shade: 'Domborzati árnyék',
     ahead: 'Szemből',
     right: 'Jobbról',

@@ -1,14 +1,15 @@
 import { bearingTo, cumulativeDistances } from '@shared/geoutils.js';
-import { angleDiff, mod } from '@shared/mathUtils.js';
+import { angleDiff, clamp, mod } from '@shared/mathUtils.js';
 import type { Feature, LineString } from 'geojson';
 import { FaMoon } from 'react-icons/fa';
-import { GiMountains } from 'react-icons/gi';
+import { GiPeaks } from 'react-icons/gi';
 import z from 'zod';
 import {
   type ColorizeOptions,
   type Colorizer,
   type ColorizeScale,
   type ColorPalette,
+  formatScaleNumber,
   readPathDetails,
   type ScaleContext,
   SUN_DEFAULT_OPTIONS,
@@ -54,14 +55,30 @@ export function parseSun(value: string): Sun | undefined {
 }
 
 /** Where the bands of night and shade end on the palette; the sun's ramp follows. */
-const NIGHT_END = 0.08;
+const NIGHT_END = 0.16;
 
-const SHADE_END = 0.16;
+export const SHADE_END = 0.23;
 
-// A hue no mode's ramp has, gray and blue among them.
-const NIGHT_COLOR = { r: 80, g: 30, b: 120 };
+/** The night band runs from this height of the sun to 0°, in degrees. */
+const NIGHT_BOTTOM = -16;
+
+/** Under this the twilight is over and the night as dark as it gets. */
+const TWILIGHT_BOTTOM = -12;
+
+// A hue no mode's ramp has, gray and blue among them. All are darker than the
+// shade, which is in daylight.
+const NIGHT_STOPS = [
+  { r: 40, g: 12, b: 70, altitude: NIGHT_BOTTOM },
+  { r: 40, g: 12, b: 70, altitude: TWILIGHT_BOTTOM },
+  { r: 85, g: 32, b: 128, altitude: -6 },
+  { r: 126, g: 72, b: 166, altitude: 0 },
+];
 
 const SHADE_COLOR = { r: 165, g: 120, b: 195 };
+
+/** Where on the palette a sun under the horizon lies. */
+const nightAt = (altitude: number) =>
+  clamp(1 - altitude / NIGHT_BOTTOM, 0, 1 - 1e-6) * NIGHT_END;
 
 // Never on the very edge, where the palette still gives the shade's color.
 const onRamp = (f: number) => SHADE_END + Math.max(f, 1e-6) * (1 - SHADE_END);
@@ -135,8 +152,10 @@ type SunSpec = {
 
 // The doubled stops make the steps between night, shade and sun hard.
 const withBands = (ramp: ColorPalette): ColorPalette => [
-  { ...NIGHT_COLOR, t: 0 },
-  { ...NIGHT_COLOR, t: NIGHT_END },
+  ...NIGHT_STOPS.map(({ altitude, ...color }) => ({
+    ...color,
+    t: (1 - altitude / NIGHT_BOTTOM) * NIGHT_END,
+  })),
   { ...SHADE_COLOR, t: NIGHT_END },
   { ...SHADE_COLOR, t: SHADE_END },
   ...ramp.map((stop) => ({ ...stop, t: onRamp(stop.t) })),
@@ -183,6 +202,12 @@ function headings(coordinates: number[][], options?: ColorizeOptions) {
   };
 }
 
+function nightLabel(altitude: number, { cm, language }: ScaleContext): string {
+  return altitude < TWILIGHT_BOTTOM
+    ? cm.sun.night
+    : `${cm.sun.twilight}, ${formatScaleNumber(Math.round(altitude) || 0, 0, language)}°`;
+}
+
 /** A mode showing the sun: a ramp of its own after the bands without sun. */
 export function sunColorizer(spec: SunSpec): Colorizer {
   const spansOf = (feature: Feature<LineString>, options?: ColorizeOptions) => {
@@ -200,7 +225,7 @@ export function sunColorizer(spec: SunSpec): Colorizer {
 
     const middle = (i: number) => (spans[i]!.start + spans[i]!.end) / 2;
 
-    /** The sun within a span, on its way to the neighbour's if that is sunny too. */
+    /** The sun within a span, on its way to the neighbour's under the same sky. */
     const seenAt = (i: number, meters: number): SeenSun => {
       const { start, end, sun } = spans[i]!;
 
@@ -211,7 +236,7 @@ export function sunColorizer(spec: SunSpec): Colorizer {
       const next = spans[j];
 
       const meets =
-        next?.sun.sky === 'sun' &&
+        next?.sun.sky === sun.sky &&
         (before ? start - next.end : next.start - end) < MEETING_SLACK_METERS;
 
       // Its azimuth, until the heading is taken off.
@@ -237,11 +262,22 @@ export function sunColorizer(spec: SunSpec): Colorizer {
     let bend = 0;
 
     return spans.flatMap(({ start, end, sun: { sky } }, i) => {
-      if (sky !== 'sun') {
-        const value =
-          sky === 'night' ? NIGHT_END / 2 : (NIGHT_END + SHADE_END) / 2;
+      if (sky === 'shade') {
+        return [{ start, end, value: (NIGHT_END + SHADE_END) / 2 }];
+      }
 
-        return [{ start, end, value }];
+      if (sky === 'night') {
+        const knots = [start, middle(i), end].map((meters) => ({
+          meters,
+          value: nightAt(seenAt(i, meters).altitude),
+        }));
+
+        return knots.slice(1).map((to, k) => ({
+          start: knots[k]!.meters,
+          end: to.meters,
+          value: knots[k]!.value,
+          endValue: to.value,
+        }));
       }
 
       const knots = [start, middle(i)];
@@ -276,15 +312,15 @@ export function sunColorizer(spec: SunSpec): Colorizer {
           wide: true,
           valueAt: (t) =>
             t < NIGHT_END
-              ? context.cm.sun.night
+              ? nightLabel((1 - t / NIGHT_END) * NIGHT_BOTTOM, context)
               : t < SHADE_END
                 ? context.cm.sun.shade
                 : valueAt((t - SHADE_END) / (1 - SHADE_END)),
           ticks: [
-            { t: NIGHT_END / 2, label: <FaMoon color="white" /> },
+            { t: NIGHT_END / 4, label: <FaMoon color="white" /> },
             {
               t: (NIGHT_END + SHADE_END) / 2,
-              label: <GiMountains color="white" />,
+              label: <GiPeaks color="white" />,
             },
             ...ticks.map((tick) => ({ ...tick, t: onRamp(tick.t) })),
           ],

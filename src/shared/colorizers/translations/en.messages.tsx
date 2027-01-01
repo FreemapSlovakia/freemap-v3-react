@@ -11,6 +11,7 @@ const en: ColorizerMessages = {
   },
   sun: {
     night: 'Night',
+    twilight: 'Twilight',
     shade: 'Terrain shade',
     ahead: 'Ahead',
     right: 'Right',

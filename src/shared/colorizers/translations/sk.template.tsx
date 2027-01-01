@@ -12,6 +12,7 @@ const sk: DeepPartialWithRequiredObjects<ColorizerMessages> = {
   },
   sun: {
     night: 'Noc',
+    twilight: 'Brieždenie / súmrak',
     shade: 'Tieň terénu',
     ahead: 'Spredu',
     right: 'Sprava',

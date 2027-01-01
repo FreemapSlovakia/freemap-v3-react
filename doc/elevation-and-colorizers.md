@@ -699,6 +699,7 @@ scalar span modes `averageSpeed`, `curvature`, `maxSpeed`, and the computed `sun
   terrain service's `POST /sun/route` where the sun stands and how high the skyline under it
   reaches. The answer becomes the `sun` detail that `routeColorizeFeatures` adds to
   the router's: sun, shade or night, the sun's height over a flat horizon, and its azimuth. `modes/sun.tsx` gives all three modes their night and shade bands.
+  The night band is a gradient by the sun's height: twilight darkens down to −12°, and under that the color stays.
   - Picking a sun mode in the menu without a departure asks for one (`useAskDeparture`); cancelled, the mode is not picked.
     Nothing may set it unasked, as it is part of a saved map: a route without one stays plain,
     and the legend's button asks the same.
@@ -719,7 +720,7 @@ scalar span modes `averageSpeed`, `curvature`, `maxSpeed`, and the computed `sun
     near 0°, a high one or one from a side near 90°, and left and right are the same.
   - The sun is interpolated from one sample's middle to the next's, and the heading it is seen
     from is read off the line itself (`headings`), so a bend shows where it is and not at the
-    nearest sample. The color runs on between (`blends`, a span's `endValue`); against shade and night the edge stays hard. `blend` cuts a stretch where the sun passes dead ahead or behind, or the wheel's ends would be joined through all its hues.
+    nearest sample. The color runs on between (`blends`, a span's `endValue`); night blends within itself the same way; between sun, shade and night the edge stays hard. `blend` cuts a stretch where the sun passes dead ahead or behind, or the wheel's ends would be joined through all its hues.
   - `sunDirection` and `sunGlare` widen the heading's reach by zoom. They are span-based all the
     same, so they set `smoothsByZoom`, or one result would be cached for every zoom.
   - The models the skyline was read from are credited while a sun mode shows them.

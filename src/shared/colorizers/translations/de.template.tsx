@@ -12,6 +12,7 @@ const de: DeepPartialWithRequiredObjects<ColorizerMessages> = {
   },
   sun: {
     night: 'Nacht',
+    twilight: 'Dämmerung',
     shade: 'Geländeschatten',
     ahead: 'Von vorn',
     right: 'Von rechts',

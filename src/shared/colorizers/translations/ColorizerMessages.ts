@@ -13,6 +13,8 @@ export type ColorizerMessages = {
   /** The sun modes' two bands without sun, and where the sun shines from. */
   sun: {
     night: string;
+    /** Both dawn and dusk; followed by the sun's height in degrees. */
+    twilight: string;
     shade: string;
     ahead: string;
     right: string;

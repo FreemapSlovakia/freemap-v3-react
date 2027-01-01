@@ -1,5 +1,9 @@
 import type { RootState } from '@app/store/store.js';
-import { parseSun, SUN_DETAIL } from '@shared/colorizers/modes/sun.js';
+import {
+  parseSun,
+  SHADE_END,
+  SUN_DETAIL,
+} from '@shared/colorizers/modes/sun.js';
 import { sunDirectionColorizer } from '@shared/colorizers/modes/sunDirection.js';
 import {
   glareAngle,
@@ -222,7 +226,9 @@ describe('sun colors', () => {
     ];
 
     // The way goes east.
-    expect(at(0, false)).toEqual(at(180, false));
+    expect(at(0, false)).toHaveLength(1);
+
+    expect(at(0, false)[0]).toBeCloseTo(at(180, false)[0]!, 1);
 
     expect(at(0, true)).not.toEqual(at(180, true));
   });
@@ -258,9 +264,37 @@ describe('sun colors', () => {
 
     expect(jumps[1]!.point.color).toBeCloseTo(1, 3);
 
-    expect(jumps[1]!.next.color).toBeGreaterThan(0.16);
+    expect(jumps[1]!.next.color).toBeGreaterThan(SHADE_END);
 
-    expect(jumps[1]!.next.color).toBeCloseTo(0.16, 3);
+    expect(jumps[1]!.next.color).toBeCloseTo(SHADE_END, 3);
+  });
+
+  it('darkens through the twilight, then stays as it is', () => {
+    const all = sunSamples(east, [], 0);
+
+    const details = sunDetails(all, {
+      azimuth: all.map(() => 270),
+      altitude: all.map((_, i) => -1 - i),
+      horizon: all.map(() => 0),
+    });
+
+    for (const colorizer of [sunHeightColorizer, sunDirectionColorizer]) {
+      const [points] = colorizer.compute(
+        routeColorizeFeatures(east, null, details),
+      );
+
+      const values = points!.map(({ color }) => color);
+
+      expect(values[0]).toBeLessThan(SHADE_END);
+
+      expect(values.at(-1)).toBe(0);
+
+      for (const [i, value] of values.slice(1).entries()) {
+        expect(value).toBeLessThanOrEqual(values[i]!);
+
+        expect(values[i]! - value).toBeLessThan(0.02);
+      }
+    }
   });
 
   // Steps of about 75 m, by turns north-east and south-east.
@@ -292,7 +326,7 @@ describe('sun colors', () => {
       points!.find((point) => Math.abs(point.lon - lon) < 0.00025)!.color;
 
     // Ahead in the middle of the first step, from the left in that of the next.
-    expect(color(17 + 0.5 * 0.00071)).toBeCloseTo(0.16, 1);
+    expect(color(17 + 0.5 * 0.00071)).toBeCloseTo(SHADE_END, 1);
 
     expect(color(17 + 1.5 * 0.00071)).toBeCloseTo(0.58, 1);
   });
