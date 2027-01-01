@@ -10,6 +10,7 @@ import {
 import type { ReactElement } from 'react';
 import { formatClimb, formatElevation } from '../model/formatHeight.js';
 import type { RouteFigures } from '../model/routeFigures.js';
+import { isTimed } from '../model/schedule.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
 
 /**
@@ -62,16 +63,16 @@ export function RouteSummary({
         </Text>
       </div>
 
-      {!Number.isNaN(duration) && (
+      {isTimed(duration) && (
         <div className="text-nowrap">
           <Text m={rpm}>
             {(rpm) =>
               rpm.duration({
                 value: formatDuration(duration, language, 'short', true),
                 diff:
-                  durationDiff === undefined || Number.isNaN(durationDiff)
-                    ? undefined
-                    : formatDuration(durationDiff, language, 'short', true),
+                  durationDiff !== undefined && isTimed(durationDiff)
+                    ? formatDuration(durationDiff, language, 'short', true)
+                    : undefined,
               })
             }
           </Text>
@@ -195,8 +196,9 @@ export function RouteLabel({
   return (
     <div>
       <div className="fw-bold text-nowrap">
-        {formatDistance(distance, language)} ·{' '}
-        {formatDuration(duration, language, 'short', true)}
+        {formatDistance(distance, language)}
+        {isTimed(duration) &&
+          ` · ${formatDuration(duration, language, 'short', true)}`}
       </div>
 
       {arrival !== undefined && (

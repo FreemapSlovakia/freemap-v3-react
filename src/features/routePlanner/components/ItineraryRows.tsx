@@ -35,6 +35,7 @@ import {
   climbBetween,
   type RouteHeight,
 } from '../model/routeProfile.js';
+import { isTimed } from '../model/schedule.js';
 import type { RoutePlannerMessages } from '../translations/RoutePlannerMessages.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
 import classes from './ItineraryRows.module.css';
@@ -154,8 +155,14 @@ function Figures({
   return (
     <>
       <span className="text-nowrap">{formatDistance(metres, language)}</span>
-      {' · '}
-      <span className="text-nowrap">{formatDuration(seconds, language)}</span>
+      {isTimed(seconds) && (
+        <>
+          {' · '}
+          <span className="text-nowrap">
+            {formatDuration(seconds, language)}
+          </span>
+        </>
+      )}
       {climb && (
         <>
           {' · '}

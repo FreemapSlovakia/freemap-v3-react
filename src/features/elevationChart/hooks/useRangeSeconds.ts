@@ -38,7 +38,6 @@ export function useRangeSeconds(
 
   const to = range ? secondsAt(range.to, true) : undefined;
 
-  // A route of straight lines alone takes none.
   return from !== undefined && to !== undefined && to > from
     ? to - from
     : undefined;

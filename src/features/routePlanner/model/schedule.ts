@@ -80,6 +80,12 @@ export function parseDeparture(text: unknown): number | undefined {
   return Number.isNaN(ms) ? undefined : ms;
 }
 
+/**
+ * Whether a duration is known: a route of straight lines alone has none, which
+ * is kept as zero.
+ */
+export const isTimed = (seconds: number): boolean => seconds > 0;
+
 /** When the route goes on from a stop it reached at `arrival` (epoch ms). */
 export function stopEnd(stop: RouteStop, arrival: number): number {
   if (stop.kind === 'pause') {

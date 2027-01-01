@@ -1,16 +1,19 @@
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useMemo } from 'react';
-import { legStops, waypointTimes } from '../model/schedule.js';
+import { isTimed, legStops, waypointTimes } from '../model/schedule.js';
 
 export type RouteSchedule = {
   /** Epoch ms. */
   departure: number;
-  /** Each waypoint's times, in a route in order whose legs match its points. */
+  /**
+   * Each waypoint's times, in a route in order whose legs match its points; the
+   * start's alone where the route has no duration.
+   */
   times: { arrival: number; leave: number }[] | undefined;
   /** The whole trip in seconds, where a stop makes it more than the moving time. */
   withStops: number | undefined;
-  /** At the finish, stops included. */
-  end: number;
+  /** At the finish, stops included; none where the route has no duration. */
+  end: number | undefined;
 };
 
 /** The active route's timing; none without a set departure. */
@@ -31,6 +34,18 @@ export function useRouteSchedule(): RouteSchedule | undefined {
   return useMemo(() => {
     if (!alternative || departure === null) {
       return undefined;
+    }
+
+    if (!isTimed(alternative.duration)) {
+      return {
+        departure,
+        times:
+          mode === 'route'
+            ? [{ arrival: departure, leave: departure }]
+            : undefined,
+        withStops: undefined,
+        end: undefined,
+      };
     }
 
     const stops = legStops(mode, points);

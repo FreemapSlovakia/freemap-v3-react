@@ -6,11 +6,12 @@ import {
 } from '@shared/hooks/useDateTimeFormat.js';
 import { useMemo } from 'react';
 import { routeClock } from '../model/routeProfile.js';
-import { legStops } from '../model/schedule.js';
+import { isTimed, legStops } from '../model/schedule.js';
 
 /**
  * The seconds the active route takes to a distance along it, the stops counted
- * in with a set departure. Undefined while not `enabled`.
+ * in with a set departure. Undefined while not `enabled`, or where the route has
+ * no duration.
  */
 export function useRouteClock(
   enabled: boolean,
@@ -29,15 +30,16 @@ export function useRouteClock(
 
   return useMemo(
     () =>
-      alternative &&
-      routeClock(
-        alternative,
-        // Legs not yet recomputed for changed points would take wrong stops.
-        departure !== null && alternative.legs.length === points.length - 1
-          ? legStops(mode, points)
-          : [],
-        departure ?? undefined,
-      ),
+      alternative && isTimed(alternative.duration)
+        ? routeClock(
+            alternative,
+            // Legs not yet recomputed for changed points would take wrong stops.
+            departure !== null && alternative.legs.length === points.length - 1
+              ? legStops(mode, points)
+              : [],
+            departure ?? undefined,
+          )
+        : undefined,
     [alternative, departure, mode, points],
   );
 }
