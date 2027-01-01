@@ -905,9 +905,11 @@ function handleLocationChange(store: MyStore): void {
     setupsChanged ||
     linkPresetsChanged
   ) {
+    // A link's zoom off the step stays until the user zooms.
     dispatch(
       mapRefocus({
         ...diff,
+        freeZoom: true,
         ...(setupsChanged ? { setups } : {}),
         ...(linkPresetsChanged ? { linkPresets } : {}),
       }),

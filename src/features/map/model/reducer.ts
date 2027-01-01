@@ -202,8 +202,7 @@ export const mapInitialState: MapState = {
 
 /**
  * A zoom on its way into the store, pulled onto the grid the `zoomSnap`
- * preference defines (0 = no grid), as a zoom can arrive off-grid from outside:
- * a link written under a finer setting, or a saved map.
+ * preference defines (0 = no grid).
  */
 function acceptZoom(state: MapState, zoom: number): number {
   return snapZoom(zoom, effectiveZoomSnap({ ...state, zoom }));
@@ -951,9 +950,12 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
             followedDevice,
             setups,
             linkPresets,
+            freeZoom,
           },
         },
       ) => {
+        const stepBefore = effectiveZoomSnap(state);
+
         if (linkPresets) {
           state.linkPresets = linkPresets;
         }
@@ -993,8 +995,15 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
         // After the layers, which decide the step. Zoom 0 is a zoom like any
         // other: the world layers go down to it. Finite, because one caller
         // reads its zoom off a DOM dataset attribute.
+        // A zoom the store holds stays off the grid a pinch left it on, while
+        // the step stays.
         if (zoom !== undefined && Number.isFinite(zoom)) {
-          state.zoom = acceptZoom(state, zoom);
+          state.zoom =
+            freeZoom ||
+            (Math.abs(zoom - state.zoom) < 1e-6 &&
+              effectiveZoomSnap(state) === stepBefore)
+              ? zoom
+              : acceptZoom(state, zoom);
         }
 
         if (
@@ -1097,9 +1106,9 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
             : layers;
       }
 
-      // After the layers and the tilt, which decide the step.
+      // Off the step too, as a link's.
       if (map.zoom !== undefined) {
-        state.zoom = acceptZoom(state, map.zoom);
+        state.zoom = map.zoom;
       }
     })
     .addCase(mapSetCustomLayers, (state, action) => {
@@ -1134,16 +1143,14 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
       }
     })
     .addCase(mapSetLocalPrefs, (state, { payload }) => {
+      const stepBefore = effectiveZoomSnap(state);
+
       if (payload.featureScale !== undefined) {
         state.featureScale = payload.featureScale;
       }
 
       if (payload.zoomSnap !== undefined) {
         state.zoomSnap = payload.zoomSnap;
-
-        // A coarser grid leaves the map between two of its levels, which the
-        // store may no longer hold.
-        state.zoom = acceptZoom(state, state.zoom);
       }
 
       if (payload.dragRotation !== undefined) {
@@ -1188,8 +1195,11 @@ export const mapReducer = createReducer(mapInitialState, (builder) =>
 
       if (payload.globe !== undefined) {
         state.globe = payload.globe;
+      }
 
-        // Zoomed out, the globe zooms freely; off, the zoom goes back onto the step.
+      // Onto a step that changed (a coarser grid, the globe off); a pinched
+      // zoom stays while it doesn't.
+      if (effectiveZoomSnap(state) !== stepBefore) {
         state.zoom = acceptZoom(state, state.zoom);
       }
     })

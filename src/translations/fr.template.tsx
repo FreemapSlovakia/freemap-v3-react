@@ -731,7 +731,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       pointer: 'Autour du pointeur',
     },
     zoomSnapHelp:
-      'Le plus petit changement de zoom sur lequel le zoom à la molette, au pincement et au rectangle peut s’arrêter : 1 garde des niveaux entiers, Libre s’arrête n’importe où. + et – vont toujours au niveau entier suivant.',
+      'Le plus petit changement de zoom sur lequel le zoom à la molette et au rectangle peut s’arrêter : 1 garde des niveaux entiers, Libre s’arrête n’importe où. Un pincement sur écran tactile s’arrête là où les doigts le laissent. + et – vont toujours au niveau entier suivant.',
     pixelExact: 'Tuiles au pixel près',
     pixelExactHelp:
       'Place chaque pixel de tuile sur exactement un pixel de l’écran, pour que les tuiles restent nettes sur un écran au rapport de pixels fractionnaire, comme 1,25 ou 1,75. La carte paraît alors un peu plus grande ou plus petite. Le résultat n’est exact qu’aux niveaux de zoom où s’arrête le pas du zoom.',

@@ -275,6 +275,14 @@ export default function MapView(): ReactElement {
 
   const pixelExact = pixelExactApplies(pixelExactPref, dpr);
 
+  // A pinch leaves the zoom off the step, where no tile pixel meets the screen's.
+  const onStep = useAppSelector(
+    (state) =>
+      Math.abs(
+        snapZoom(state.map.zoom, effectiveZoomSnap(state.map)) - state.map.zoom,
+      ) < 1e-6,
+  );
+
   const canPreview = useAppSelector((state) =>
     hasRole(state.auth.user, 'layerPreview'),
   );
@@ -461,7 +469,8 @@ export default function MapView(): ReactElement {
         offset,
         featureScale,
         // Tilted, no pixel meets one of the screen's.
-        resampling: pixelExact && northUp && !tilted ? 'nearest' : 'linear',
+        resampling:
+          pixelExact && onStep && northUp && !tilted ? 'nearest' : 'linear',
         labels: {
           languages: labelLanguages ?? [language],
           latin: labelLatin,
@@ -485,6 +494,7 @@ export default function MapView(): ReactElement {
       offset,
       featureScale,
       pixelExact,
+      onStep,
       northUp,
       language,
       labelLanguages,
@@ -500,9 +510,6 @@ export default function MapView(): ReactElement {
     ],
   );
 
-  // None over vector maps alone; see `effectiveZoomSnap`.
-  const zoomSnap = useAppSelector((state) => effectiveZoomSnap(state.map));
-
   const gestureSnap = useAppSelector((state) => gestureZoomSnap(state.map));
 
   useEffect(() => {
@@ -513,15 +520,31 @@ export default function MapView(): ReactElement {
     }
   }, [gestureSnap, offset]);
 
-  // A raster map added over a free zoom: the store rounds the zoom it is sent,
-  // and the map follows.
-  useEffect(() => {
-    const current = store.getState().map.zoom;
+  const storeZoom = useAppSelector((state) => state.map.zoom);
 
-    if (Math.abs(snapZoom(current, zoomSnap) - current) > EPSILON) {
-      dispatch(mapRefocus({ zoom: current }));
+  const shownStep = useRef({ step: gestureSnap, zoom: storeZoom });
+
+  // A raster map added over a free zoom: the store rounds the zoom it is sent,
+  // and the map follows. Not where the zoom changed with the step (a link, a
+  // saved map) or on mount, nor on the step a zoom across `GLOBE_FLAT_ZOOM`
+  // brings, which would undo a pinch.
+  useEffect(() => {
+    const shown = shownStep.current;
+
+    shownStep.current = { step: gestureSnap, zoom: storeZoom };
+
+    if (shown.step === gestureSnap || shown.zoom !== storeZoom) {
+      return;
     }
-  }, [zoomSnap, store, dispatch]);
+
+    const state = store.getState().map;
+
+    const snapped = snapZoom(state.zoom, effectiveZoomSnap(state));
+
+    if (Math.abs(snapped - state.zoom) > EPSILON) {
+      dispatch(mapRefocus({ zoom: snapped }));
+    }
+  }, [gestureSnap, storeZoom, store, dispatch]);
 
   const shownRef = useRef<View & { offset: number; following: boolean }>(
     undefined,
@@ -758,6 +781,27 @@ export default function MapView(): ReactElement {
     };
   }, [loadedMap, minZoom, offset, store]);
 
+  // Whether fingers zoomed the map, which then stops where they leave it: no
+  // step, for MapLibre's inertia neither. Until the next gesture.
+  const fingerZoom = useRef(false);
+
+  /** Ends a finger zoom, giving MapLibre its step back; whether one ran. */
+  function endFingerZoom(map: RawMap): boolean {
+    if (!fingerZoom.current) {
+      return false;
+    }
+
+    fingerZoom.current = false;
+
+    setMaplibreZoomSnap(
+      map,
+      gestureZoomSnap(store.getState().map),
+      offsetNow(store),
+    );
+
+    return true;
+  }
+
   // The point the last zoom gesture zoomed around, for `handleMoveEnd`'s snap.
   const zoomAround = useRef<[number, number]>(undefined);
 
@@ -776,6 +820,11 @@ export default function MapView(): ReactElement {
     const container = loadedMap.getContainer();
 
     const onTouchStart = (event: TouchEvent) => {
+      // A touch stopping a pinch's glide: its end is still the pinch's.
+      if (!loadedMap.isMoving()) {
+        endFingerZoom(loadedMap);
+      }
+
       if (event.touches.length > 1 && store.getState().map.gpsTracked) {
         dispatch(mapRefocus({ gpsTracked: false }));
       }
@@ -800,6 +849,12 @@ export default function MapView(): ReactElement {
 
     if (!event) {
       return;
+    }
+
+    if (event.type === 'touchmove' && !fingerZoom.current) {
+      fingerZoom.current = true;
+
+      e.target.setZoomSnap(0);
     }
 
     steppedByMap.current =
@@ -849,6 +904,9 @@ export default function MapView(): ReactElement {
     }
 
     if (isProgrammaticMove()) {
+      // A pinch's glide cut short by the store's move.
+      endFingerZoom(map);
+
       // It may have cut a gesture's settling short.
       settlingOnGlobe.current = false;
 
@@ -875,14 +933,19 @@ export default function MapView(): ReactElement {
 
     const newZoom = toStoreZoom(map.getZoom(), moveOffset);
 
+    const fingers = endFingerZoom(map);
+
+    // A two-finger turn or pan drifts the zoom a little, which goes back.
+    const free = fingers && Math.abs(newZoom - state.zoom) >= 0.05;
+
     // This gesture's only.
     const around = zoomAround.current;
 
     zoomAround.current = undefined;
 
-    // A zoom off the step settles on it, away from the zoom the store still
-    // holds, or the store rounds it back: MapLibre's `zoomSnap` misses a pinch
-    // released without inertia. The snap's own move syncs. A pan keeps any zoom.
+    // A zoom off the step, but a finger's, settles on it, away from the zoom the
+    // store still holds, or the store rounds it back: MapLibre's `zoomSnap`
+    // misses a gesture released without inertia. The snap's own move syncs. A pan keeps any zoom.
     const zoomed = Math.abs(newZoom - state.zoom) > EPSILON;
 
     // Mostly off the grid.
@@ -890,14 +953,16 @@ export default function MapView(): ReactElement {
 
     // By the live tilt: a tilt about the pointer zooms too, and the store
     // learns of it only below.
-    const step = effectiveZoomSnap({
-      ...state,
-      pitch: map.getPitch(),
-      zoom: newZoom,
-    });
+    const step = free
+      ? 0
+      : effectiveZoomSnap({
+          ...state,
+          pitch: map.getPitch(),
+          zoom: newZoom,
+        });
 
     const globeStep =
-      !step && !settlingOnGlobe.current && !steppedByMap.current
+      !free && !step && !settlingOnGlobe.current && !steppedByMap.current
         ? gestureZoomSnap({ ...state, pitch: map.getPitch() })
         : 0;
 
@@ -905,17 +970,20 @@ export default function MapView(): ReactElement {
 
     steppedByMap.current = false;
 
-    const settled = globeStep
-      ? settleOnGlobe(
-          newZoom,
-          globeSize(newZoom, map.getCenter().lat) -
-            globeSize(state.zoom, state.lat),
-          globeStep,
-        )
-      : // Zoomed in from the globe there is no step behind to count from.
-        effectiveZoomSnap(state)
-        ? snapGestureZoom(newZoom, state.zoom, step)
-        : snapZoom(newZoom, step);
+    const settled =
+      fingers && !free && step
+        ? state.zoom
+        : globeStep
+          ? settleOnGlobe(
+              newZoom,
+              globeSize(newZoom, map.getCenter().lat) -
+                globeSize(state.zoom, state.lat),
+              globeStep,
+            )
+          : // Zoomed in from the globe there is no step behind to count from.
+            effectiveZoomSnap(state)
+            ? snapGestureZoom(newZoom, state.zoom, step)
+            : snapZoom(newZoom, step);
 
     // Clamped as MapLibre clamps it, or an off-grid limit eases forever. From
     // the lowest zoom, only up to the step the store would round it to.
@@ -969,6 +1037,7 @@ export default function MapView(): ReactElement {
             bearing: map.getBearing(),
             pitch: map.getPitch(),
             gpsTracked: true,
+            freeZoom: free,
           }),
         );
       }
@@ -994,7 +1063,7 @@ export default function MapView(): ReactElement {
       // The store's own moves end where it has them.
       noteMapMoved();
 
-      dispatch(mapRefocus(viewOf(map, moveOffset)));
+      dispatch(mapRefocus({ ...viewOf(map, moveOffset), freeZoom: free }));
     }
 
     return true;
@@ -1137,6 +1206,10 @@ export default function MapView(): ReactElement {
 
           // A gesture's own start only: the snap ease after it must not take
           // the place of where the gesture began.
+          if (e.originalEvent && !('touches' in e.originalEvent)) {
+            endFingerZoom(e.target);
+          }
+
           if (e.originalEvent) {
             centerBeforeZoom.current = e.target.getCenter().wrap();
           }

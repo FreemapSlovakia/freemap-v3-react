@@ -701,7 +701,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       pointer: 'Kolem kurzoru',
     },
     zoomSnapHelp:
-      'Nejmenší změna přiblížení kolečkem, gestem a obdélníkem: 1 drží celé úrovně, Volně zastaví kdekoli. + a – jdou vždy na nejbližší celou úroveň.',
+      'Nejmenší změna přiblížení kolečkem a obdélníkem: 1 drží celé úrovně, Volně zastaví kdekoli. Přiblížení prsty na dotykové obrazovce zůstane tam, kde ho prsty nechají. + a – jdou vždy na nejbližší celou úroveň.',
     zoomSnapWhen:
       'Jen pro rastrové mapy; vektorové mapy a 3D se přibližují volně.',
     pixelExact: 'Dlaždice přesně na pixely',

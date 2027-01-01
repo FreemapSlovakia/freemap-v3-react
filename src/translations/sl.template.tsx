@@ -721,7 +721,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       pointer: 'Okoli kazalca',
     },
     zoomSnapHelp:
-      'Najmanjša sprememba povečave, na kateri se lahko ustavi povečevanje s kolescem, ščipom in pravokotnikom: 1 ohranja cele stopnje, Prosto se ustavi kjer koli. + in – vedno preskočita na naslednjo celo stopnjo.',
+      'Najmanjša sprememba povečave, na kateri se lahko ustavi povečevanje s kolescem in pravokotnikom: 1 ohranja cele stopnje, Prosto se ustavi kjer koli. Povečava s ščipom na zaslonu na dotik ostane tam, kjer jo pustijo prsti. + in – vedno preskočita na naslednjo celo stopnjo.',
     pixelExact: 'Ploščice natančno na piksle',
     pixelExactHelp:
       'Vsak piksel ploščice pade na natanko en piksel zaslona, zato ploščice ostanejo ostre tudi na zaslonu z neceloštevilskim razmerjem pikslov, npr. 1,25 ali 1,75. Zemljevid je nato videti nekoliko večji ali manjši. Natančen je na ravneh povečave, na katerih se ustavi korak povečave.',

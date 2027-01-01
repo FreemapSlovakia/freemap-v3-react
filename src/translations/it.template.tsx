@@ -720,7 +720,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       pointer: 'Attorno al puntatore',
     },
     zoomSnapHelp:
-      'La variazione di zoom più piccola su cui possono fermarsi lo zoom con rotellina, pizzico e rettangolo: 1 tiene i livelli interi, Libero si ferma in qualsiasi punto. + e – vanno sempre al livello intero successivo.',
+      'La variazione di zoom più piccola su cui possono fermarsi lo zoom con rotellina e rettangolo: 1 tiene i livelli interi, Libero si ferma in qualsiasi punto. Un pizzico sullo schermo tattile si ferma dove lo lasciano le dita. + e – vanno sempre al livello intero successivo.',
     pixelExact: 'Tile al pixel esatto',
     pixelExactHelp:
       'Fa corrispondere ogni pixel della tile a esattamente un pixel dello schermo, così le tile restano nitide anche su un display con un rapporto di pixel frazionario come 1,25 o 1,75. La mappa appare allora leggermente più grande o più piccola. È esatto sui livelli di zoom su cui si ferma il passo dello zoom.',

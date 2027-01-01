@@ -827,6 +827,22 @@ describe('mapReducer — mapRefocus', () => {
     expect(snapped(0, 13.7)).toBe(13.7);
   });
 
+  it('keeps a pinched zoom off the grid until the zoom or the step changes', () => {
+    const pinched = mapReducer(
+      { ...mapInitialState, zoomSnap: 1 },
+      mapRefocus({ zoom: 13.4, freeZoom: true }),
+    );
+
+    expect(pinched.zoom).toBe(13.4);
+
+    // A pan sends the zoom it has.
+    expect(mapReducer(pinched, mapRefocus({ zoom: 13.4, lat: 48 })).zoom).toBe(
+      13.4,
+    );
+
+    expect(mapReducer(pinched, mapRefocus({ zoom: 12.4 })).zoom).toBe(12);
+  });
+
   it('snaps on the globe by the zoom asked for, not the one it leaves', () => {
     const zoomed = (from: number, zoom: number) =>
       mapReducer(

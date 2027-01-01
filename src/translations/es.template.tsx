@@ -747,7 +747,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       pointer: 'Alrededor del puntero',
     },
     zoomSnapHelp:
-      'El cambio de zoom más pequeño en el que pueden detenerse la rueda del ratón, el gesto de pellizcar y el zoom de recuadro: 1 mantiene niveles enteros; Libre se detiene en cualquier punto. + y – siempre van al siguiente nivel entero.',
+      'El cambio de zoom más pequeño en el que pueden detenerse la rueda del ratón y el zoom de recuadro: 1 mantiene niveles enteros; Libre se detiene en cualquier punto. El gesto de pellizcar en una pantalla táctil se detiene donde lo dejan los dedos. + y – siempre van al siguiente nivel entero.',
     pixelExact: 'Teselas exactas al píxel',
     pixelExactHelp:
       'Coloca cada píxel de tesela exactamente sobre un píxel de la pantalla, para que las teselas se vean nítidas en una pantalla con una relación de píxeles fraccionaria, como 1,25 o 1,75. El mapa se ve entonces un poco más grande o más pequeño. Es exacto en los niveles de zoom en los que se detiene el paso del zoom.',

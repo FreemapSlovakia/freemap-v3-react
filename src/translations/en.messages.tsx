@@ -706,7 +706,7 @@ const messages: Messages = {
       pointer: 'Around the pointer',
     },
     zoomSnapHelp:
-      'The smallest zoom change scroll-wheel, pinch and box zoom can stop on: 1 keeps whole levels, Free stops anywhere. + and – always go to the next whole level.',
+      'The smallest zoom change scroll-wheel and box zoom can stop on: 1 keeps whole levels, Free stops anywhere. A pinch on a touch screen stops where the fingers leave it. + and – always go to the next whole level.',
     zoomSnapWhen: 'Only for raster maps; vector maps and 3D zoom freely.',
     pixelExact: 'Pixel-exact tiles',
     pixelExactHelp:

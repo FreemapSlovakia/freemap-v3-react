@@ -188,6 +188,8 @@ export const mapRefocus = createAction<
     followedDevice?: string | null;
     setups?: Record<string, LayerSetup>;
     linkPresets?: MapPreset[];
+    /** Keep `zoom` off the `zoomSnap` grid, as a pinch leaves it. */
+    freeZoom?: boolean;
   }
 >('MAP_REFOCUS');
 

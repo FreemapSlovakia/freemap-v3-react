@@ -719,7 +719,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       pointer: 'Um den Mauszeiger',
     },
     zoomSnapHelp:
-      'Die kleinste Zoomänderung, auf der Mausrad-, Pinch- und Rahmenzoom stehen bleiben können: 1 hält ganze Stufen, Stufenlos hält überall. + und – gehen immer zur nächsten ganzen Stufe.',
+      'Die kleinste Zoomänderung, auf der Mausrad- und Rahmenzoom stehen bleiben können: 1 hält ganze Stufen, Stufenlos hält überall. Ein Pinch-Zoom auf dem Touchscreen bleibt dort, wo die Finger ihn lassen. + und – gehen immer zur nächsten ganzen Stufe.',
     pixelExact: 'Pixelgenaue Kacheln',
     pixelExactHelp:
       'Legt jedes Kachelpixel auf genau ein Bildschirmpixel, sodass Kacheln auch bei einem gebrochenen Pixelverhältnis wie 1,25 oder 1,75 scharf bleiben. Die Karte wirkt dann etwas größer oder kleiner. Exakt ist sie auf den Zoomstufen, auf denen der Zoomschritt landet.',

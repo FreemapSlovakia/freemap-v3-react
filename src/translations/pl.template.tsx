@@ -702,7 +702,7 @@ const messages: DeepPartialWithRequiredObjects<Messages> = {
       pointer: 'Wokół kursora',
     },
     zoomSnapHelp:
-      'Najmniejsza zmiana powiększenia, na której może zatrzymać się powiększanie kółkiem, gestem i prostokątem: 1 trzyma pełne poziomy, Swobodnie zatrzymuje się w dowolnym miejscu. + i – zawsze przechodzą do następnego pełnego poziomu.',
+      'Najmniejsza zmiana powiększenia, na której może zatrzymać się powiększanie kółkiem i prostokątem: 1 trzyma pełne poziomy, Swobodnie zatrzymuje się w dowolnym miejscu. Powiększanie palcami na ekranie dotykowym zatrzymuje się tam, gdzie zostawią je palce. + i – zawsze przechodzą do następnego pełnego poziomu.',
     pixelExact: 'Kafelki co do piksela',
     pixelExactHelp:
       'Każdy piksel kafelka trafia dokładnie na jeden piksel ekranu, dzięki czemu kafelki pozostają ostre także na wyświetlaczu o ułamkowym współczynniku pikseli, np. 1,25 lub 1,75. Mapa wygląda wtedy nieco większa lub mniejsza. Jest dokładne na poziomach powiększenia, na których zatrzymuje się krok powiększenia.',
