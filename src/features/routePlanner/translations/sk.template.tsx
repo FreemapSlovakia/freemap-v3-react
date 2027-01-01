@@ -146,6 +146,20 @@ const sk: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
       </b>
     </>
   ),
+  elevation: ({ value }) => (
+    <>
+      Nadm. výška: <b>{value}</b>
+    </>
+  ),
+  climb: ({ value, diff }) => (
+    <>
+      Prevýšenie:{' '}
+      <b>
+        {value}
+        {diff ? ` (+ ${diff})` : ''}
+      </b>
+    </>
+  ),
   tolled: ({ value }) => (
     <>
       Spoplatnené úseky: <b>{value}</b>
@@ -159,6 +173,11 @@ const sk: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
   arrival: ({ time }) => (
     <>
       Príchod: <b>{time}</b>
+    </>
+  ),
+  passing: ({ time }) => (
+    <>
+      Čas prechodu: <b>{time}</b>
     </>
   ),
   departure: ({ time }) => (

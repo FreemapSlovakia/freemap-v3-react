@@ -3,6 +3,7 @@ import {
   activeMapToolSelector,
   drawingLineSelector,
   inspectingSelector,
+  pointerOwnedSelector,
   snappingSelector,
 } from '@app/store/selectors.js';
 import { DATA_VIEWER_SOURCE } from '@features/dataViewer/model/dataViewerFeatures.js';
@@ -70,6 +71,7 @@ import { FaCloudSun, FaPlay, FaStop } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 import { useRouteColorizeMode } from '../hooks/useRouteColorizeMode.js';
 import { useOpenRoutePanel } from '../hooks/useRoutePanel.js';
+import { useRouteHeights } from '../hooks/useRouteProfile.js';
 import { useRouteSchedule } from '../hooks/useRouteSchedule.js';
 import { useSetRoutePoint } from '../hooks/useSetRoutePoint.js';
 import { useTurnBacks } from '../hooks/useTurnBacks.js';
@@ -77,7 +79,9 @@ import { useHoverSpot } from '../hoverSpot.js';
 import {
   isOwnRoute,
   parseRouteLineId,
+  ROUTE_GHOST_SOURCE,
   ROUTE_LINES_SOURCE,
+  ROUTE_POINTS_LAYER,
   ROUTE_POINTS_SOURCE,
   routePointOf,
 } from '../mapSources.js';
@@ -105,8 +109,14 @@ import { isShaping, stretchBounds } from '../model/shaping.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
 import { maneuverIcon } from './maneuverIcon.js';
 import { RouteIsochrones } from './RouteIsochrones.js';
+import { RouteLineReadout } from './RouteLineReadout.js';
 import { RouteMilestones } from './RouteMilestones.js';
-import { RouteLabel, RouteSummary } from './RouteSummary.js';
+import {
+  RouteDeparture,
+  RouteElevation,
+  RouteLabel,
+  RouteSummary,
+} from './RouteSummary.js';
 
 const LINES = ROUTE_LINES_SOURCE;
 
@@ -144,7 +154,7 @@ const LINE_LAYOUT: LineLayerSpecification['layout'] = {
 
 const SNAP_RULES: SnapRules = { skip: isOwnRoute };
 
-const POINT_LAYERS = [`${POINTS}/markers`];
+const POINT_LAYERS = [ROUTE_POINTS_LAYER];
 
 /**
  * Marks where a click would put the next point, on a snapped place or another
@@ -747,16 +757,27 @@ export function RoutePlannerResult(): ReactElement {
     }
   };
 
-  const summary = summaryFigures({ alternative, points, mode });
+  const heights = useRouteHeights(hoveredPoint !== undefined || labelHovered);
 
-  // The finish's label opens the itinerary of a route in order, unless another
+  const summary = summaryFigures({ alternative, points, mode, heights });
+
+  // The finish's tooltip opens the itinerary of a route in order, unless another
   // tool owns map clicks.
   const opens =
     mode === 'route' &&
     !window.fmEmbedded &&
     (tool === null || tool === 'route-planner');
 
-  // Where the route's own label sits: the finish, or a round trip's start.
+  const handleTooltipClick = () => {
+    // Without the tool, the panel shows only with a part of the route selected.
+    if (tool === null) {
+      handlePointClick(String(labelAt));
+    }
+
+    openRoutePanel('itinerary');
+  };
+
+  // Where the route's own tooltip sits: the finish, or a round trip's start.
   const labelAt = mode === 'roundtrip' ? 0 : points.length - 1;
 
   const labelPoint =
@@ -764,9 +785,14 @@ export function RoutePlannerResult(): ReactElement {
 
   const showsSummary = !drawing && (labelHovered || hoveredPoint === labelAt);
 
+  // A label unmounted under the pointer doesn't tell it left.
+  if (labelHovered && (!summary || drawing)) {
+    setLabelHovered(false);
+  }
+
   const hovered = hoveredPoint === undefined ? undefined : points[hoveredPoint];
 
-  const route = { alternative, points, mode, waypoints };
+  const route = { alternative, points, mode, waypoints, heights };
 
   const legStart = (end: PickMode) =>
     straightLegStart(points, upToDate ? alternative : undefined, end);
@@ -781,22 +807,30 @@ export function RoutePlannerResult(): ReactElement {
     }
 
     if (i === 0 && !finishOnly) {
-      return null;
+      const ele = heights[0]?.ele;
+
+      return schedule || ele !== undefined ? (
+        <div>
+          {ele !== undefined && <RouteElevation ele={ele} />}
+
+          {schedule && <RouteDeparture time={schedule.departure} />}
+        </div>
+      ) : null;
     }
 
     if (isShaping(points, i, mode)) {
       return turnBacks.has(i) ? <Text m={rpm} k="shaping.turnsBack" /> : null;
     }
 
-    const times = schedule?.times?.[i];
+    // Not on a finish-only route's start, which is reached by no leg.
+    const times = i > 0 ? schedule?.times?.[i] : undefined;
+
+    const stops = times && times.leave !== times.arrival;
 
     return (
       <RouteSummary
         {...pointFigures(i - 1, route)}
-        // Not on a finish-only route's start, which is reached by no leg.
-        arrival={i > 0 ? times?.arrival : undefined}
-        // Only where a stop holds the route there.
-        leave={times?.leave !== times?.arrival ? times?.leave : undefined}
+        {...(stops ? times : { passing: times?.arrival })}
       />
     );
   };
@@ -809,6 +843,16 @@ export function RoutePlannerResult(): ReactElement {
   const charted = useAppSelector(
     (state) => state.elevationChart.target?.type === 'route-planner',
   );
+
+  const pointerOwned = useAppSelector(pointerOwnedSelector);
+
+  // The chart has a readout of its own.
+  const readsLine =
+    !charted &&
+    !drawing &&
+    !pointerOwned &&
+    !pointDrag &&
+    (tool === null || tool === 'route-planner');
 
   useLayerOrder(
     charted ? [RANGE_LAYER, layer('lines')] : [],
@@ -926,7 +970,21 @@ export function RoutePlannerResult(): ReactElement {
         />
       ))}
 
-      {ghostData && <PointsOverlay id="fm-route-ghost" data={ghostData} />}
+      {ghostData && <PointsOverlay id={ROUTE_GHOST_SOURCE} data={ghostData} />}
+
+      {alternative && readsLine && (
+        <RouteLineReadout
+          hitLayer={HIT_LAYER}
+          alternative={alternative}
+          above={
+            !lineGhost
+              ? lineWidth / 2 + 2
+              : mode === 'route'
+                ? HANDLE_ABOVE
+                : PIN_ABOVE
+          }
+        />
+      )}
 
       <RouteMilestones alternative={alternative} />
 
@@ -953,20 +1011,27 @@ export function RoutePlannerResult(): ReactElement {
         </MapTooltip>
       )}
 
-      {summary && labelPoint && (
+      {/* Always there in an embed, which has no route panel. */}
+      {summary && labelPoint && (showsSummary || window.fmEmbedded) && (
         <MapTooltip
           lat={labelPoint.lat}
           lon={labelPoint.lon}
           above={PIN_ABOVE}
-          onClick={opens ? () => openRoutePanel('itinerary') : undefined}
+          onClick={opens ? handleTooltipClick : undefined}
           onHover={setLabelHovered}
         >
           {showsSummary ? (
-            <RouteSummary
-              {...summary}
-              withStops={schedule?.withStops}
-              arrival={schedule?.end}
-            />
+            <>
+              {labelAt === 0 && schedule && (
+                <RouteDeparture time={schedule.departure} />
+              )}
+
+              <RouteSummary
+                {...summary}
+                withStops={schedule?.withStops}
+                arrival={schedule?.end}
+              />
+            </>
           ) : (
             <RouteLabel
               distance={summary.distance}

@@ -1,7 +1,6 @@
 import { clearMapFeatures } from '@app/store/actions.js';
 import type { RootAction } from '@app/store/rootAction.js';
 import type { RootState } from '@app/store/store.js';
-import { toEpochMs } from '@shared/dateUtils.js';
 import {
   creditedAttributions,
   fetchElevations,
@@ -9,18 +8,18 @@ import {
   newElevationCredits,
 } from '@shared/elevation.js';
 import { smoothElevationSeries } from '@shared/elevationSmoothing.js';
-import {
-  containsElevations,
-  lineSegments,
-  trackTimeSegments,
-} from '@shared/geoutils.js';
-import type { AttributionDef } from '@shared/mapDefinitions.js';
+import { containsElevations, lineSegments } from '@shared/geoutils.js';
 import { along } from '@turf/along';
 import { distance } from '@turf/distance';
 import { getCoord } from '@turf/invariant';
 import { length } from '@turf/length';
 import type { Feature, LineString, MultiLineString, Position } from 'geojson';
 import type { Dispatch } from 'redux';
+import {
+  gapPoint,
+  localProfile,
+  type ResolvedProfile,
+} from '../localProfile.js';
 import {
   type ElevationWaypoint,
   elevationChartClose,
@@ -38,16 +37,6 @@ import type { ResolvedProfileSource } from './resolve.js';
 // the profile; farther ones (a POI off to the side) are omitted.
 const WAYPOINT_SNAP_METERS = 100;
 
-// The profile points plus, index-aligned, each point's recorded time (epoch ms)
-// when available — empty/undefined when the source has no per-point time (the
-// API-sampled path), in which case waypoints fall back to spatial pairing.
-// `attributions` are the credits the API resolved for the points it answered.
-interface ResolvedProfile {
-  points: ElevationProfilePoint[];
-  times: (number | undefined)[];
-  attributions: AttributionDef[];
-}
-
 /** Computes the profile for an already-resolved line and puts it on screen. */
 const computeProfile = async (
   { trackGeojson, keepRecorded, waypoints, credit }: ResolvedProfileSource,
@@ -62,7 +51,7 @@ const computeProfile = async (
   // recorded time (for time-based waypoint pairing); the API path has none.
   const { points, times, attributions } =
     keepRecorded || containsElevations(trackGeojson)
-      ? resolveElevationProfilePointsLocally(trackGeojson)
+      ? localProfile(trackGeojson)
       : await resolveElevationProfilePointsViaApi(getState, trackGeojson);
 
   if (!stillCurrent()) {
@@ -142,116 +131,6 @@ function pairWaypoints(
       },
     ];
   });
-}
-
-// A point that breaks the chart line between two recording segments: a
-// non-finite `ele` (so the chart splits the line), placed at the segment-end
-// distance — no straight-line jump across the pause is counted.
-function gapPoint(
-  prevTail: Position,
-  dist: number,
-  climbUp: number,
-  climbDown: number,
-): ElevationProfilePoint {
-  return {
-    lat: prevTail[1]!,
-    lon: prevTail[0]!,
-    ele: Number.NaN,
-    distance: dist,
-    climbUp,
-    climbDown,
-  };
-}
-
-function resolveElevationProfilePointsLocally(
-  trackGeojson: Feature<LineString | MultiLineString>,
-): ResolvedProfile {
-  let dist = 0;
-
-  let prevPt: Position | undefined;
-
-  let climbUp = 0;
-
-  let climbDown = 0;
-
-  let prevEle: number | undefined;
-
-  const elevationProfilePoints: ElevationProfilePoint[] = [];
-
-  const times: (number | undefined)[] = [];
-
-  const segments = lineSegments(trackGeojson.geometry);
-
-  const coordTimes = trackTimeSegments(trackGeojson);
-
-  for (let s = 0; s < segments.length; s++) {
-    // An interruption between recording segments: break the chart line, reset
-    // the climb baseline, and don't count the straight-line jump as distance.
-    if (s > 0 && prevPt) {
-      elevationProfilePoints.push(gapPoint(prevPt, dist, climbUp, climbDown));
-
-      times.push(undefined);
-
-      prevPt = undefined;
-
-      prevEle = undefined;
-    }
-
-    const segment = segments[s]!;
-
-    // Positional, so a mismatched pair would time every point by its neighbour
-    // rather than itself — a producer that reshapes the line has to drop them.
-    const raw = coordTimes[s];
-
-    const segTimes = raw?.length === segment.length ? raw : [];
-
-    for (let j = 0; j < segment.length; j++) {
-      const pt = segment[j]!;
-
-      const [lon, lat, ele] = pt;
-
-      if (prevPt) {
-        dist += distance([lon, lat], prevPt, { units: 'meters' });
-      }
-
-      // A missing `z` breaks the climb accumulation: we don't know the terrain
-      // across the gap, so it resets the baseline rather than counting a bogus
-      // jump to/from it.
-      if (Number.isFinite(ele)) {
-        if (prevEle !== undefined) {
-          const d = ele! - prevEle;
-
-          if (d > 0) {
-            climbUp += d;
-          } else {
-            climbDown -= d;
-          }
-        }
-
-        prevEle = ele!;
-      } else {
-        prevEle = undefined;
-      }
-
-      elevationProfilePoints.push({
-        lat: lat!,
-        lon: lon!,
-        // A coordinate without a finite `z` becomes a gap in the chart.
-        ele: Number.isFinite(ele) ? ele! : Number.NaN,
-        distance: dist,
-        climbUp,
-        climbDown,
-      });
-
-      times.push(toEpochMs(segTimes[j]));
-
-      prevPt = pt;
-    }
-  }
-
-  // The elevation is the feature's own, so only its owner can name a source for
-  // it — nothing is read here.
-  return { points: elevationProfilePoints, times, attributions: [] };
 }
 
 async function resolveElevationProfilePointsViaApi(

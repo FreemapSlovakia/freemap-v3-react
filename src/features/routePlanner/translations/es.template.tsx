@@ -147,6 +147,20 @@ const es: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
       </b>
     </>
   ),
+  elevation: ({ value }) => (
+    <>
+      Altitud: <b>{value}</b>
+    </>
+  ),
+  climb: ({ value, diff }) => (
+    <>
+      Desnivel:{' '}
+      <b>
+        {value}
+        {diff ? ` (+ ${diff})` : ''}
+      </b>
+    </>
+  ),
   tolled: ({ value }) => (
     <>
       Carreteras de peaje: <b>{value}</b>
@@ -160,6 +174,11 @@ const es: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
   arrival: ({ time }) => (
     <>
       Llegada: <b>{time}</b>
+    </>
+  ),
+  passing: ({ time }) => (
+    <>
+      Hora de paso: <b>{time}</b>
     </>
   ),
   departure: ({ time }) => (

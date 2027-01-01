@@ -1,23 +1,25 @@
-import { inPickingModeSelector } from '@app/store/selectors.js';
-import { useMessages } from '@features/l10n/l10nInjector.js';
+import {
+  activeMapToolSelector,
+  inPickingModeSelector,
+} from '@app/store/selectors.js';
 import { useCssColor } from '@features/map/maplibre/overlays/cssColor.js';
+import { MapTooltip } from '@features/map/maplibre/overlays/MapTooltip.js';
+import { featuresAt } from '@features/map/maplibre/overlays/overlayInteraction.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useTerrainRestyle } from '@features/map/maplibre/overlays/terrainRestyle.js';
-import { MarkerIcon, markerShape } from '@shared/components/MarkerIcon.js';
-import { formatDistance } from '@shared/distanceFormatter.js';
+import { useRouteTimeAt } from '@features/routePlanner/hooks/useRouteTimeAt.js';
+import { ROUTE_POINTS_LAYER } from '@features/routePlanner/mapSources.js';
+import { markerShape } from '@shared/components/MarkerIcon.js';
 import { HALO_WIDTH } from '@shared/halo.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
-import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
 import { Layer, Marker, Source, useMap } from '@vis.gl/react-maplibre';
 import type { FeatureCollection, LineString } from 'geojson';
 import type { MapMouseEvent } from 'maplibre-gl';
-import { type ReactElement, useEffect, useMemo, useRef } from 'react';
-import { FaInfo, FaPalette } from 'react-icons/fa';
+import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { gradeAt } from '../grade.js';
 import { useColorizedValue } from '../hooks/useColorizedValue.js';
 import { elevationChartSetActivePoint } from '../model/actions.js';
-import { gradeWindowMeters } from '../model/settingsReducer.js';
+import type { ElevationProfilePoint } from '../model/reducer.js';
 import {
   elevatedRuns,
   profileSlice,
@@ -26,6 +28,7 @@ import {
 import { RANGE_LAYER } from '../rangeLayer.js';
 import { targetLineWidth } from '../targetLineWidth.js';
 import styles from './ElevationChartActivePoint.module.css';
+import { ProfileReadout } from './ProfileReadout.js';
 
 // How near the line the pointer must come, and the shortest move along it
 // worth a readout.
@@ -33,16 +36,19 @@ const HOVER_TOLERANCE_PX = 14;
 
 const MIN_STEP_M = 0.1;
 
-const PIN = markerShape(undefined);
+// Clear of the ghost of a point that a drag of the route would add.
+const PIN_ABOVE = -markerShape('pin').labelAnchor[1];
 
-const INFO_ICON = <FaInfo color="grey" />;
+const HANDLE_ABOVE = -markerShape('handle').labelAnchor[1];
 
 /**
  * Points the chart at the place under the pointer, projected onto the
  * profile's own line; on the map's pointer events, as a hit layer would take
- * the lines' own clicks.
+ * the lines' own clicks. Returns the place last pointed at so.
  */
-function useProfileHover() {
+function useProfileHover(): ElevationProfilePoint | null {
+  const [mapPoint, setMapPoint] = useState<ElevationProfilePoint | null>(null);
+
   const map = useMap().current?.getMap();
 
   const dispatch = useDispatch();
@@ -76,12 +82,20 @@ function useProfileHover() {
       }
     };
 
-    const onMove = ({ lngLat, point: pointer }: MapMouseEvent) => {
+    const onMove = ({
+      lngLat,
+      point: pointer,
+      originalEvent,
+    }: MapMouseEvent) => {
       const point = projectOnProfile(points, lngLat.lat, lngLat.lng);
 
       if (
         !point ||
-        map.project([point.lon, point.lat]).dist(pointer) > HOVER_TOLERANCE_PX
+        map.project([point.lon, point.lat]).dist(pointer) >
+          HOVER_TOLERANCE_PX ||
+        // A route's point, and a tooltip on the map, show figures of their own.
+        originalEvent.target !== map.getCanvas() ||
+        featuresAt(map, pointer, [ROUTE_POINTS_LAYER]).length > 0
       ) {
         clear();
 
@@ -94,6 +108,8 @@ function useProfileHover() {
         active === undefined ||
         Math.abs(active - point.distance) >= MIN_STEP_M
       ) {
+        setMapPoint(point);
+
         dispatch(elevationChartSetActivePoint(point));
       }
     };
@@ -110,6 +126,8 @@ function useProfileHover() {
       container.removeEventListener('mouseleave', clear);
     };
   }, [map, picking, points, dispatch]);
+
+  return mapPoint;
 }
 
 export function ElevationChartActivePoint({
@@ -118,14 +136,22 @@ export function ElevationChartActivePoint({
   /** The charted line's. */
   opacity: number;
 }): ReactElement {
-  useProfileHover();
+  const mapPoint = useProfileHover();
 
-  const m = useMessages();
-
-  const language = useAppSelector((state) => state.l10n.language);
+  const target = useAppSelector((state) => state.elevationChart.target);
 
   const activePoint = useAppSelector(
     (state) => state.elevationChart.activePoint,
+  );
+
+  // The pointer itself then marks the place.
+  const onMap = activePoint !== null && activePoint === mapPoint;
+
+  const pinGhost = useAppSelector(
+    (state) =>
+      state.elevationChart.target?.type === 'route-planner' &&
+      state.routePlanner.mode !== 'route' &&
+      activeMapToolSelector(state) === 'route-planner',
   );
 
   const range = useAppSelector((state) => state.elevationChart.range);
@@ -134,37 +160,19 @@ export function ElevationChartActivePoint({
     (state) => state.elevationChart.elevationProfilePoints,
   );
 
-  const grade = useAppSelector(({ elevationChart, elevationSettings }) => {
-    const { activePoint, elevationProfilePoints } = elevationChart;
+  const colorized = useColorizedValue(
+    activePoint?.distance,
+    points?.at(-1)?.distance ?? 0,
+    target,
+  );
 
-    return activePoint && elevationProfilePoints
-      ? gradeAt(
-          elevationProfilePoints,
-          activePoint,
-          gradeWindowMeters(elevationSettings.gradeWindow),
-        )
-      : undefined;
-  });
-
-  const colorized = useColorizedValue(activePoint?.distance);
+  const timeAt = useRouteTimeAt(target?.type === 'route-planner');
 
   const rangeWidth = useAppSelector(targetLineWidth) + HALO_WIDTH;
 
   const danger = useCssColor('--bs-danger', '#dc3545');
 
   useTerrainRestyle(RANGE_LAYER, JSON.stringify([rangeWidth, danger, opacity]));
-
-  const nf0 = useNumberFormat({
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  });
-
-  // Signed, so the readout says which way the slope goes.
-  const nfSigned1 = useNumberFormat({
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-    signDisplay: 'exceptZero',
-  });
 
   // Broken at the profile's own gaps, which the track never travelled.
   const band = useMemo((): FeatureCollection<LineString> | null => {
@@ -210,57 +218,29 @@ export function ElevationChartActivePoint({
 
       {/* An HTML marker, not a symbol: a symbol whose data changes on every
           pointer move fades out until the pointer rests. */}
-      {activePoint && (
+      {activePoint && !onMap && (
         <Marker
           longitude={activePoint.lon}
           latitude={activePoint.lat}
-          anchor="top-left"
-          offset={[-PIN.anchor[0], -PIN.anchor[1]]}
           style={{ pointerEvents: 'none' }}
         >
-          <div
-            className={styles['icon']}
-            style={{ width: PIN.size[0], height: PIN.size[1] }}
-          >
-            <MarkerIcon faIcon={INFO_ICON} color="grey" />
-          </div>
-
-          <div
-            className={styles['readout']}
-            // The label anchor offset by (10, 10), plus a 6 px margin; the
-            // arrow overlaps the pin's head.
-            style={{
-              left: PIN.anchor[0] + PIN.labelAnchor[0] + 16,
-              top: PIN.anchor[1] + PIN.labelAnchor[1] + 10,
-            }}
-          >
-            → {formatDistance(activePoint.distance, language)}
-            {' ▴ '}
-            {nf0.format(activePoint.ele)} {m?.general.masl}
-            {typeof activePoint.climbUp === 'number' &&
-              typeof activePoint.climbDown === 'number' && (
-                <>
-                  <br />
-                  {' ↑ '}
-                  {nf0.format(activePoint.climbUp)} m{' ↓ '}
-                  {nf0.format(activePoint.climbDown)} m
-                </>
-              )}
-            {grade !== undefined && (
-              <>
-                <br />
-                {' ∡ '}
-                {nfSigned1.format(grade * 100)} % (
-                {nfSigned1.format((Math.atan(grade) * 180) / Math.PI)}°)
-              </>
-            )}
-            {colorized !== undefined && (
-              <>
-                <br /> <FaPalette /> {colorized}
-              </>
-            )}
-          </div>
+          <div className={styles['dot']} />
         </Marker>
+      )}
+
+      {activePoint && (
+        <MapTooltip
+          lat={activePoint.lat}
+          lon={activePoint.lon}
+          above={onMap && pinGhost ? PIN_ABOVE : HANDLE_ABOVE}
+        >
+          <ProfileReadout
+            point={activePoint}
+            points={points ?? []}
+            colorized={colorized}
+            time={timeAt(activePoint.distance)}
+          />
+        </MapTooltip>
       )}
     </>
   );

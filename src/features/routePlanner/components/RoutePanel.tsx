@@ -18,6 +18,7 @@ import {
   routePanelView,
   trackRoutePanelView,
 } from '../hooks/useRoutePanel.js';
+import { useRouteHeights } from '../hooks/useRouteProfile.js';
 import { useRouteSchedule } from '../hooks/useRouteSchedule.js';
 import { setHoverSpot } from '../hoverSpot.js';
 import {
@@ -28,6 +29,7 @@ import {
 } from '../model/actions.js';
 import { itinerary } from '../model/itinerary.js';
 import { tolledMeters } from '../model/pathDetails.js';
+import { climbBetween } from '../model/routeProfile.js';
 import { legStops } from '../model/schedule.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
 import { ItineraryRows } from './ItineraryRows.js';
@@ -82,6 +84,8 @@ export default function RoutePanel(): ReactElement {
         : undefined,
     [route, open, view, points, transportType, schedule?.times],
   );
+
+  const heights = useRouteHeights(open && view === 'itinerary');
 
   // Its rows stay mounted to slide out, so their hover goes with the panel.
   useEffect(() => {
@@ -164,6 +168,7 @@ export default function RoutePanel(): ReactElement {
                 <RouteSummary
                   distance={route.distance}
                   duration={route.duration}
+                  climb={climbBetween(heights, 0, heights.length - 1)}
                   tolled={tolledMeters(route)}
                   withStops={schedule?.withStops}
                   arrival={schedule?.end}
@@ -187,7 +192,13 @@ export default function RoutePanel(): ReactElement {
                 }}
               />
 
-              {plan && <ItineraryRows plan={plan} turnByTurn={turnByTurn} />}
+              {plan && (
+                <ItineraryRows
+                  plan={plan}
+                  heights={heights}
+                  turnByTurn={turnByTurn}
+                />
+              )}
             </>
           )}
         </>

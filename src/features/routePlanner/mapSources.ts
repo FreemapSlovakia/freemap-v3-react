@@ -2,8 +2,13 @@ import type { MapFeature } from '@features/map/mapController.js';
 
 export const ROUTE_LINES_SOURCE = 'fm-route';
 
+/** Where a drag of the line would add a point. */
+export const ROUTE_GHOST_SOURCE = 'fm-route-ghost';
+
 /** The route's points, by their index. */
 export const ROUTE_POINTS_SOURCE = 'fm-route-points';
+
+export const ROUTE_POINTS_LAYER = `${ROUTE_POINTS_SOURCE}/markers`;
 
 /** What a new route point doesn't snap to. */
 export const isOwnRoute = ({ source }: MapFeature): boolean =>

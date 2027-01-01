@@ -132,6 +132,20 @@ const hu: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
       </b>
     </>
   ),
+  elevation: ({ value }) => (
+    <>
+      Magasság: <b>{value}</b>
+    </>
+  ),
+  climb: ({ value, diff }) => (
+    <>
+      Szintkülönbség:{' '}
+      <b>
+        {value}
+        {diff ? ` (+ ${diff})` : ''}
+      </b>
+    </>
+  ),
   tolled: ({ value }) => (
     <>
       Fizetős szakaszok: <b>{value}</b>
@@ -145,6 +159,11 @@ const hu: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
   arrival: ({ time }) => (
     <>
       Érkezés: <b>{time}</b>
+    </>
+  ),
+  passing: ({ time }) => (
+    <>
+      Áthaladás: <b>{time}</b>
     </>
   ),
   departure: ({ time }) => (

@@ -86,6 +86,12 @@ real geometry, and is never serialized:
   what a saved map stores (see `savedRoute.ts`), so a route opened offline has a full
   profile and still follows the live smoothing preferences.
 
+  `useRouteProfile`/`useRouteHeights` (`hooks/useRouteProfile.ts`) ask for it only while
+  something shows the figures: the readout at a place on the route's line
+  (`RouteLineReadout.tsx`, while the chart isn't on the route), a hovered point's tooltip,
+  the open itinerary. Until it arrives they read the router's elevation, levelled and
+  smoothed alike (`routeProfile.ts`).
+
 Consumers read `renderTrackGeojson ?? trackGeojson` (`Overlays.tsx`,
 `DataViewerDetails.tsx`). The chart path awaits `buildLines` for its line first.
 

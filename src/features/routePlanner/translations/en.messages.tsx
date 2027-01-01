@@ -145,6 +145,20 @@ const en: RoutePlannerMessages = {
       </b>
     </>
   ),
+  elevation: ({ value }) => (
+    <>
+      Elevation: <b>{value}</b>
+    </>
+  ),
+  climb: ({ value, diff }) => (
+    <>
+      Climb:{' '}
+      <b>
+        {value}
+        {diff ? ` (+ ${diff})` : ''}
+      </b>
+    </>
+  ),
   tolled: ({ value }) => (
     <>
       Toll roads: <b>{value}</b>
@@ -158,6 +172,11 @@ const en: RoutePlannerMessages = {
   arrival: ({ time }) => (
     <>
       Arrival: <b>{time}</b>
+    </>
+  ),
+  passing: ({ time }) => (
+    <>
+      Passing at: <b>{time}</b>
     </>
   ),
   departure: ({ time }) => (

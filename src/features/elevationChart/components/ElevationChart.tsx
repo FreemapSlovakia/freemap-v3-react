@@ -402,7 +402,11 @@ export default function ElevationChart(): ReactElement | null {
 
   // The colorize of the feature being charted, smoothed against the chart's own
   // scale the way the map's is against its zoom.
-  const { colorizer, stops } = useChartColorize((vTo - vFrom) / plotWidth, d);
+  const { colorizer, stops } = useChartColorize(
+    (vTo - vFrom) / plotWidth,
+    d,
+    target,
+  );
 
   // The fill's gradient runs along the plot, so a stop is one distance turned
   // into a fraction of what is on screen. Only the visible stretch is written

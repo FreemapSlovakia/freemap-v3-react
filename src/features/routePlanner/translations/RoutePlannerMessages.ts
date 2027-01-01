@@ -120,12 +120,18 @@ export type RoutePlannerMessages = {
   /** Singular label of one isochrone ring, numbered in exports. */
   isochroneRing: string;
   distance: ({ value, diff }: { value: string; diff?: string }) => JSX.Element;
+  /** Above sea level, with its unit. */
+  elevation: ({ value }: { value: string }) => JSX.Element;
+  /** Metres up and down, `diff` since the previous waypoint. */
+  climb: ({ value, diff }: { value: string; diff?: string }) => JSX.Element;
   /** How much of the route runs on road the driver pays for. */
   tolled: ({ value }: { value: string }) => JSX.Element;
   /** The whole trip with its waypoints' stops, `duration` already formatted. */
   withStops: ({ duration }: { duration: string }) => JSX.Element;
-  /** At the finish or a waypoint, from the set departure. */
+  /** At the finish or a waypoint with a stop, from the set departure. */
   arrival: ({ time }: { time: string }) => JSX.Element;
+  /** At a waypoint without a stop. */
+  passing: ({ time }: { time: string }) => JSX.Element;
   /** From the start, or on from a stop. */
   departure: ({ time }: { time: string }) => JSX.Element;
   departureLabel: string;

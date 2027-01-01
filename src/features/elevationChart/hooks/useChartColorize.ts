@@ -36,6 +36,7 @@ import {
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import type { Feature, LineString } from 'geojson';
 import { useMemo } from 'react';
+import type { ElevationChartTarget } from '../model/target.js';
 
 /** A colorized vertex placed on the profile's own distance axis. */
 export interface ColorizedAtDistance {
@@ -80,6 +81,8 @@ export function useChartColorize(
   metersPerPixel: number,
   /** How long the profile is, so a cut-out tail is left uncolored too. */
   profileMeters: number,
+  /** What is charted. */
+  target: ElevationChartTarget | null,
 ): {
   colorizer: Colorizer | null;
   stops: ColorizedAtDistance[];
@@ -87,8 +90,6 @@ export function useChartColorize(
   mode: ColorizingMode | null;
   features: Feature<LineString>[];
 } {
-  const target = useAppSelector((state) => state.elevationChart.target);
-
   const routeMode = useAppSelector(
     (state) => state.routePlannerSettings.colorizeBy,
   );

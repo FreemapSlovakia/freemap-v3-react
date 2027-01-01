@@ -1,4 +1,5 @@
 import { selectFeature } from '@app/store/actions.js';
+import { useMessages } from '@features/l10n/l10nInjector.js';
 import {
   fitToUncovered,
   panToUncovered,
@@ -20,6 +21,7 @@ import { FaBed, FaMugHot, FaPlay, FaStop } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 import { setHoverSpot } from '../hoverSpot.js';
 import type { Leg, RoutePoint, Step } from '../model/actions.js';
+import { formatClimb, formatElevation } from '../model/formatHeight.js';
 import type {
   Itinerary,
   ItineraryLeg,
@@ -28,6 +30,11 @@ import type {
 import { leansLeft, type Maneuver, maneuverOf } from '../model/maneuvers.js';
 import { WAYPOINT_COLORS, waypointKind } from '../model/routeColors.js';
 import { legsBbox } from '../model/routeGeometry.js';
+import {
+  type Climb,
+  climbBetween,
+  type RouteHeight,
+} from '../model/routeProfile.js';
 import type { RoutePlannerMessages } from '../translations/RoutePlannerMessages.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
 import classes from './ItineraryRows.module.css';
@@ -41,9 +48,12 @@ type Shared = {
 /** The itinerary's table: waypoints, the legs between, and their turns. */
 export function ItineraryRows({
   plan,
+  heights,
   turnByTurn,
 }: {
   plan: Itinerary<Leg>;
+  /** At the start and the end of each of the route's legs. */
+  heights: readonly RouteHeight[];
   turnByTurn: boolean;
 }): ReactElement {
   const rpm = useRoutePlannerMessages();
@@ -78,6 +88,8 @@ export function ItineraryRows({
               <WaypointRow
                 {...shared}
                 waypoint={waypoint}
+                ele={heights[waypoint.index]?.ele}
+                climb={climbBetween(heights, 0, waypoint.index)}
                 point={points[waypoint.index]}
                 number={i}
                 kind={waypointKind(
@@ -94,6 +106,7 @@ export function ItineraryRows({
                 <LegRow
                   {...shared}
                   leg={leg}
+                  climb={climbBetween(heights, leg.legs[0], leg.legs[1] + 1)}
                   selected={
                     selectedLeg !== undefined &&
                     selectedLeg >= leg.legs[0] &&
@@ -126,14 +139,16 @@ export function ItineraryRows({
   );
 }
 
-/** Distance and moving time, each kept with its unit. */
+/** Distance, moving time and climb, each kept with its unit. */
 function Figures({
   metres,
   seconds,
+  climb,
   language,
 }: {
   metres: number;
   seconds: number;
+  climb: Climb | undefined;
   language: string;
 }): ReactElement {
   return (
@@ -141,6 +156,12 @@ function Figures({
       <span className="text-nowrap">{formatDistance(metres, language)}</span>
       {' · '}
       <span className="text-nowrap">{formatDuration(seconds, language)}</span>
+      {climb && (
+        <>
+          {' · '}
+          <span className="text-nowrap">{formatClimb(climb, language)}</span>
+        </>
+      )}
     </>
   );
 }
@@ -149,6 +170,8 @@ function WaypointRow({
   rpm,
   language,
   waypoint,
+  ele,
+  climb,
   point,
   number,
   kind,
@@ -156,6 +179,9 @@ function WaypointRow({
   selected,
 }: Shared & {
   waypoint: ItineraryWaypoint;
+  ele: number | undefined;
+  /** From the start. */
+  climb: Climb | undefined;
   point: RoutePoint | undefined;
   number: number;
   kind: ReturnType<typeof waypointKind>;
@@ -163,6 +189,8 @@ function WaypointRow({
   selected: boolean;
 }): ReactElement {
   const dispatch = useDispatch();
+
+  const m = useMessages();
 
   const name = usePlaceName(point, 'street');
 
@@ -196,6 +224,14 @@ function WaypointRow({
       <td>
         <div className="fw-semibold">
           {name ?? (point ? latLonToString(point, language) : '…')}
+          {ele !== undefined && (
+            <>
+              {' '}
+              <span className="small fw-normal text-muted text-nowrap">
+                ({formatElevation(ele, m?.general.masl, language)})
+              </span>
+            </>
+          )}
         </div>
 
         {number > 0 && (
@@ -203,6 +239,7 @@ function WaypointRow({
             <Figures
               metres={waypoint.metres}
               seconds={waypoint.seconds}
+              climb={climb}
               language={language}
             />
           </div>
@@ -251,9 +288,11 @@ function WaypointRow({
 function LegRow({
   language,
   leg,
+  climb,
   selected,
 }: Shared & {
   leg: ItineraryLeg<Leg>;
+  climb: Climb | undefined;
   selected: boolean;
 }): ReactElement {
   const dispatch = useDispatch();
@@ -284,6 +323,7 @@ function LegRow({
         <Figures
           metres={leg.metres}
           seconds={leg.seconds}
+          climb={climb}
           language={language}
         />
       </td>

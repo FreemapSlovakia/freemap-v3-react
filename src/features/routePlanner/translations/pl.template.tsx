@@ -133,6 +133,20 @@ const pl: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
       </b>
     </>
   ),
+  elevation: ({ value }) => (
+    <>
+      Wysokość: <b>{value}</b>
+    </>
+  ),
+  climb: ({ value, diff }) => (
+    <>
+      Przewyższenie:{' '}
+      <b>
+        {value}
+        {diff ? ` (+ ${diff})` : ''}
+      </b>
+    </>
+  ),
   tolled: ({ value }) => (
     <>
       Odcinki płatne: <b>{value}</b>
@@ -146,6 +160,11 @@ const pl: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
   arrival: ({ time }) => (
     <>
       Przybycie: <b>{time}</b>
+    </>
+  ),
+  passing: ({ time }) => (
+    <>
+      Godzina przejścia: <b>{time}</b>
     </>
   ),
   departure: ({ time }) => (
