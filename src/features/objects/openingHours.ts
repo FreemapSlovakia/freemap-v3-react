@@ -344,6 +344,27 @@ export function allDayState({
   return segments.length === 1 ? segments[0]!.state : undefined;
 }
 
+/** The parser splits an open time where its comment, a holiday's name, changes. */
+function joinOpen(spans: OpeningSpan[]): OpeningSpan[] {
+  const joined: OpeningSpan[] = [];
+
+  for (const span of spans) {
+    const last = joined.at(-1);
+
+    if (
+      last?.state === 'open' &&
+      span.state === 'open' &&
+      last.end.getTime() === span.start.getTime()
+    ) {
+      joined[joined.length - 1] = { ...last, end: span.end };
+    } else {
+      joined.push(span);
+    }
+  }
+
+  return joined;
+}
+
 export function getOpeningDays(
   { value, holidays }: OpeningSchedule,
   /** Any time of the first day. */
@@ -353,15 +374,15 @@ export function getOpeningDays(
   const first = addDays(from, 0);
 
   // A day more on both sides, for nights reaching over midnight.
-  const spans = value
-    .getOpenIntervals(addDays(first, -1), addDays(first, count + 1))
-    .map(
+  const spans = joinOpen(
+    value.getOpenIntervals(addDays(first, -1), addDays(first, count + 1)).map(
       ([start, end, unknown, comment]): OpeningSpan => ({
         start,
         end,
         state: unknown ? unknownState(comment) : 'open',
       }),
-    );
+    ),
+  );
 
   return Array.from({ length: count }, (_, i) => {
     const date = addDays(first, i);

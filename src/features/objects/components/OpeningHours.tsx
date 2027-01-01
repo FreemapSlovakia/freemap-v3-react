@@ -63,6 +63,30 @@ const NOW_SNAP = 10;
 
 const TIME: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
 
+const PADDED_TIME: Intl.DateTimeFormatOptions = { ...TIME, hour: '2-digit' };
+
+/** 08:05 on a 24-hour clock, 8:05 AM on a 12-hour one. */
+function useTimeFormat(): Intl.DateTimeFormat {
+  const format = useDateTimeFormat(TIME);
+
+  const padded = useDateTimeFormat(PADDED_TIME);
+
+  return format.resolvedOptions().hour12 ? format : padded;
+}
+
+function isMidnight(date: Date): boolean {
+  return date.getHours() === 0 && date.getMinutes() === 0;
+}
+
+/** Whether a closing time is written as 24:00 of the day it ends. */
+function endsDay(format: Intl.DateTimeFormat, end: Date): boolean {
+  return !format.resolvedOptions().hour12 && isMidnight(end);
+}
+
+function formatEnd(format: Intl.DateTimeFormat, end: Date): string {
+  return endsDay(format, end) ? '24:00' : format.format(end);
+}
+
 /** Half-side of the box standing for the place, in degrees — about 11 m. */
 const EPS = 0.0001;
 
@@ -141,7 +165,7 @@ function formatSpan(
 ): string {
   return state === 'openEnd'
     ? `${format.format(start)}+`
-    : `${format.format(start)}–${format.format(end)}`;
+    : `${format.format(start)}–${formatEnd(format, end)}`;
 }
 
 /** What a time of the day falls in; closed over midnight has one end only. */
@@ -183,7 +207,7 @@ const SEGMENT_VARIANTS: Record<OpeningState, string> = {
 function DayBar({ day, now }: { day: OpeningDay; now?: Date }): ReactElement {
   const t = useObjectsMessages()?.openingHours;
 
-  const timeFormat = useDateTimeFormat(TIME);
+  const timeFormat = useTimeFormat();
 
   const [marker, setMarker] = useState<HTMLElement | null>(null);
 
@@ -324,7 +348,7 @@ export default function OpeningHours({
     ]),
   );
 
-  const timeFormat = useDateTimeFormat(TIME);
+  const timeFormat = useTimeFormat();
 
   const weekdayFormat = useDateTimeFormat({ weekday: 'short' });
 
@@ -369,13 +393,21 @@ export default function OpeningHours({
       return undefined;
     }
 
+    const before = new Date(next.at.getTime() - 1);
+
+    const closing = next.to === 'closed';
+
     const day =
       // Midnight ends today rather than starting tomorrow.
-      new Date(next.at.getTime() - 1).toDateString() === wallNow.toDateString()
+      before.toDateString() === wallNow.toDateString()
         ? ''
-        : `${(next.minutes < 6 * 1440 ? weekdayFormat : dateFormat).format(next.at)} `;
+        : `${(next.minutes < 6 * 1440 ? weekdayFormat : dateFormat).format(
+            closing && endsDay(timeFormat, next.at) ? before : next.at,
+          )} `;
 
-    const time = timeFormat.format(next.at);
+    const time = closing
+      ? formatEnd(timeFormat, next.at)
+      : timeFormat.format(next.at);
 
     return next.to === 'open'
       ? t.opens({ day, time })

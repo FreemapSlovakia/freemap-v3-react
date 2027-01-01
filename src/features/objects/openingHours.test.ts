@@ -292,6 +292,32 @@ describe('getOpeningDays', () => {
     ).toBe(true);
   });
 
+  it('joins open times split by a holiday', () => {
+    const [friday, saturday] = getOpeningDays(
+      schedule(
+        'Mo-Fr 10:30-24:00, Sa 00:00-01:00, Sa 11:00-24:00, PH 11:00-24:00',
+      ),
+      new Date(2027, 0, 1),
+      2,
+    );
+
+    expect(friday!.spans).toEqual([
+      {
+        start: new Date(2027, 0, 1, 10, 30),
+        end: new Date(2027, 0, 2, 1),
+        state: 'open',
+      },
+    ]);
+
+    expect(saturday!.spans).toEqual([
+      {
+        start: new Date(2027, 0, 2, 11),
+        end: new Date(2027, 0, 3),
+        state: 'open',
+      },
+    ]);
+  });
+
   it('names holidays', () => {
     const days = getOpeningDays(schedule('Mo-Fr 08:00-16:00'), TUESDAY, 7);
 
