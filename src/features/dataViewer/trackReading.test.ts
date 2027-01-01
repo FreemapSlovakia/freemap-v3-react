@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   colorizedBeside,
   measureTrack,
+  movingSpeed,
   trackReadingAt,
 } from './trackReading.js';
 import type { TrackLine } from './trackSelection.js';
@@ -120,5 +121,134 @@ describe('colorizedBeside', () => {
     expect(colorizedBeside(time, [], true)).toBeUndefined();
 
     expect(colorizedBeside(time, [])).toBe(time);
+  });
+});
+
+describe('movingSpeed', () => {
+  // ~1.11 m/s: 0.0001° of latitude, about 11.1 m, each 10 s.
+  const walk = (from: number, count: number, start: number) =>
+    Array.from({ length: count }, (_, i) => ({
+      at: at(from + i * 0.0001),
+      time: new Date(start + i * 10_000).toISOString(),
+    }));
+
+  const measure = (...parts: { at: [number, number]; time: string }[][]) =>
+    measureTrack(
+      track(
+        parts.map((part) => part.map(({ at }) => at)),
+        parts.map((part) => part.map(({ time }) => time)),
+      ),
+    );
+
+  const pace = measure(walk(49, 2, 0)).distances[0]![1]! / 10;
+
+  it('leaves a pause out, recorded or not', () => {
+    const before = walk(49, 31, 0);
+
+    const resting = Array.from({ length: 60 }, (_, i) => ({
+      // Jittering about a metre.
+      at: at(49.003 + (i % 2) * 0.00001),
+      time: new Date(310_000 + i * 10_000).toISOString(),
+    }));
+
+    const after = walk(49.0031, 31, 2_000_000);
+
+    const whole = measure([...before, ...resting, ...after]);
+
+    const end = whole.distances[0]!.at(-1)!;
+
+    expect(movingSpeed(whole, 0, end)! / pace).toBeCloseTo(1, 1);
+  });
+
+  it('leaves out the break between two parts', () => {
+    const parts = measure(walk(49, 31, 0), walk(50, 31, 9_000_000));
+
+    const end = parts.distances[1]!.at(-1)!;
+
+    expect(movingSpeed(parts, 0, end)! / pace).toBeCloseTo(1, 2);
+  });
+
+  it('reads the marked stretch alone', () => {
+    const slow = walk(49, 31, 0);
+
+    const fast = Array.from({ length: 30 }, (_, i) => ({
+      at: at(49.0032 + i * 0.0002),
+      time: new Date(310_000 + i * 10_000).toISOString(),
+    }));
+
+    const both = measure([...slow, ...fast]);
+
+    const middle = both.distances[0]![30]!;
+
+    const end = both.distances[0]!.at(-1)!;
+
+    expect(movingSpeed(both, 0, middle)! / pace).toBeCloseTo(1, 1);
+
+    expect(movingSpeed(both, middle, end)! / pace).toBeCloseTo(2, 1);
+  });
+
+  it('takes only the share of a step within the stretch', () => {
+    // 1.1 km in 50 s, then a walk.
+    const driven = measure([
+      { at: at(48.99), time: new Date(-50_000).toISOString() },
+      ...walk(49, 31, 0),
+    ]);
+
+    const [, arrived] = driven.distances[0]!;
+
+    const end = driven.distances[0]!.at(-1)!;
+
+    expect(movingSpeed(driven, arrived! - 1, end)! / pace).toBeCloseTo(1, 1);
+  });
+
+  it('does not run on where the time goes back', () => {
+    const joined = measure([
+      ...walk(49, 31, 7_200_000),
+      ...walk(49.003, 31, 0),
+    ]);
+
+    const end = joined.distances[0]!.at(-1)!;
+
+    expect(movingSpeed(joined, 0, end)! / pace).toBeCloseTo(1, 1);
+  });
+
+  it('has none for a rest, whatever is left past the last full block', () => {
+    const rest = measure(
+      Array.from({ length: 63 }, (_, i) => ({
+        at: at(49 + (i % 2) * 0.00001),
+        time: new Date(i * 1000).toISOString(),
+      })),
+    );
+
+    const end = rest.distances[0]!.at(-1)!;
+
+    expect(movingSpeed(rest, 0, end)).toBeUndefined();
+  });
+
+  it('counts short laps as moving', () => {
+    // A lap of about 250 m each 30 s.
+    const laps = measure(
+      Array.from({ length: 121 }, (_, i) => {
+        const angle = (i / 30) * 2 * Math.PI;
+
+        return {
+          at: [
+            20 + (0.00036 * Math.cos(angle)) / Math.cos((49 * Math.PI) / 180),
+            49 + 0.00036 * Math.sin(angle),
+          ] as [number, number],
+          time: new Date(i * 1000).toISOString(),
+        };
+      }),
+    );
+
+    const end = laps.distances[0]!.at(-1)!;
+
+    expect(movingSpeed(laps, 0, end)).toBeCloseTo(end / 120, 1);
+  });
+
+  it('has none without times', () => {
+    const untimed = measureTrack(track([[at(49), at(49.001)]], []));
+
+    expect(movingSpeed(untimed, 0, 100)).toBeUndefined();
   });
 });

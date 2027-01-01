@@ -7,7 +7,7 @@ One entry per change, newest first: what changed for the user, the chapters it t
 ## Pending
 
 - **No time on a route of straight lines.** A route with only the **Manual** transport shows no duration, arrival or passing times, where it said 0 min. Chapter: `route-planner`.
-- **Duration of a marked stretch.** The elevation profile's footer also gives how long the marked stretch took: as recorded, pauses included, or as planned on a route. Chapter: `tracks`.
+- **Duration of a marked stretch.** The elevation profile's footer also gives how long the marked stretch took: as recorded, pauses included, or as planned on a route. On a recorded track also the average speed, the pauses left out. Chapter: `tracks`.
 - **Recorded values in the profile's tooltip.** Hovering the profile of a recorded track (or the line between its points) also gives the time from the start and of day, the speed, heart rate, cadence, power and temperature, where recorded. A vertex's tooltip has the time from the start too. Chapter: `drawing`.
 - **Vertex tooltip with the profile open.** Pointing at a vertex of the selected line while its elevation profile is open gives one tooltip: the vertex's figures, then the climb and descent so far and the grade (and the elevation, where the vertex stores none). Chapter: `drawing`.
 - **Passing a stop.** With a departure set, the tooltip of a midpoint without a pause or overnight says **Passing at** / **Čas prechodu** instead of **Arrival** / **Príchod**, which stays where the route stops and at the finish. Chapter: `route-planner`.

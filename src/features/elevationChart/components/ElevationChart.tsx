@@ -43,12 +43,18 @@ import {
   useState,
 } from 'react';
 import { Button, CloseButton } from 'react-bootstrap';
-import { FaCog, FaDownload, FaMapMarkerAlt, FaStopwatch } from 'react-icons/fa';
+import {
+  FaCog,
+  FaDownload,
+  FaMapMarkerAlt,
+  FaStopwatch,
+  FaTachometerAlt,
+} from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 import { buildFillStops } from '../chartFill.js';
 import { useChartColorize } from '../hooks/useChartColorize.js';
 import { useElevationSources } from '../hooks/useElevationSources.js';
-import { useRangeSeconds } from '../hooks/useRangeSeconds.js';
+import { useRangeTiming } from '../hooks/useRangeTiming.js';
 import {
   elevationChartClose,
   elevationChartSetActivePoint,
@@ -396,6 +402,11 @@ export default function ElevationChart(): ReactElement | null {
 
     return 6;
   }, [xStep]);
+
+  const nf1 = useNumberFormat({
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
 
   const nfX = useNumberFormat({
     minimumFractionDigits: xDigits,
@@ -902,7 +913,11 @@ export default function ElevationChart(): ReactElement | null {
 
   // What the marked stretch adds up to. The climb totals are cumulative along
   // the profile, so the stretch's own are the difference between its ends.
-  const rangeSeconds = useRangeSeconds(range, elevationProfilePoints, target);
+  const { seconds: rangeSeconds, speed: rangeSpeed } = useRangeTiming(
+    range,
+    elevationProfilePoints,
+    target,
+  );
 
   const rangeStats = useMemo(
     () => rangeStatsOf(elevationProfilePoints, range),
@@ -1376,7 +1391,7 @@ export default function ElevationChart(): ReactElement | null {
             {/* Divided rather than merely spaced: the figures are readings
                 of one stretch, and each is itself a pair of numbers. */}
             {[
-              <>⇄ {formatDistance(rangeStats.length, language)}</>,
+              <>↔ {formatDistance(rangeStats.length, language)}</>,
 
               rangeSeconds !== undefined && (
                 <>
@@ -1388,6 +1403,12 @@ export default function ElevationChart(): ReactElement | null {
                         maximumFractionDigits: 0,
                       }).format(rangeSeconds)
                     : formatDuration(rangeSeconds, language, 'short', true)}
+                </>
+              ),
+
+              rangeSpeed !== undefined && (
+                <>
+                  <FaTachometerAlt /> {nf1.format(rangeSpeed * 3.6)}&nbsp;km/h
                 </>
               ),
 
