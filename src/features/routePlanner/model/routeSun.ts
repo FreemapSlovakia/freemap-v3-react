@@ -55,6 +55,9 @@ const MIN_TIME = Date.UTC(1901);
 
 const MAX_TIME = Date.UTC(2199);
 
+/** Whether the sun can be asked about at a time; not at an invalid one. */
+export const isSunTime = (ms: number) => ms > MIN_TIME && ms < MAX_TIME;
+
 const SUN_RADIUS_DEG = 0.27;
 
 export function sunSamples(
@@ -231,10 +234,7 @@ export function routeSunKey(state: RootState): string | undefined {
     points,
   } = state.routePlanner;
 
-  return departure !== null &&
-    departure > MIN_TIME &&
-    departure < MAX_TIME &&
-    showsSun(state)
+  return departure !== null && isSunTime(departure) && showsSun(state)
     ? JSON.stringify([
         timestamp,
         activeAlternativeIndex,

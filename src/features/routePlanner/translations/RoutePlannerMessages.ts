@@ -135,6 +135,8 @@ export type RoutePlannerMessages = {
   departureHint: string;
   /** The start menu's item selecting the start, where it is set. */
   departureTime: string;
+  /** Why picking a sun colorize mode asks for the departure. */
+  sunDeparture: string;
   /** `value` and `diff` already formatted. */
   duration: ({ value, diff }: { value: string; diff?: string }) => JSX.Element;
   gpsError: string;

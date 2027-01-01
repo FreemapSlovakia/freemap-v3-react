@@ -23,6 +23,7 @@ export function colorizeModeOptions({
   activeMode,
   premiumColorize,
   isAvailable,
+  asksFirst,
 }: {
   modes: readonly ColorizingMode[];
   labels: ColorizerMessages['mode'] | undefined;
@@ -32,6 +33,8 @@ export function colorizeModeOptions({
     gem: ReactNode;
   };
   isAvailable?: (mode: ColorizingMode) => boolean;
+  /** Whether picking the mode opens a dialog, which the menu must not cover. */
+  asksFirst?: (mode: ColorizingMode) => boolean;
 }): SelectDropdownOption[] {
   return [undefined, ...modes].map((mode, i) => {
     const { locked, gem } = premiumColorize(mode);
@@ -44,7 +47,7 @@ export function colorizeModeOptions({
       disabled: locked || (mode !== undefined && isAvailable?.(mode) === false),
       extra: gem,
       after: Setting && mode === activeMode && <Setting />,
-      keepOpen: Boolean(Setting),
+      keepOpen: Boolean(Setting) && !(mode && asksFirst?.(mode)),
       divider:
         mode === undefined ||
         (i < modes.length &&

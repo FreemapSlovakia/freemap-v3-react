@@ -5,6 +5,7 @@ import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import type { Feature, LineString } from 'geojson';
 import { useMemo } from 'react';
 import { useDispatch } from 'react-redux';
+import { useAskDeparture } from '../hooks/useAskDeparture.js';
 import { useRouteColorizeMode } from '../hooks/useRouteColorizeMode.js';
 import { routePlannerSetColorizeLegend } from '../model/actions.js';
 import { routeColorizeFeatures } from '../model/pathDetails.js';
@@ -19,6 +20,8 @@ import { RoutePlannerToggleButton } from './RoutePlannerToggleButton.js';
  */
 export default function RoutePlannerColorizeLegend() {
   const dispatch = useDispatch();
+
+  const askDeparture = useAskDeparture();
 
   const colorizeBy = useRouteColorizeMode();
 
@@ -66,7 +69,7 @@ export default function RoutePlannerColorizeLegend() {
       features={colorizeFeatures}
       missing={
         departure === null && colorizerNeedsSun(colorizeBy) ? (
-          <RouteDepartureControl />
+          <RouteDepartureControl onTurnOn={askDeparture} />
         ) : undefined
       }
       onClose={() => dispatch(routePlannerSetColorizeLegend(false))}

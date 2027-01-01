@@ -8,8 +8,11 @@ import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages
 /** The route's departure, turned on and off by its label; off, it has none. */
 export function RouteDepartureControl({
   className,
+  onTurnOn,
 }: {
   className?: string;
+  /** In place of setting the next quarter hour. */
+  onTurnOn?: () => void;
 }): ReactElement {
   const rpm = useRoutePlannerMessages();
 
@@ -30,7 +33,7 @@ export function RouteDepartureControl({
             {...props}
             variant="outline-primary"
             active={on}
-            onClick={input.toggle}
+            onClick={on ? input.toggle : (onTurnOn ?? input.toggle)}
           >
             <FaClock />
             <span className={labelClassName}>{label}</span>

@@ -16,6 +16,7 @@ import {
 } from '@shared/colorizers/components/legendToggleOption.js';
 import { usePremiumColorizeLock } from '@shared/colorizers/components/usePremiumColorizeLock.js';
 import {
+  type ColorizingMode,
   ColorizingModeSchema,
   colorizerDetails,
   colorizerNeedsSun,
@@ -42,7 +43,6 @@ import {
   selectDropdownItems,
 } from '@shared/components/SelectDropdown.js';
 import { ToolMenu } from '@shared/components/ToolMenu.js';
-import { nextQuarter } from '@shared/dateUtils.js';
 import { fixedPopperConfig } from '@shared/fixedPopperConfig.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useEscapeKbd } from '@shared/hooks/useEscapeKbd.js';
@@ -95,6 +95,7 @@ import { PiGraph } from 'react-icons/pi';
 import { TbListDetails } from 'react-icons/tb';
 import { useDispatch } from 'react-redux';
 import { useDebouncedCallback } from 'use-debounce';
+import { useAskDeparture } from '../hooks/useAskDeparture.js';
 import { useRouteColorizeMode } from '../hooks/useRouteColorizeMode.js';
 import {
   routePanelShown,
@@ -109,7 +110,6 @@ import {
   routePlannerOptimizeOrder,
   routePlannerRecompute,
   routePlannerSetColorizeLegend,
-  routePlannerSetDeparture,
   routePlannerSetFinish,
   routePlannerSetFromCurrentPosition,
   routePlannerSetIsochroneParams,
@@ -607,6 +607,11 @@ export default function RoutePlannerMenu(): ReactElement {
 
   const departure = useAppSelector((state) => state.routePlanner.departure);
 
+  const askDeparture = useAskDeparture();
+
+  const lacksDeparture = (mode: ColorizingMode) =>
+    departure === null && colorizerNeedsSun(mode);
+
   const premiumUnlocked = useAppSelector(routePremiumUnlockedSelector);
 
   const premiumColorize = usePremiumColorizeLock(premiumUnlocked);
@@ -785,10 +790,11 @@ export default function RoutePlannerMenu(): ReactElement {
       activeMode: colorizeBy,
       premiumColorize,
       isAvailable: isModeAvailable,
+      asksFirst: lacksDeparture,
     }),
   ];
 
-  function selectColorize(mode: string) {
+  async function selectColorize(mode: string) {
     if (mode === LEGEND_ITEM) {
       dispatch(routePlannerSetColorizeLegend());
 
@@ -801,9 +807,8 @@ export default function RoutePlannerMenu(): ReactElement {
       mode === 'none' ? null : mode,
     );
 
-    // The sun is for a time, so the time is put where it is seen.
-    if (colorizeBy && colorizerNeedsSun(colorizeBy) && departure === null) {
-      dispatch(routePlannerSetDeparture(nextQuarter(Date.now())));
+    if (colorizeBy && lacksDeparture(colorizeBy) && !(await askDeparture())) {
+      return;
     }
 
     dispatch(routePlannerColorizeBy(colorizeBy));

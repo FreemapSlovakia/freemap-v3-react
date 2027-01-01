@@ -156,6 +156,8 @@ const cs: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
   departureOff: 'Nenastaven',
   departureHint: 'Vypnutý: bez časů a bez počasí podél trasy.',
   departureTime: 'Čas odchodu',
+  sunDeparture:
+    'Slunce se zobrazuje pro čas průchodu jednotlivými místy trasy, počítaný od odchodu.',
   duration: ({ value, diff }) => (
     <>
       Trvání:{' '}

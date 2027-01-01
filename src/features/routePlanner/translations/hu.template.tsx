@@ -156,6 +156,8 @@ const hu: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
   departureOff: 'Nincs beállítva',
   departureHint: 'Kikapcsolva: időpontok és útvonalmenti időjárás nélkül.',
   departureTime: 'Indulás ideje',
+  sunDeparture:
+    'A nap állása az útvonal egyes helyein való áthaladás idejére jelenik meg, az indulástól számítva.',
   duration: ({ value, diff }) => (
     <>
       Időtartam:{' '}

@@ -169,6 +169,8 @@ const en: RoutePlannerMessages = {
   departureOff: 'Not set',
   departureHint: 'Off: no times and no weather along the route.',
   departureTime: 'Departure time',
+  sunDeparture:
+    'The sun is shown for the time each place on the route is passed, counted from the departure.',
   duration: ({ value, diff }) => (
     <>
       Duration:{' '}

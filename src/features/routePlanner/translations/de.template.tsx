@@ -157,6 +157,8 @@ const de: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
   departureOff: 'Nicht festgelegt',
   departureHint: 'Aus: ohne Uhrzeiten und ohne Wetter entlang der Route.',
   departureTime: 'Abfahrtszeit',
+  sunDeparture:
+    'Die Sonne wird für die Zeit angezeigt, zu der die einzelnen Orte der Route passiert werden, gerechnet ab der Abfahrt.',
   duration: ({ value, diff }) => (
     <>
       Dauer:{' '}

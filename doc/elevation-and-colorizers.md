@@ -699,9 +699,9 @@ scalar span modes `averageSpeed`, `curvature`, `maxSpeed`, and the computed `sun
   terrain service's `POST /sun/route` where the sun stands and how high the skyline under it
   reaches. The answer becomes the `sun` detail that `routeColorizeFeatures` adds to
   the router's: sun, shade or night, the sun's height over a flat horizon, and its azimuth. `modes/sun.tsx` gives all three modes their night and shade bands.
-  - Picking a sun mode in the menu sets a missing departure to the next quarter hour. Nothing
-    else may set it, as it is part of a saved map: a route without one stays plain, and the
-    legend offers to set it.
+  - Picking a sun mode in the menu without a departure asks for one (`useAskDeparture`); cancelled, the mode is not picked.
+    Nothing may set it unasked, as it is part of a saved map: a route without one stays plain,
+    and the legend's button asks the same.
   - `routeSunKey` names all the answer depends on and is undefined while no sun mode is on.
     Picking a mode also runs the processor, which is how a failed request is tried again.
     `routeSunProcessor` runs when it changes, and `routeSunSelector` gives the stored answer

@@ -170,6 +170,8 @@ const sl: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
   departureOff: 'Ni nastavljen',
   departureHint: 'Izklopljen: brez ur in brez vremena ob poti.',
   departureTime: 'Čas odhoda',
+  sunDeparture:
+    'Sonce je prikazano za čas prehoda posameznih mest na poti, štet od odhoda.',
   duration: ({ value, diff }) => (
     <>
       Trajanje:{' '}
