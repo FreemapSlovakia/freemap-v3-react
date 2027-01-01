@@ -3,6 +3,7 @@ import type { ElevationProfilePoint } from './model/reducer.js';
 import {
   elevatedRuns,
   profilePointAtDistance,
+  profilePointAtPlace,
   profileSlice,
   projectOnProfile,
 } from './profilePoint.js';
@@ -164,5 +165,54 @@ describe('elevatedRuns', () => {
     expect(elevatedRuns([{ lat: 0, lon: 0, distance: 0, ele: NaN }])).toEqual(
       [],
     );
+  });
+});
+
+describe('profilePointAtPlace', () => {
+  // 0.001° of latitude is about 111 m.
+  const at = (
+    lat: number,
+    distance: number,
+    ele: number,
+  ): ElevationProfilePoint => ({ lat, lon: 20, distance, ele });
+
+  const profile = [
+    at(49, 0, 300),
+    at(49.001, 111, 310),
+    at(49.0015, 167, 320),
+    // The first part's line goes on to here, past its last sample.
+    at(49.002, 222, Number.NaN),
+    at(50, 222, 900),
+    at(50.001, 333, 910),
+  ];
+
+  const place = (lat: number) => ({ lat, lon: 20 });
+
+  it('takes the end of a part, not the start of the next', () => {
+    expect(profilePointAtPlace(profile, 222, place(49.002))?.ele).toBe(320);
+  });
+
+  it('takes the start of a part, whichever way the distance is rounded', () => {
+    for (const distance of [221.999999, 222, 222.000001]) {
+      expect(profilePointAtPlace(profile, distance, place(50))?.ele).toBe(900);
+    }
+  });
+
+  it('has no reading where the profile does not pass', () => {
+    expect(profilePointAtPlace(profile, 2500, place(50.02))).toBeUndefined();
+
+    expect(profilePointAtPlace(profile, 111, place(48))).toBeUndefined();
+
+    expect(profilePointAtPlace([], 0, place(49))).toBeUndefined();
+  });
+
+  it('has no elevation at a place that lacks it', () => {
+    const gappy = [
+      at(49, 0, 300),
+      at(49.0001, 11, Number.NaN),
+      at(49.0002, 22, 310),
+    ];
+
+    expect(profilePointAtPlace(gappy, 11, place(49.0001))?.ele).toBeNaN();
   });
 });

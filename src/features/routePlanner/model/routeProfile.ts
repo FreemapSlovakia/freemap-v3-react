@@ -107,7 +107,7 @@ export function climbBetween(
 
   const b = heights[to];
 
-  return a && b && a.unknown === b.unknown
+  return a?.ele !== undefined && b && a.unknown === b.unknown
     ? { up: b.climb.up - a.climb.up, down: b.climb.down - a.climb.down }
     : undefined;
 }

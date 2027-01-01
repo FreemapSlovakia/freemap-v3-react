@@ -2,6 +2,7 @@ import {
   activeMapToolSelector,
   inPickingModeSelector,
 } from '@app/store/selectors.js';
+import { useVertexTooltipShown } from '@features/dataViewer/vertexTooltip.js';
 import { useCssColor } from '@features/map/maplibre/overlays/cssColor.js';
 import { MapTooltip } from '@features/map/maplibre/overlays/MapTooltip.js';
 import { featuresAt } from '@features/map/maplibre/overlays/overlayInteraction.js';
@@ -95,7 +96,9 @@ function useProfileHover(): ElevationProfilePoint | null {
           HOVER_TOLERANCE_PX ||
         // A route's point, and a tooltip on the map, show figures of their own.
         originalEvent.target !== map.getCanvas() ||
-        featuresAt(map, pointer, [ROUTE_POINTS_LAYER]).length > 0
+        featuresAt(map, pointer, [ROUTE_POINTS_LAYER]).some(
+          ({ properties }) => properties['told'],
+        )
       ) {
         clear();
 
@@ -146,6 +149,9 @@ export function ElevationChartActivePoint({
 
   // The pointer itself then marks the place.
   const onMap = activePoint !== null && activePoint === mapPoint;
+
+  // It has the profile's figures too.
+  const atVertex = useVertexTooltipShown() && onMap;
 
   const pinGhost = useAppSelector(
     (state) =>
@@ -228,7 +234,7 @@ export function ElevationChartActivePoint({
         </Marker>
       )}
 
-      {activePoint && (
+      {activePoint && !atVertex && (
         <MapTooltip
           lat={activePoint.lat}
           lon={activePoint.lon}

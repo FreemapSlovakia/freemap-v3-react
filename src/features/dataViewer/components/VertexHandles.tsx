@@ -5,6 +5,10 @@ import {
 } from '@app/store/selectors.js';
 import { setUrlUpdatingEnabled } from '@app/url/urlUpdating.js';
 import { drawingMeasure } from '@features/drawing/model/actions/drawingPointActions.js';
+import { ProfileSlope } from '@features/elevationChart/components/ProfileReadout.js';
+import { useColorizedValue } from '@features/elevationChart/hooks/useColorizedValue.js';
+import { profilePointAtPlace } from '@features/elevationChart/profilePoint.js';
+import { useMessages } from '@features/l10n/l10nInjector.js';
 import type { Point as ScreenPoint } from '@features/map/mapController.js';
 import { isMapDragging } from '@features/map/maplibre/overlays/dragState.js';
 import {
@@ -21,6 +25,7 @@ import { SnapDot } from '@features/map/maplibre/overlays/SnapDot.js';
 import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useSnappedCursor } from '@features/map/maplibre/overlays/useSnappedCursor.js';
 import { useMenuPlace } from '@features/map/menuPlace.js';
+import { formatElevation } from '@features/routePlanner/model/formatHeight.js';
 import { formatDistance } from '@shared/distanceFormatter.js';
 import { cumulativeDistances, formatAzimuth } from '@shared/geoutils.js';
 import { HALO_OPACITY, SELECTION_COLOR } from '@shared/halo.js';
@@ -63,6 +68,7 @@ import {
   dataViewerMoveVertex,
 } from '../model/actions.js';
 import { ownShape } from '../model/dataViewerFeatures.js';
+import { resolveActiveTrack } from '../trackSelection.js';
 import { setVertexDragPreview } from '../vertexDragPreview.js';
 import { ownSnapLines } from '../vertexEditing.js';
 import {
@@ -72,6 +78,7 @@ import {
   parseHandleId,
   VERTEX_HANDLES_SOURCE,
 } from '../vertexHandle.js';
+import { setVertexTooltipShown } from '../vertexTooltip.js';
 import { shownVertexValues, VertexValues } from './VertexValues.js';
 
 const SOURCE = VERTEX_HANDLES_SOURCE;
@@ -181,6 +188,28 @@ function distancesOf(vertices: Position[]): number[] {
   }
 
   return distances;
+}
+
+/** How far along its line a vertex is, the breaks between parts not counted. */
+function distanceAlong(
+  parts: EditedPart[],
+  { index, part, vertex }: Omit<Handle, 'kind'>,
+): number {
+  let sum = 0;
+
+  for (const { index: i, part: p, vertices } of parts) {
+    if (i !== index) {
+      continue;
+    }
+
+    if (p < part) {
+      sum += distancesOf(vertices).at(-1) ?? 0;
+    } else if (p === part) {
+      sum += distancesOf(vertices)[vertex] ?? 0;
+    }
+  }
+
+  return sum;
 }
 
 /**
@@ -791,6 +820,59 @@ export function VertexHandles({
     [features, vIndex, vPart, vVertex],
   );
 
+  const masl = useMessages()?.general.masl;
+
+  // The line whose profile is open.
+  const chartedIndex = useAppSelector(({ elevationChart, trackViewer }) =>
+    elevationChart.target?.type === 'track-viewer'
+      ? resolveActiveTrack(
+          trackViewer.trackGeojson,
+          trackViewer.activeTrackIndex,
+        )?.index
+      : undefined,
+  );
+
+  const charted =
+    chartedIndex !== undefined &&
+    parts.some(({ index }) => index === chartedIndex);
+
+  const profilePoints = useAppSelector((state) =>
+    charted ? state.elevationChart.elevationProfilePoints : null,
+  );
+
+  const profileTarget = useAppSelector((state) =>
+    charted ? state.elevationChart.target : null,
+  );
+
+  // What the open profile has at the vertex; a drag leaves it behind.
+  const profilePoint = useMemo(() => {
+    const at =
+      vVertex === undefined
+        ? undefined
+        : parts.find(({ index, part }) => index === vIndex && part === vPart)
+            ?.vertices[vVertex];
+
+    return profilePoints &&
+      !drag &&
+      at &&
+      vIndex !== undefined &&
+      vIndex === chartedIndex &&
+      vPart !== undefined &&
+      vVertex !== undefined
+      ? profilePointAtPlace(
+          profilePoints,
+          distanceAlong(parts, { index: vIndex, part: vPart, vertex: vVertex }),
+          { lat: at[1]!, lon: at[0]! },
+        )
+      : undefined;
+  }, [profilePoints, drag, vIndex, chartedIndex, vPart, vVertex, parts]);
+
+  const colorized = useColorizedValue(
+    profilePoint?.distance,
+    profilePoints?.at(-1)?.distance ?? 0,
+    profileTarget,
+  );
+
   const tooltip = ((): Tooltip | null => {
     if (shownVertex) {
       const { vertex } = shownVertex;
@@ -803,23 +885,29 @@ export function VertexHandles({
       if (at) {
         const from = part.ring ? undefined : part.vertices[vertex - 1];
 
-        if (from || values.length) {
+        // Along the whole line with its profile open, else along the part.
+        const before =
+          shownVertex.index === chartedIndex
+            ? distanceAlong(parts, { ...shownVertex, vertex: 0 })
+            : 0;
+
+        if (from || values.length || profilePoint) {
           return {
             at,
             above: ABOVE,
             content: (
               <>
-                {from && (
+                {from ? (
                   <Measurement
                     before={
-                      vertex > 1
-                        ? distancesOf(part.vertices)[vertex - 1]
-                        : undefined
+                      before + (distancesOf(part.vertices)[vertex - 1] ?? 0)
                     }
                     from={from}
                     to={at}
                     language={language}
                   />
+                ) : (
+                  before > 0 && <div>↦ {formatDistance(before, language)}</div>
                 )}
 
                 <VertexValues
@@ -827,6 +915,24 @@ export function VertexHandles({
                   language={language}
                   bearing={map?.getBearing() ?? 0}
                 />
+
+                {profilePoint && profilePoints && (
+                  <>
+                    {/* A recording's vertex has its own among the values. */}
+                    {Number.isFinite(profilePoint.ele) &&
+                      !values.some(({ key }) => key === 'ele') && (
+                        <div>
+                          ▴ {formatElevation(profilePoint.ele, masl, language)}
+                        </div>
+                      )}
+
+                    <ProfileSlope
+                      point={profilePoint}
+                      points={profilePoints}
+                      colorized={colorized}
+                    />
+                  </>
+                )}
               </>
             ),
           };
@@ -852,11 +958,7 @@ export function VertexHandles({
         },
         content: (
           <Measurement
-            before={
-              drawn.vertices.length > 1
-                ? distancesOf(drawn.vertices).at(-1)
-                : undefined
-            }
+            before={distancesOf(drawn.vertices).at(-1) ?? 0}
             from={last}
             to={previewEnd}
             language={language}
@@ -867,6 +969,14 @@ export function VertexHandles({
 
     return null;
   })();
+
+  const atVertex = profilePoint !== undefined && tooltip !== null;
+
+  useEffect(() => {
+    setVertexTooltipShown(atVertex);
+
+    return () => setVertexTooltipShown(false);
+  }, [atVertex]);
 
   if (parts.length === 0) {
     return null;
@@ -984,8 +1094,8 @@ function Measurement({
   to,
   language,
 }: {
-  /** The line's length up to `from`; unset where the segment is its first. */
-  before: number | undefined;
+  /** The line's length up to `from`. */
+  before: number;
   from: Position;
   to: Position;
   language: string;
@@ -994,7 +1104,7 @@ function Measurement({
 
   return (
     <div>
-      {before !== undefined && (
+      {before > 0 && (
         <>
           ↦ {formatDistance(before + segment, language)}
           <br />

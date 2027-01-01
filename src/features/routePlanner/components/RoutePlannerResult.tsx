@@ -543,6 +543,8 @@ export function RoutePlannerResult(): ReactElement {
                 selected: selectedPoint === i,
                 opacity: markerOpacity,
                 order,
+                // Whether it has a tooltip.
+                told: !shaping || turnBacks.has(i),
               },
             },
           ]

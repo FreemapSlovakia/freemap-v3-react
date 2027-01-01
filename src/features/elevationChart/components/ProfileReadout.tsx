@@ -27,9 +27,45 @@ export function ProfileReadout({
 }): ReactElement {
   const m = useMessages();
 
-  const cm = useColorizerMessages();
-
   const language = useAppSelector((state) => state.l10n.language);
+
+  const nf0 = useNumberFormat({
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  });
+
+  const elevated = Number.isFinite(point.ele);
+
+  return (
+    <>
+      → {formatDistance(point.distance, language)}
+      {elevated && (
+        <>
+          {' ▴ '}
+          {nf0.format(point.ele)} {m?.general.masl}
+        </>
+      )}
+      {time !== undefined && (
+        <>
+          <br /> <FaClock /> {time}
+        </>
+      )}
+      <ProfileSlope point={point} points={points} colorized={colorized} />
+    </>
+  );
+}
+
+/** The climb so far, the grade and the colorize mode's value, where known. */
+export function ProfileSlope({
+  point,
+  points,
+  colorized,
+}: {
+  point: ElevationProfilePoint;
+  points: ElevationProfilePoint[];
+  colorized: ColorizedValue | undefined;
+}): ReactElement {
+  const cm = useColorizerMessages();
 
   const grade = useAppSelector((state) =>
     gradeAt(
@@ -51,46 +87,29 @@ export function ProfileReadout({
     signDisplay: 'exceptZero',
   });
 
-  const elevated = Number.isFinite(point.ele);
-
   return (
     <>
-      → {formatDistance(point.distance, language)}
-      {elevated && (
-        <>
-          {' ▴ '}
-          {nf0.format(point.ele)} {m?.general.masl}
-        </>
-      )}
-      {time !== undefined && (
-        <>
-          <br /> <FaClock /> {time}
-        </>
-      )}
-      {elevated &&
+      {Number.isFinite(point.ele) &&
         typeof point.climbUp === 'number' &&
         typeof point.climbDown === 'number' && (
-          <>
-            <br />
-            {' ↑ '}
-            {nf0.format(point.climbUp)} m{' ↓ '}
-            {nf0.format(point.climbDown)} m
-          </>
+          <div>
+            ↑ {nf0.format(point.climbUp)} m ↓ {nf0.format(point.climbDown)} m
+          </div>
         )}
+
       {grade !== undefined && (
-        <>
-          <br />
-          {' ∡ '}
-          {nfSigned1.format(grade * 100)} % (
+        <div>
+          ∡ {nfSigned1.format(grade * 100)} % (
           {nfSigned1.format((Math.atan(grade) * 180) / Math.PI)}°)
-        </>
+        </div>
       )}
-      {/* The elevation is in the first line already. */}
+
+      {/* The elevation is shown already. */}
       {colorized && colorized.mode !== 'elevation' && (
-        <>
-          <br /> {cm && `${cm.mode[colorized.mode]}: `}
+        <div>
+          {cm && `${cm.mode[colorized.mode]}: `}
           {colorized.value}
-        </>
+        </div>
       )}
     </>
   );

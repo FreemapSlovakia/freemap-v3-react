@@ -30,6 +30,8 @@ export function useColorizedValue(
     target,
   );
 
+  // TODO where two parts of a track meet at one distance, the place should
+  // settle which of them is read.
   const stop =
     distance === undefined ? undefined : stopAtDistance(stops, distance);
 

@@ -151,7 +151,8 @@ describe('routeHeights', () => {
 
     expect(climbBetween(heights, 2, 3)).toBeUndefined();
 
-    expect(climbBetween(heights, 3, 4)).toBeDefined();
+    // Its start is the last point of the leg without.
+    expect(climbBetween(heights, 3, 4)).toBeUndefined();
 
     expect(climbBetween(heights, 0, 4)).toBeUndefined();
   });

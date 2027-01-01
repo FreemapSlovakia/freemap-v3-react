@@ -1,5 +1,9 @@
-import { lowerBound } from '@shared/geoutils.js';
+import { distanceTo, lowerBound } from '@shared/geoutils.js';
+import type { LatLon } from '@shared/types/common.js';
 import type { ElevationProfilePoint } from './model/reducer.js';
+
+/** The widest the profile samples a line without elevation. */
+const MAX_STEP_METERS = 100;
 
 function lerp(a: number, b: number, t: number) {
   return a + (b - a) * t;
@@ -80,6 +84,57 @@ export function profilePointAtDistance(
   const span = b.distance - a.distance;
 
   return between(a, b, span > 0 ? (distance - a.distance) / span : 0);
+}
+
+/**
+ * The point of the profile at a place of its line, `distance` along it; none
+ * where the profile isn't there, being of another line or of an older shape.
+ * The place settles it where two parts of the line meet at one distance, and a
+ * sampled part may end up to a step short of its line.
+ */
+export function profilePointAtPlace(
+  points: ElevationProfilePoint[],
+  distance: number,
+  place: LatLon,
+): ElevationProfilePoint | undefined {
+  let nearest = profilePointAtDistance(points, distance);
+
+  if (!nearest) {
+    return undefined;
+  }
+
+  let gap = distanceTo(nearest, place);
+
+  const first = lowerBound(
+    points.length,
+    (i) => points[i]!.distance >= distance - MAX_STEP_METERS,
+  );
+
+  for (
+    let i = first;
+    i < points.length && points[i]!.distance <= distance + MAX_STEP_METERS;
+    i++
+  ) {
+    const point = points[i]!;
+
+    // The break between two parts, not a place with a reading.
+    if (
+      !Number.isFinite(point.ele) &&
+      points[i + 1]?.distance === point.distance
+    ) {
+      continue;
+    }
+
+    const d = distanceTo(point, place);
+
+    if (d < gap) {
+      gap = d;
+
+      nearest = point;
+    }
+  }
+
+  return gap <= MAX_STEP_METERS ? nearest : undefined;
 }
 
 /**
