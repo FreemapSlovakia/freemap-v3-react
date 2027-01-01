@@ -1,10 +1,11 @@
-import { cumulativeDistances, lowerBound } from '@shared/geoutils.js';
+import { cumulativeDistances, segmentAt } from '@shared/geoutils.js';
 import { clamp } from '@shared/mathUtils.js';
 import { length } from '@turf/length';
 import type { Feature, LineString } from 'geojson';
 import {
   type CategoryShare,
   type ColorizedPoint,
+  type ColorizeOptions,
   type Colorizer,
   type ColorPalette,
   type PathDetailSpan,
@@ -302,8 +303,8 @@ export function categoricalColorizer(spec: CategoricalSpec): Colorizer {
 
           const gap = isNoData(reported);
 
-          for (const point of spanPoints(coordinates, cum, start, end)) {
-            points.push({ ...point, color, ...(gap && { gap }) });
+          for (const { lat, lon } of spanPoints(coordinates, cum, start, end)) {
+            points.push({ lat, lon, color, ...(gap && { gap }) });
           }
         }
 
@@ -311,6 +312,14 @@ export function categoricalColorizer(spec: CategoricalSpec): Colorizer {
       }),
   };
 }
+
+type NumericSpan = {
+  start: number;
+  end: number;
+  value: number;
+  /** What the value runs to by the span's end, where it is not one throughout. */
+  endValue?: number;
+};
 
 /** What a scalar span mode reads and how it scales it. */
 type ScalarSpanSpec = {
@@ -330,6 +339,14 @@ type ScalarSpanSpec = {
       /** The legend of the fixed scale, labelled by the mode itself. */
       scale: NonNullable<Colorizer['scale']>;
     }
+  | {
+      /** Reads a detail that is not a plain number, as places 0 to 1. */
+      spansOf: (
+        feature: Feature<LineString>,
+        options?: ColorizeOptions,
+      ) => NumericSpan[];
+      scale: NonNullable<Colorizer['scale']>;
+    }
 );
 
 /**
@@ -346,7 +363,7 @@ export function scalarSpanColorizer(spec: ScalarSpanSpec): Colorizer {
   };
 
   // In order, as `covering` walks them; an imported line need not be.
-  const spansOf = (feature: Feature<LineString>) =>
+  const numericSpans = (feature: Feature<LineString>): NumericSpan[] =>
     (readPathDetails(feature, spec.detail) ?? [])
       .flatMap((span) => {
         const value = spanValue(span);
@@ -357,7 +374,13 @@ export function scalarSpanColorizer(spec: ScalarSpanSpec): Colorizer {
       })
       .sort((a, b) => a.start - b.start);
 
+  const spansOf = 'spansOf' in spec ? spec.spansOf : numericSpans;
+
   const scaleOf = (spans: { value: number }[]): ((value: number) => number) => {
+    if ('spansOf' in spec) {
+      return (value) => value;
+    }
+
     if ('colorAt' in spec) {
       return spec.colorAt;
     }
@@ -375,11 +398,7 @@ export function scalarSpanColorizer(spec: ScalarSpanSpec): Colorizer {
     scale: 'scale' in spec ? spec.scale : undefined,
 
     isAvailable: (features) =>
-      features.some((feature) =>
-        readPathDetails(feature, spec.detail)?.some(
-          (span) => spanValue(span) !== undefined,
-        ),
-      ),
+      features.some((feature) => spansOf(feature).length > 0),
 
     legend:
       'unit' in spec && spec.unit
@@ -390,9 +409,9 @@ export function scalarSpanColorizer(spec: ScalarSpanSpec): Colorizer {
           }
         : undefined,
 
-    compute: (features) =>
+    compute: (features, options) =>
       features.flatMap((feature) => {
-        const spans = spansOf(feature);
+        const spans = spansOf(feature, options);
 
         const coordinates = feature.geometry.coordinates;
 
@@ -409,15 +428,25 @@ export function scalarSpanColorizer(spec: ScalarSpanSpec): Colorizer {
         const points: ColorizedPoint[] = [];
 
         for (const { start, end, i } of covering(spans, cum.at(-1) ?? 0)) {
-          const value = i === undefined ? undefined : spans[i]!.value;
+          const valued = i === undefined ? undefined : spans[i]!;
 
-          const color = value === undefined ? 0.5 : colorOf(value);
+          const from = valued ? colorOf(valued.value) : 0.5;
 
-          for (const point of spanPoints(coordinates, cum, start, end)) {
+          const to =
+            valued?.endValue === undefined ? from : colorOf(valued.endValue);
+
+          for (const { meters, ...point } of spanPoints(
+            coordinates,
+            cum,
+            start,
+            end,
+          )) {
+            const f = end > start ? (meters - start) / (end - start) : 0;
+
             points.push({
               ...point,
-              color,
-              ...(value === undefined && { gap: true }),
+              color: from + (to - from) * f,
+              ...(!valued && { gap: true }),
             });
           }
         }
@@ -426,6 +455,9 @@ export function scalarSpanColorizer(spec: ScalarSpanSpec): Colorizer {
       }),
   };
 }
+
+/** A point of a line, and how far along it lies. */
+type PlacedPoint = { lat: number; lon: number; meters: number };
 
 /**
  * The line between two distances along it. Both ends are interpolated, so
@@ -437,50 +469,43 @@ function spanPoints(
   cum: number[],
   start: number,
   end: number,
-): Omit<ColorizedPoint, 'color'>[] {
-  const points: Omit<ColorizedPoint, 'color'>[] = [at(coordinates, cum, start)];
+): PlacedPoint[] {
+  const points = [pointAlong(coordinates, cum, start)];
 
-  for (let i = indexAt(cum, start); i < cum.length && cum[i]! < end; i++) {
+  for (
+    let { i } = segmentAt(cum, start);
+    i < cum.length && cum[i]! < end;
+    i++
+  ) {
     if (cum[i]! > start) {
-      points.push({ lat: coordinates[i]![1]!, lon: coordinates[i]![0]! });
+      points.push({
+        lat: coordinates[i]![1]!,
+        lon: coordinates[i]![0]!,
+        meters: cum[i]!,
+      });
     }
   }
 
-  points.push(at(coordinates, cum, end));
+  points.push(pointAlong(coordinates, cum, end));
 
   return points;
 }
 
-/** The first vertex at or past `meters`, as an index that always has a vertex
- *  before it and a vertex at it. */
-const indexAt = (cum: number[], meters: number) =>
-  Math.min(
-    cum.length - 1,
-    Math.max(
-      1,
-      lowerBound(cum.length, (i) => cum[i]! >= meters),
-    ),
-  );
-
 /** The point a given distance along the line. */
-function at(
+export function pointAlong(
   coordinates: number[][],
   cum: number[],
   meters: number,
-): Omit<ColorizedPoint, 'color'> {
-  const i = indexAt(cum, meters);
+): PlacedPoint {
+  const { i, f } = segmentAt(cum, meters);
 
   const a = coordinates[i - 1]!;
 
   const b = coordinates[i]!;
 
-  const length = cum[i]! - cum[i - 1]!;
-
-  const f =
-    length > 0 ? Math.min(1, Math.max(0, (meters - cum[i - 1]!) / length)) : 0;
-
   return {
     lat: a[1]! + (b[1]! - a[1]!) * f,
     lon: a[0]! + (b[0]! - a[0]!) * f,
+    meters,
   };
 }

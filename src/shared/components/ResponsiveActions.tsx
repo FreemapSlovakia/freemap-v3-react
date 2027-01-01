@@ -2,6 +2,10 @@ import type { SelectCallback } from '@restart/ui/types';
 import { type Breakpoint, useBreakpointMatches } from '@shared/breakpoints.js';
 import { useFitCollapsedSet } from '@shared/components/FitScope.js';
 import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
+import {
+  KeepOpenDropdown,
+  keepsOpen,
+} from '@shared/components/KeepOpenDropdown.js';
 import { SubmenuHeader } from '@shared/components/SubmenuHeader.js';
 import clsx from 'clsx';
 import {
@@ -350,7 +354,12 @@ export function ResponsiveActions({
     const off = isOff({ disabled, requiresOnline });
 
     const dropdown = (content: ReactNode, tipProps?: TooltipTargetProps) => (
-      <Dropdown key={key} as={ButtonGroup} align={align} onSelect={onSelect}>
+      <KeepOpenDropdown
+        key={key}
+        as={ButtonGroup}
+        align={align}
+        onSelect={onSelect}
+      >
         <Dropdown.Toggle
           variant={ownVariant ?? variant}
           size={size}
@@ -363,11 +372,16 @@ export function ResponsiveActions({
         </Dropdown.Toggle>
 
         <FmDropdownMenu>{menu}</FmDropdownMenu>
-      </Dropdown>
+      </KeepOpenDropdown>
     );
 
     const split = (button: ReactNode) => (
-      <Dropdown key={key} as={ButtonGroup} align={align} onSelect={onSelect}>
+      <KeepOpenDropdown
+        key={key}
+        as={ButtonGroup}
+        align={align}
+        onSelect={onSelect}
+      >
         {button}
 
         <Dropdown.Toggle
@@ -378,7 +392,7 @@ export function ResponsiveActions({
         />
 
         <FmDropdownMenu>{menu}</FmDropdownMenu>
-      </Dropdown>
+      </KeepOpenDropdown>
     );
 
     const renderPlain = () => {
@@ -546,7 +560,9 @@ export function ResponsiveActions({
 
             onSelect?.(eventKey, e);
 
-            openMenu(false);
+            if (!keepsOpen(e)) {
+              openMenu(false);
+            }
           }}
         >
           {renderToggle()}

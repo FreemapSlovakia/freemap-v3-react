@@ -1,8 +1,16 @@
 import type { SelectDropdownOption } from '@shared/components/SelectDropdown.js';
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { SteepnessScaleSlider } from './components/SteepnessScaleSlider.js';
+import { SunHeightSetting, SunSidesSetting } from './components/SunSettings.js';
 import { type ColorizingMode, colorizingModeGroup } from './index.js';
 import type { ColorizerMessages } from './translations/ColorizerMessages.js';
+
+/** What a mode lets one set, under its row while it is the active one. */
+const modeSettings: Partial<Record<ColorizingMode, ComponentType>> = {
+  steepness: SteepnessScaleSlider,
+  sunHeight: SunHeightSetting,
+  sunDirection: SunSidesSetting,
+};
 
 /**
  * The "Colorize by" options: the off row, then the given modes with a divider
@@ -28,13 +36,15 @@ export function colorizeModeOptions({
   return [undefined, ...modes].map((mode, i) => {
     const { locked, gem } = premiumColorize(mode);
 
+    const Setting = mode && modeSettings[mode];
+
     return {
       value: mode ?? 'none',
       label: labels?.[mode ?? 'none'],
       disabled: locked || (mode !== undefined && isAvailable?.(mode) === false),
       extra: gem,
-      // The steepness scale belongs to its mode, so it sits under that row.
-      after: mode === 'steepness' && <SteepnessScaleSlider mode={activeMode} />,
+      after: Setting && mode === activeMode && <Setting />,
+      keepOpen: Boolean(Setting),
       divider:
         mode === undefined ||
         (i < modes.length &&

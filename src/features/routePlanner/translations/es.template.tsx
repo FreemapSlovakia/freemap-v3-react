@@ -187,6 +187,12 @@ const es: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     'El área es demasiado grande para calcularla. Reduzca el límite de tiempo o de distancia.',
   routeOutOfArea:
     'Un punto de la ruta está fuera del área que cubre la planificación de rutas.',
+  sunError: ({ err }) =>
+    addError(
+      getMessages()!,
+      'Error al calcular el sol a lo largo de la ruta',
+      err,
+    ),
   fetchingError: ({ err }) =>
     addError(getMessages()!, 'Error al buscar la ruta', err),
 };

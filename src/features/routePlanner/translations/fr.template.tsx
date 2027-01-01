@@ -187,6 +187,12 @@ const fr: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     'La zone est trop grande pour être calculée. Veuillez réduire la limite de temps ou de distance.',
   routeOutOfArea:
     'Un point de l’itinéraire se trouve hors de la zone couverte par le calcul d’itinéraires.',
+  sunError: ({ err }) =>
+    addError(
+      getMessages()!,
+      'Erreur lors du calcul du soleil le long de l’itinéraire',
+      err,
+    ),
   fetchingError: ({ err }) =>
     addError(
       getMessages()!,

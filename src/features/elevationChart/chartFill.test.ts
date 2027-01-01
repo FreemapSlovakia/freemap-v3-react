@@ -30,6 +30,23 @@ describe('buildFillStops', () => {
     expect(buildFillStops(smooth, [at(0, 0)], 0, 100, PLOT)).toBeNull();
   });
 
+  it('keeps a hard edge of a mode that blends', () => {
+    expect(
+      buildFillStops(
+        { palette, spanBased: true, blends: true } as Colorizer,
+        [at(0, 0), at(50, 0.2), at(50, 1), at(100, 0.4)],
+        0,
+        100,
+        PLOT,
+      ),
+    ).toEqual([
+      { offset: 0, color: 'rgb(0 0 0)' },
+      { offset: 0.5, color: 'rgb(51 51 51)' },
+      { offset: 0.5, color: 'rgb(255 255 255)' },
+      { offset: 1, color: 'rgb(102 102 102)' },
+    ]);
+  });
+
   it('spreads the palette across the visible window', () => {
     expect(
       buildFillStops(smooth, [at(0, 0), at(100, 1)], 0, 100, PLOT),

@@ -18,6 +18,7 @@ import { usePremiumColorizeLock } from '@shared/colorizers/components/usePremium
 import {
   ColorizingModeSchema,
   colorizerDetails,
+  colorizerNeedsSun,
   colorizers,
   colorizingModes,
 } from '@shared/colorizers/index.js';
@@ -41,6 +42,7 @@ import {
   selectDropdownItems,
 } from '@shared/components/SelectDropdown.js';
 import { ToolMenu } from '@shared/components/ToolMenu.js';
+import { nextQuarter } from '@shared/dateUtils.js';
 import { fixedPopperConfig } from '@shared/fixedPopperConfig.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useEscapeKbd } from '@shared/hooks/useEscapeKbd.js';
@@ -107,6 +109,7 @@ import {
   routePlannerOptimizeOrder,
   routePlannerRecompute,
   routePlannerSetColorizeLegend,
+  routePlannerSetDeparture,
   routePlannerSetFinish,
   routePlannerSetFromCurrentPosition,
   routePlannerSetIsochroneParams,
@@ -602,6 +605,8 @@ export default function RoutePlannerMenu(): ReactElement {
 
   const colorizeBy = useRouteColorizeMode();
 
+  const departure = useAppSelector((state) => state.routePlanner.departure);
+
   const premiumUnlocked = useAppSelector(routePremiumUnlockedSelector);
 
   const premiumColorize = usePremiumColorizeLock(premiumUnlocked);
@@ -633,7 +638,8 @@ export default function RoutePlannerMenu(): ReactElement {
     // The active mode keeps its slot whatever the route holds: it still paints
     // the line, and dropping it from the list would leave the toggle unable to
     // name what is on — with no way to switch it off but picking something else.
-    if (mode === colorizeBy) {
+    // The sun is computed once its mode is picked, for any route.
+    if (mode === colorizeBy || colorizerNeedsSun(mode)) {
       return true;
     }
 
@@ -791,11 +797,16 @@ export default function RoutePlannerMenu(): ReactElement {
 
     trackMatomo(['trackEvent', 'RoutePlanner', 'colorize', mode]);
 
-    dispatch(
-      routePlannerColorizeBy(
-        ColorizingModeSchema.nullable().parse(mode === 'none' ? null : mode),
-      ),
+    const colorizeBy = ColorizingModeSchema.nullable().parse(
+      mode === 'none' ? null : mode,
     );
+
+    // The sun is for a time, so the time is put where it is seen.
+    if (colorizeBy && colorizerNeedsSun(colorizeBy) && departure === null) {
+      dispatch(routePlannerSetDeparture(nextQuarter(Date.now())));
+    }
+
+    dispatch(routePlannerColorizeBy(colorizeBy));
   }
 
   const [routePlannerDropdownOpen, setRoutePlannerDropdownOpen] =

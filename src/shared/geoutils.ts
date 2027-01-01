@@ -10,6 +10,7 @@ import type {
   MultiLineString,
   Position,
 } from 'geojson';
+import { clamp } from './mathUtils.js';
 
 export type GpsCoordStyle = 'DMS' | 'DM' | 'D';
 
@@ -262,6 +263,28 @@ export function metersPerPixel(zoom: number, lat: number): number {
   const mercatorLat = Math.min(Math.abs(lat), 85.051129);
 
   return (156543.03392 * Math.cos((mercatorLat * Math.PI) / 180)) / 2 ** zoom;
+}
+
+/**
+ * Where a distance falls on a line, given each vertex's: the fraction `f` of
+ * the way from the vertex `i - 1` to `i`. Past an end, that end.
+ */
+export function segmentAt(
+  cum: number[],
+  meters: number,
+): { i: number; f: number } {
+  const i = clamp(
+    lowerBound(cum.length, (k) => cum[k]! >= meters),
+    1,
+    cum.length - 1,
+  );
+
+  const length = cum[i]! - cum[i - 1]!;
+
+  return {
+    i,
+    f: length > 0 ? clamp((meters - cum[i - 1]!) / length, 0, 1) : 0,
+  };
 }
 
 /**

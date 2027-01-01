@@ -141,5 +141,6 @@ export type RoutePlannerMessages = {
   routeNotFound: string;
   isochroneTooLarge: string;
   routeOutOfArea: string;
+  sunError: (props: { err: unknown }) => string;
   fetchingError: (props: Err) => string;
 };

@@ -186,6 +186,8 @@ const sl: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     'Območje je preveliko za izračun. Zmanjšajte časovno omejitev ali omejitev razdalje.',
   routeOutOfArea:
     'Točka poti leži zunaj območja, ki ga pokriva načrtovanje poti.',
+  sunError: ({ err }) =>
+    addError(getMessages()!, 'Napaka pri izračunu sonca ob poti', err),
   fetchingError: ({ err }) =>
     addError(getMessages()!, 'Napaka pri iskanju poti', err),
 };

@@ -52,6 +52,7 @@ import {
   routePlannerSetShaping,
   routePlannerSetStart,
   routePlannerSetStop,
+  routePlannerSetSun,
   routePlannerSetTransportType,
   routePlannerSupersedeSavedRoute,
   routePlannerSwapEnds,
@@ -59,6 +60,7 @@ import {
   type Waypoint,
 } from './actions.js';
 import { applyTransport, legTransports } from './legTransports.js';
+import type { RouteSun } from './routeSun.js';
 import { canShape, isShaping } from './shaping.js';
 
 export interface SampledRouteLine {
@@ -93,6 +95,8 @@ export interface RoutePlannerCleanResultState {
   // elevation colorize; `null` falls back to the alternative's own coordinates.
   // Never exported.
   renderGeojson: Feature<LineString> | null;
+  /** Read through `routeSunSelector`, which tells a stale one. */
+  sun: RouteSun | null;
 }
 
 export interface RoutePlannerCleanState extends RoutePlannerCleanResultState {
@@ -122,6 +126,7 @@ const clearResult: RoutePlannerCleanResultState = {
   isochrones: null,
   sampledGeojson: null,
   renderGeojson: null,
+  sun: null,
 };
 
 export const cleanState: RoutePlannerCleanState = {
@@ -679,6 +684,9 @@ export const routePlannerReducer = createReducer(
       })
       .addCase(routePlannerSetRenderGeojson, (state, action) => {
         state.renderGeojson = action.payload;
+      })
+      .addCase(routePlannerSetSun, (state, action) => {
+        state.sun = action.payload;
       })
       .addCase(authSetUser, (state) => {
         // The line is sampled differently for premium (every vertex from the

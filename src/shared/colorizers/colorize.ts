@@ -23,12 +23,30 @@ export type ColorizeScale = {
   wide?: boolean;
 };
 
+export type SunOptions = {
+  /** The height the sun height palette ends at, degrees. */
+  heightScale: number;
+  /** Whether the sun direction tells left from right. */
+  sides: boolean;
+};
+
+export const SUN_DEFAULT_OPTIONS: SunOptions = { heightScale: 90, sides: true };
+
+/** The palette a mode paints with under the reader's settings. */
+export function paletteOf(
+  colorizer: Colorizer,
+  { sides }: SunOptions,
+): ColorPalette {
+  return (!sides && colorizer.sidelessPalette) || colorizer.palette;
+}
+
 /** What a fixed scale labels itself with. */
 export type ScaleContext = {
   cm: ColorizerMessages;
   cardinals: Messages['cardinals'];
   language: string;
   steepnessScale: number;
+  sunOptions: SunOptions;
 };
 
 /** A number with a fixed count of decimals, and its unit if given. */
@@ -416,6 +434,8 @@ export interface ColorizeOptions {
   metersPerPixel?: number;
   // The grade the steepness palette ends at, as a ratio; omitted, its default.
   steepnessScale?: number;
+  // How the sun modes show it; omitted, `SUN_DEFAULT_OPTIONS`.
+  sunOptions?: SunOptions;
 }
 
 export interface Colorizer {
@@ -428,6 +448,10 @@ export interface Colorizer {
   // Derived from the elevation coordinate, so it benefits from the same
   // fill/override prompt the elevation chart uses.
   needsElevation?: boolean;
+  // Reads the sun along a planned route, which only the route planner computes.
+  needsSun?: true;
+  // The palette in place of `palette` while `SunOptions.sides` is off.
+  sidelessPalette?: ColorPalette;
   // The legend of a per-feature-normalized scalar mode: its unit, and the
   // smoothed series it colors by, so the labels match the line, not raw samples.
   legend?: {
@@ -463,8 +487,14 @@ export interface Colorizer {
   // Set by a mode that paints stretches the router reported rather than a value
   // per point. Such a line changes color across two coincident points, so
   // vertex simplification has to be off for it; it reads nothing from the
-  // elevation-densified line, and its result is the same at every zoom.
+  // elevation-densified line, and its result is the same at every zoom
+  // unless it `smoothsByZoom`.
   spanBased?: true;
+  // A span-based mode whose values are smoothed by zoom nonetheless.
+  smoothsByZoom?: true;
+  // A span-based mode whose colors run into one another, save where two
+  // coincident points differ.
+  blends?: true;
   // The path detail this mode reads, as GraphHopper names it. A menu compares
   // it against what the active profile asks for, so a mode the router will
   // never report for that profile is left out rather than shown dead. Several,

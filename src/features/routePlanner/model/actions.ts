@@ -18,6 +18,7 @@ import {
   GeoJSONPropertiesSchema,
 } from 'zod-geojson';
 import type { TransportScope } from './legTransports.js';
+import type { RouteSun } from './routeSun.js';
 import { type RouteStop, RouteStopSchema } from './schedule.js';
 
 export const RoutePointSchema = z.object({
@@ -403,6 +404,10 @@ export const routePlannerSetRenderGeojson = createAction<Feature<LineString>>(
   'ROUTE_PLANNER_SET_RENDER_GEOJSON',
 );
 
+export const routePlannerSetSun = createAction<RouteSun>(
+  'ROUTE_PLANNER_SET_SUN',
+);
+
 /**
  * Discards the route a saved map carried and routes it afresh. The stored route
  * is authoritative once a map has one, so this is the only way to pick up a
@@ -463,6 +468,18 @@ export const routePlannerSetPanelOpen = createAction<boolean>(
 export const RoutePanelViewSchema = z.enum(['itinerary', 'weather']);
 
 export type RoutePanelView = z.infer<typeof RoutePanelViewSchema>;
+
+/** How the sun colorize modes show the sun. */
+export type RouteSunSettings = {
+  /** The height's palette ends at the highest sun on the route, not at 90°. */
+  sunHeightToMax: boolean;
+  /** The direction tells left from right. */
+  sunSides: boolean;
+};
+
+export const routePlannerSetSunSettings = createAction<
+  Partial<RouteSunSettings>
+>('ROUTE_PLANNER_SET_SUN_SETTINGS');
 
 /** The route panel's view, kept for the next time it opens. */
 export const routePlannerSetPanelView = createAction<RoutePanelView>(

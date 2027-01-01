@@ -203,6 +203,7 @@ import { routePlannerFindRouteProcessor } from '@features/routePlanner/model/pro
 import { routePlannerOptimizeOrderProcessor } from '@features/routePlanner/model/processors/optimizeOrderProcessor.js';
 import { routePlannerRefocusMapProcessor } from '@features/routePlanner/model/processors/refocusMapProcessor.js';
 import { routePanelEndsInspectionProcessor } from '@features/routePlanner/model/processors/routePanelEndsInspectionProcessor.js';
+import { routeSunProcessor } from '@features/routePlanner/model/processors/routeSunProcessor.js';
 import { routePlannerSetFromCurrentPositionProcessor } from '@features/routePlanner/model/processors/setFromCurrentPositionProcessor.js';
 import {
   searchHighlightProcessor,
@@ -361,6 +362,7 @@ export const processors = [
   galleryAllOfLicenseProcessor,
   routePlannerRefocusMapProcessor,
   routePlannerColorizeProcessor,
+  routeSunProcessor,
   routePlannerSetFromCurrentPositionProcessor,
   routePanelEndsInspectionProcessor,
   weatherForecastPickTrackingProcessor,

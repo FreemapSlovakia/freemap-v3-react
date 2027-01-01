@@ -92,7 +92,7 @@ are premium.
 
 **Colorize** a route/track/live track by: elevation, steepness, surface, smoothness,
 road type, track grade, hiking (SAC) difficulty, MTB difficulty, waymark colour, speed,
-time, heading, heart rate, cadence, power, temperature, battery, GSM signal. Only
+time, heading, sun height, sun direction and glare (planned route only), heart rate, cadence, power, temperature, battery, GSM signal. Only
 **elevation, speed and time are free**; the rest are premium.
 
 **Elevation profile** — zoomable distance axis, drag-to-slide, shift-drag to mark a

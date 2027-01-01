@@ -1,3 +1,4 @@
+import { sunOptionsSelector } from '@features/routePlanner/model/routeSun.js';
 import {
   LegendGradientBar,
   LegendShell,
@@ -10,7 +11,7 @@ import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import type { Feature, LineString } from 'geojson';
 import { type ReactNode, useMemo } from 'react';
 import { FaPalette } from 'react-icons/fa';
-import { rgbCss } from '../colorize.js';
+import { paletteOf, rgbCss } from '../colorize.js';
 import { useColorizeScale } from '../colorizeScale.js';
 import type { ColorizingMode, ColorPalette } from '../index.js';
 import { colorizers } from '../index.js';
@@ -34,6 +35,8 @@ type Props = {
   control: ReactNode;
   /** Features being colorized, used to derive real numeric labels (elevation, sensors). */
   features?: Feature<LineString>[];
+  /** In place of the scale, where the mode lacks something to color by. */
+  missing?: ReactNode;
   /** Hides the legend. It outlives its tool's toolbar, so it closes itself. */
   onClose: () => void;
 };
@@ -42,10 +45,18 @@ type Props = {
  * Toggleable legend for the route/track colorization, reusing the active mode's
  * palette as the gradient bar.
  */
-export function ColorizeLegend({ mode, control, features, onClose }: Props) {
+export function ColorizeLegend({
+  mode,
+  control,
+  features,
+  missing,
+  onClose,
+}: Props) {
   const cm = useColorizerMessages();
 
   const language = useAppSelector((state) => state.l10n.language);
+
+  const sunOptions = useAppSelector(sunOptionsSelector);
 
   const named = colorizers[mode].categories;
 
@@ -64,7 +75,7 @@ export function ColorizeLegend({ mode, control, features, onClose }: Props) {
     return null;
   }
 
-  const background = paletteGradient(colorizers[mode].palette);
+  const background = paletteGradient(paletteOf(colorizers[mode], sunOptions));
 
   return (
     <LegendShell
@@ -74,7 +85,9 @@ export function ColorizeLegend({ mode, control, features, onClose }: Props) {
       control={control}
       onClose={onClose}
     >
-      {named ? (
+      {missing ? (
+        missing
+      ) : named ? (
         <LegendSwatches>
           {categories.map(({ key, label, meters, color }) => (
             <LegendSwatch

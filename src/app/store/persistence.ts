@@ -340,6 +340,8 @@ export const PersistedRoutePlannerSettingsSchema = z
       routePlannerSettingsInitialState.panelView,
     ),
     turnByTurn: z.boolean(),
+    sunHeightToMax: z.boolean(),
+    sunSides: z.boolean(),
   })
   .partial();
 
@@ -868,6 +870,8 @@ const PERSIST: PersistEntry[] = [
       panelOpen: s.panelOpen,
       panelView: s.panelView,
       turnByTurn: s.turnByTurn,
+      sunHeightToMax: s.sunHeightToMax,
+      sunSides: s.sunSides,
     }),
   }),
   defineEntry({

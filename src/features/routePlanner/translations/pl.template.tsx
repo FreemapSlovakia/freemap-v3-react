@@ -173,6 +173,8 @@ const pl: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     'Obszar jest zbyt duży do obliczenia. Należy zmniejszyć limit czasu lub dystansu.',
   routeOutOfArea:
     'Punkt trasy leży poza obszarem obsługiwanym przez planowanie tras.',
+  sunError: ({ err }) =>
+    addError(getMessages()!, 'Błąd podczas obliczania słońca na trasie', err),
   fetchingError: ({ err }) =>
     addError(getMessages()!, 'Błąd podczas wyszukiwania trasy', err),
   manualTooltip: 'Połącz następny odcinek prostą linią',

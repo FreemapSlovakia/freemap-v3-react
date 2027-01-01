@@ -3,10 +3,23 @@ export type ColorizerMessages = {
   legend: string;
   /** Label of the slider setting where the steepness palette ends. */
   steepnessScale: string;
+  /** Label of the checkbox of the sun direction mode. */
+  sunSides: string;
   /** The two ends of the curvature legend. */
   curvatureEnds: {
     straight: string;
     winding: string;
+  };
+  /** The sun modes' two bands without sun, and where the sun shines from. */
+  sun: {
+    night: string;
+    shade: string;
+    ahead: string;
+    right: string;
+    behind: string;
+    left: string;
+    /** From the left or the right, where those are not told apart. */
+    side: string;
   };
   mode: {
     none: string;
@@ -22,6 +35,9 @@ export type ColorizerMessages = {
     temperature: string;
     time: string;
     heading: string;
+    sunHeight: string;
+    sunDirection: string;
+    sunGlare: string;
     battery: string;
     gsmSignal: string;
     surface: string;

@@ -173,6 +173,12 @@ const de: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     'Das Gebiet ist für die Berechnung zu groß. Bitte verringern Sie das Zeit- oder Entfernungslimit.',
   routeOutOfArea:
     'Ein Routenpunkt liegt außerhalb des Gebiets, das die Routenplanung abdeckt.',
+  sunError: ({ err }) =>
+    addError(
+      getMessages()!,
+      'Fehler beim Berechnen der Sonne entlang der Route',
+      err,
+    ),
   fetchingError: ({ err }) =>
     addError(getMessages()!, 'Fehler beim Finden der Route', err),
   manualTooltip: 'Folgenden Abschnitt mit einer geraden Linie verbinden',

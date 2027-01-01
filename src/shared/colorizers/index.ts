@@ -16,6 +16,9 @@ import { roadTypeColorizer } from './modes/roadType.js';
 import { smoothnessColorizer } from './modes/smoothness.js';
 import { speedColorizer } from './modes/speed.js';
 import { steepnessColorizer } from './modes/steepness.js';
+import { sunDirectionColorizer } from './modes/sunDirection.js';
+import { sunGlareColorizer } from './modes/sunGlare.js';
+import { sunHeightColorizer } from './modes/sunHeight.js';
 import { surfaceColorizer } from './modes/surface.js';
 import { temperatureColorizer } from './modes/temperature.js';
 import { timeColorizer } from './modes/time.js';
@@ -42,15 +45,19 @@ export const colorizers = {
   temperature: temperatureColorizer,
   time: timeColorizer,
   heading: headingColorizer,
+  sunHeight: sunHeightColorizer,
+  sunDirection: sunDirectionColorizer,
+  sunGlare: sunGlareColorizer,
   battery: batteryColorizer,
   gsmSignal: gsmSignalColorizer,
 } as const satisfies Record<string, Colorizer>;
 
 // Menu order, in groups the dropdown sets off with dividers: the terrain, how
-// the user moved, what the way is, what a sensor recorded, what the device did.
+// the user moved, the sun, what the way is, what a sensor recorded, what the device did.
 export const colorizingModeGroups = [
   ['elevation', 'steepness'],
   ['time', 'speed', 'averageSpeed', 'heading'],
+  ['sunHeight', 'sunDirection', 'sunGlare'],
   [
     'surface',
     'smoothness',
@@ -86,9 +93,10 @@ export const ColorizingModeSchema = z.enum(colorizingModes);
  * router will never report for it is left out rather than shown dead.
  */
 export function colorizerDetails(mode: ColorizingMode): string[] {
-  const { detail } = colorizers[mode];
+  const { detail, needsSun }: Colorizer = colorizers[mode];
 
-  return detail === undefined
+  // The sun's are computed, not the router's.
+  return detail === undefined || needsSun
     ? []
     : typeof detail === 'string'
       ? [detail]
@@ -98,6 +106,18 @@ export function colorizerDetails(mode: ColorizingMode): string[] {
 /** Whether a colorize mode is derived from the elevation coordinate. */
 export function colorizerNeedsElevation(mode: ColorizingMode): boolean {
   return Boolean(colorizers[mode].needsElevation);
+}
+
+/** Whether a mode's colors change with the scale the line is seen at. */
+export function smoothsByZoom(colorizer: Colorizer): boolean {
+  return !colorizer.spanBased || Boolean(colorizer.smoothsByZoom);
+}
+
+/** Whether a colorize mode shows the sun along a planned route. */
+export function colorizerNeedsSun(mode: ColorizingMode): boolean {
+  const colorizer: Colorizer = colorizers[mode];
+
+  return Boolean(colorizer.needsSun);
 }
 
 export type { ColorizedPoint, Colorizer, ColorPalette } from './colorize.js';

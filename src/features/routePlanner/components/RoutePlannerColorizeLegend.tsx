@@ -1,6 +1,6 @@
 import { colorizeGeometrySource } from '@shared/colorizers/colorize.js';
 import { ColorizeLegend } from '@shared/colorizers/components/ColorizeLegend.js';
-import { colorizers } from '@shared/colorizers/index.js';
+import { colorizerNeedsSun, colorizers } from '@shared/colorizers/index.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import type { Feature, LineString } from 'geojson';
 import { useMemo } from 'react';
@@ -8,6 +8,8 @@ import { useDispatch } from 'react-redux';
 import { useRouteColorizeMode } from '../hooks/useRouteColorizeMode.js';
 import { routePlannerSetColorizeLegend } from '../model/actions.js';
 import { routeColorizeFeatures } from '../model/pathDetails.js';
+import { routeSunSelector } from '../model/routeSun.js';
+import { RouteDepartureControl } from './RouteDepartureControl.js';
 import { RoutePlannerToggleButton } from './RoutePlannerToggleButton.js';
 
 /**
@@ -36,6 +38,10 @@ export default function RoutePlannerColorizeLegend() {
     (state) => state.routePlanner.activeAlternativeIndex,
   );
 
+  const sun = useAppSelector(routeSunSelector);
+
+  const departure = useAppSelector((state) => state.routePlanner.departure);
+
   const colorizeFeatures = useMemo<Feature<LineString>[]>(
     () =>
       routeColorizeFeatures(
@@ -44,8 +50,9 @@ export default function RoutePlannerColorizeLegend() {
           colorizeBy && colorizers[colorizeBy],
           renderGeojson,
         ),
+        sun?.details,
       ),
-    [renderGeojson, colorizeBy, alternatives, activeAlternativeIndex],
+    [renderGeojson, colorizeBy, alternatives, activeAlternativeIndex, sun],
   );
 
   if (!colorizeLegend || !colorizeBy || !alternatives.length) {
@@ -57,6 +64,11 @@ export default function RoutePlannerColorizeLegend() {
       mode={colorizeBy}
       control={<RoutePlannerToggleButton />}
       features={colorizeFeatures}
+      missing={
+        departure === null && colorizerNeedsSun(colorizeBy) ? (
+          <RouteDepartureControl />
+        ) : undefined
+      }
       onClose={() => dispatch(routePlannerSetColorizeLegend(false))}
     />
   );

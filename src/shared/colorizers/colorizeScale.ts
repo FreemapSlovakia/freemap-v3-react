@@ -1,4 +1,5 @@
 import { useMessages } from '@features/l10n/l10nInjector.js';
+import { sunOptionsSelector } from '@features/routePlanner/model/routeSun.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import type { Feature, LineString } from 'geojson';
 import { useMemo } from 'react';
@@ -80,17 +81,35 @@ export function useColorizeScale(
     (state) => state.elevationSettings.steepnessScale,
   );
 
+  const sunOptions = useAppSelector(sunOptionsSelector);
+
   // Scanning every coordinate is kept off the render path.
   return useMemo(
     () =>
       mode && cm && m
         ? colorizeScale(
             mode,
-            { cm, cardinals: m.cardinals, language, steepnessScale },
+            {
+              cm,
+              cardinals: m.cardinals,
+              language,
+              steepnessScale,
+              sunOptions,
+            },
             features,
             metersPerPixel === undefined ? { zoom } : { metersPerPixel },
           )
         : NO_SCALE,
-    [mode, cm, m, features, language, zoom, steepnessScale, metersPerPixel],
+    [
+      mode,
+      cm,
+      m,
+      features,
+      language,
+      zoom,
+      steepnessScale,
+      sunOptions,
+      metersPerPixel,
+    ],
   );
 }

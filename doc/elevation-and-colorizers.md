@@ -664,7 +664,8 @@ Imported via `@shared/colorizers/…`. One colorizer per visual variable lives i
 `modes/` (`elevation`, `steepness`, `speed`, `heading`, `time`, `heartRate`, `cadence`,
 `power`, `temperature`, `battery`, `gsmSignal`, plus the categorical `surface`,
 `smoothness`, `roadType`, `trackType`, `hikeRating`, `mtbRating`, `trailColor` and the
-scalar span modes `averageSpeed`, `curvature`, `maxSpeed`);
+scalar span modes `averageSpeed`, `curvature`, `maxSpeed`, and the computed `sunHeight`,
+`sunDirection` and `sunGlare`);
 `index.ts` aggregates them (`colorizers`, `colorizingModes`, `ColorizingModeSchema`,
 `colorizerDetails`).
 
@@ -689,6 +690,39 @@ scalar span modes `averageSpeed`, `curvature`, `maxSpeed`);
   positions rather than round grades because round ones cannot be had at every scale — at
   ±5 % they collapse onto zero — and the labels closing up toward the middle is itself what
   shows the compression.
+
+- **The sun modes** (`sunHeight`, `sunDirection`, `sunGlare`; `needsSun`) are span modes whose
+  details are computed rather than reported by the router, so they work on any planned route
+  and on nothing else: the data viewer and tracking leave them out. `routePlanner/model/routeSun.ts` cuts the
+  active alternative into stretches (50 m, at most 1500), times each through
+  `timedPositions` — stops included, from the departure — and asks the
+  terrain service's `POST /sun/route` where the sun stands and how high the skyline under it
+  reaches. The answer becomes the `sun` detail that `routeColorizeFeatures` adds to
+  the router's: sun, shade or night, the sun's height over a flat horizon, and its azimuth. `modes/sun.tsx` gives all three modes their night and shade bands.
+  - Picking a sun mode in the menu sets a missing departure to the next quarter hour. Nothing
+    else may set it, as it is part of a saved map: a route without one stays plain, and the
+    legend offers to set it.
+  - `routeSunKey` names all the answer depends on and is undefined while no sun mode is on.
+    Picking a mode also runs the processor, which is how a failed request is tried again.
+    `routeSunProcessor` runs when it changes, and `routeSunSelector` gives the stored answer
+    only while its key still fits, so no reducer has to clear it.
+  - The skyline is looked for within 100 km. Over real routes, 300 km changed no point
+    between sun and shade and read several times as much terrain.
+  - Only terrain casts shade here: no forest, no buildings. A tunnel counts as shade.
+  - `sunOptionsSelector` turns the two settings (`routePlannerSettings.sunHeightToMax`,
+    `sunSides`) into what the colorizers take. `sunHeight` ends its palette at 90° or at the
+    highest sun along the route; the scale starts at 0° either way, so a short route's few
+    degrees don't fill it. `sunDirection` says ahead or behind by lightness and the side by
+    hue; without sides it folds left onto right and paints in `sidelessPalette`, a grayscale,
+    so what draws a line takes its palette from `paletteOf`.
+  - `sunGlare` is the angle between the level way ahead and the sun, so a low sun ahead is
+    near 0°, a high one or one from a side near 90°, and left and right are the same.
+  - The sun is interpolated from one sample's middle to the next's, and the heading it is seen
+    from is read off the line itself (`headings`), so a bend shows where it is and not at the
+    nearest sample. The color runs on between (`blends`, a span's `endValue`); against shade and night the edge stays hard. `blend` cuts a stretch where the sun passes dead ahead or behind, or the wheel's ends would be joined through all its hues.
+  - `sunDirection` and `sunGlare` widen the heading's reach by zoom. They are span-based all the
+    same, so they set `smoothsByZoom`, or one result would be cached for every zoom.
+  - The models the skyline was read from are credited while a sun mode shows them.
 
 - **The legend is not part of its tool's toolbar.** `RoutePlannerColorizeLegend`,
   `DataViewerColorizeLegend` and `TrackingColorizeLegend` mount from `Main.tsx` beside the

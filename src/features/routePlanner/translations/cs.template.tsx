@@ -171,6 +171,12 @@ const cs: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
   isochroneTooLarge:
     'Oblast je pro výpočet příliš velká. Snižte časový limit nebo limit vzdálenosti.',
   routeOutOfArea: 'Bod trasy leží mimo oblast, kterou pokrývá vyhledávač tras.',
+  sunError: ({ err }) =>
+    addError(
+      getMessages()!,
+      'Nastala chyba při výpočtu slunce podél trasy',
+      err,
+    ),
   fetchingError: ({ err }) =>
     addError(getMessages()!, 'Nastala chyba při hledání trasy', err),
   manualTooltip: 'Propojit následující segment přímou čarou',

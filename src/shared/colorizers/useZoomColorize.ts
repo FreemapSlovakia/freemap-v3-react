@@ -1,7 +1,9 @@
+import { sunOptionsSelector } from '@features/routePlanner/model/routeSun.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import type { Feature, LineString } from 'geojson';
 import { useMemo } from 'react';
 import type { ColorizedPoint, Colorizer } from './colorize.js';
+import { smoothsByZoom } from './index.js';
 
 /**
  * Colorize `features` at the current integer `zoom`, memoizing the result per
@@ -21,18 +23,20 @@ export function useZoomColorize(
     (state) => state.elevationSettings.steepnessScale,
   );
 
+  const sunOptions = useAppSelector(sunOptionsSelector);
+
   // Reset the per-zoom cache whenever the inputs it colorizes change.
   // biome-ignore lint/correctness/useExhaustiveDependencies: colorizer/features/scale are intentional cache-reset keys
   const cache = useMemo(
     () => new Map<number, ColorizedPoint[][]>(),
-    [colorizer, features, steepnessScale],
+    [colorizer, features, steepnessScale, sunOptions],
   );
 
   // Round so a fractional zoom (mid-gesture, or a `zoomSnap` under 1) can't
   // spawn an unbounded set of near-duplicate cache entries that never hit;
-  // smoothing at the nearest whole zoom is indistinguishable. A span-based mode
-  // reads no smoothing window at all, so one entry answers every zoom.
-  const z = colorizer?.spanBased ? 0 : Math.round(zoom);
+  // smoothing at the nearest whole zoom is indistinguishable. One
+  // entry answers every zoom for a mode that reads no smoothing window.
+  const z = colorizer && smoothsByZoom(colorizer) ? Math.round(zoom) : 0;
 
   return useMemo(() => {
     if (!colorizer || features.length === 0) {
@@ -45,10 +49,14 @@ export function useZoomColorize(
       return hit;
     }
 
-    const result = colorizer.compute(features, { zoom: z, steepnessScale });
+    const result = colorizer.compute(features, {
+      zoom: z,
+      steepnessScale,
+      sunOptions,
+    });
 
     cache.set(z, result);
 
     return result;
-  }, [cache, colorizer, features, z, steepnessScale]);
+  }, [cache, colorizer, features, z, steepnessScale, sunOptions]);
 }

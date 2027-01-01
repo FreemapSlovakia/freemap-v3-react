@@ -33,7 +33,10 @@ import { useSnappedCursor } from '@features/map/maplibre/overlays/useSnappedCurs
 import { useMenuPlace } from '@features/map/menuPlace.js';
 import { useMapClick } from '@features/map/useMapClick.js';
 import { useFeatureOpacity } from '@features/mapSettings/featureOpacity.js';
-import { colorizeGeometrySource } from '@shared/colorizers/colorize.js';
+import {
+  colorizeGeometrySource,
+  paletteOf,
+} from '@shared/colorizers/colorize.js';
 import { colorizedRuns } from '@shared/colorizers/colorizedRuns.js';
 import { colorizers } from '@shared/colorizers/index.js';
 import { useZoomColorize } from '@shared/colorizers/useZoomColorize.js';
@@ -97,6 +100,7 @@ import {
   routePointMarkers,
   straightLegStart,
 } from '../model/routeMapFeatures.js';
+import { routeSunSelector, sunOptionsSelector } from '../model/routeSun.js';
 import { isShaping, stretchBounds } from '../model/shaping.js';
 import { useRoutePlannerMessages } from '../translations/useRoutePlannerMessages.js';
 import { maneuverIcon } from './maneuverIcon.js';
@@ -368,6 +372,10 @@ export function RoutePlannerResult(): ReactElement {
     (state) => state.routePlanner.renderGeojson,
   );
 
+  const sun = useAppSelector(routeSunSelector);
+
+  const sunOptions = useAppSelector(sunOptionsSelector);
+
   const activeColorizer = colorizeBy ? colorizers[colorizeBy] : null;
 
   // Only the active alternative, from the densified line once an elevation
@@ -378,9 +386,10 @@ export function RoutePlannerResult(): ReactElement {
         ? routeColorizeFeatures(
             alternative,
             colorizeGeometrySource(activeColorizer, renderGeojson),
+            sun?.details,
           )
         : [],
-    [activeColorizer, renderGeojson, alternative],
+    [activeColorizer, renderGeojson, alternative, sun],
   );
 
   const colorizedPositions = useZoomColorize(
@@ -392,9 +401,12 @@ export function RoutePlannerResult(): ReactElement {
   const colorized = useMemo(
     () =>
       activeColorizer
-        ? colorizedRuns(colorizedPositions, activeColorizer.palette)
+        ? colorizedRuns(
+            colorizedPositions,
+            paletteOf(activeColorizer, sunOptions),
+          )
         : null,
-    [activeColorizer, colorizedPositions],
+    [activeColorizer, colorizedPositions, sunOptions],
   );
 
   // Until there is something colored (elevation still loading), the plain line

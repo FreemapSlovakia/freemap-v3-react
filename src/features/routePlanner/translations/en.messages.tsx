@@ -184,6 +184,8 @@ const en: RoutePlannerMessages = {
   isochroneTooLarge:
     'The area is too large to compute. Please lower the time or distance limit.',
   routeOutOfArea: 'A route point lies outside the area route planning covers.',
+  sunError: ({ err }) =>
+    addError(getMessages()!, 'Error computing the sun along the route', err),
   fetchingError: ({ err }) =>
     addError(getMessages()!, 'Error finding the route', err),
 };

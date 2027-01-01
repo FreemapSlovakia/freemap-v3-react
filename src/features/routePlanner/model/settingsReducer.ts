@@ -4,19 +4,21 @@ import type { ColorizingMode } from '@shared/colorizers/index.js';
 import { clamp } from '@shared/mathUtils.js';
 import {
   type RoutePanelView,
+  type RouteSunSettings,
   routePlannerColorizeBy,
   routePlannerSetColorizeLegend,
   routePlannerSetMaxAlternatives,
   routePlannerSetPanelOpen,
   routePlannerSetPanelView,
   routePlannerSetStyle,
+  routePlannerSetSunSettings,
   routePlannerSetTurnByTurn,
 } from './actions.js';
 
 // Persisted route-planner display preferences. A dedicated settings slice (not
 // the transient route state), so the colorize mode, legend toggle and route
 // line/marker style survive map clears without per-handler preservation.
-export interface RoutePlannerSettingsState {
+export interface RoutePlannerSettingsState extends RouteSunSettings {
   colorizeBy: ColorizingMode | null;
   // Whether the colorize legend is shown; independent of the other tools.
   colorizeLegend: boolean;
@@ -53,6 +55,8 @@ export const routePlannerSettingsInitialState: RoutePlannerSettingsState = {
   panelOpen: true,
   panelView: 'itinerary',
   turnByTurn: false,
+  sunHeightToMax: false,
+  sunSides: true,
 };
 
 export const routePlannerSettingsReducer = createReducer(
@@ -81,5 +85,8 @@ export const routePlannerSettingsReducer = createReducer(
       })
       .addCase(routePlannerSetTurnByTurn, (state, { payload }) => {
         state.turnByTurn = payload;
+      })
+      .addCase(routePlannerSetSunSettings, (state, { payload }) => {
+        Object.assign(state, payload);
       }),
 );

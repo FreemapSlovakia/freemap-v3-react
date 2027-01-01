@@ -14,6 +14,16 @@ export interface FillStop {
   color: string;
 }
 
+/** Whether a mode that blends changes its color on the spot between two stops. */
+const isEdge = (
+  { blends }: Colorizer,
+  a: ColorizedAtDistance,
+  b: ColorizedAtDistance,
+) =>
+  Boolean(blends) &&
+  a.distance === b.distance &&
+  (a.gap !== b.gap || Math.abs(a.color - b.color) > 0.01);
+
 /**
  * The gradient the profile's fill is painted with, for the stretch of it on
  * screen. `null` where there is nothing to paint.
@@ -68,11 +78,11 @@ export function buildFillStops(
   for (let i = first; i <= last; i++) {
     const next = i < last ? pixelOf(i + 1) : Number.NaN;
 
-    if (i < last && next === pixel) {
+    const stop = stops[i]!;
+
+    if (i < last && next === pixel && !isEdge(colorizer, stop, stops[i + 1]!)) {
       continue;
     }
-
-    const stop = stops[i]!;
 
     const color = stop.gap
       ? NO_DATA_COLOR
@@ -96,7 +106,7 @@ export function buildFillStops(
       pending = null;
     }
 
-    if (previous && colorizer.spanBased) {
+    if (previous && colorizer.spanBased && !colorizer.blends) {
       out.push({ offset, color: previous.color });
     }
 

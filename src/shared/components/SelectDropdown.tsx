@@ -2,8 +2,9 @@ import { FmDropdownMenu } from '@shared/components/FmDropdownMenu.js';
 import { MenuGutter } from '@shared/components/MenuGutter.js';
 import { MenuLabel } from '@shared/components/MenuLabel.js';
 import { SelectToggle } from '@shared/components/SelectToggle.js';
-import { Fragment, type ReactElement, type ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { Dropdown } from 'react-bootstrap';
+import { KEEP_OPEN_PROPS, KeepOpenDropdown } from './KeepOpenDropdown.js';
 import { LongPressTooltip } from './LongPressTooltip.js';
 import classes from './SelectDropdown.module.css';
 
@@ -26,9 +27,11 @@ export type SelectDropdownOption = {
   extra?: ReactNode;
   /**
    * Menu content of its own after the option — a setting the option owns, not
-   * something to pick, so it must stop its own clicks from reaching `onSelect`.
+   * something to pick.
    */
   after?: ReactNode;
+  /** Picking the option leaves the menu open, for what it then offers in `after`. */
+  keepOpen?: boolean;
   /**
    * Render a divider after this option; `'strong'` draws a heavier one, for a
    * row set apart from the list rather than one group of it from the next.
@@ -104,7 +107,7 @@ export function SelectDropdown({
   const label = toggleLabel !== undefined ? toggleLabel : selected?.label;
 
   return (
-    <Dropdown className={className} onSelect={(key) => onSelect(key)}>
+    <KeepOpenDropdown className={className} onSelect={(key) => onSelect(key)}>
       {asSelect ? (
         <Dropdown.Toggle
           as={SelectToggle}
@@ -143,7 +146,7 @@ export function SelectDropdown({
       )}
 
       <FmDropdownMenu>{selectDropdownItems(options, value)}</FmDropdownMenu>
-    </Dropdown>
+    </KeepOpenDropdown>
   );
 }
 
@@ -180,6 +183,7 @@ export function selectDropdownItems(
         active={opt.active ?? opt.value === value}
         disabled={opt.disabled}
         title={opt.title}
+        {...(opt.keepOpen && KEEP_OPEN_PROPS)}
       >
         {opt.icon}
         <MenuLabel>{opt.label}</MenuLabel>
@@ -196,7 +200,23 @@ export function selectDropdownItems(
     );
 
     if (opt.after) {
-      items.push(<Fragment key={`a${i}`}>{opt.after}</Fragment>);
+      items.push(
+        <div
+          key={`a${i}`}
+          className="px-3 pt-1 pb-2"
+          onClick={(e) => {
+            e.stopPropagation();
+          }}
+          onKeyDown={(e) => {
+            // Escape is left to close the dropdown.
+            if (e.key !== 'Escape') {
+              e.stopPropagation();
+            }
+          }}
+        >
+          {opt.after}
+        </div>,
+      );
     }
 
     if (opt.divider) {

@@ -197,6 +197,8 @@ export function readLineStart(
 export function routeColorizeFeatures(
   alternative: Alternative | undefined,
   line?: Feature<LineString> | null,
+  /** Computed here rather than reported by the router, as the sun's are. */
+  computed?: PathDetails,
 ): Feature<LineString>[] {
   if (!alternative) {
     return [];
@@ -210,7 +212,7 @@ export function routeColorizeFeatures(
     return [];
   }
 
-  const details = flattenPathDetails(alternative);
+  const details = { ...flattenPathDetails(alternative), ...computed };
 
   const unrouted = spans.filter(({ kind }) => kind === 'unrouted');
 

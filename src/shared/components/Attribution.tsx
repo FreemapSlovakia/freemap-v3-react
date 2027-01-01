@@ -10,6 +10,7 @@ import {
   resolvedCustomLayersSelector,
 } from '@features/mapLibrary/model/selectors.js';
 import { legTransports } from '@features/routePlanner/model/legTransports.js';
+import { routeSunSelector } from '@features/routePlanner/model/routeSun.js';
 import {
   toastsSetPinned,
   toastsStopTimeout,
@@ -281,6 +282,10 @@ function useMapCredits() {
     (state) => state.viewshed.render?.attributions,
   );
 
+  const sunCredits = useAppSelector(
+    (state) => routeSunSelector(state)?.attributions,
+  );
+
   const tileAttribution = useTileAttribution();
 
   const licenses = useTileLicenses();
@@ -488,7 +493,10 @@ function useMapCredits() {
 
   // Past the country filter: the service names the models its render was
   // answered from, which the viewport it is looked at from cannot narrow.
-  const terrainDefs = layers.includes('v') ? (viewshedCredits ?? []) : [];
+  const terrainDefs = [
+    ...(layers.includes('v') ? (viewshedCredits ?? []) : []),
+    ...(sunCredits ?? []),
+  ];
 
   const categorized = categorize([
     ...defs,

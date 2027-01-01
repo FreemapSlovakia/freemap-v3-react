@@ -9,6 +9,10 @@ import {
   routeColorizeFeatures,
 } from '@features/routePlanner/model/pathDetails.js';
 import { routePremiumUnlockedSelector } from '@features/routePlanner/model/reducer.js';
+import {
+  routeSunSelector,
+  sunOptionsSelector,
+} from '@features/routePlanner/model/routeSun.js';
 import { trackPointsToFeature } from '@features/tracking/trackGeojson.js';
 import { resolveTrack, splitTrackSegments } from '@features/tracking/tracks.js';
 import {
@@ -16,8 +20,13 @@ import {
   type ColorizedPoint,
   type Colorizer,
   colorizeGeometrySource,
+  paletteOf,
 } from '@shared/colorizers/colorize.js';
-import { type ColorizingMode, colorizers } from '@shared/colorizers/index.js';
+import {
+  type ColorizingMode,
+  colorizers,
+  smoothsByZoom,
+} from '@shared/colorizers/index.js';
 import { unlockedColorizingMode } from '@shared/colorizers/premiumColorize.js';
 import {
   cumulativeDistances,
@@ -134,6 +143,10 @@ export function useChartColorize(
     routing ? state.routePlanner.renderGeojson : null,
   );
 
+  const sun = useAppSelector((state) =>
+    routing ? routeSunSelector(state) : null,
+  );
+
   const trackGeojson = useAppSelector((state) =>
     viewing ? state.trackViewer.trackGeojson : null,
   );
@@ -166,6 +179,7 @@ export function useChartColorize(
         return routeColorizeFeatures(
           alternatives?.[activeAlternativeIndex],
           colorizeGeometrySource(picked, renderGeojson),
+          sun?.details,
         ).map((feature) => ({ feature, start: readLineStart(feature) }));
 
       case 'track-viewer': {
@@ -232,6 +246,7 @@ export function useChartColorize(
     alternatives,
     activeAlternativeIndex,
     renderGeojson,
+    sun,
     trackGeojson,
     renderTrackGeojson,
     activeTrackIndex,
@@ -255,11 +270,13 @@ export function useChartColorize(
     (state) => state.elevationSettings.steepnessScale,
   );
 
+  const sunOptions = useAppSelector(sunOptionsSelector);
+
   // One recompute per doubling of the chart's scale rather than one per frame
-  // of a pinch; smoothing at the nearest step is indistinguishable. A span-based
-  // mode reads no smoothing window at all, so its level never changes.
+  // of a pinch; smoothing at the nearest step is indistinguishable. A mode
+  // that reads no smoothing window keeps to one level.
   const level =
-    !colorizer || colorizer.spanBased || !Number.isFinite(metersPerPixel)
+    !colorizer || !smoothsByZoom(colorizer) || !Number.isFinite(metersPerPixel)
       ? 0
       : Math.round(Math.log2(Math.max(metersPerPixel, Number.MIN_VALUE)));
 
@@ -295,6 +312,7 @@ export function useChartColorize(
       const [points] = colorizer.compute([feature], {
         metersPerPixel: 2 ** level,
         steepnessScale,
+        sunOptions,
       });
 
       let walked = 0;
@@ -334,12 +352,18 @@ export function useChartColorize(
 
     skipTo(profileMeters);
 
-    return { colorizer, stops, mode, features };
+    return {
+      colorizer: { ...colorizer, palette: paletteOf(colorizer, sunOptions) },
+      stops,
+      mode,
+      features,
+    };
   }, [
     colorizer,
     sources,
     level,
     steepnessScale,
+    sunOptions,
     profileMeters,
     mode,
     features,

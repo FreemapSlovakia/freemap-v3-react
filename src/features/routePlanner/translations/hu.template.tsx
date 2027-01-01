@@ -172,6 +172,12 @@ const hu: DeepPartialWithRequiredObjects<RoutePlannerMessages> = {
     'A terület túl nagy a számításhoz. Kérjük, csökkentse az idő- vagy távolságkorlátot.',
   routeOutOfArea:
     'Egy útvonalpont kívül esik az útvonaltervezés által lefedett területen.',
+  sunError: ({ err }) =>
+    addError(
+      getMessages()!,
+      'Hiba történt az útvonal menti napállás kiszámításakor',
+      err,
+    ),
   fetchingError: ({ err }) =>
     addError(getMessages()!, 'Hiba történt az útvonaltervezésnél', err),
   manualTooltip: 'A következő szakasz összekötése egyenes vonallal',

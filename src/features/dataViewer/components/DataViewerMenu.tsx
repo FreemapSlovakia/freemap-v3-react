@@ -21,6 +21,7 @@ import {
 import { usePremiumColorizeLock } from '@shared/colorizers/components/usePremiumColorizeLock.js';
 import {
   colorizerNeedsElevation,
+  colorizerNeedsSun,
   colorizers,
   colorizingModes,
 } from '@shared/colorizers/index.js';
@@ -200,7 +201,9 @@ export function DataViewerMenu(): ReactElement {
   // until it is matched to the network, and each mode's own `isAvailable` is
   // what decides once it has been. Modes color lines, so only with lines.
   const [off, ...modeOptions] = colorizeModeOptions({
-    modes: hasLines ? colorizingModes : [],
+    modes: hasLines
+      ? colorizingModes.filter((mode) => !colorizerNeedsSun(mode))
+      : [],
     labels: cm?.mode,
     activeMode: colorizeTrackBy,
     premiumColorize,
