@@ -9,13 +9,12 @@ import { routeClock } from '../model/routeProfile.js';
 import { legStops } from '../model/schedule.js';
 
 /**
- * When the active route reaches a distance along it, as text: the time from the
- * start, and with a set departure, which counts the stops in, the time of day.
- * Undefined while not `enabled`.
+ * The seconds the active route takes to a distance along it, the stops counted
+ * in with a set departure. Undefined while not `enabled`.
  */
-export function useRouteTimeAt(
+export function useRouteClock(
   enabled: boolean,
-): (meters: number | undefined) => string | undefined {
+): ((meters: number) => number | undefined) | undefined {
   const alternative = useAppSelector(({ routePlanner }) =>
     enabled
       ? routePlanner.alternatives[routePlanner.activeAlternativeIndex]
@@ -28,11 +27,7 @@ export function useRouteTimeAt(
 
   const points = useAppSelector((state) => state.routePlanner.points);
 
-  const language = useAppSelector((state) => state.l10n.language);
-
-  const format = useDateTimeFormat(WEEKDAY_TIME);
-
-  const clock = useMemo(
+  return useMemo(
     () =>
       alternative &&
       routeClock(
@@ -45,6 +40,22 @@ export function useRouteTimeAt(
       ),
     [alternative, departure, mode, points],
   );
+}
+
+/**
+ * When the active route reaches a distance along it, as text: the time from the
+ * start, and with a set departure the time of day. Undefined while not `enabled`.
+ */
+export function useRouteTimeAt(
+  enabled: boolean,
+): (meters: number | undefined) => string | undefined {
+  const clock = useRouteClock(enabled);
+
+  const departure = useAppSelector((state) => state.routePlanner.departure);
+
+  const language = useAppSelector((state) => state.l10n.language);
+
+  const format = useDateTimeFormat(WEEKDAY_TIME);
 
   return (meters) => {
     const seconds = meters === undefined ? undefined : clock?.(meters);

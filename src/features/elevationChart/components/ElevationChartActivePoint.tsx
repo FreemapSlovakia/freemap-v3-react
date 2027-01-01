@@ -2,6 +2,9 @@ import {
   activeMapToolSelector,
   inPickingModeSelector,
 } from '@app/store/selectors.js';
+import { VertexValues } from '@features/dataViewer/components/VertexValues.js';
+import { useTrackReading } from '@features/dataViewer/hooks/useTrackReading.js';
+import { colorizedBeside } from '@features/dataViewer/trackReading.js';
 import { useVertexTooltipShown } from '@features/dataViewer/vertexTooltip.js';
 import { useCssColor } from '@features/map/maplibre/overlays/cssColor.js';
 import { MapTooltip } from '@features/map/maplibre/overlays/MapTooltip.js';
@@ -141,6 +144,8 @@ export function ElevationChartActivePoint({
 }): ReactElement {
   const mapPoint = useProfileHover();
 
+  const language = useAppSelector((state) => state.l10n.language);
+
   const target = useAppSelector((state) => state.elevationChart.target);
 
   const activePoint = useAppSelector(
@@ -173,6 +178,11 @@ export function ElevationChartActivePoint({
   );
 
   const timeAt = useRouteTimeAt(target?.type === 'route-planner');
+
+  const recorded = useTrackReading(
+    target?.type === 'track-viewer',
+    activePoint,
+  );
 
   const rangeWidth = useAppSelector(targetLineWidth) + HALO_WIDTH;
 
@@ -243,8 +253,18 @@ export function ElevationChartActivePoint({
           <ProfileReadout
             point={activePoint}
             points={points ?? []}
-            colorized={colorized}
-            time={timeAt(activePoint.distance)}
+            colorized={colorizedBeside(
+              colorized,
+              recorded.fields,
+              recorded.time !== undefined,
+            )}
+            time={timeAt(activePoint.distance) ?? recorded.time}
+          />
+
+          <VertexValues
+            fields={recorded.fields}
+            language={language}
+            bearing={0}
           />
         </MapTooltip>
       )}

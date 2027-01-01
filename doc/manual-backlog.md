@@ -6,6 +6,8 @@ One entry per change, newest first: what changed for the user, the chapters it t
 
 ## Pending
 
+- **Duration of a marked stretch.** The elevation profile's footer also gives how long the marked stretch took: as recorded, pauses included, or as planned on a route. Chapter: `tracks`.
+- **Recorded values in the profile's tooltip.** Hovering the profile of a recorded track (or the line between its points) also gives the time from the start and of day, the speed, heart rate, cadence, power and temperature, where recorded. A vertex's tooltip has the time from the start too. Chapter: `drawing`.
 - **Vertex tooltip with the profile open.** Pointing at a vertex of the selected line while its elevation profile is open gives one tooltip: the vertex's figures, then the climb and descent so far and the grade (and the elevation, where the vertex stores none). Chapter: `drawing`.
 - **Passing a stop.** With a departure set, the tooltip of a midpoint without a pause or overnight says **Passing at** / **Čas prechodu** instead of **Arrival** / **Príchod**, which stays where the route stops and at the finish. Chapter: `route-planner`.
 - **Elevation and climb of a route's stops.** The tooltip of a stop and of the finish has the elevation (**Elevation** / **Nadm. výška**) and the climb and descent from the start and since the previous stop (**Climb** / **Prevýšenie**), the start's its elevation. The itinerary has the route's climb and descent among the totals, the elevation and the climb and descent from the start at each stop, and the climb and descent of each leg. Chapter: `route-planner` (Route details, Itinerary). The itinerary screenshot is out of date.

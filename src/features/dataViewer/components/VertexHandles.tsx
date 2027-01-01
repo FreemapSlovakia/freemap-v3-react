@@ -26,8 +26,14 @@ import { SLOTS } from '@features/map/maplibre/overlays/slots.js';
 import { useSnappedCursor } from '@features/map/maplibre/overlays/useSnappedCursor.js';
 import { useMenuPlace } from '@features/map/menuPlace.js';
 import { formatElevation } from '@features/routePlanner/model/formatHeight.js';
+import { toEpochMs } from '@shared/dateUtils.js';
 import { formatDistance } from '@shared/distanceFormatter.js';
-import { cumulativeDistances, formatAzimuth } from '@shared/geoutils.js';
+import { formatDuration } from '@shared/durationFormatter.js';
+import {
+  cumulativeDistances,
+  firstTrackTime,
+  formatAzimuth,
+} from '@shared/geoutils.js';
 import { HALO_OPACITY, SELECTION_COLOR } from '@shared/halo.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { isEventOnMap } from '@shared/mapUtils.js';
@@ -59,6 +65,7 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { FaStopwatch } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 import { canRingSnapTo } from '../enclosingPolygon.js';
 import { useDrawnPart } from '../hooks/useDrawnPart.js';
@@ -68,6 +75,8 @@ import {
   dataViewerMoveVertex,
 } from '../model/actions.js';
 import { ownShape } from '../model/dataViewerFeatures.js';
+import { TIMES } from '../trackChannels.js';
+import { colorizedBeside } from '../trackReading.js';
 import { resolveActiveTrack } from '../trackSelection.js';
 import { setVertexDragPreview } from '../vertexDragPreview.js';
 import { ownSnapLines } from '../vertexEditing.js';
@@ -820,6 +829,19 @@ export function VertexHandles({
     [features, vIndex, vPart, vVertex],
   );
 
+  // From the track's first recorded time to the vertex's.
+  const elapsed = useMemo(() => {
+    const time = toEpochMs(values.find(({ key }) => key === TIMES)?.original);
+
+    const feature = vIndex === undefined ? undefined : features?.[vIndex];
+
+    const start = feature && toEpochMs(firstTrackTime(feature));
+
+    return time === undefined || start === undefined || time <= start
+      ? undefined
+      : (time - start) / 1000;
+  }, [values, features, vIndex]);
+
   const masl = useMessages()?.general.masl;
 
   // The line whose profile is open.
@@ -910,6 +932,13 @@ export function VertexHandles({
                   before > 0 && <div>↦ {formatDistance(before, language)}</div>
                 )}
 
+                {elapsed !== undefined && (
+                  <div>
+                    <FaStopwatch />{' '}
+                    {formatDuration(elapsed, language, 'short', true)}
+                  </div>
+                )}
+
                 <VertexValues
                   fields={values}
                   language={language}
@@ -929,7 +958,7 @@ export function VertexHandles({
                     <ProfileSlope
                       point={profilePoint}
                       points={profilePoints}
-                      colorized={colorized}
+                      colorized={colorizedBeside(colorized, values)}
                     />
                   </>
                 )}

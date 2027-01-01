@@ -25,6 +25,7 @@ import { LongPressTooltip } from '@shared/components/LongPressTooltip.js';
 import { ViewIndicator } from '@shared/components/ViewIndicator.js';
 import { formatDistance } from '@shared/distanceFormatter.js';
 import { downloadSvg } from '@shared/downloadSvg.js';
+import { formatDuration } from '@shared/durationFormatter.js';
 import { useAppSelector } from '@shared/hooks/useAppSelector.js';
 import { useFloatingWindow } from '@shared/hooks/useFloatingWindow.js';
 import { useNumberFormat } from '@shared/hooks/useNumberFormat.js';
@@ -42,11 +43,12 @@ import {
   useState,
 } from 'react';
 import { Button, CloseButton } from 'react-bootstrap';
-import { FaCog, FaDownload, FaMapMarkerAlt } from 'react-icons/fa';
+import { FaCog, FaDownload, FaMapMarkerAlt, FaStopwatch } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
 import { buildFillStops } from '../chartFill.js';
 import { useChartColorize } from '../hooks/useChartColorize.js';
 import { useElevationSources } from '../hooks/useElevationSources.js';
+import { useRangeSeconds } from '../hooks/useRangeSeconds.js';
 import {
   elevationChartClose,
   elevationChartSetActivePoint,
@@ -900,6 +902,8 @@ export default function ElevationChart(): ReactElement | null {
 
   // What the marked stretch adds up to. The climb totals are cumulative along
   // the profile, so the stretch's own are the difference between its ends.
+  const rangeSeconds = useRangeSeconds(range, elevationProfilePoints, target);
+
   const rangeStats = useMemo(
     () => rangeStatsOf(elevationProfilePoints, range),
     [range, elevationProfilePoints],
@@ -1369,10 +1373,23 @@ export default function ElevationChart(): ReactElement | null {
             across two lines reads as two. */}
         {rangeStats ? (
           <p className="m-0 d-flex flex-wrap align-items-center gap-2">
-            {/* Divided rather than merely spaced: the figures are four readings
+            {/* Divided rather than merely spaced: the figures are readings
                 of one stretch, and each is itself a pair of numbers. */}
             {[
               <>⇄ {formatDistance(rangeStats.length, language)}</>,
+
+              rangeSeconds !== undefined && (
+                <>
+                  <FaStopwatch />{' '}
+                  {rangeSeconds < 60
+                    ? new Intl.NumberFormat(language, {
+                        style: 'unit',
+                        unit: 'second',
+                        maximumFractionDigits: 0,
+                      }).format(rangeSeconds)
+                    : formatDuration(rangeSeconds, language, 'short', true)}
+                </>
+              ),
 
               <>
                 ↑ {nf0.format(rangeStats.up)}&nbsp;m ↓{' '}
